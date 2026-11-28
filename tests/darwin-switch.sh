@@ -66,7 +66,7 @@ expect "Displays have separate Spaces (OmniWM)" separate_spaces
 expect "Touch ID for sudo" grep -q pam_tid /etc/pam.d/sudo_local
 
 # Home Manager, activated for the runner's user.
-for agent in org.nix-community.home.omniwm org.nix-community.home.omniwm-nix-settings; do
+for agent in org.nix-community.home.omniwm org.nix-community.home.omniwm-nix-settings org.nix-community.home.skhd; do
   expect "launchd agent $agent" test -f "$home/Library/LaunchAgents/$agent.plist"
 done
 hm_path="/etc/profiles/per-user/$user/bin"
@@ -74,6 +74,12 @@ for bin in OmniWM omniwmctl nvim kitty kubectl starship zsh; do
   expect "$bin in the user profile" test -x "$hm_path/$bin"
 done
 expect "the user's zsh starts" "$hm_path/zsh" -i -c 'exit 0'
+# The shell's keys (macosShellKeys): skhd's config, Option+N on Notification
+# Centre (symbolic hotkey 163).
+expect "skhd's config has the wallpaper picker" grep -q '^alt - w :' "$home/.config/skhd/skhdrc"
+# shellcheck disable=SC2329
+notification_key() { defaults read com.apple.symbolichotkeys AppleSymbolicHotKeys | grep -A8 '163 =' | grep -q 524288; }
+expect "Option+N opens Notification Centre" notification_key
 
 # Apps copied where Spotlight finds them (copyApps), Zen known to
 # LaunchServices as a browser (making it the default needs a click in

@@ -47,6 +47,7 @@
 - [kubeConfig](#kubeconfig)
 - [kubeTools](#kubetools)
 - [kubeswitchConfig](#kubeswitchconfig)
+- [macosShellKeys](#macosshellkeys)
 - [moonlightCompanion](#moonlightcompanion)
 - [niriConfig](#niriconfig)
 - [nixbookShellConfig](#nixbookshellconfig)
@@ -728,6 +729,31 @@ Whether to enable the full Kubernetes toolchain. Installs a comprehensive set of
 - **Default:** `false`
 
 Whether to enable kubeswitch context-switcher configuration. kubeswitch (exposed as the `kswitch` command) is a terminal UI and CLI for switching between multiple kubeconfigs / contexts stored across many files. This replaces the traditional KUBECONFIG env-var juggling. Configuration: - commandName: kswitch (aliased as `ks` in the shell) - Zsh integration enabled (shell function injection) - Fish integration enabled when fishConfig is active - Store: filesystem, scanning ~/.kube/configs/** for files matching _._ (picks up all kubeconfigs deployed by the kubeConfig.*.enable options) - Kind: SwitchConfig v1alpha1 Requires kubeTools.enable = true to have the kubeswitch binary available. Used on: totoro, nishinoya.
+
+---
+
+## macosShellKeys
+
+### `customHomeManagerModules.macosShellKeys.enable`
+
+- **Type:** `boolean`
+- **Default:** `false`
+
+Whether to enable the Linux desktop's shell keys on macOS (wallpaper picker, power menu, Notification Centre, screenshots).
+
+### `customHomeManagerModules.macosShellKeys.screenshotDir`
+
+- **Type:** `string`
+- **Default:** `"~/Pictures/Screenshots"`
+
+Where Print (F13) saves a region screenshot (also put in the clipboard).
+
+### `customHomeManagerModules.macosShellKeys.wallpaperDirs`
+
+- **Type:** `list of string`
+- **Default:** `["~/Pictures/Wallpapers"]`
+
+Folders the wallpaper picker (Option+W) lists, searched recursively.
 
 ---
 

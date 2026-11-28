@@ -24,6 +24,7 @@
     ./mpvConfig.nix
     ./niri
     ./ocmConfig.nix
+    ./macosShellKeys.nix
     ./omniwmConfig.nix
     ./opencodeConfig.nix
     ./oversteerConfig.nix
