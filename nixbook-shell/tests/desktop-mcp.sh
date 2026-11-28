@@ -319,7 +319,8 @@ echo "nixbook-ytmusic $*$in" >>"$STUB_CALLS"
 case "$1" in
   status) echo '{"signedIn":true,"account":"Khoa","player":{"status":"Playing","volume":60}}' ;;
   search) echo "{\"query\":\"${*:2}\",\"songs\":[{\"videoId\":\"song1111111\",\"title\":\"One\",\"artist\":\"A\",\"album\":\"\",\"duration\":61,\"art\":\"https://img.example/l.jpg\",\"kind\":\"song\"},{\"videoId\":\"song2222222\",\"title\":\"Two\",\"art\":\"https://img.example/2.jpg\",\"kind\":\"song\"},{\"videoId\":\"song3333333\",\"title\":\"Three\",\"kind\":\"song\"}],\"videos\":[{\"videoId\":\"video111111\",\"title\":\"Live\",\"art\":\"https://img.example/v.jpg\",\"kind\":\"video\"}]}" ;;
-  playlists) echo '{"playlists":[{"id":"LM","title":"Liked Music","own":true,"thumb":"/home/x/.cache/t.jpg"}]}' ;;
+  playlists) echo '{"playlists":[{"id":"LM","title":"Liked Music","own":true,"thumb":"/home/x/.cache/t.jpg"},{"id":"PLmine","title":"Road trip","own":true},{"id":"PLother","title":"Sleep","own":true}]}' ;;
+  playlist) echo '{"id":"'"$2"'","title":"Road trip","tracks":[{"videoId":"song1111111","title":"One","artist":"A"},{"videoId":"song2222222","title":"Two","artist":"B"}]}' ;;
   videos)
     case "$2" in
       channels) echo '{"feed":"channels","channels":[{"id":"UCbbbbbbbbbbbbbbbbbbbbbb","name":"Chan B","url":"https://www.youtube.com/channel/UCbbbbbbbbbbbbbbbbbbbbbb","followers":4200,"avatar":"https://yt3.example/b"}]}' ;;
@@ -3572,9 +3573,19 @@ reset_calls
 STUB_ASK="$tmp/ask" call youtube_music_player '{"action":"remove","playlist":"PLmine","videos":["song1111111","song2222222","song1111111"]}' >/dev/null
 expect_eq "youtube_music_player remove: several songs in one call, each once" "nixbook-ytmusic remove PLmine -- song1111111 song2222222" "$(last_call)"
 expect_contains "youtube_music_player remove: the user asked, the songs named" "$(grep '^notify-send' "$calls")" "remove 2 songs from"
-expect_contains "youtube_music_player remove: Always allow for that playlist" "$(grep '^notify-send' "$calls")" "always=Always allow"
+expect_contains "youtube_music_player remove: Always allow" "$(grep '^notify-send' "$calls")" "always=Always allow"
+expect_contains "youtube_music_player remove: the playlist and songs named in a new session, not ids" \
+  "$(grep '^notify-send' "$calls")" 'from “Road trip”? A – One, B – Two'
+reset_calls
 STUB_ASK="$tmp/ask" call youtube_music_player '{"action":"delete","playlist":"PLmine"}' >/dev/null
 expect_eq "youtube_music_player delete: after the user's yes" "nixbook-ytmusic delete PLmine" "$(last_call)"
+expect_contains "youtube_music_player delete: the playlist named, Always allow offered" \
+  "$(grep '^notify-send' "$calls")" 'always=Always allow -A deny=No -- Let the agent delete your YouTube Music playlist “Road trip”?'
+reset_calls
+out=$(STUB_ASK="$tmp/ask" call youtube_music_player '{"action":"delete","playlists":["PLmine","PLother"]}')
+expect_eq "youtube_music_player delete: several playlists, one question" "1" "$(grep -c '^notify-send' "$calls")"
+expect_contains "youtube_music_player delete: they're named" "$(grep '^notify-send' "$calls")" "delete 2 of your YouTube Music playlists? Road trip, Sleep."
+expect_eq "youtube_music_player delete: each deleted" '["PLmine","PLother"]' "$(jq -c '.deleted' <<<"$out")"
 expect_contains "youtube_music_player delete: never Liked Music" "$(STUB_ASK="$tmp/ask" call youtube_music_player '{"action":"delete","playlist":"LM"}')" "can't be deleted"
 reset_calls
 call youtube_music_player '{"action":"rename","playlist":"PLmine","title":"Night City Drive"}' >/dev/null
@@ -3585,7 +3596,7 @@ rm -f "$tmp/ask"
 # back. (Not in bubblewrap here: a CI runner may have no user namespaces.)
 export NIXBOOK_DESKTOP_MCP_SCRIPT_UNSANDBOXED=1
 out=$(call run_script '{"code":"p = tools.youtube_music_player(action=\"playlists\")\nprint([x[\"id\"] for x in p[\"playlists\"]])"}')
-expect_contains "run_script: a tool's answer as Python values" "$out" "['LM']"
+expect_contains "run_script: a tool's answer as Python values" "$out" "['LM', 'PLmine', 'PLother']"
 expect_contains "run_script: the calls it made said" "$out" "(1 call: youtube_music_player)"
 out=$(call run_script '{"code":"for q in [\"a\", \"b\", \"c\"]:\n    tools.youtube_music_player(action=\"search\", query=q)\nprint(\"done\")"}')
 expect_contains "run_script: a loop of calls in one step" "$out" "(3 calls: youtube_music_player×3)"

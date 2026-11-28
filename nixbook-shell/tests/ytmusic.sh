@@ -170,7 +170,8 @@ class YTMusic:
         return "PLnew123"
     def delete_playlist(self, pid):
         self._log("delete", pid)
-        return {"error": "forbidden"} if pid == "PLtheirs" else "STATUS_SUCCEEDED"
+        # What YouTube Music answers a delete: no status, only its context.
+        return {"error": "forbidden"} if pid == "PLtheirs" else {"responseContext": {}}
     def edit_playlist(self, pid, title=None):
         self._log("rename", pid, title)
         return {"error": "forbidden"} if pid == "PLtheirs" else "STATUS_SUCCEEDED"

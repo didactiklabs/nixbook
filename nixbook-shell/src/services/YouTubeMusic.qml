@@ -135,6 +135,19 @@ Singleton {
             if (then) then(ok, answer);
         });
     }
+    // One of them deleted (not Liked Music; YouTube Music has no undo):
+    // then(ok, answer {status: deleted} or {error}); gone from the list at
+    // once, the playlists read again.
+    function deletePlaylist(playlistId, then) {
+        root.run(["delete", playlistId], "", (ok, answer) => {
+            if (ok) {
+                root.playlists = (root.playlists ?? []).filter(p => p.id !== playlistId);
+                root.refreshPlaylists(true);
+                root.refreshOffline();
+            }
+            if (then) then(ok, answer);
+        });
+    }
     // A new private playlist with the song in it: then(ok, {playlist, title}).
     function createPlaylist(title, videoId, then) {
         const words = String(title ?? "").trim().split(/\s+/).filter(w => w !== "");

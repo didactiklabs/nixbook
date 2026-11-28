@@ -91,6 +91,19 @@ def ytmp_videos(args, required=True):
     return list(dict.fromkeys(vids))
 
 
+def ytmp_learn_names(pids):
+    """The names of playlists the user is asked about, when this server
+    hasn't listed them yet (a new session): the library read once."""
+    if all(p in YTMP_PLAYLISTS for p in pids):
+        return
+    try:
+        for p in ytmusic_call("playlists").get("playlists") or []:
+            if p.get("id"):
+                YTMP_PLAYLISTS[p["id"]] = p.get("title") or ""
+    except ToolError:
+        pass
+
+
 def ytmp_count(args, default):
     n = args.get("count", default)
     if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 20:
@@ -142,8 +155,8 @@ def ytmp_search(args):
     "one): songs into one of the user's playlists, all in one call ({added, already, failed}; `LM` likes "
     "them; never twice). create {title, videos?}: a new private playlist with those songs. remove {playlist, "
     "videos: [ids]}: songs out of one of the user's playlists, all in one call, every copy of each "
-    "({removed, absent, failed}; `LM` takes the likes back). delete {playlist}: one of the user's playlists "
-    "deleted, no undo. rename {playlist, title}. remove and delete ask the user first (a notification). "
+    "({removed, absent, failed}; `LM` takes the likes back). delete {playlists: [ids]} (or playlist: one): "
+    "the user's playlists deleted, all in ONE call (one question), no undo ({deleted, failed}). rename {playlist, title}. remove and delete ask the user first (a notification). "
     "Never open YouTube Music in the browser or the app to do these. offline {op: status|keep|unkeep, "
     "playlist}: songs kept on this computer for listening without network.",
     obj({
@@ -154,6 +167,7 @@ def ytmp_search(args):
         "playlist": {"type": "string", "description": "playlist, play, add, remove, delete, rename, offline: a playlist id (LM: Liked Music)"},
         "video": {"type": "string", "description": "play, add, create: a song's videoId"},
         "videos": {"type": "array", "items": {"type": "string"}, "description": "add, create, remove: several songs' videoIds, in one call (up to 200)"},
+        "playlists": {"type": "array", "items": {"type": "string"}, "description": "delete: several playlist ids, in one call (up to 50)"},
         "tracks": {"type": "array", "items": {"type": ["string", "object"]}, "description": "play: the songs' videoIds, in order"},
         "index": {"type": "integer", "description": "play: which song to start from (0 = the first)"},
         "shuffle": {"type": "boolean", "description": "play: shuffled"},
@@ -165,13 +179,14 @@ def ytmp_search(args):
     props={"action": "status|search|playlists|playlist|play|control|add|create|remove|delete|rename|offline",
            "query": None, "playlist": "a playlist id (LM: Liked Music)", "video": "one videoId",
            "queries": "search: up to 25 searches in one call", "count": None,
-           "videos": "add, create, remove: up to 200 videoIds in one call", "tracks": "play: videoIds, in order",
+           "videos": "add, create, remove: up to 200 videoIds in one call",
+           "playlists": "delete: several playlist ids in one call", "tracks": "play: videoIds, in order",
            "index": None, "shuffle": None, "what": None, "value": None, "title": None, "op": None},
     brief="YouTube Music in the background (the right panel's tab, no window). search {query} or {queries: "
           "[…]} (many at once) → songs with videoId; playlists; playlist {playlist}; play {playlist | video | "
           "tracks: [ids]}; control {what, value} (pause, next, seek, volume…); add {playlist, videos: [ids]} "
           "and create {title, videos} take every song in ONE call; remove {playlist, videos: [ids]} (one call), delete "
-          "{playlist}, rename {playlist, title} edit the user's own playlists (remove and delete ask the user); "
+          "{playlists: [ids]} (one call), rename {playlist, title} edit the user's own playlists (remove and delete ask the user); "
           "offline {op, playlist}.",
 )
 def t_youtube_music_player(ctx, args):
@@ -234,28 +249,59 @@ def t_youtube_music_player(ctx, args):
         vids = ytmp_videos(args, required=False)
         # One song the way the tab asks; several after `--`.
         return [text(ytmusic_call("create", *title, *(vids if len(vids) == 1 else ["--", *vids]), timeout=180))]
-    if action in ("remove", "delete", "rename"):
+    if action == "delete":
+        # Several at once: one question for all of them.
+        pids = args.get("playlists")
+        if pids is None:
+            pids = [as_str(args, "playlist", max_len=64, pattern=YT_PLAYLIST)]
+        if not isinstance(pids, list) or not 1 <= len(pids) <= 50 \
+                or not all(isinstance(p, str) and re.fullmatch(YT_PLAYLIST, p) for p in pids):
+            raise ToolError("`playlists`: 1 to 50 playlist ids (or `playlist`: one)")
+        pids = list(dict.fromkeys(pids))
+        if "LM" in pids:
+            raise ToolError("Liked Music can't be deleted: remove its songs (`remove`) instead")
+        ytmp_learn_names(pids)
+        names = [YTMP_PLAYLISTS.get(p) or p for p in pids]
+        what = f"your YouTube Music playlist \u201c{names[0]}\u201d" if len(names) == 1 \
+            else f"{len(names)} of your YouTube Music playlists"
+        ask_user_yes(ctx, f"Let the agent delete {what}?",
+                     ("" if len(names) == 1 else ", ".join(names[:12]) + (f" and {len(names) - 12} more" if len(names) > 12 else "") + ". ")
+                     + "YouTube Music can't bring a deleted playlist back.",
+                     key="ytmusic:delete", label="Delete your YouTube Music playlists")
+        done, failed = [], {}
+        for pid in pids:
+            try:
+                ytmusic_call("delete", pid)
+                done.append(pid)
+                YTMP_PLAYLISTS.pop(pid, None)
+            except ToolError as e:
+                failed[pid] = str(e)
+        if failed and not done:
+            raise ToolError("; ".join(f"{p}: {e}" for p, e in failed.items())[:500])
+        return [text({"ok": not failed, "deleted": done, **({"failed": failed} if failed else {})})]
+    if action in ("remove", "rename"):
         pid = as_str(args, "playlist", max_len=64, pattern=YT_PLAYLIST)
-        name = YTMP_PLAYLISTS.get(pid) or ("Liked Music" if pid == "LM" else pid)
         if action == "rename":
             title = as_str(args, "title", max_len=150).split()
             out = ytmusic_call("rename", pid, *title)
             YTMP_PLAYLISTS[pid] = out.get("title") or YTMP_PLAYLISTS.get(pid, "")
             return [text(out)]
-        if action == "delete":
-            if pid == "LM":
-                raise ToolError("Liked Music can't be deleted: remove its songs (`remove`) instead")
-            ask_user_yes(ctx, f"Let the agent delete your YouTube Music playlist \u201c{name}\u201d?",
-                         "YouTube Music can't bring a deleted playlist back.")
-            out = ytmusic_call("delete", pid)
-            YTMP_PLAYLISTS.pop(pid, None)
-            return [text(out)]
         vids = ytmp_videos(args)
+        if pid != "LM" and (pid not in YTMP_PLAYLISTS or not all(v in YTMP_SEEN for v in vids)):
+            # Named for the user, not ids: the playlist read (its songs too).
+            try:
+                out = ytmusic_call("playlist", pid)
+                ytmp_slim(out.get("tracks"))
+                if out.get("title"):
+                    YTMP_PLAYLISTS[pid] = out["title"]
+            except ToolError:
+                pass
+        name = YTMP_PLAYLISTS.get(pid) or ("Liked Music" if pid == "LM" else pid)
         songs = [" \u2013 ".join(x for x in (YTMP_SEEN.get(v, {}).get("artist"), YTMP_SEEN.get(v, {}).get("title")) if x) or v
                  for v in vids]
         ask_user_yes(ctx, f"Let the agent remove {len(vids)} song{'s' if len(vids) != 1 else ''} from \u201c{name}\u201d?",
                      ", ".join(songs[:12]) + (f" and {len(songs) - 12} more" if len(songs) > 12 else ""),
-                     key=f"ytmusic:remove:{pid}", label=f"Remove songs from {name}")
+                     key="ytmusic:remove", label="Remove songs from your YouTube Music playlists")
         return [text(ytmusic_call("remove", pid, "--", *vids, timeout=180))]
     op = args.get("op") or "status"
     if op == "status":
