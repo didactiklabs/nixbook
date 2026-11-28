@@ -18,17 +18,11 @@ Item {
     property bool hovered: mouseArea.containsMouse || forceHovered
 
     Behavior on implicitWidth {
-        NumberAnimation {
-            duration: Appearance.animation.elementMoveFast.duration
-            easing.type: Appearance.animation.elementMoveFast.easing
-        }
+        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
     }
 
     Behavior on implicitHeight {
-        NumberAnimation {
-            duration: Appearance.animation.elementMoveFast.duration
-            easing.type: Appearance.animation.elementMoveFast.easing
-        }
+        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
     }
 
     Rectangle {
