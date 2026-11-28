@@ -699,6 +699,9 @@ Singleton {
                 }
                 property bool extraBackgroundTint: true
                 property int fakeScreenRounding: 2 // 0: None | 1: Always | 2: When not fullscreen
+                // How round corners are, every theme (its own style on top):
+                // 0 square, 1 the theme's; pills and circles stay round.
+                property real cornerRoundness: 1
                 property JsonObject fonts: JsonObject {
                     property string main: "Inter Variable"
                     property string numbers: "Inter Variable"

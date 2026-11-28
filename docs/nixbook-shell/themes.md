@@ -32,6 +32,10 @@ Every theme but Persona draws its floating surfaces (popups, side panels, dock, 
 
 The glass is plain static rectangles and a signed-distance shadow drawn only when its surface redraws: no blur pass, no texture, nothing animated, so a still screen costs nothing more. Desktop widgets and the wallpaper grid keep the flat look (their layers redraw often).
 
+## Corners
+
+Settings > Appearance > Corners > **Corner roundness** sets how round the corners of panels, popups, cards and buttons are, whatever the theme: 0 square, 1 the theme's own (Chiikawa and Ghibli rounder, Cyberpunk near-square), up to 1.5. A theme's own switch (Ghibli's **Soft rounded corners**, Chiikawa's shapes) only moves between its radii and the plain ones, which are still round; this slider is the one for square corners. Pills, round buttons and switches stay round.
+
 ## Wallpapers per theme
 
 With `appearance.wallpaperPerTheme` (on by default), each variant keeps its **own desktop, lock-screen and login-screen wallpapers**: switching variant puts back what it had (the first time, the bundled wallpaper for Chiikawa, Cyberpunk and Ghibli), and a wallpaper picked while in a variant becomes that variant's. Settings → Themes shows them all in one table.

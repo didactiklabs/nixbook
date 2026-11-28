@@ -124,6 +124,37 @@ Item {
                 : Translation.tr("%1 removed from %2").arg(track.title).arg(name), "ok");
         });
     }
+    // Deleting the open playlist (yours, not Liked Music): a first click
+    // asks, a second within 3 s deletes.
+    property bool deleteAsk: false
+    property bool deleteBusy: false
+    Timer {
+        id: deleteAskOff
+        interval: 3000
+        onTriggered: root.deleteAsk = false
+    }
+    function deleteDetail() {
+        if (!root.detailOwn || root.detail.id === "LM" || root.deleteBusy) return;
+        if (!root.deleteAsk) {
+            root.deleteAsk = true;
+            deleteAskOff.restart();
+            return;
+        }
+        root.deleteAsk = false;
+        const id = root.detail.id;
+        const name = root.detail.title;
+        root.deleteBusy = true;
+        YouTubeMusic.deletePlaylist(id, (ok, answer) => {
+            root.deleteBusy = false;
+            if (!ok) {
+                root.say(answer?.error || Translation.tr("YouTube Music didn't delete it"), "error");
+                return;
+            }
+            if (root.detail?.id === id) root.detail = null;
+            root.say(Translation.tr("%1 deleted").arg(name), "ok");
+        });
+    }
+    onDetailChanged: if (root.detail === null) root.deleteAsk = false
     function play(tracks, index, shuffle, playlistId, name) {
         if (!tracks?.length) return;
         // No network (the playlist from its copy): only what is here.
@@ -1020,6 +1051,14 @@ Item {
                         root.say(Translation.tr("Downloading %1 for offline listening").arg(root.detail.title), "ok");
                     }
                 }
+            }
+            IconButton {
+                visible: root.detailOwn && root.detail?.id !== "LM"
+                enabled: !root.deleteBusy
+                symbol: root.deleteAsk ? "delete_forever" : "delete"
+                lit: root.deleteAsk
+                tip: root.deleteAsk ? Translation.tr("Click again to delete this playlist (no undo)") : Translation.tr("Delete this playlist")
+                onClicked: root.deleteDetail()
             }
             RippleButtonWithIcon {
                 enabled: (root.detail?.tracks ?? []).length > 0

@@ -941,13 +941,29 @@ def forget_playlist(pid):
         save_offline_settings(settings)
 
 
+def playlist_listed(pid):
+    """Whether the library still lists that playlist (asked again once:
+    YouTube Music can answer an empty library)."""
+    for _ in range(2):
+        raw = signed_in(lambda yt: yt.get_library_playlists(limit=None)) or []
+        if raw:
+            return any(p.get("playlistId") == pid for p in raw)
+        time.sleep(1.5)
+    return False
+
+
 def cmd_delete(args):
     """One of your playlists deleted (YouTube Music has no undo)."""
     if len(args) != 1 or not PLAYLIST_ID.match(args[0]) or fixed_playlist(args[0]):
         out({"error": "usage: nixbook-ytmusic delete PLAYLIST (one of yours; not Liked Music)"}, 1)
     pid = args[0]
     try:
-        ok = edited(signed_in(lambda yt: yt.delete_playlist(pid)))
+        answer = signed_in(lambda yt: yt.delete_playlist(pid))
+        # playlist/delete answers no `status` when it deleted (only its
+        # responseContext; a refusal is an HTTP error, raised): checked by
+        # the library, which no longer lists it.
+        ok = edited(answer) or (isinstance(answer, dict) and not {"status", "error"} & answer.keys()
+                                and not playlist_listed(pid))
     except Error:
         raise
     except Exception as exc:  # noqa: BLE001

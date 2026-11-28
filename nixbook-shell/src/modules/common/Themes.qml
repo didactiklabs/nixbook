@@ -131,7 +131,9 @@ Singleton {
         return root.options(root.current)?.[key] ?? true;
     }
     readonly property var style: Object.assign({}, root.currentTheme?.style ?? {}, root.currentVariant?.style ?? {})
-    readonly property real roundingScale: root.style.rounding && root.styleOn("shapes") ? root.style.rounding : 1
+    // Settings > Appearance > Corners: 0 square … 1.5, over the theme's.
+    readonly property real cornerRoundness: Math.max(0, Math.min(1.5, Config.options?.appearance?.cornerRoundness ?? 1))
+    readonly property real roundingScale: (root.style.rounding && root.styleOn("shapes") ? root.style.rounding : 1) * root.cornerRoundness
     readonly property int pillRadius: root.style.pill !== undefined && root.styleOn("shapes") ? root.style.pill : 9999
     readonly property var fonts: root.styleOn("fonts") ? (root.style.fonts ?? {}) : {}
     readonly property var curves: root.styleOn("motion") ? (root.style.motion ?? null) : null

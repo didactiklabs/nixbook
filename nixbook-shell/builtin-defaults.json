@@ -155,6 +155,7 @@
       "shapes": true,
       "variant": "yellow"
     },
+    "cornerRoundness": 1,
     "extraBackgroundTint": true,
     "fakeScreenRounding": 2,
     "fonts": {

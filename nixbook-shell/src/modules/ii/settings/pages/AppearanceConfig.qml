@@ -196,6 +196,29 @@ ContentPage {
         }
 
         ContentSection {
+            icon: "rounded_corner"
+            shape: MaterialShape.Shape.Cookie6Sided
+            title: Translation.tr("Corners")
+            GroupedList {
+                ConfigSlider {
+                    configKey: "appearance.cornerRoundness";
+                    buttonIcon: "rounded_corner"
+                    text: Translation.tr("Corner roundness")
+                    enabled: !nixManaged
+                    from: 0; to: 1.5
+                    stopIndicatorValues: [1]
+                    value: Config.options.appearance.cornerRoundness
+                    onValueChanged: {
+                        Config.options.appearance.cornerRoundness = value
+                    }
+                    StyledToolTip {
+                        text: Translation.tr("0: square corners, 1: the theme's own; pills and round buttons stay round")
+                    }
+                }
+            }
+        }
+
+        ContentSection {
             icon: "motion_mode"
             shape: MaterialShape.Shape.Cookie6Sided
             title: Translation.tr("Transparency")
