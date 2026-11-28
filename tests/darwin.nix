@@ -71,6 +71,20 @@ in
         )
       ) (lib.attrValues users)
     );
+    # The shell's keys (skhd): its agent, its config, Notification Centre's key.
+    shellKeys = check "macosShellKeys isn't set up (skhd agent and config, Option+N)" (
+      lib.all (
+        hm:
+        !(hm.customHomeManagerModules.macosShellKeys.enable or false)
+        || (
+          hm.launchd.agents.skhd.enable
+          && hm.xdg.configFile ? "skhd/skhdrc"
+          && hm.home.activation ? notificationCentreKey
+          && lib.hasInfix "alt - w :" hm.services.skhd.config
+          && lib.hasInfix "alt - l :" hm.services.skhd.config
+        )
+      ) (lib.attrValues users)
+    );
     # Required by OmniWM: "Displays have separate Spaces".
     spaces = check "system.defaults.spaces.spans-displays isn't false" (
       config.system.defaults.spaces.spans-displays == false

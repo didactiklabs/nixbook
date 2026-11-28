@@ -42,7 +42,7 @@ nix-darwin refuses to replace the `/etc/nix/nix.conf`, `/etc/bashrc` and `/etc/z
 
 Then, once:
 
-- System Settings → Privacy & Security → **Accessibility** and **Input Monitoring**: allow OmniWM (it asks at its first start).
+- System Settings → Privacy & Security → **Accessibility** and **Input Monitoring**: allow OmniWM (it asks at its first start), and **skhd** under Accessibility ([the shell's keys](#the-shell-s-keys)).
 - Log out and back in: "Displays have separate Spaces" (`system.defaults.spaces.spans-displays`) applies after a new login.
 - If macOS asks to let the terminal manage apps (App Management), allow it.
 - Confirm Zen as the default browser in the dialog macOS shows.
@@ -79,6 +79,12 @@ customHomeManagerModules.omniwmConfig = {
 
 The defaults mirror niri's layout (gaps 10, column widths ⅓ ½ ⅔ ⅘, new columns ⅘, focus follows the mouse) and its keybindings with **Option** as niri's Mod key: see [Keybindings](/desktop/keybindings#omniwm-macos). OmniWM's own updater is off (the app comes with nixbook).
 
+## The shell's keys
+
+`customHomeManagerModules.macosShellKeys` (on for talia) puts what nixbook-shell does on the Linux desktop's keys on the same chords, with macOS's own tools and Option as Mod: **Option+W** a wallpaper picker (the pictures in `~/Pictures/Wallpapers`, `macosShellKeys.wallpaperDirs`, listed by name in a search window; the one picked goes on every screen, through `desktoppr`), **Option+L** a power menu (Lock, Sleep, Log out, Restart, Shut down), **Option+N** Notification Centre, **Option+Escape** System Settings, **Print** (a PC keyboard's Print Screen, which macOS calls F13) a region screenshot saved in `~/Pictures/Screenshots` and copied, **Shift+Print** macOS's Screenshot toolbar. The launcher (Option+D) and the clipboard history (Option+Q) are OmniWM's command palette. See [Keybindings](/desktop/keybindings#macos-shell-keys).
+
+OmniWM can't run a command on a key, so the keys go through [skhd](https://github.com/koekeishiya/skhd) (Home Manager's `services.skhd`, a launchd agent, its config in `~/.config/skhd/skhdrc`). Option+N is macOS's own Notification Centre shortcut, set at each switch (symbolic hotkey 163). Once: allow **skhd** under System Settings → Privacy & Security → **Accessibility** (and again after an skhd update, a new binary); Log out, Restart and Shut down ask to control "System Events" the first time.
+
 ## Trying it on a Mac that isn't yours
 
 `darwin-try` (devenv shell, `tests/darwin-try.sh`) puts a machine of `darwin.nix` on a Mac you can throw away, for its own account (`withUser HOST USER` builds any machine for any account): it installs Lix there, copies the checkout in (`~/nixbook`), builds the machine and switches the Mac to it. Run the same command again after a change.
@@ -97,5 +103,5 @@ Either way, then: allow OmniWM under Accessibility and Input Monitoring, log out
 
 ## Tests
 
-- `tests/run.sh darwin` (CI's `darwin` job, on Linux): each Mac evaluates without import from derivation, keeps its invariants (`tests/darwin.nix`: no Linux desktop module on, OmniWM set up, separate Spaces, darwin-switch installed), and has no Linux desktop package in its closure; the OmniWM settings merge (`tests/omniwm-settings.sh`).
-- `build (talia)` in `build.yaml`: on a GitHub macOS runner (a VM), `tests/darwin-switch.sh` builds talia for the runner's user (`withUser`), switches the runner to it as `darwin-switch` does, and checks the result: the system, `/etc/nixos/version`, nixbook's `nix.conf`, Touch ID sudo, the OmniWM agents, the user's tools, zsh. OmniWM itself can't run there (it needs the Accessibility permission).
+- `tests/run.sh darwin` (CI's `darwin` job, on Linux): each Mac evaluates without import from derivation, keeps its invariants (`tests/darwin.nix`: no Linux desktop module on, OmniWM set up, the shell's keys set up, separate Spaces, darwin-switch installed), and has no Linux desktop package in its closure; the OmniWM settings merge (`tests/omniwm-settings.sh`).
+- `build (talia)` in `build.yaml`: on a GitHub macOS runner (a VM), `tests/darwin-switch.sh` builds talia for the runner's user (`withUser`), switches the runner to it as `darwin-switch` does, and checks the result: the system, `/etc/nixos/version`, nixbook's `nix.conf`, Touch ID sudo, the OmniWM and skhd agents, skhd's config and the Option+N shortcut, the user's tools, zsh. OmniWM itself can't run there (it needs the Accessibility permission).

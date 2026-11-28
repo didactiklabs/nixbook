@@ -204,6 +204,21 @@ window there (OmniWM defaults, by physical key, so AZERTY's digit row works too)
 | `Control+Option+Left` / `Right`              | Focus previous / next monitor                     | `Ctrl+Alt+Left/Right`       |
 | `Control+Option+Shift+Page Up` / `Page Down` | Move window to the monitor on the left / right    | `Ctrl+Alt+Shift+Left/Right` |
 
+### macOS shell keys
+
+Source: `homeManagerModules/macosShellKeys.nix` (`customHomeManagerModules.macosShellKeys`), on talia: what nixbook-shell does on these keys, with macOS's own tools. skhd runs them (it needs Accessibility once); Option+N is macOS's own Notification Centre shortcut, set by Nix. A PC keyboard's `Print Screen` reaches macOS as `F13`.
+
+| Keybind         | Action                                                                          | niri (nixbook-shell) |
+| --------------- | ------------------------------------------------------------------------------- | -------------------- |
+| `Option+W`      | Wallpaper picker: the files in `~/Pictures/Wallpapers` by name, on every screen | `Mod+W`              |
+| `Option+L`      | Power menu: Lock, Sleep, Log out, Restart, Shut down                            | `Mod+L`              |
+| `Option+N`      | Notification Centre                                                             | `Mod+N`              |
+| `Option+Escape` | System Settings                                                                 | `Mod+Escape`         |
+| `F13` (Print)   | Screenshot of a region: saved in `~/Pictures/Screenshots` and copied            | `Print`              |
+| `Shift+F13`     | macOS's Screenshot toolbar (screen recording too)                               | `Shift+Print`        |
+
+macOS's own `Command+Shift+4` / `Command+Shift+5` keep working.
+
 ---
 
 ## Sway (SwayFX i3-like compositor — anya)

@@ -46,6 +46,7 @@
     opencodeConfig.enable = true;
     rtk.enable = true;
     omniwmConfig.enable = true;
+    macosShellKeys.enable = true;
     zenBrowserConfig.enable = true;
     rbwConfig = {
       enable = true;
