@@ -103,7 +103,10 @@ friend's song with it.
   nixbook-ytmusic watch VIDEO [--start SECONDS] [--volume 0-100]
                                        a YouTube video in mpv (yours: your
                                        config), the background player paused;
-                                       its window as wide as the work area
+                                       its window as wide as the work area;
+                                       from where it was left unless --start;
+                                       in your YouTube history (the shell
+                                       setting media.youtubeHistory)
   nixbook-ytmusic video-window PID     under niri, until process PID ends:
                                        the column of each window it opens is
                                        maximized (what Mod+Z does)
@@ -1919,6 +1922,119 @@ def video_window(pid, path):
                     maximize()
 
 
+def mpv_ask(conn, prop):
+    """One property of the mpv at the other end of conn (its JSON IPC)."""
+    conn.sendall(json.dumps({"command": ["get_property", prop], "request_id": 1}).encode() + b"\n")
+    buf = b""
+    while True:
+        chunk = conn.recv(65536)
+        if not chunk:
+            raise OSError("mpv went away")
+        buf += chunk
+        while b"\n" in buf:
+            line, buf = buf.split(b"\n", 1)
+            with contextlib.suppress(ValueError):
+                msg = json.loads(line)
+                if msg.get("request_id") == 1:
+                    return msg.get("data")
+
+
+# Where each video was left (`watch` resumes it there): this computer's own,
+# YouTube not telling an outside player where it resumes.
+POSITIONS_MAX = 500
+POSITIONS_KEEP = 120 * 86400
+
+
+def positions_path():
+    return os.path.join(state_dir(), "video-positions.json")
+
+
+def saved_position(vid):
+    """Where vid was left, if it is worth resuming (not at its start, not
+    finished): seconds, else 0."""
+    got = (read_json(positions_path(), {}) or {}).get("videos") or {}
+    e = got.get(vid) if isinstance(got, dict) else None
+    if not isinstance(e, dict):
+        return 0
+    pos, length = e.get("pos") or 0, e.get("len") or 0
+    if not isinstance(pos, (int, float)) or pos < 10 or (length and pos > length - 30):
+        return 0
+    return int(pos)
+
+
+def save_position(vid, pos, length):
+    import fcntl
+    with open(os.path.join(state_dir(), "video-positions.lock"), "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        got = (read_json(positions_path(), {}) or {}).get("videos") or {}
+        now = int(time.time())
+        got = got if isinstance(got, dict) else {}
+        got[vid] = {"pos": round(pos, 1), "len": round(length or 0), "at": now}
+        kept = sorted(((k, v) for k, v in got.items() if VIDEO_ID.match(str(k)) and isinstance(v, dict)
+                       and now - (v.get("at") or 0) < POSITIONS_KEEP), key=lambda kv: -kv[1]["at"])[:POSITIONS_MAX]
+        write_private(positions_path(), {"videos": dict(kept)})
+
+
+def video_history(vid, path, start=0):
+    """`watch`'s video followed: mpv's position read every 5 s over its IPC
+    socket (path), kept here (where it resumes) and told to the account's
+    history (WatchHistory: played, and watched once at its end); a link mpv
+    moved on to (a playlist, OpenUri) is followed by its id."""
+    history = WatchHistory(client="WEB")
+    tell = history_on() and bool(session())
+    if tell:
+        history.begin(vid, start)
+    conn = None
+    for _ in range(120):  # mpv's window comes up in a few seconds
+        try:
+            conn = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            conn.connect(path)
+            break
+        except OSError:
+            conn.close()
+            conn = None
+            time.sleep(0.5)
+    if conn is None:
+        return
+    conn.settimeout(10)
+    pos, length, current, saved = None, 0.0, vid, 0.0
+
+    def keep(final=False):
+        nonlocal saved
+        if pos is not None and (final or abs(pos - saved) >= 10):
+            saved = pos
+            with contextlib.suppress(OSError, ValueError):
+                save_position(current, pos, length)
+        if tell:
+            history.progress(pos, final=final)
+
+    try:
+        while True:
+            url = mpv_ask(conn, "path") or ""
+            m = re.search(r"(?:[?&]v=|youtu\.be/)([A-Za-z0-9_-]{11})", str(url))
+            if m and m.group(1) != current:
+                keep(final=True)
+                current, pos, length, saved = m.group(1), None, 0.0, 0.0
+                if tell:
+                    history.begin(current)
+            p = mpv_ask(conn, "time-pos")
+            if isinstance(p, (int, float)):
+                pos = float(p)
+                d = mpv_ask(conn, "duration")
+                length = float(d) if isinstance(d, (int, float)) else length
+                if mpv_ask(conn, "eof-reached") is True and length:
+                    pos = length
+                keep()
+            time.sleep(5)
+    except OSError:
+        pass
+    finally:
+        conn.close()
+    keep(final=True)
+    # The last pings run on threads: given time before this process ends.
+    time.sleep(8)
+
+
 def cmd_video_window(args):
     """`video-window PID`: see video_window (used by `watch`, and by the
     Jellyfin player's mpv, which nixbook starts through a wrapper)."""
@@ -1948,6 +2064,10 @@ def cmd_watch(args):
             volume = max(0, min(100, int(float(args[args.index("--volume") + 1]))))
         except (IndexError, ValueError):
             out({"error": "--volume: 0 to 100"}, 1)
+    # Where it was left, unless told where to start.
+    if "--start" not in args:
+        with contextlib.suppress(OSError, ValueError):
+            start = saved_position(vid)
     # Seen: out of New (never in the way of watching).
     with contextlib.suppress(OSError, ValueError):
         mark_seen([vid])
@@ -1972,8 +2092,27 @@ def cmd_watch(args):
         argv.append(f"--start={start}")
     if volume is not None:
         argv.append(f"--volume={volume}")
+    # Its socket, for what follows it into the account's history.
+    ipc = os.path.join(runtime_dir(), f"video-{os.getpid()}.sock")
+    argv.append(f"--input-ipc-server={ipc}")
     argv.append(YOUTUBE_WATCH.format(vid))
     sys.stdout.flush()
+    # Followed by a process of its own, twice forked: not left a zombie
+    # under mpv, which won't reap it.
+    child = os.fork()
+    if child == 0:
+        with contextlib.suppress(Exception):
+            os.setsid()
+            if os.fork() == 0:
+                null = os.open(os.devnull, os.O_RDWR)
+                for fd in (0, 1):
+                    os.dup2(null, fd)
+                video_history(vid, ipc, start)
+                with contextlib.suppress(OSError):
+                    os.remove(ipc)
+        os._exit(0)
+    with contextlib.suppress(ChildProcessError):
+        os.waitpid(child, 0)
     if niri:
         pid = os.getpid()
         if os.fork() == 0:
@@ -2258,6 +2397,179 @@ class Scrobbler:
         threading.Thread(target=go, daemon=True).start()
 
 
+# -- your YouTube history ---------------------------------------------------
+# What plays here goes in the account's history as it would from YouTube's
+# own player: the video added when it starts (its player answer's
+# videostatsPlaybackUrl, what ytmusicapi's add_history_item sends), and how
+# far it went (videostatsWatchtimeUrl with st 0 → et the position, which is
+# what yt-dlp's --mark-watched sends with the length): YouTube's red bar
+# under a video and where it resumes. Shared by the background player and
+# the videos `watch` opens. The shell setting media.youtubeHistory (default
+# on) turns it off; NIXBOOK_YTMUSIC_HISTORY=0/1 overrides it.
+HISTORY_EVERY = 60     # seconds between two progress pings while playing
+HISTORY_MIN = 5        # less than that heard: not in the history
+CPN_ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"
+
+
+def shell_config():
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+    return read_json(os.path.join(base, "nixbook-shell", "config.json"), {}) or {}
+
+
+def history_on():
+    env = os.environ.get("NIXBOOK_YTMUSIC_HISTORY")
+    if env in ("0", "1"):
+        return env == "1"
+    return (shell_config().get("media") or {}).get("youtubeHistory", True) is not False
+
+
+def stats_url(base, params):
+    """A videostats link with its own query kept and ours over it."""
+    parsed = urllib.parse.urlparse(base)
+    qs = urllib.parse.parse_qs(parsed.query)
+    qs.update({k: [str(v)] for k, v in params.items()})
+    return parsed._replace(query=urllib.parse.urlencode(qs, True)).geturl()
+
+
+YOUTUBE_ORIGIN = "https://www.youtube.com"
+YOUTUBE_WEB_VERSION = "2.20260708.00.00"  # yt-dlp's WEB client's
+
+
+def youtube_headers(cookie, json_body=True):
+    """The session as youtube.com's own pages send it (SAPISIDHASH for that
+    origin: YouTube Music's is for music.youtube.com)."""
+    sapisid = (re.search(r"__Secure-3PAPISID=([^;]+)", cookie) or [None, ""])[1]
+    stamp = str(int(time.time()))
+    digest = hashlib.sha1(f"{stamp} {sapisid} {YOUTUBE_ORIGIN}".encode()).hexdigest()
+    h = {"user-agent": UA, "accept-language": "en-US,en;q=0.9", "x-goog-authuser": "0",
+         "origin": YOUTUBE_ORIGIN, "x-origin": YOUTUBE_ORIGIN,
+         "authorization": f"SAPISIDHASH {stamp}_{digest}", "cookie": cookie}
+    if json_body:
+        h["content-type"] = "application/json"
+    return h
+
+
+def youtube_player(vid, cookie):
+    """youtube.com's player answer for a video (what an ordinary video's
+    tracking links come from: YouTube Music's player says "unavailable")."""
+    body = {"context": {"client": {"clientName": "WEB", "clientVersion": YOUTUBE_WEB_VERSION, "hl": "en"}},
+            "videoId": vid}
+    req = urllib.request.Request(f"{YOUTUBE_ORIGIN}/youtubei/v1/player?prettyPrint=false",
+                                 data=json.dumps(body).encode(), headers=youtube_headers(cookie))
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.loads(r.read() or b"{}")
+
+
+def youtube_ping(url, cookie):
+    req = urllib.request.Request(url, headers=youtube_headers(cookie, json_body=False))
+    with urllib.request.urlopen(req, timeout=20) as r:
+        r.read()
+        return r.status
+
+
+class WatchHistory:
+    """One video at a time: begin(vid) when it starts, progress(pos) as it
+    plays (sent at most every HISTORY_EVERY seconds; final: now), done() at
+    its end (watched). Every request runs on a thread of its own; a failure
+    is logged, never in the way of playing."""
+
+    def __init__(self, client="WEB_REMIX"):
+        self.client, self.lock = client, threading.Lock()
+        self.vid, self.cookie, self.urls, self.length, self.cpn = None, None, None, 0.0, ""
+        self.sent_at, self.sent_pos, self.started, self.t0, self.start = 0.0, -1.0, False, 0.0, 0.0
+
+    def begin(self, vid, start=0.0):
+        """start: where it starts playing (a resume, a link's &t=)."""
+        with self.lock:
+            if vid == self.vid:
+                return
+            self.start = float(start or 0)
+            self.vid, self.cookie, self.urls, self.length = vid, None, None, 0.0
+            self.cpn = "".join(random.choice(CPN_ALPHABET) for _ in range(16))
+            self.sent_at, self.sent_pos, self.started = time.monotonic(), -1.0, False
+            self.t0 = time.monotonic()
+        if not history_on():
+            return
+
+        def go():
+            # YouTube Music's player for songs (WEB_REMIX), youtube.com's for
+            # videos, and for what YouTube Music won't give.
+            song, cookie = {}, session()
+            try:
+                if not cookie:
+                    raise Error("signed out")
+                if self.client == "WEB_REMIX":
+                    song = ytmusic(cookie).get_song(vid) or {}
+                if not (song.get("playbackTracking") or {}).get("videostatsPlaybackUrl"):
+                    song = youtube_player(vid, cookie)
+            except Exception as exc:  # noqa: BLE001 — signed out, no network…
+                print(f"{APP}: history: {vid}: {exc}", file=sys.stderr, flush=True)
+                return
+            tracking = song.get("playbackTracking") or {}
+            urls = {k: (tracking.get(k) or {}).get("baseUrl") or "" for k in
+                    ("videostatsPlaybackUrl", "videostatsWatchtimeUrl")}
+            try:
+                length = float((song.get("videoDetails") or {}).get("lengthSeconds") or 0)
+            except (TypeError, ValueError):
+                length = 0.0
+            if not urls["videostatsPlaybackUrl"].startswith("https://"):
+                print(f"{APP}: history: {vid}: no playback tracking (signed out?)", file=sys.stderr, flush=True)
+                return
+            with self.lock:
+                if self.vid != vid:
+                    return
+                self.cookie, self.urls, self.length = cookie, urls, length
+        threading.Thread(target=go, daemon=True).start()
+
+    def progress(self, pos, final=False):
+        """final: sent now (a pause, a stop, another song); when it is past
+        90 % of the length, as watched: YouTube's `final=1`, which marks the
+        whole video watched whatever the position, so never sent before."""
+        with self.lock:
+            vid, cookie, urls, length, cpn = self.vid, self.cookie, self.urls, self.length, self.cpn
+            if not urls or not isinstance(pos, (int, float)) or pos < HISTORY_MIN:
+                return
+            now = time.monotonic()
+            if not final and now - self.sent_at < HISTORY_EVERY:
+                return
+            if abs(pos - self.sent_pos) < 1:
+                return
+            # Near its end: watched (yt-dlp's way, a second before the end).
+            finished = final and bool(length) and pos >= length * 0.9
+            if length and pos >= length - 3:
+                pos = max(0.0, length - 1)
+            # The stretch played since the last ping (a seek back or a
+            # resume: from where it is now).
+            since = self.sent_pos if 0 <= self.sent_pos < pos else \
+                self.start if self.start < pos else max(0.0, pos - (now - self.sent_at))
+            first, self.started, self.sent_at, self.sent_pos = not self.started, True, now, pos
+            rt = now - self.t0
+        base = {"ver": 2, "cpn": cpn, "el": "detailpage", "cmt": f"{pos:.3f}"}
+        # As YouTube's own player says it: real time since the start,
+        # playing or stopped, and the last one marked final.
+        watch = dict(base, st=f"{since:.3f}", et=f"{pos:.3f}", rt=f"{rt:.3f}",
+                     state="paused" if final else "playing", **({"final": 1} if finished else {}))
+
+        def go():
+            try:
+                # Into the history once it really played (the watchtime
+                # alone, without it in the same cpn, moves nothing), then
+                # how far.
+                if first:
+                    youtube_ping(stats_url(urls["videostatsPlaybackUrl"], base), cookie)
+                if urls["videostatsWatchtimeUrl"].startswith("https://"):
+                    youtube_ping(stats_url(urls["videostatsWatchtimeUrl"], watch), cookie)
+            except Exception as exc:  # noqa: BLE001
+                print(f"{APP}: history: {vid}: {exc}", file=sys.stderr, flush=True)
+        threading.Thread(target=go, daemon=True).start()
+
+    def done(self):
+        with self.lock:
+            length = self.length
+        if length:
+            self.progress(length, final=True)
+
+
 class Downloader:
     """Brings songs to the offline folder, one at a time, at low priority,
     in the player's service: the kept playlists' songs (looked at again
@@ -2421,6 +2733,7 @@ def serve(_args):
             self.mpv = Mpv(lambda ev: GLib.idle_add(self.mpv_event, ev),
                            write_cookies_file(cookie) if cookie else None)
             self.scrobbler = Scrobbler()
+            self.history = WatchHistory()
             self.offline = Downloader(lambda: self.mpv.cookies_file)
             self.heard = False  # the song playing given to the downloader
             GLib.timeout_add_seconds(2, self.tick)
@@ -2524,8 +2837,11 @@ def serve(_args):
         def load(self, index, start=0.0, attempt=None):
             if not 0 <= index < len(self.queue):
                 return self.stop_all()
-            self.mpv.start()
             t = self.queue[index]
+            before = self.track()
+            if before and not self.loading and before["videoId"] != t["videoId"]:
+                self.history.progress(self.position(), final=True)
+            self.mpv.start()
             cached = self.streams.get(t["videoId"])
             if attempt is None:
                 attempt = next(a for a in self.ATTEMPTS if self.can(a, t["videoId"]))
@@ -2545,6 +2861,7 @@ def serve(_args):
             self.paused, self.base, self.at = False, float(start), time.monotonic()
             self.own(True)
             self.scrobbler.begin(t)
+            self.history.begin(t["videoId"], start)
             self.changed("Metadata", "PlaybackStatus", "CanGoNext", "CanGoPrevious")
             self.Seeked(dbus.Int64(int(float(start) * 1e6)))
             return self.summary()
@@ -2608,6 +2925,8 @@ def serve(_args):
             pos = self.position()
             self.mpv.command("set_property", "pause", bool(paused))
             self.paused, self.base, self.at = bool(paused), pos, time.monotonic()
+            if paused and not self.loading:
+                self.history.progress(pos, final=True)
             self.changed("PlaybackStatus")
             if not paused:
                 self.resync()
@@ -2635,6 +2954,8 @@ def serve(_args):
             return self.load(prev) if prev is not None else self.seek_to(0)
 
         def stop_all(self):
+            if self.track() and not self.loading:
+                self.history.progress(self.position(), final=True)
             self.mpv.stop()
             self.queue, self.order, self.index, self.paused, self.playlist = [], [], -1, True, ""
             self.changed("Metadata", "PlaybackStatus")
@@ -2647,6 +2968,8 @@ def serve(_args):
             if name == "property-change" and ev.get("name") == "pause" and isinstance(ev.get("data"), bool):
                 if ev["data"] != self.paused and not self.loading:
                     self.base, self.at, self.paused = self.position(), time.monotonic(), ev["data"]
+                    if self.paused:
+                        self.history.progress(self.base, final=True)
                     self.changed("PlaybackStatus")
             elif name == "playback-restart":
                 # Sound actually starts (a song loaded — yt-dlp takes
@@ -2664,6 +2987,7 @@ def serve(_args):
             elif name == "end-file":
                 reason = ev.get("reason")
                 if reason == "eof":
+                    self.history.done()
                     nxt = self.index if self.loop == "Track" else self.after(self.index)
                     self.load(nxt) if nxt is not None else self.stop_all()
                 elif reason == "error":
@@ -2695,6 +3019,7 @@ def serve(_args):
             elif name == "mpv-gone" and self.track():
                 # mpv ended on its own: kept where it was, paused.
                 self.base, self.paused = self.position(), True
+                self.history.progress(self.base, final=True)
                 self.mpv.stop()
                 self.changed("PlaybackStatus")
             return False
@@ -2702,6 +3027,8 @@ def serve(_args):
         def tick(self):
             if self.track() and not self.paused:
                 self.scrobbler.tick(2)
+                if not self.loading:
+                    self.history.progress(self.position())
                 self.idle_since = time.monotonic()
                 # Heard long enough: kept for offline listening (`auto`).
                 if not self.heard and not self.loading and self.position() >= AUTO_AFTER:

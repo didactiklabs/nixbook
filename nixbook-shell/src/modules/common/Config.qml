@@ -1280,6 +1280,10 @@ Singleton {
                 // that offers the quality menu (nixbook's mpv/quality.lua),
                 // at each video; a player without it plays the best.
                 property string videoQuality: "best"
+                // What the background player and the videos opened in mpv
+                // play goes in the YouTube account's history, with how far
+                // it went (nixbook-ytmusic's WatchHistory reads it).
+                property bool youtubeHistory: true
                 property JsonObject youtubeLinks: JsonObject {
                     property bool enable: false
                     property bool videos: true

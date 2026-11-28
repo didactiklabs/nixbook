@@ -137,6 +137,20 @@ ContentPage {
             YouTubeMusicAccount {
                 Layout.fillWidth: true
             }
+            GroupedList {
+                Layout.fillWidth: true
+                ConfigSwitch {
+                    configKey: "media.youtubeHistory";
+                    enabled: !nixManaged;
+                    buttonIcon: "history"
+                    text: Translation.tr("Add what plays here to my YouTube history, with how far I got")
+                    checked: Config.options.media.youtubeHistory
+                    onCheckedChanged: { Config.options.media.youtubeHistory = checked }
+                    StyledToolTip {
+                        text: Translation.tr("Songs of the YouTube Music tab and videos of the YouTube tab: marked as played, and YouTube resumes them where you stopped")
+                    }
+                }
+            }
         }
 
         // The quality YouTube videos start at in mpv (media.videoQuality,

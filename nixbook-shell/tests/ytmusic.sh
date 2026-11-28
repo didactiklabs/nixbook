@@ -34,6 +34,8 @@ expect() { if [ "$2" = "$3" ]; then pass "$1"; else fail "$1" "expected: $2"$'\n
 
 mkdir -m 700 "$tmp/run" "$tmp/state" "$tmp/cache" "$tmp/keyring" "$tmp/bin"
 export XDG_RUNTIME_DIR="$tmp/run" XDG_STATE_HOME="$tmp/state" XDG_CACHE_HOME="$tmp/cache" XDG_CONFIG_HOME="$tmp/config"
+# Nothing told to YouTube's history (its own tests below stub the network).
+export NIXBOOK_YTMUSIC_HISTORY=0
 # A keyring in files: one per kind.
 cat >"$tmp/bin/secret-tool" <<EOF
 #!/usr/bin/env bash
@@ -752,8 +754,15 @@ EOF
 chmod +x "$tmp/bin/mpv"
 PATH="$tmp/bin:$PATH" NIRI_SOCKET='' ytm watch home1111111 --start 42 --volume 35 >/dev/null
 expect "watch: the user's mpv, the video, from the time and at the volume asked" \
-  "--script-opts-append=ytdl_hook-ytdl_path=$tmp/bin/yt-dlp --script-opts-append=ytdl_hook-force_all_formats=no --curl-enabled=no --force-window=immediate --window-maximized=yes --start=42 --volume=35 https://www.youtube.com/watch?v=home1111111" \
-  "$(cat "$tmp/mpv-argv")"
+  "--script-opts-append=ytdl_hook-ytdl_path=$tmp/bin/yt-dlp --script-opts-append=ytdl_hook-force_all_formats=no --curl-enabled=no --force-window=immediate --window-maximized=yes --start=42 --volume=35 --input-ipc-server=$tmp/run/nixbook-ytmusic/video-PID.sock https://www.youtube.com/watch?v=home1111111" \
+  "$(sed 's/video-[0-9]*\.sock/video-PID.sock/' "$tmp/mpv-argv")"
+# Where a video was left: resumed there unless told where to start.
+printf '{"videos": {"home1111111": {"pos": 125.4, "len": 600, "at": %s}}}' "$(date +%s)" \
+  >"$tmp/state/nixbook-ytmusic/video-positions.json"
+PATH="$tmp/bin:$PATH" NIRI_SOCKET='' ytm watch home1111111 >/dev/null
+expect "watch: resumed where it was left" "1" "$(grep -c -- '--start=125 ' "$tmp/mpv-argv")"
+PATH="$tmp/bin:$PATH" NIRI_SOCKET='' ytm watch home1111111 --start 0 >/dev/null
+expect "watch: --start wins over where it was left" "0" "$(grep -c -- '--start=' "$tmp/mpv-argv")"
 expect "watch: the video seen (out of New)" "true" \
   "$(jq '.seen | has("home1111111")' "$tmp/state/nixbook-ytmusic/videos-seen.json")"
 expect "watch: not a video id, refused" "1" "$(
@@ -812,6 +821,64 @@ expect "video-window: ends with the process (or niri)" "0" "$?"
 PATH="$tmp/bin:$PATH" NIRI_SOCKET="$tmp/no-such.sock" ytm watch home1111111 >/dev/null
 expect "watch under niri: the column is maximized instead of mpv's own request" "0" \
   "$(grep -c -- '--window-maximized' "$tmp/mpv-argv")"
+
+# The account's history (WatchHistory): the player answer's tracking links,
+# the playback ping once it really played, the stretch heard since the last
+# ping, `final=1` (YouTube: the whole video watched) only past 90 %.
+cat >"$tmp/history-test.py" <<'PY'
+import importlib.util, sys, time, urllib.parse
+spec = importlib.util.spec_from_file_location("ytm", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+sent = []
+m.session = lambda: "SAPISID=x; __Secure-3PAPISID=y"
+TRACKING = {"videostatsPlaybackUrl": {"baseUrl": "https://s.youtube.com/api/stats/playback?docid={}"},
+            "videostatsWatchtimeUrl": {"baseUrl": "https://s.youtube.com/api/stats/watchtime?docid={}"}}
+
+
+def player(vid, cookie):
+    if sys.argv[2] == "off":
+        raise SystemExit("asked YouTube with the history off")
+    return {"videoDetails": {"lengthSeconds": "200"},
+            "playbackTracking": {k: {"baseUrl": v["baseUrl"].format(vid)} for k, v in TRACKING.items()}}
+
+
+def ping(url, cookie):
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+    sent.append(url.split("?")[0].rsplit("/", 1)[1] + ":" + ",".join(
+        f"{k}={q[k][0]}" for k in ("docid", "st", "et", "final") if k in q))
+
+
+m.youtube_player, m.youtube_ping = player, ping
+h = m.WatchHistory(client="WEB")
+if sys.argv[2] == "off":
+    h.begin("vidAAAAAAAA")
+    time.sleep(0.5)
+    sys.exit(0)
+for step in (lambda: h.begin("vidAAAAAAAA"),
+             lambda: h.progress(3, final=True),     # too short: nothing
+             lambda: h.progress(30, final=True),    # a pause: played, 0 → 30
+             lambda: h.progress(40),                # within a minute: nothing
+             lambda: h.progress(90, final=True),    # stopped: 30 → 90, not watched
+             lambda: h.begin("vidBBBBBBBB"),
+             lambda: h.progress(185, final=True)):  # past 90 %: watched
+    step()
+    time.sleep(0.3)
+print(" ".join(sent))
+m.save_position("vidAAAAAAAA", 90, 200)
+m.save_position("vidBBBBBBBB", 190, 200)
+m.save_position("vidCCCCCCCC", 4, 200)
+print(m.saved_position("vidAAAAAAAA"), m.saved_position("vidBBBBBBBB"), m.saved_position("vidCCCCCCCC"),
+      m.saved_position("vidDDDDDDDD"))
+PY
+history="$(NIXBOOK_YTMUSIC_HISTORY=1 "$py" -P "$tmp/history-test.py" "$script" on)"
+expect "history: played once heard, the stretch since the last ping, watched only near the end" \
+  "playback:docid=vidAAAAAAAA watchtime:docid=vidAAAAAAAA,st=0.000,et=30.000 watchtime:docid=vidAAAAAAAA,st=30.000,et=90.000 playback:docid=vidBBBBBBBB watchtime:docid=vidBBBBBBBB,st=0.000,et=185.000,final=1" \
+  "$(head -1 <<<"$history")"
+expect "positions: resumed where left, not finished nor barely started ones" "90 0 0 0" "$(tail -1 <<<"$history")"
+off=0
+NIXBOOK_YTMUSIC_HISTORY=0 "$py" -P "$tmp/history-test.py" "$script" off 2>/dev/null || off=$?
+expect "history off: YouTube never asked" "0" "$off"
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures failure(s)"
