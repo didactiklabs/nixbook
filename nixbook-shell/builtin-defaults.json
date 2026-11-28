@@ -694,6 +694,7 @@
   "media": {
     "filterDuplicatePlayers": true,
     "videoQuality": "best",
+    "youtubeHistory": true,
     "jellyfinLinks": {
       "enable": false
     },
