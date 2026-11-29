@@ -49,7 +49,10 @@ RippleButton {
         }
     }
 
+    // The bar's has a hover card below the bar instead (bar/JapanesePeek.qml):
+    // a tooltip there covered the icons beside it and took their clicks.
     StyledToolTip {
+        extraVisibleCondition: !root.compact
         text: (Translation.peekActive ? "日本語に戻る (Mod+Shift+J)" : Translation.tr("Show the interface in my language (Mod+Shift+J)"))
             + "\n" + Translation.tr("Right click: practise Japanese with DAI")
     }
