@@ -126,7 +126,7 @@ AbstractBackgroundWidget {
                         Layout.fillWidth: true
                         visible: text.length > 0
                         text: !root.next ? ""
-                            : (root.next.allDay ? "" : `${Qt.locale().toString(root.next.start, root.fmt)} – ${Qt.locale().toString(root.next.end, root.fmt)}`)
+                            : (root.next.allDay ? "" : `${Translation.locale.toString(root.next.start, root.fmt)} – ${Translation.locale.toString(root.next.end, root.fmt)}`)
                               + (root.next.location ? `${root.next.allDay ? "" : " • "}${root.next.location}` : "")
                         font.pixelSize: Appearance.font.pixelSize.smaller
                         elide: Text.ElideRight

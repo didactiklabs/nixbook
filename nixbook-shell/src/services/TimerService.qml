@@ -338,8 +338,8 @@ Singleton {
         else
             alarm.enabled = false;
         if (late > root.alarmMissedSeconds) {
-            Quickshell.execDetached(["notify-send", "-a", "Shell", "Missed alarm",
-                (alarm.label || Translation.tr("Alarm")) + " · " + Qt.formatDateTime(new Date((now - late) * 1000), Qt.locale().dateTimeFormat(Locale.ShortFormat))]);
+            Quickshell.execDetached(["notify-send", "-a", "Shell", Translation.tr("Missed alarm"),
+                (alarm.label || Translation.tr("Alarm")) + " · " + Qt.formatDateTime(new Date((now - late) * 1000), Translation.locale.dateTimeFormat(Locale.ShortFormat))]);
             return;
         }
         root.ringAlarm();

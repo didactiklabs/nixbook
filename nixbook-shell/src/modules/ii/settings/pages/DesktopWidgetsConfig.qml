@@ -594,7 +594,7 @@ ContentPage {
                 ConfigSelectionArray {
                     configKey: "background.widgets.clock.cookie.dialNumberStyle";
                     enabled: !nixManaged;
-                    text: "Dial Style"
+                    text: Translation.tr("Dial Style")
                     icon: "graph_6"
                     currentValue: Config.options.background.widgets.clock.cookie.dialNumberStyle
                     onSelected: newValue => {

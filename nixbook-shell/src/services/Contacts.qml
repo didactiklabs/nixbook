@@ -6,6 +6,7 @@ import qs.modules.common
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs.services
 
 /**
  * The contacts of every account (services/Accounts.qml), merged by
@@ -127,7 +128,7 @@ Singleton {
     function birthdayText(b) {
         if (b.days === 0) return Translation.tr("Today")
         if (b.days === 1) return Translation.tr("Tomorrow")
-        return Qt.locale().toString(b.date, b.days < 7 ? "ddd d" : "MMM d")
+        return Translation.locale.toString(b.date, b.days < 7 ? "ddd d" : "MMM d")
     }
 
     // Accents and case ignored; every word must match; phone numbers by

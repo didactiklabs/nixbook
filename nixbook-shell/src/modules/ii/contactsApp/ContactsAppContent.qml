@@ -78,7 +78,7 @@ Rectangle {
         if (minutes < 60) return Translation.tr("Synced %1 min ago").arg(minutes)
         const d = new Date(ms)
         const today = new Date().toDateString() === d.toDateString()
-        return Translation.tr("Synced %1").arg(Qt.locale().toString(d, today ? (Config.options?.time.format ?? "hh:mm") : "MMM d"))
+        return Translation.tr("Synced %1").arg(Translation.locale.toString(d, today ? (Config.options?.time.format ?? "hh:mm") : "MMM d"))
     }
     // Ticks so "5 min ago" follows the clock.
     property real now: Date.now()

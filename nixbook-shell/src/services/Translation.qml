@@ -23,6 +23,10 @@ Singleton {
     // (scripts/ja-ui-text.py), so menus keep their size.
     readonly property var japaneseLevels: ["", "ja_JP@romaji", "ja_JP@kana", "ja_JP@furigana", "ja_JP"]
     readonly property int japaneseLevel: Math.max(0, Math.min(4, Config?.options.language.japanese?.level ?? 0))
+    // What dates and times are written with (day and month names, formats):
+    // Japanese from the kanji level up (日曜日, 11月), the system's otherwise
+    // (romaji and kana have no Japanese date to read: 日 is a kanji).
+    readonly property var locale: root.japaneseLevel >= 3 ? Qt.locale("ja_JP") : Qt.locale()
     property bool isScanning: scanLanguagesProcess.running
     property bool isLoading: false
     property string translationKeepSuffix: "/*keep*/"

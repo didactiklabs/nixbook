@@ -151,7 +151,7 @@ AbstractBackgroundWidget {
                                 font.pixelSize: Appearance.font.pixelSize.huge * root.textScale
                                 font.weight: Font.Medium
                                 color: Appearance.colors.colOnPrimaryContainer
-                                text: "To-Do"
+                                text: Translation.tr("To-Do")
                             }
                             StyledText {
                                 Layout.fillWidth: true

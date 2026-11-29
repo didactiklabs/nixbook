@@ -257,7 +257,7 @@ Item {
                     compact: true
                     enabled: !root.readOnly
                     icon: "event"
-                    text: Qt.locale().toString(root.startDay, "ddd d MMM yyyy")
+                    text: Translation.locale.toString(root.startDay, "ddd d MMM yyyy")
                     onClicked: startPicker.open()
                     DuePicker {
                         id: startPicker
@@ -287,7 +287,7 @@ Item {
                     compact: true
                     enabled: !root.readOnly
                     icon: "event"
-                    text: Qt.locale().toString(root.endDay, "ddd d MMM yyyy")
+                    text: Translation.locale.toString(root.endDay, "ddd d MMM yyyy")
                     onClicked: endPicker.open()
                     DuePicker {
                         id: endPicker

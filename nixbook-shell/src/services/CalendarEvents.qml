@@ -1,6 +1,7 @@
 pragma Singleton
 import qs
 import QtQuick
+import qs.services
 import Quickshell
 import Quickshell.Io
 import qs.modules.common
@@ -115,7 +116,7 @@ Singleton {
     // "Fri 09:00", "All day".
     function whenText(event, now = new Date()) {
         const fmt = Config.options?.time.format ?? "hh:mm"
-        const at = d => Qt.locale().toString(d, fmt)
+        const at = d => Translation.locale.toString(d, fmt)
         if (event.allDay)
             return Translation.tr("All day")
         if (event.start <= now)
@@ -127,7 +128,7 @@ Singleton {
         const days = Math.floor((new Date(event.start.getFullYear(), event.start.getMonth(), event.start.getDate()) - today) / 86400000)
         if (days === 0) return at(event.start)
         if (days === 1) return Translation.tr("Tomorrow %1").arg(at(event.start))
-        return `${Qt.locale().toString(event.start, "ddd")} ${at(event.start)}`
+        return `${Translation.locale.toString(event.start, "ddd")} ${at(event.start)}`
     }
 
     // Reload around `date` when it falls outside the loaded window (month

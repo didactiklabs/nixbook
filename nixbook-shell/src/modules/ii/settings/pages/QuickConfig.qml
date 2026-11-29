@@ -579,7 +579,7 @@ ContentPage {
                                 }
                             }
                             StyledToolTip {
-                                text: "Change accent color"
+                                text: Translation.tr("Change accent color")
                             }
                         }
 

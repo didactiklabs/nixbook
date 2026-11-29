@@ -114,7 +114,7 @@ Rectangle {
     function timeText(e) {
         const fmt = Config.options?.time.format ?? "hh:mm"
         if (e.allDay) return Translation.tr("All day")
-        return `${Qt.locale().toString(e.start, fmt)} – ${Qt.locale().toString(e.end, fmt)}`
+        return `${Translation.locale.toString(e.start, fmt)} – ${Translation.locale.toString(e.end, fmt)}`
     }
 
     Keys.onPressed: event => {
@@ -168,7 +168,7 @@ Rectangle {
                 }
                 StyledText {
                     Layout.fillWidth: true
-                    text: Qt.locale().toString(root.month, "MMMM yyyy")
+                    text: Translation.locale.toString(root.month, "MMMM yyyy")
                     font.pixelSize: Appearance.font.pixelSize.hugeass
                     color: Appearance.colors.colOnLayer0
                     elide: Text.ElideRight
@@ -227,7 +227,7 @@ Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         horizontalAlignment: Text.AlignHCenter
-                        text: Qt.locale().toString(modelData, "ddd")
+                        text: Translation.locale.toString(modelData, "ddd")
                         font.pixelSize: Appearance.font.pixelSize.smaller
                         color: Appearance.colors.colSubtext
                     }
@@ -310,7 +310,7 @@ Rectangle {
                                         }
                                         StyledText {
                                             Layout.fillWidth: true
-                                            text: (chip.modelData.allDay ? "" : Qt.locale().toString(chip.modelData.start, Config.options?.time.format ?? "hh:mm") + " ")
+                                            text: (chip.modelData.allDay ? "" : Translation.locale.toString(chip.modelData.start, Config.options?.time.format ?? "hh:mm") + " ")
                                                 + chip.modelData.summary
                                             elide: Text.ElideRight
                                             font.pixelSize: Appearance.font.pixelSize.smallest
@@ -542,7 +542,7 @@ Rectangle {
                         StyledText {
                             Layout.fillWidth: true
                             Layout.leftMargin: 6
-                            text: Qt.locale().toString(root.selectedDay, "dddd d MMMM")
+                            text: Translation.locale.toString(root.selectedDay, "dddd d MMMM")
                             font.pixelSize: Appearance.font.pixelSize.larger
                             font.weight: Font.Medium
                             color: Appearance.colors.colOnLayer1

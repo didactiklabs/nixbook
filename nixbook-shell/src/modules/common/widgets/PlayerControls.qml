@@ -163,7 +163,7 @@ Item {
                 font.pixelSize: root.compact ? Appearance.font.pixelSize.normal : Appearance.font.pixelSize.large
                 color: root.blendedColors.colOnLayer0
                 elide: Text.ElideRight
-                readonly property string title: StringUtils.cleanMusicTitle(root.player?.trackTitle) || "Untitled"
+                readonly property string title: StringUtils.cleanMusicTitle(root.player?.trackTitle) || Translation.tr("Untitled")
                 text: root.compact && (root.player?.trackArtist ?? "") !== "" ? `${title} · ${root.player.trackArtist}` : title
                 animateChange: true
                 animationDistanceX: 6

@@ -154,7 +154,7 @@ Item {
         precision: SystemClock.Minutes
     }
     readonly property real clockSize: Math.min(root.persona ? 168 : 150, root.height * (root.persona ? 0.17 : 0.15))
-    readonly property string timeText: Qt.locale().toString(clock.date, Config.options?.time.format ?? "hh:mm")
+    readonly property string timeText: Translation.locale.toString(clock.date, Config.options?.time.format ?? "hh:mm")
 
     ColumnLayout {
         id: clockColumn
@@ -186,7 +186,7 @@ Item {
             StyledText {
                 id: dateText
                 anchors.centerIn: parent
-                text: root.persona ? Qt.locale().toString(clock.date, "dddd  MM/dd").toUpperCase() : Qt.locale().toString(clock.date, "dddd d MMMM")
+                text: root.persona ? Translation.locale.toString(clock.date, "dddd  MM/dd").toUpperCase() : Translation.locale.toString(clock.date, "dddd d MMMM")
                 font.family: root.persona ? Persona.titleFont : Appearance.font.family.main
                 font.pixelSize: Appearance.font.pixelSize.huge
                 font.weight: root.persona ? Font.Bold : Font.Medium

@@ -67,7 +67,7 @@ ContentPage {
 
                 StyledText {
                     Layout.fillWidth: true
-                    text: "Kernel " + (SystemInfo.kernelVersion || "Loading...")
+                    text: Translation.tr("Kernel %1").arg(SystemInfo.kernelVersion || Translation.tr("Loading..."))
                     font.pixelSize: Appearance.font.pixelSize.normal
                     font.weight: Font.Medium
                     color: Appearance.colors.colSubtext
@@ -160,7 +160,7 @@ ContentPage {
 
             AboutCard {
                 icon: "memory"
-                label: "Memory"
+                label: Translation.tr("Memory")
                 value: SystemInfo.memory || "Loading..."
                 Layout.fillWidth: true
             }
@@ -168,7 +168,7 @@ ContentPage {
             AboutCard {
                 icon: "storage"
                 iconShape: MaterialShape.Shape.Cookie6Sided
-                label: "Disk"
+                label: Translation.tr("Disk")
                 value: SystemInfo.disk || "Loading..."
                 Layout.fillWidth: true
             }
@@ -176,7 +176,7 @@ ContentPage {
             AboutCard {
                 visible: !isMinimal
                 icon: "terminal"
-                label: "Shell"
+                label: Translation.tr("Shell")
                 iconShape: MaterialShape.Shape.Gem
                 value: SystemInfo.shell || "Loading..."
                 Layout.fillWidth: true
@@ -184,7 +184,7 @@ ContentPage {
 
             AboutCard {
                 icon: "package_2"
-                label: "Packages"
+                label: Translation.tr("Packages")
                 iconShape: MaterialShape.Shape.Sunny
                 value: SystemInfo.packages || "Loading..."
                 Layout.fillWidth: true
@@ -192,7 +192,7 @@ ContentPage {
 
             AboutCard {
                 icon: "update"
-                label: "Updates"
+                label: Translation.tr("Updates")
                 iconShape: MaterialShape.Shape.Cookie9Sided
                 value: UpdateState.updating ? "Updating..." : UpdateState.checking ? "Checking..." : UpdateState.updateAvailable ? "Update available" : "Up to date"
                 Layout.fillWidth: true
@@ -204,7 +204,7 @@ ContentPage {
             AboutCard {
                 visible: !isMinimal
                 icon: "timelapse"
-                label: "Uptime"
+                label: Translation.tr("Uptime")
                 iconShape: MaterialShape.Shape.Cookie12Sided
                 value: DateTime.uptime || "Loading..."
                 Layout.fillWidth: true

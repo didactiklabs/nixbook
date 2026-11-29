@@ -45,6 +45,16 @@ characters. A fontconfig rule for the shell's process alone
 (`~/.config/fontconfig/conf.d/56-nixbook-shell-japanese.conf`) puts Noto Sans
 CJK JP after Inter.
 
+Dates and times follow from the kanji level up: day and month names in
+Japanese (`Translation.locale`), and a date format you haven't changed is
+written the Japanese way, 11月29日(日), 2026/11/29 (Settings → General → Time:
+a format of your own stays yours). At the romaji and kana levels dates keep
+the system's language: a Japanese date has no kana form (日 is a kanji).
+
+Not translated: what the shell's shell scripts say in their own
+notifications (recording, live wallpapers), and names (apps, themes,
+services).
+
 From a terminal: `nixbook-shell ipc call japanese level 2`.
 
 ## A word at a time

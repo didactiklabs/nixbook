@@ -25,7 +25,7 @@ ColumnLayout {
         const yesterday = new Date(today.getTime() - NotificationHistory.dayMs);
         if (d.toDateString() === today.toDateString()) return Translation.tr("Today");
         if (d.toDateString() === yesterday.toDateString()) return Translation.tr("Yesterday");
-        return Qt.locale().toString(d, "ddd d MMM yyyy");
+        return Translation.locale.toString(d, "ddd d MMM yyyy");
     }
 
     // Newest first, with a { header } row before each day. The day is told
@@ -110,7 +110,7 @@ ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 6
                                     StyledText {
-                                        text: Qt.locale().toString(new Date(card.entry.time), Config.options?.time?.format ?? "hh:mm")
+                                        text: Translation.locale.toString(new Date(card.entry.time), Config.options?.time?.format ?? "hh:mm")
                                         font.pixelSize: Appearance.font.pixelSize.smaller
                                         color: Appearance.colors.colSubtext
                                     }

@@ -121,9 +121,9 @@ Rectangle {
         const now = new Date()
         const fmt = Config.options?.time.format ?? "hh:mm"
         const days = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000)
-        if (days === 0) return Qt.locale().toString(d, fmt)
-        if (days < 7) return `${Qt.locale().toString(d, "ddd")} ${Qt.locale().toString(d, fmt)}`
-        return Qt.locale().toString(d, d.getFullYear() === now.getFullYear() ? "MMM d" : "MMM d, yyyy")
+        if (days === 0) return Translation.locale.toString(d, fmt)
+        if (days < 7) return `${Translation.locale.toString(d, "ddd")} ${Translation.locale.toString(d, fmt)}`
+        return Translation.locale.toString(d, d.getFullYear() === now.getFullYear() ? "MMM d" : "MMM d, yyyy")
     }
     function titleOf(content) {
         return content.split("\n").map(l => l.trim()).find(l => l !== "") ?? ""

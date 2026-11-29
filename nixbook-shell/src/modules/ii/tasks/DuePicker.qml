@@ -50,7 +50,7 @@ Popup {
             StyledText {
                 Layout.fillWidth: true
                 Layout.leftMargin: 6
-                text: Qt.locale().toString(root.month, "MMMM yyyy")
+                text: Translation.locale.toString(root.month, "MMMM yyyy")
                 font.weight: Font.Medium
                 color: Appearance.colors.colOnLayer3
             }
@@ -89,7 +89,7 @@ Popup {
                     required property int index
                     width: 34
                     horizontalAlignment: Text.AlignHCenter
-                    text: Qt.locale().dayName((Qt.locale().firstDayOfWeek + index) % 7, Locale.NarrowFormat)
+                    text: Translation.locale.dayName((Qt.locale().firstDayOfWeek + index) % 7, Locale.NarrowFormat)
                     font.pixelSize: Appearance.font.pixelSize.smaller
                     color: Appearance.colors.colSubtext
                 }

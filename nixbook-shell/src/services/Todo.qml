@@ -214,7 +214,7 @@ Singleton {
         if (days === 1) return Translation.tr("Tomorrow")
         if (days === -1) return Translation.tr("Yesterday")
         const fmt = due.getFullYear() === now.getFullYear() ? "ddd, MMM d" : "ddd, MMM d, yyyy"
-        return Qt.locale().toString(due, fmt)
+        return Translation.locale.toString(due, fmt)
     }
 
     function _daysLeft(due) {

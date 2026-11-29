@@ -264,7 +264,7 @@ AbstractBackgroundWidget {
 
                         StyledText {
                             Layout.fillWidth: true
-                            text: "Hi, " + root.username + "!"
+                            text: Translation.tr("Hi, %1!").arg(root.username)
                             font.pixelSize: Appearance.font.pixelSize.normal
                             font.weight: Font.Bold
                             color: Appearance.colors.colOnPrimaryContainer
@@ -462,7 +462,7 @@ AbstractBackgroundWidget {
                                         font.pixelSize: Appearance.font.pixelSize.small
                                         font.weight: Font.DemiBold
                                         color: Appearance.colors.colPrimaryContainer
-                                        text: GlobalStates.screenLocked ? "Locked" : "Lock"
+                                        text: GlobalStates.screenLocked ? Translation.tr("Locked") : Translation.tr("Lock")
                                     }
                                 }
                                 MouseArea {
@@ -578,7 +578,7 @@ AbstractBackgroundWidget {
                     }
                     StyledText {
                         Layout.fillWidth: true
-                        text: "Up • " + DateTime.uptime
+                        text: Translation.tr("Up • %1").arg(DateTime.uptime)
                         font.pixelSize: Appearance.font.pixelSize.smaller
                         color: Appearance.colors.colOnLayer1
                         opacity: 0.6
@@ -835,7 +835,7 @@ AbstractBackgroundWidget {
                                         font.pixelSize: Appearance.font.pixelSize.small
                                         font.weight: Font.DemiBold
                                         color: Appearance.colors.colPrimaryContainer
-                                        text: GlobalStates.screenLocked ? "Locked" : "Lock"
+                                        text: GlobalStates.screenLocked ? Translation.tr("Locked") : Translation.tr("Lock")
                                     }
                                 }
                                 MouseArea {

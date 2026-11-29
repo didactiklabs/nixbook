@@ -48,7 +48,7 @@ EOF
 
 # The single words Japanese has no shorter natural form for, checked where
 # they sit (rows that grow with their text, or text that elides).
-ALLOWED_WIDE='^(Desktop|Silent|or|Style|Tonal Spot|No|Float|Clipboard|Stopwatch|Overlay|Screenshot|No cut-in|No player|%1 variant|Blur widgets|Client secret|Tablet|Pair|Unpair|dirty|Unstar|City|In|Agent|Preset|Desktop widgets|Fade|Disk|Sign out|Smart clipboard|Font|Pixel|Text|Widgets|Variant|Profile|File|Project|Offline|Online|Projects|Arabic|Dutch|Greek|Hindi|Italian)$'
+ALLOWED_WIDE='^(Displays|Security|Desktop|Silent|or|Style|Tonal Spot|No|Float|Clipboard|Stopwatch|Overlay|Screenshot|No cut-in|No player|%1 variant|Blur widgets|Client secret|Tablet|Pair|Unpair|dirty|Unstar|City|In|Agent|Preset|Desktop widgets|Fade|Disk|Sign out|Smart clipboard|Font|Pixel|Text|Widgets|Variant|Profile|File|Project|Offline|Online|Projects|Arabic|Dutch|Greek|Hindi|Italian)$'
 
 report=$("$py" -I "$tool" check "$shell/src/translations/ja_JP.json" --latin "$latin" --cjk "$cjk" --keys "$tmp/keys.json" || true)
 failed=0

@@ -247,7 +247,7 @@ Item {
                             const m = /^(\d{4}|-)-?(\d{2})-(\d{2})$/.exec(b)
                             if (!m) return b
                             const d = new Date(m[1].length === 4 ? Number(m[1]) : 2000, Number(m[2]) - 1, Number(m[3]))
-                            return Qt.locale().toString(d, m[1].length === 4 ? "MMMM d, yyyy" : "MMMM d")
+                            return Translation.locale.toString(d, m[1].length === 4 ? "MMMM d, yyyy" : "MMMM d")
                         }
                         caption: !root.birthday ? ""
                             : root.birthday.days === 0 ? (root.birthday.age ? Translation.tr("Today! Turns %1").arg(root.birthday.age) : Translation.tr("Today!"))
@@ -295,7 +295,7 @@ Item {
                 Layout.topMargin: 10
                 horizontalAlignment: Text.AlignHCenter
                 visible: (root.contact?.updated ?? "") !== ""
-                text: Translation.tr("Changed %1").arg(Qt.locale().toString(new Date(root.contact?.updated ?? 0), "MMM d, yyyy"))
+                text: Translation.tr("Changed %1").arg(Translation.locale.toString(new Date(root.contact?.updated ?? 0), "MMM d, yyyy"))
                 font.pixelSize: Appearance.font.pixelSize.smallest
                 color: Appearance.colors.colSubtext
             }

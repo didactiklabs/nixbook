@@ -901,7 +901,7 @@ Item {
                             StyledText {
                                 Layout.alignment: row.mine ? Qt.AlignRight : Qt.AlignLeft
                                 text: {
-                                    const when = Qt.locale().toString(new Date(row.msg.time), Config.options?.time.format ?? "hh:mm");
+                                    const when = Translation.locale.toString(new Date(row.msg.time), Config.options?.time.format ?? "hh:mm");
                                     if (!row.mine || row.deleted) return when;
                                     if (row.msg.deleting) return Translation.tr("%1 · deleting…").arg(when);
                                     if (row.msg.deleteError)
