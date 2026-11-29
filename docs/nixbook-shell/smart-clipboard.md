@@ -53,7 +53,7 @@ take come first. Each kind has its switch (`ai.clipboard.kinds.<kind>`);
 need translated, `ai.clipboard.currency` the one amounts convert to (empty:
 from your language). State in `$XDG_STATE_HOME/nixbook-shell/smart-clipboard.json`.
 
-`nixbook-shell ipc call smartClipboard status|classify TEXT|offer TEXT|run|runChip N|dismiss|reset`
+From a terminal: `nixbook-shell ipc call smartClipboard status|classify TEXT|offer TEXT|run|runChip N|dismiss|reset`
 (`classify` shows what a text is with no side effect; `offer` shows its chips
 as if just copied, for demos). Agents can't: `smartClipboard` is in
 desktop-mcp's `shellIpcDenyTargets`.
