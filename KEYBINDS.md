@@ -219,6 +219,13 @@ Source: `homeManagerModules/macosShellKeys.nix` (`customHomeManagerModules.macos
 
 macOS's own `Command+Shift+4` / `Command+Shift+5` keep working.
 
+Input sources (`homeManagerModules/macosInputSources.nix`, `customHomeManagerModules.macosInputSources.ctrlSpace`): macOS's own shortcuts, rebound to fcitx5's.
+
+| Keybind               | Action                                    | Linux (fcitx5)     |
+| --------------------- | ----------------------------------------- | ------------------ |
+| `Control+Space`       | Next input source (Japanese, the layout…) | `Ctrl+Space`       |
+| `Control+Shift+Space` | Previous input source                     | `Ctrl+Shift+Space` |
+
 ---
 
 ## Sway (SwayFX i3-like compositor — anya)

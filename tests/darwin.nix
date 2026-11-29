@@ -85,6 +85,17 @@ in
         )
       ) (lib.attrValues users)
     );
+    # Input sources (fcitx5Config's counterpart): Japanese on at activation.
+    inputSources = check "macosInputSources isn't set up (activation, Japanese)" (
+      lib.all (
+        hm:
+        !(hm.customHomeManagerModules.macosInputSources.enable or false)
+        || (
+          hm.home.activation ? macosInputSources
+          && lib.hasInfix "Kotoeri" hm.home.activation.macosInputSources.data
+        )
+      ) (lib.attrValues users)
+    );
     # Required by OmniWM: "Displays have separate Spaces".
     spaces = check "system.defaults.spaces.spans-displays isn't false" (
       config.system.defaults.spaces.spans-displays == false

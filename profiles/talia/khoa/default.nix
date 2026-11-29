@@ -47,6 +47,8 @@
     rtk.enable = true;
     omniwmConfig.enable = true;
     macosShellKeys.enable = true;
+    # Japanese (fcitx5 Mozc on totoro) with macOS's own input method.
+    macosInputSources.enable = true;
     zenBrowserConfig.enable = true;
     rbwConfig = {
       enable = true;
