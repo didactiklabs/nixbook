@@ -303,6 +303,59 @@ ContentPage {
                         value: Config.options.language.ui === "auto" ? Qt.locale().name : Config.options.language.ui
                     }
                 }
+
+                // Learning Japanese: every menu in Japanese, one script at a
+                // time. The names are the levels themselves, never translated.
+                ConfigSelectionArray {
+                    configKey: "language.japanese.level";
+                    enabled: !nixManaged;
+                    text: Translation.tr("Learning Japanese")
+                    icon: "school"
+                    currentValue: Config.options.language.japanese.level
+                    onSelected: newValue => {
+                        Config.options.language.japanese.level = newValue;
+                    }
+                    options: [
+                        { displayName: Translation.tr("Off"), value: 0 },
+                        { displayName: "Rōmaji", value: 1 },
+                        { displayName: "かな", value: 2 },
+                        { displayName: "漢字(かんじ)", value: 3 },
+                        { displayName: "日本語", value: 4 },
+                    ]
+                }
+                StyledText {
+                    Layout.leftMargin: 8
+                    Layout.rightMargin: 8
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    color: Appearance.colors.colSubtext
+                    font.pixelSize: Appearance.font.pixelSize.small
+                    text: Translation.tr("The whole interface in Japanese: in romaji first, then in kana, then with kanji and their reading, then as Japanese is written. It replaces the interface language while on. A text too long for its place stays one step back.")
+                }
+                // The word widget (Settings > Desktop widgets: Japanese word).
+                ConfigSpinBox {
+                    configKey: "language.japanese.newPerDay";
+                    enabled: !nixManaged;
+                    icon: "school"
+                    text: Translation.tr("New words a day")
+                    value: Config.options.language.japanese.newPerDay
+                    from: 1
+                    to: 50
+                    stepSize: 1
+                    onValueChanged: {
+                        Config.options.language.japanese.newPerDay = value;
+                    }
+                }
+                ConfigSwitch {
+                    configKey: "language.japanese.lockScreen";
+                    enabled: !nixManaged;
+                    buttonIcon: "lock"
+                    text: Translation.tr("Today's word on the lock screen")
+                    checked: Config.options.language.japanese.lockScreen
+                    onCheckedChanged: {
+                        Config.options.language.japanese.lockScreen = checked;
+                    }
+                }
             }
         }
 

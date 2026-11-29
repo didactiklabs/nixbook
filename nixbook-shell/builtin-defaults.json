@@ -377,6 +377,13 @@
         "y": 100,
         "z": 0
       },
+      "japaneseWord": {
+        "enable": false,
+        "placementStrategy": "free",
+        "x": 420,
+        "y": 380,
+        "z": 0
+      },
       "media": {
         "enable": false,
         "placementStrategy": "free",
@@ -655,6 +662,11 @@
     "refreshMinutes": 15
   },
   "language": {
+    "japanese": {
+      "level": 0,
+      "lockScreen": true,
+      "newPerDay": 5
+    },
     "translator": {
       "sourceLanguage": "auto",
       "targetLanguage": "auto"

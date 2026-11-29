@@ -165,6 +165,7 @@ export default defineConfig({
           { text: 'Desktop control for AI agents', link: '/nixbook-shell/desktop-agents' },
           { text: 'Kiroshi scan', link: '/nixbook-shell/kiroshi' },
           { text: 'Smart clipboard', link: '/nixbook-shell/smart-clipboard' },
+          { text: 'Learning Japanese', link: '/nixbook-shell/japanese' },
           { text: 'Fixes it makes itself', link: '/nixbook-shell/self-improve' },
         ],
       },

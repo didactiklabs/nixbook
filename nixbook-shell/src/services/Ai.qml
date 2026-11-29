@@ -214,6 +214,23 @@ Singleton {
         if (select) root.selectChat(chat);
         return chat;
     }
+    // Japanese practice (the word widget's Practise, IPC japanese practice):
+    // a new tab with DAI, whose system prompt asks for Japanese at the
+    // user's level (JapaneseWords.practicePrompt), opened in the left panel
+    // and started at once. DAI only: nothing without Claude Code or with
+    // online AI off (policies.ai).
+    function startJapanesePractice() {
+        if ((Config.options?.policies?.ai ?? 1) !== 1 || root.models["claude"] === undefined) return false;
+        let slot = 1;
+        while (root.chats.some(c => c.slot === slot)) slot++;
+        const chat = chatComponent.createObject(root, { slot: slot, japanesePractice: true });
+        root.chats = [...root.chats, chat];
+        root.selectChat(chat);
+        GlobalStates.sidebarLeftOpen = true;
+        chat.sendUserMessage(Translation.tr("Let's practise Japanese."));
+        return true;
+    }
+
     // A tab the bubble made and left empty goes (not the last one, not the
     // one shown in the panel).
     function dropIfEmpty(chat) {
@@ -879,6 +896,7 @@ Singleton {
         const system = root.stableSystemPrompt
             + "\n\nYou are DAI (for desktop AI), the assistant built into the user's desktop (you run on Anthropic's Claude): when asked your name, you are DAI. You are answering in the desktop shell's side panel: keep answers short. While you work, don't narrate each step or say the same thing twice, and never write notes or plans to yourself in the chat: everything you write is shown. A tool's reply already says whether it worked: don't call another tool to check, and call independent steps together in one message."
             + (privacy ? " " + root.privacyPrompt : "")
+            + (chat.japanesePractice ? " " + JapaneseWords.practicePrompt() : "")
             + (Config.options.ai.claudeCode.asComputer ? root.asComputerPrompt(desktop) : "")
             + (desktop ? " For anything about this machine beyond its summary above (how-tos, key bindings, Neovim keymaps, packages, modules), call machine_help; for a desktop tool's full guide, the tool with help: true (or tool_help)."
                 : " (machine_help isn't available now: the desktop tools are off; answer from the summary above and your own knowledge.)")
@@ -1217,6 +1235,7 @@ Singleton {
             // Started in Claude's speech bubble (Mod+C, the voice, Full AI):
             // listed there with Claude's own threads (Initiative.threads).
             fromBubble: old?.fromBubble ?? chat.fromBubble,
+            japanesePractice: old?.japanesePractice ?? chat.japanesePractice,
         };
         historyChatFile.path = root.historyChatPath(chat.chatId);
         historyChatFile.setText(JSON.stringify({ version: 1, id: chat.chatId, claudeSessionId: chat.claudeSessionId, messages }));
@@ -1248,6 +1267,8 @@ Singleton {
             if (chat === root.current) root.addMessage(Translation.tr("That conversation can't be read any more."), root.interfaceRole);
             return false;
         }
+        // A practice conversation reopened goes on as one.
+        chat.japanesePractice = root.history.find(c => c.id === id)?.japanesePractice ?? false;
         chat.openSaved(id, saved);
         return true;
     }

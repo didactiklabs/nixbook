@@ -207,6 +207,70 @@ MouseArea {
         }
     }
 
+    // Today's Japanese word (services/JapaneseWords.qml), while the interface
+    // is learning Japanese (language.japanese.level, lockScreen): written at
+    // its level, with its meaning; nothing to press here.
+    Rectangle {
+        id: japaneseWord
+        readonly property var word: JapaneseWords.lockWord
+        readonly property var shown: JapaneseWords.display(word)
+        visible: JapaneseWords.level > 0 && (Config.options.language.japanese.lockScreen ?? true) && word !== null
+        anchors {
+            right: parent.right
+            bottom: mainIsland.top
+            margins: 24
+        }
+        implicitWidth: Math.min(360, Math.max(200, wordColumn.implicitWidth + 40))
+        implicitHeight: wordColumn.implicitHeight + 28
+        radius: Appearance.rounding.large
+        color: Appearance.colors.colLayer1
+        opacity: root.toolbarOpacity
+        scale: root.toolbarScale
+
+        ColumnLayout {
+            id: wordColumn
+            anchors { fill: parent; margins: 14; leftMargin: 20; rightMargin: 20 }
+            spacing: 0
+            StyledText {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                text: japaneseWord.shown.ruby
+                visible: text.length > 0
+                font.pixelSize: Appearance.font.pixelSize.small
+                color: Appearance.colors.colSubtext
+            }
+            StyledText {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                text: japaneseWord.shown.main
+                font.pixelSize: 34
+                font.weight: Font.Medium
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 18
+                color: Appearance.colors.colOnLayer1
+            }
+            StyledText {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                text: JapaneseWords.level === 4 ? `${japaneseWord.word?.r ?? ""} · ${japaneseWord.word?.ro ?? ""}` : japaneseWord.shown.sub
+                visible: text.length > 0
+                font.pixelSize: Appearance.font.pixelSize.small
+                color: Appearance.colors.colSubtext
+            }
+            StyledText {
+                Layout.fillWidth: true
+                Layout.topMargin: 4
+                horizontalAlignment: Text.AlignHCenter
+                text: japaneseWord.word?.m ?? ""
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: Appearance.colors.colOnSurfaceVariant
+            }
+        }
+    }
+
     // Main toolbar: password box
     Toolbar {
         id: mainIsland

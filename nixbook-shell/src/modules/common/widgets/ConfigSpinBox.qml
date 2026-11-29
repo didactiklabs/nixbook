@@ -45,6 +45,9 @@ RowLayout {
         StyledText {
             id: labelWidget
             Layout.fillWidth: true
+            // Two spin boxes share a row (Battery): a long label (a
+            // translation) is cut, not drawn under the next one's field.
+            elide: Text.ElideRight
             text: root.text
             color: Appearance.colors.colOnSecondaryContainer
             opacity: root.enabled ? 1 : 0.4

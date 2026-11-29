@@ -28,6 +28,7 @@ let
       && !(lib.hasSuffix ".pyc" path);
   };
   generatedAssets = import ./generated-assets.nix { inherit pkgs; };
+  japaneseUi = import ./japanese-ui.nix { inherit pkgs; };
 
   # Quickshell config directory name, i.e. the `qs -c <name>` argument.
   # Already baked into the vendored scripts (QUICKSHELL_CONFIG_NAME).
@@ -159,6 +160,9 @@ pkgs.stdenvNoCC.mkDerivation {
   buildPhase = ''
     runHook preBuild
     cp -r --no-preserve=mode ${generatedAssets}/. assets/
+    # Learning Japanese: the interface's levels (translations/ja_JP@*.json)
+    # and the word widget's deck (assets/japanese/).
+    cp -r --no-preserve=mode ${japaneseUi}/. ./
     runHook postBuild
   '';
 
@@ -204,6 +208,7 @@ pkgs.stdenvNoCC.mkDerivation {
     inherit
       configName
       generatedAssets
+      japaneseUi
       matugenConfig
       pythonEnv
       ;

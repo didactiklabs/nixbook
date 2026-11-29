@@ -12,10 +12,17 @@ Singleton {
     property var generatedTranslations: ({})
     property var availableLanguages: ["en_US"]
     property var availableGeneratedLanguages: []
+    // The Japanese learning levels' files (ja_JP@romaji…) aren't languages of
+    // their own: they are chosen by language.japanese.level.
     property var allAvailableLanguages: {
         const combined = new Set([...root.availableLanguages, ...root.availableGeneratedLanguages]);
-        return Array.from(combined).sort();
+        return Array.from(combined).filter(l => l.indexOf("@") < 0).sort();
     }
+    // language.japanese.level → the file read: 1 romaji, 2 kana, 3 furigana,
+    // 4 Japanese (ja_JP.json). Each was made within the English's width
+    // (scripts/ja-ui-text.py), so menus keep their size.
+    readonly property var japaneseLevels: ["", "ja_JP@romaji", "ja_JP@kana", "ja_JP@furigana", "ja_JP"]
+    readonly property int japaneseLevel: Math.max(0, Math.min(4, Config?.options.language.japanese?.level ?? 0))
     property bool isScanning: scanLanguagesProcess.running
     property bool isLoading: false
     property string translationKeepSuffix: "/*keep*/"
@@ -23,6 +30,8 @@ Singleton {
     property string generatedTranslationsDir: Directories.shellConfig + "/translations"
 
     property string languageCode: {
+        if (root.japaneseLevel > 0)
+            return root.japaneseLevels[root.japaneseLevel];
         var configLang = Config?.options.language.ui ?? "auto";
 
         if (configLang !== "auto")

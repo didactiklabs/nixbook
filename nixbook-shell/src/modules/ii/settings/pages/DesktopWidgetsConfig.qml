@@ -106,6 +106,12 @@ ContentPage {
                             enabled: Config.options.background.widgets.nextEvent.enable
                         },
                         {
+                            icon: "school",
+                            name: Translation.tr("Japanese word"),
+                            key: "japaneseWord",
+                            enabled: Config.options.background.widgets.japaneseWord.enable
+                        },
+                        {
                             icon: "contacts",
                             name: Translation.tr("Contacts"),
                             key: "contacts",
