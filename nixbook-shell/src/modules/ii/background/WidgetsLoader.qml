@@ -16,6 +16,7 @@ import qs.modules.ii.background.widgets.resources
 import qs.modules.ii.background.widgets.visualizer
 import qs.modules.ii.background.widgets.calendar
 import qs.modules.ii.background.widgets.nextevent
+import qs.modules.ii.background.widgets.japanese
 import qs.modules.ii.background.widgets.contacts
 import qs.modules.ii.background.widgets.worldclock
 import qs.modules.ii.background.widgets.usercard
@@ -116,6 +117,7 @@ Item {
         case "sticker":     return stickerComp
         case "calendar":    return calendarComp
         case "nextEvent":   return nextEventComp
+        case "japaneseWord": return japaneseWordComp
         case "contacts":    return contactsComp
         case "weather":     return weatherComp
         case "clock":       return clockComp
@@ -139,6 +141,7 @@ Item {
             { key: "sticker" },
             { key: "calendar" },
             { key: "nextEvent" },
+            { key: "japaneseWord" },
             { key: "contacts" },
             { key: "weather" },
             { key: "clock", alwaysOnLock: true },
@@ -342,6 +345,18 @@ Item {
     Component {
         id: nextEventComp
         NextEventWidget {
+            screenName: root.screen?.name ?? ""
+            screenWidth: root.screen.width
+            screenHeight: root.screen.height
+            scaledScreenWidth: root.screen.width
+            scaledScreenHeight: root.screen.height
+            wallpaperScale: 1
+            wallpaperItem: root.wallpaperItem
+        }
+    }
+    Component {
+        id: japaneseWordComp
+        JapaneseWordWidget {
             screenName: root.screen?.name ?? ""
             screenWidth: root.screen.width
             screenHeight: root.screen.height

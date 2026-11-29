@@ -888,6 +888,15 @@ Singleton {
                         property real z: 0
                         property string sizeMode: "2x2"
                     }
+                    // A Japanese word to learn (services/JapaneseWords.qml),
+                    // written at language.japanese.level.
+                    property JsonObject japaneseWord: JsonObject {
+                        property bool enable: false
+                        property string placementStrategy: "free"
+                        property real x: 420
+                        property real y: 380
+                        property real z: 0
+                    }
                     // The next calendar events (the accounts' calendars).
                     property JsonObject nextEvent: JsonObject {
                         property bool enable: false
@@ -1226,6 +1235,17 @@ Singleton {
 
             property JsonObject language: JsonObject {
                 property string ui: "auto" // UI language. "auto" for system locale, or specific language code like "zh_CN", "en_US"
+                // Learning Japanese: the interface in Japanese, step by step.
+                // 0 off (the language above), 1 romaji, 2 kana, 3 kanji with
+                // their reading (設定(せってい)), 4 Japanese as it is written.
+                property JsonObject japanese: JsonObject {
+                    property int level: 0
+                    // The word widget: new words a day at most (reviews
+                    // come on top).
+                    property int newPerDay: 5
+                    // Today's word on the lock screen, while the level is on.
+                    property bool lockScreen: true
+                }
                 property JsonObject translator: JsonObject {
                     property string targetLanguage: "auto" // Run `trans -list-all` for available languages
                     property string sourceLanguage: "auto"

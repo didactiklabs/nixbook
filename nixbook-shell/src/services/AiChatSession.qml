@@ -50,10 +50,13 @@ Scope {
     // Made for a conversation of the bubble (Ai.askThread): closed again
     // when left empty (Ai.dropIfEmpty).
     property bool fromBubble: false
+    // The user's Japanese practice (Ai.startJapanesePractice): DAI talks in
+    // Japanese at their level, with their words (JapaneseWords.practicePrompt).
+    property bool japanesePractice: false
     // The bubble talks with DAI whatever the panel's model: the config
     // assistant chosen there answered a request made in the bubble with
     // "is <module> enabled?" facts.
-    readonly property bool talksToDai: (chat.fromClaude || chat.fromBubble || Initiative.holds(chat))
+    readonly property bool talksToDai: (chat.fromClaude || chat.fromBubble || chat.japanesePractice || Initiative.holds(chat))
         && Ai.models["claude"] !== undefined
     readonly property string modelId: chat.talksToDai ? "claude" : Ai.currentModelId
     readonly property bool usingConfigAssistant: chat.modelId === Ai.configAssistantId
