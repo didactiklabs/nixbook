@@ -2780,5 +2780,9 @@
     "SCANNING…": "スキャン中…",
     "Select icon": "アイコンを選択",
     "Wallpapers": "壁紙",
-    "Search...": "検索…"
+    "Search...": "検索…",
+    "Hover a setting to read it": "設定に合わせると読み方を表示",
+    "Show in my language": "自分の言語で表示",
+    "Show the interface in my language (Mod+Shift+J)": "インターフェースを自分の言語で表示(Mod+Shift+J)",
+    "Japanese ⇄ my language": "日本語 ⇄ 自分の言語"
 }

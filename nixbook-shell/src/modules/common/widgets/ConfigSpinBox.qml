@@ -1,10 +1,14 @@
 import qs.modules.common.widgets
 import qs.modules.common
+import qs.services
 import QtQuick
 import QtQuick.Layouts
 
 RowLayout {
     id: root
+    // Learning Japanese: what this says, in the Settings window's reading
+    // strip while hovered (Translation.hover).
+    onHoveredChanged: Translation.hover(root.text, root.hovered)
     // A StyledToolTip inside shows while this is hovered (without a
     // `hovered` it took the row for always hovered: stuck on screen).
     readonly property alias hovered: rowHover.hovered

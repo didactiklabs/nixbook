@@ -27,7 +27,7 @@ Singleton {
     // Japanese dates from the kanji level up (language.japanese.level 3–4,
     // Translation.locale): a format still at its built-in value is written
     // the Japanese way (11月29日(日)); one the user chose stays theirs.
-    readonly property bool japaneseDates: Translation.japaneseLevel >= 3
+    readonly property bool japaneseDates: Translation.japaneseDates
     function dateFormat(key, builtin, japanese) {
         const chosen = Config.options?.time?.[key] ?? builtin;
         return root.japaneseDates && chosen === builtin ? japanese : chosen;

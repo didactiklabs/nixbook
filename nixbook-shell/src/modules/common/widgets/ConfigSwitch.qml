@@ -1,11 +1,15 @@
 import qs.modules.common.widgets
 import qs.modules.common
+import qs.services
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 
 RippleButton {
     id: root
+    // Learning Japanese: what this says, in the Settings window's reading
+    // strip while hovered (Translation.hover).
+    onHoveredChanged: Translation.hover(root.text, root.hovered)
     property string buttonIcon
     property alias iconSize: iconWidget.iconSize
     property string configKey: ""

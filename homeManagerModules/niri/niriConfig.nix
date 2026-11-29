@@ -1086,6 +1086,13 @@ in
                     "toggle"
                   ];
                 };
+                "Mod+Shift+J" = {
+                  title = "Learning Japanese: the interface in my language, and back";
+                  call = [
+                    "japanese"
+                    "peek"
+                  ];
+                };
                 "Mod+Shift+D" = {
                   title = "Peek at the desktop widgets";
                   call = [

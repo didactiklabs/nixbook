@@ -206,6 +206,23 @@ Singleton {
             }
             done.notificationButton = true;
         }
+        // Learning Japanese: the peek button (japanesePeek, invisible while no
+        // level is on) after the bell in a layout saved before it; not when
+        // the layout is set in Nix.
+        if (!done.japanesePeek) {
+            const layouts = root.options.bar?.layouts;
+            for (const side of ["leftLayout", "middleLayout", "rightLayout"]) {
+                const list = layouts ? Array.from(layouts[side] ?? []) : [];
+                let at = list.indexOf("notificationButton");
+                if (at < 0) at = list.indexOf("systemIcons");
+                if (at >= 0 && !list.includes("japanesePeek") && !NixManaged.isPinned(`bar.layouts.${side}`)) {
+                    list.splice(at + 1, 0, "japanesePeek");
+                    layouts[side] = list;
+                    break;
+                }
+            }
+            done.japanesePeek = true;
+        }
         // Music recognition was removed: its bar widget leaves the layouts
         // saved with it (a Loader would look for a file that is gone).
         if (!done.musicRecognitionRemoved) {
@@ -1112,7 +1129,7 @@ Singleton {
                 property JsonObject layouts: JsonObject {
                     property list<string> leftLayout: ["launcherButton", "workspaces", "activeWindow", "leftSidebarButton"]
                     property list<string> middleLayout: ["clockWidget", "kdeConnect", "mesh", "resources", "networkSpeed", "anthropicUsage"]
-                    property list<string> rightLayout: ["sysTray", "utilButtons", "systemIcons", "notificationButton", "vpnStatus", "desktopControl", "batteryIndicator", "powerButton", "updatesCount"]
+                    property list<string> rightLayout: ["sysTray", "utilButtons", "systemIcons", "notificationButton", "japanesePeek", "vpnStatus", "desktopControl", "batteryIndicator", "powerButton", "updatesCount"]
                 }
                 
                 property list<string> screenList: [] // List of names, like "eDP-1", find out with `niri msg outputs`

@@ -919,6 +919,67 @@ Item {
                     }
                 }
             }
+
+            // Learning Japanese: what the hovered setting says (its Japanese,
+            // its reading, your language) and the peek to your language.
+            // Always the same height while learning, so pages don't jump.
+            Rectangle {
+                id: readingStrip
+                // Above the page: its content isn't clipped to its area.
+                z: 1
+                readonly property var hint: Translation.hoveredHint
+                visible: Translation.japaneseLevel > 0
+                Layout.fillWidth: true
+                Layout.leftMargin: 10
+                Layout.rightMargin: 10
+                Layout.bottomMargin: 10
+                implicitHeight: 58
+                radius: Appearance.rounding.normal
+                color: Appearance.colors.colLayer1
+
+                RowLayout {
+                    anchors { fill: parent; leftMargin: 14; rightMargin: 8 }
+                    spacing: 10
+
+                    MaterialSymbol {
+                        text: "translate"
+                        iconSize: Appearance.font.pixelSize.larger
+                        color: Appearance.colors.colPrimary
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        visible: readingStrip.hint !== null
+                        StyledText {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: readingStrip.hint ? readingStrip.hint.ja : ""
+                            font.pixelSize: Appearance.font.pixelSize.normal
+                            font.weight: Font.Medium
+                            color: Appearance.colors.colOnLayer1
+                        }
+                        StyledText {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: readingStrip.hint
+                                ? [readingStrip.hint.kana !== readingStrip.hint.ja ? readingStrip.hint.kana : "", readingStrip.hint.romaji !== readingStrip.hint.en ? readingStrip.hint.romaji : ""].filter(s => s.length > 0).join("  ·  ")
+                                  + "  —  " + readingStrip.hint.base
+                                : ""
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            color: Appearance.colors.colSubtext
+                        }
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        visible: readingStrip.hint === null
+                        elide: Text.ElideRight
+                        text: Translation.tr("Hover a setting to read it")
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        color: Appearance.colors.colSubtext
+                    }
+                    JapanesePeekButton {}
+                }
+            }
         }
     }
 }

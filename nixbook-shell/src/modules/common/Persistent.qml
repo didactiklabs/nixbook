@@ -77,6 +77,7 @@ Singleton {
                 property bool barHugDefaults: false
                 property bool widgetsPeekToggle: false
                 property bool notificationButton: false
+                property bool japanesePeek: false
             }
 
             // Automatic updates (UpdateState): the run started on its own
