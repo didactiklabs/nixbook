@@ -11,6 +11,7 @@ Singleton {
     function normalize(state) { return Srs.normalize(state) }
     function pick(deck, order, state, now, newPerDay) { return Srs.pick(deck, order, state, now, newPerDay) }
     function grade(state, id, known, now) { return Srs.grade(state, id, known, now) }
+    function enqueue(deck, state, words) { return Srs.enqueue(deck, state, words) }
     function nextDue(state, now) { return Srs.nextDue(state, now) }
     function stats(state, now) { return Srs.stats(state, now) }
     function practiceWords(deck, state, count) { return Srs.practiceWords(deck, state, count) }

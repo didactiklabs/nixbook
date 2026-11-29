@@ -98,13 +98,38 @@ and [wordfreq](https://github.com/rspeer/wordfreq).
 ## Practise with DAI
 
 **Practise** on the widget (or `nixbook-shell ipc call japanese practice`)
-opens a conversation with DAI in the left panel. DAI talks with you in
-Japanese at your level, written the same way as the interface (romaji with the
-English after it, kana with the romaji under it, kanji with readings, or plain
-Japanese), in short turns ending with a question, using the words you are
-learning. Write back in romaji, kana or kanji (or English when stuck): when
-your sentence has a mistake, DAI answers, then adds a **Correction:** line
-with the sentence corrected and why.
+opens a conversation with DAI in the left panel, a conversation partner aimed
+at the Japanese people really speak, not only the textbook's. How it teaches
+comes from [the research](./japanese-research):
+
+- **You produce most of the Japanese.** Its turns are short, it answers what
+  you said first and ends with an easy question; now and then it asks you to
+  say something in Japanese from your language.
+- **One new thing at a time**: about one new word per message, glossed in
+  your language (with the Hán Việt reading for a Vietnamese speaker), often
+  guessed first from two or three choices; one grammar point per session.
+- **Your widget's words come back**: the word on the widget and the ones
+  you're learning are used and asked for again, and the session's new words
+  go into the widget at the recap (`japanese addWords`), first in its
+  queue.
+- **Corrections you can fix**: one or two per turn. A new mistake is
+  recast (its corrected form in **bold** in a natural reply); one you've met
+  before is pointed at ("せんせい**を**…？") so you fix it yourself. "Wrong",
+  "correct but a friend would say…" and "with staff keep です/ます" are told
+  apart. It keeps a correction you dispute when it's right.
+- **Real registers**: plain Japanese with friends (contractions, ね/よ, 〜の？,
+  うんうん, えー、まじで？), です/ます with staff, keigo at work, each scene
+  keeping its register; anime and rough forms explained, never its default.
+- **You hold the dial**: "easier", "harder", "more casual", "more polite",
+  "no corrections", "correct everything", "why?", a topic or a role-play.
+- **Sessions**: small talk, a task or role-play, then a recap when you say
+  "recap": two or three corrections, the new words, a naturalness tip; the
+  mistakes you keep making are remembered (DAI's memory, topic "Japanese
+  practice") and worked on next time. It points you to captioned videos,
+  shadowing and real people too.
+
+`nixbook-shell ipc call japanese prompt` prints its instructions as they are
+now.
 
 It needs DAI (Claude Code) and online AI on (`policies.ai`). A practice
 conversation reopened from the history goes on as one.

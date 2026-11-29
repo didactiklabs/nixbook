@@ -15,7 +15,7 @@ const src = fs
   .replace(/^\.pragma library/m, "");
 const s = new Function(
   src +
-    "\nreturn { INTERVALS, learningOrder, normalize, pick, grade, nextDue, stats, practiceWords, display, practiceForm, dayKey }",
+    "\nreturn { INTERVALS, learningOrder, normalize, pick, grade, nextDue, stats, practiceWords, display, practiceForm, dayKey, enqueue }",
 )();
 
 let failed = 0,
@@ -211,6 +211,36 @@ check(
   "practice words are the ones seen",
   pw.length === 2 && pw.every((x) => st.cards[x.id]),
   pw,
+);
+
+// Words met in DAI's practice come before the deck's next ones.
+let st3 = s.normalize(null);
+const q = s.enqueue(deck, st3, ["ねこ", "設定", "存在しない", ""]);
+check(
+  "enqueue finds by reading or writing",
+  JSON.stringify(q.added) === JSON.stringify(["猫", "設定"]) &&
+    q.missing[0] === "存在しない",
+  q,
+);
+check(
+  "a queued word is picked first",
+  s.pick(deck, order, st3, t0, 5).id === "5",
+);
+s.grade(st3, "5", true, t0);
+check(
+  "answered: out of the queue",
+  st3.queue.indexOf("5") < 0 && st3.queue.indexOf("2") >= 0,
+);
+const q2 = s.enqueue(deck, st3, ["猫"]);
+check(
+  "a word already learning isn't queued again",
+  q2.known[0] === "猫" && q2.added.length === 0,
+  q2,
+);
+check(
+  "the queue survives a reload",
+  s.normalize(JSON.parse(JSON.stringify(st3))).queue.join() ===
+    st3.queue.join(),
 );
 
 console.log(`${passed} passed, ${failed} failed`);
