@@ -47,6 +47,7 @@
 - [kubeConfig](#kubeconfig)
 - [kubeTools](#kubetools)
 - [kubeswitchConfig](#kubeswitchconfig)
+- [macosInputSources](#macosinputsources)
 - [macosShellKeys](#macosshellkeys)
 - [moonlightCompanion](#moonlightcompanion)
 - [niriConfig](#niriconfig)
@@ -729,6 +730,38 @@ Whether to enable the full Kubernetes toolchain. Installs a comprehensive set of
 - **Default:** `false`
 
 Whether to enable kubeswitch context-switcher configuration. kubeswitch (exposed as the `kswitch` command) is a terminal UI and CLI for switching between multiple kubeconfigs / contexts stored across many files. This replaces the traditional KUBECONFIG env-var juggling. Configuration: - commandName: kswitch (aliased as `ks` in the shell) - Zsh integration enabled (shell function injection) - Fish integration enabled when fishConfig is active - Store: filesystem, scanning ~/.kube/configs/** for files matching _._ (picks up all kubeconfigs deployed by the kubeConfig.*.enable options) - Kind: SwitchConfig v1alpha1 Requires kubeTools.enable = true to have the kubeswitch binary available. Used on: totoro, nishinoya.
+
+---
+
+## macosInputSources
+
+### `customHomeManagerModules.macosInputSources.ctrlSpace`
+
+- **Type:** `boolean`
+- **Default:** `true`
+
+Control+Space selects the next input source (through every one, as fcitx5's trigger key), Control+Shift+Space the previous one: macOS's own shortcuts (Keyboard Shortcuts > Input Sources), rebound. Off: macOS's defaults (Control+Space the previous, Control+Option+Space the next).
+
+### `customHomeManagerModules.macosInputSources.enable`
+
+- **Type:** `boolean`
+- **Default:** `false`
+
+Whether to enable input sources on macOS (Japanese, Ctrl+Space to switch), fcitx5Config's counterpart.
+
+### `customHomeManagerModules.macosInputSources.extra`
+
+- **Type:** `list of string`
+- **Default:** `[]`
+
+More input sources to turn on, by id. `macos-input-sources list` on the Mac prints every installed one with its id.
+
+### `customHomeManagerModules.macosInputSources.japanese`
+
+- **Type:** `boolean`
+- **Default:** `true`
+
+macOS's Japanese input method, Romaji typing, in Hiragana mode (what fcitx5's Mozc is on Linux): type in romaji, Space converts, Return commits. Its preferences (live conversion, punctuation…) are in System Settings > Keyboard > Input Sources > Japanese.
 
 ---
 

@@ -85,6 +85,12 @@ The defaults mirror niri's layout (gaps 10, column widths ⅓ ½ ⅔ ⅘, new co
 
 OmniWM can't run a command on a key, so the keys go through [skhd](https://github.com/koekeishiya/skhd) (Home Manager's `services.skhd`, a launchd agent, its config in `~/.config/skhd/skhdrc`). Option+N is macOS's own Notification Centre shortcut, set at each switch (symbolic hotkey 163). Once: allow **skhd** under System Settings → Privacy & Security → **Accessibility** (and again after an skhd update, a new binary); Log out, Restart and Shut down ask to control "System Events" the first time.
 
+## Typing Japanese
+
+`customHomeManagerModules.macosInputSources` (on for talia) is `fcitx5Config`'s counterpart: Japanese with macOS's own input method (Romaji typing, Hiragana mode: type in romaji, **Space** converts, **Return** commits), as Mozc does on the Linux machines; nothing to install. Each switch turns it on through macOS's input-source API (`macos-input-sources`), so it is in the menu bar's input menu at once; the keyboard layout and sources added by hand stay. **Control+Space** selects the next input source and **Control+Shift+Space** the previous one, as fcitx5's trigger key (`macosInputSources.ctrlSpace`; macOS's own shortcuts, rebound). The Japanese input method's preferences (live conversion, punctuation…) are in System Settings → Keyboard → Input Sources.
+
+More sources: `macosInputSources.extra = [ "<id>" ]`; `macos-input-sources list` on the Mac prints every installed one with its id (Vietnamese, French…).
+
 ## Trying it on a Mac that isn't yours
 
 `darwin-try` (devenv shell, `tests/darwin-try.sh`) puts a machine of `darwin.nix` on a Mac you can throw away, for its own account (`withUser HOST USER` builds any machine for any account): it installs Lix there, copies the checkout in (`~/nixbook`), builds the machine and switches the Mac to it. Run the same command again after a change.

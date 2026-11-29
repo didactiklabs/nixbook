@@ -80,6 +80,14 @@ expect "skhd's config has the wallpaper picker" grep -q '^alt - w :' "$home/.con
 # shellcheck disable=SC2329
 notification_key() { defaults read com.apple.symbolichotkeys AppleSymbolicHotKeys | grep -A8 '163 =' | grep -q 524288; }
 expect "Option+N opens Notification Centre" notification_key
+# Input sources (macosInputSources): Japanese on, Control+Space the next source
+# (symbolic hotkey 61).
+# shellcheck disable=SC2329
+japanese_on() { defaults read com.apple.HIToolbox AppleEnabledInputSources | grep -q Kotoeri; }
+expect "Japanese input source on" japanese_on
+# shellcheck disable=SC2329
+next_source_key() { defaults read com.apple.symbolichotkeys AppleSymbolicHotKeys | grep -A8 '^ *61 =' | grep -q 262144; }
+expect "Control+Space selects the next input source" next_source_key
 
 # Apps copied where Spotlight finds them (copyApps), Zen known to
 # LaunchServices as a browser (making it the default needs a click in
