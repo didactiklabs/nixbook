@@ -303,7 +303,7 @@ Scope {
                     }
                     Text {
                         id: scanLabel
-                        text: "SCANNING…"
+                        text: Translation.tr("SCANNING…")
                         font.family: root.font
                         font.pixelSize: 54
                         font.weight: Font.Black

@@ -74,7 +74,7 @@ BarWidgetSwitcher {
                 Layout.bottomMargin: 4
                 visible: root.next !== null
                 text: root.next ? (root.next.start <= root.now ? Translation.tr("now")
-                    : Qt.locale().toString(root.next.start, Config.options?.time.format ?? "hh:mm")) : ""
+                    : Translation.locale.toString(root.next.start, Config.options?.time.format ?? "hh:mm")) : ""
                 font.pixelSize: Appearance.font.pixelSize.smallest
                 color: root.accent
             }

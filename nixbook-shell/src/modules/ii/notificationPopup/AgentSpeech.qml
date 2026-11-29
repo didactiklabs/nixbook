@@ -488,7 +488,7 @@ Scope {
                                         color: root.fg
                                     }
                                     StyledText {
-                                        text: Qt.locale().toString(new Date(threadRow.modelData.updated ?? 0),
+                                        text: Translation.locale.toString(new Date(threadRow.modelData.updated ?? 0),
                                             new Date(threadRow.modelData.updated ?? 0).toDateString() === new Date().toDateString() ? "hh:mm" : "d MMM")
                                         font.pixelSize: Appearance.font.pixelSize.smaller
                                         color: root.fg

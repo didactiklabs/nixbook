@@ -28,8 +28,8 @@ ColumnLayout {
         const d = new Date(ms)
         const now = new Date()
         const fmt = Config.options?.time?.format ?? "hh:mm"
-        if (d.getFullYear() === now.getFullYear()) return Qt.locale().toString(d, "MMM d, " + fmt)
-        return Qt.locale().toString(d, "MMM d, yyyy")
+        if (d.getFullYear() === now.getFullYear()) return Translation.locale.toString(d, "MMM d, " + fmt)
+        return Translation.locale.toString(d, "MMM d, yyyy")
     }
 
     StyledText {

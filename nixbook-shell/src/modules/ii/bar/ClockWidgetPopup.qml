@@ -23,14 +23,14 @@ StyledPopup {
             spacing: 0
 
             StyledText {
-                text: Qt.locale().toString(root.today, " MMMM")
+                text: Translation.locale.toString(root.today, " MMMM")
                 font.pixelSize: Appearance.font.pixelSize.huge
                 font.weight: Font.Bold
                 color: Appearance.colors.colOnLayer1
             }
 
             StyledText {
-                text: " " + Qt.locale().toString(root.today, "yyyy")
+                text: " " + Translation.locale.toString(root.today, "yyyy")
                 font.pixelSize: Appearance.font.pixelSize.huge
                 color: Appearance.colors.colOnSurfaceVariant
             }
@@ -79,7 +79,7 @@ StyledPopup {
 
                         StyledText {
                             Layout.alignment: Qt.AlignHCenter
-                            text: Qt.locale().toString(date, "ddd").slice(0, 2)
+                            text: Translation.locale.toString(date, "ddd").slice(0, 2)
                             font.pixelSize: Appearance.font.pixelSize.smaller
                             color: isToday
                                 ? Appearance.colors.colPrimary
@@ -162,8 +162,8 @@ StyledPopup {
                         id: eventWhen
                         anchors { left: eventColor.right; leftMargin: 8; verticalCenter: parent.verticalCenter }
                         text: modelData.allDay ? Translation.tr("All day")
-                            : (startsToday ? "" : Qt.locale().toString(modelData.start, "ddd") + " ")
-                              + Qt.locale().toString(modelData.start, fmt)
+                            : (startsToday ? "" : Translation.locale.toString(modelData.start, "ddd") + " ")
+                              + Translation.locale.toString(modelData.start, fmt)
                         font.pixelSize: Appearance.font.pixelSize.smaller
                         font.weight: Font.DemiBold
                         color: Appearance.colors.colPrimary

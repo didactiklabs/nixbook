@@ -6,6 +6,7 @@ import qs.modules.common
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs.services
 
 /**
  * Calendar reminders: a notification (app "Calendar") at each reminder time
@@ -76,7 +77,7 @@ Singleton {
     function _body(e) {
         const fmt = Config.options?.time.format ?? "hh:mm"
         const parts = [CalendarEvents.whenText(e, new Date())]
-        if (!e.allDay) parts.push(`${Qt.locale().toString(e.start, fmt)} – ${Qt.locale().toString(e.end, fmt)}`)
+        if (!e.allDay) parts.push(`${Translation.locale.toString(e.start, fmt)} – ${Translation.locale.toString(e.end, fmt)}`)
         if (e.location) parts.push(e.location)
         if (e.calendarName) parts.push(e.calendarName)
         return parts.join(" · ")

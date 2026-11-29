@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Prints (JSON array) the colmena nodes whose system derivation differs
-# between BASE and the working tree, so CI only builds the machines a change
+# Prints (JSON array) the colmena nodes and macOS machines (darwin.nix) whose
+# system derivation differs between BASE and the working tree, so CI only builds the machines a change
 # actually touches (a pin only one machine uses, a profile, docs-only changes).
 #
 #   tests/changed-hosts.sh [--save FILE] [--base-map FILE] BASE
@@ -34,10 +34,16 @@ base="${1:?usage: tests/changed-hosts.sh [--save FILE] [--base-map FILE] BASE}"
 tmpdir=$(mktemp -d)
 trap 'rm -rf "$tmpdir"' EXIT
 
-# { node: drv } for the hive in $1. Always this checkout's drv-paths.nix, so a
-# BASE from before it existed still evaluates.
+# { node: drv } for the hive in $1, and the Macs' (darwin-drv-paths.nix, as
+# build-darwin builds them; a BASE without darwin.nix has none). Always this
+# checkout's drv-paths files, so a BASE from before them still evaluates.
 drv_paths() {
-  colmena --config "$1/hive.nix" eval "$repo/tests/drv-paths.nix" | tail -n 1 | jq -ce 'objects'
+  local hive darwin='{}'
+  hive=$(colmena --config "$1/hive.nix" eval "$repo/tests/drv-paths.nix" | tail -n 1 | jq -ce 'objects')
+  if [ -f "$1/darwin.nix" ]; then
+    darwin=$(nix-instantiate --eval --strict --json "$repo/tests/darwin-drv-paths.nix" --arg repo "$1" | jq -ce 'objects')
+  fi
+  jq -cn --argjson a "$hive" --argjson b "$darwin" '$a + $b'
 }
 
 echo "changed-hosts: evaluating the working tree" >&2

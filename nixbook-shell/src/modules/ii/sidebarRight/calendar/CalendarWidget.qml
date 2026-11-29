@@ -191,9 +191,9 @@ Item {
                     return Translation.tr("All day");
                 const fmt = Config.options?.time.format ?? "hh:mm";
                 const sameDay = CalendarEvents.dayKey(event.start) === CalendarEvents.dayKey(root.agendaDate);
-                const start = sameDay ? Qt.locale().toString(event.start, fmt) : "…";
+                const start = sameDay ? Translation.locale.toString(event.start, fmt) : "…";
                 const endsToday = CalendarEvents.dayKey(event.end) === CalendarEvents.dayKey(root.agendaDate);
-                return `${start} – ${endsToday ? Qt.locale().toString(event.end, fmt) : "…"}`;
+                return `${start} – ${endsToday ? Translation.locale.toString(event.end, fmt) : "…"}`;
             }
 
             RowLayout {

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import qs
 import qs.modules.common
 import QtQuick
+import qs.services
 import Quickshell
 import Quickshell.Io
 
@@ -23,16 +24,24 @@ Singleton {
         }
     }
 
-    property string time: Qt.locale().toString(clock.date, Config.options?.time.format ?? "hh:mm")
-    property string shortDate: Qt.locale().toString(clock.date, Config.options?.time.shortDateFormat ?? "dd/MM")
-    property string date: Qt.locale().toString(clock.date, Config.options?.time.dateWithYearFormat ?? "dd/MM/yyyy")
-    property string longDate: Qt.locale().toString(clock.date, Config.options?.time.dateFormat ?? "dddd, dd/MM")
-    property string collapsedCalendarFormat: Qt.locale().toString(clock.date, "dddd, MMMM dd")
+    // Japanese dates from the kanji level up (language.japanese.level 3–4,
+    // Translation.locale): a format still at its built-in value is written
+    // the Japanese way (11月29日(日)); one the user chose stays theirs.
+    readonly property bool japaneseDates: Translation.japaneseLevel >= 3
+    function dateFormat(key, builtin, japanese) {
+        const chosen = Config.options?.time?.[key] ?? builtin;
+        return root.japaneseDates && chosen === builtin ? japanese : chosen;
+    }
+    property string time: Translation.locale.toString(clock.date, Config.options?.time.format ?? "hh:mm")
+    property string shortDate: Translation.locale.toString(clock.date, root.dateFormat("shortDateFormat", "dd/MM", "M/d"))
+    property string date: Translation.locale.toString(clock.date, root.dateFormat("dateWithYearFormat", "dd/MM/yyyy", "yyyy/MM/dd"))
+    property string longDate: Translation.locale.toString(clock.date, root.dateFormat("dateFormat", "ddd, dd/MM", "M月d日(ddd)"))
+    property string collapsedCalendarFormat: Translation.locale.toString(clock.date, root.japaneseDates ? "M月d日 dddd" : "dddd, MMMM dd")
     readonly property bool use12HourFormat: (Config.options?.time.format ?? "hh:mm").toLowerCase().indexOf("ap") !== -1
     readonly property int hour24: clock.date.getHours()
     readonly property int hour12: (hour24 % 12 === 0) ? 12 : hour24 % 12
     readonly property string hourStr: (use12HourFormat ? hour12 : hour24).toString().padStart(2, "0")
-    readonly property string minuteStr: Qt.locale().toString(clock.date, "mm")
+    readonly property string minuteStr: Translation.locale.toString(clock.date, "mm")
     readonly property string digitH0: hourStr.charAt(0)
     readonly property string digitH1: hourStr.charAt(1)
     readonly property string digitM0: minuteStr.charAt(0)

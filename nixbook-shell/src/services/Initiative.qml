@@ -8,6 +8,7 @@ import Quickshell.Io
 import Quickshell.Services.Notifications
 import Quickshell.Wayland
 import QtQuick
+import qs.services
 
 /**
  * The desktop agent speaking first (ai.initiative): when something happens
@@ -267,7 +268,7 @@ Singleton {
         const fmt = Config.options?.time.format ?? "hh:mm"
         const events = CalendarEvents.upcoming(4, t).filter(e => e.allDay || e.start.toDateString() === t.toDateString())
             // Untitled: no title (the calendar's "(No title)" means nothing in the brief).
-            .map(e => ({ title: e.summary === Translation.tr("(No title)") ? "" : e.summary, start: e.allDay ? "" : Qt.locale().toString(e.start, fmt), allDay: e.allDay,
+            .map(e => ({ title: e.summary === Translation.tr("(No title)") ? "" : e.summary, start: e.allDay ? "" : Translation.locale.toString(e.start, fmt), allDay: e.allDay,
                          inMinutes: e.allDay ? null : Math.round((e.start - t) / 60000) }))
         // What they were on before the break (ai.initiative.recentContext).
         const recent = RecentContext.enabled && awayMinutes >= 10 ? RecentContext.snapshot(root._awaySince || Date.now()) : []

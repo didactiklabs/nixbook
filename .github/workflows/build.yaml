@@ -178,33 +178,46 @@ jobs:
   # The macOS machines (darwin.nix), built and activated on a GitHub macOS
   # runner (a VM: nothing shared with the self-hosted builders, so forks run
   # it too): tests/darwin-switch.sh switches it to the machine for the runner's
-  # user (darwin.nix's withUser), and checks the result. Built on every run: the
-  # self-hosted cache holds no darwin builds, cache.nixos.org has most of it.
+  # user (darwin.nix's withUser), and checks the result. Nothing is cached for
+  # darwin (an hour or more), so only when the machine's system derivation
+  # changed (the `changed` job, tests/darwin-drv-paths.nix), or `changed`
+  # couldn't tell (a fork: it doesn't run). Not a required check: a merge
+  # never waits for it.
   build-darwin:
     name: build (${{ matrix.host }})
     timeout-minutes: 120
-    if: ${{ github.event.action != 'closed' }}
+    needs: changed
+    if: ${{ !cancelled() && github.event.action != 'closed' }}
     runs-on: macos-26
+    env:
+      BUILD: ${{ needs.changed.result != 'success' || needs.changed.outputs.all == 'true' || contains(fromJson(needs.changed.outputs.profiles), matrix.host) }}
     strategy:
       fail-fast: false
       matrix:
         host:
           - talia
     steps:
+      - name: Unchanged (${{ matrix.host }})
+        if: ${{ env.BUILD != 'true' }}
+        run: echo "::notice::${{ matrix.host }}'s system derivation is unchanged, not rebuilt (see the changed job)"
       - name: Checkout
+        if: ${{ env.BUILD == 'true' }}
         uses: actions/checkout@v4
         with:
           # getRevision.nix reads the repo with builtins.fetchGit, which Nix
           # refuses on a shallow clone.
           fetch-depth: 0
       - name: Pin nixpkgs
+        if: ${{ env.BUILD == 'true' }}
         run: echo "NIXPKGS_URL=$(jq -r .pins.nixpkgs.url npins/sources.json)" >> "$GITHUB_ENV"
       - uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
+        if: ${{ env.BUILD == 'true' }}
         with:
           nix_path: nixpkgs=${{ env.NIXPKGS_URL }}
           extra_nix_config: |
             fallback = true
       - name: Build and switch (${{ matrix.host }})
+        if: ${{ env.BUILD == 'true' }}
         env:
           HOST: ${{ matrix.host }}
         run: tests/darwin-switch.sh "$HOST"

@@ -47,7 +47,7 @@ Rectangle {
         const date = new Date(chat.updated);
         const days = root.daysAgo(chat.updated);
         return days <= 0 ? Qt.formatTime(date, Config.options?.time?.format ?? "hh:mm")
-            : days < 7 ? Qt.locale().toString(date, "ddd") : Qt.formatDate(date, Config.options?.time?.shortDateFormat ?? "dd/MM");
+            : days < 7 ? Translation.locale.toString(date, "ddd") : Qt.formatDate(date, Config.options?.time?.shortDateFormat ?? "dd/MM");
     }
 
     function open(chat) {

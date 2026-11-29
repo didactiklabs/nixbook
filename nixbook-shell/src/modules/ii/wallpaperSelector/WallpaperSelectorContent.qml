@@ -29,9 +29,9 @@ MouseArea {
     property Item filterField: null
 
     property var quickDirs: [
-        { icon: "home",       name: "Home   ",       path: `${Directories.home}`,                alwaysVisible: Config.options.wallpaperSelector.showHomePath },
-        { icon: "wallpaper",  name: "Wallpapers   ", path: `${Directories.pictures}/Wallpapers`, alwaysVisible: true },
-        { icon: "casino",     name: "Random   ",     path: `${Directories.pictures}/Random`,     alwaysVisible: true },
+        { icon: "home",       name: Translation.tr("Home") + "   ",       path: `${Directories.home}`,                alwaysVisible: Config.options.wallpaperSelector.showHomePath },
+        { icon: "wallpaper",  name: Translation.tr("Wallpapers") + "   ", path: `${Directories.pictures}/Wallpapers`, alwaysVisible: true },
+        { icon: "casino",     name: Translation.tr("Random") + "   ",     path: `${Directories.pictures}/Random`,     alwaysVisible: true },
         {
             icon: "play_circle",
             name: Translation.tr("Live") + "   ",

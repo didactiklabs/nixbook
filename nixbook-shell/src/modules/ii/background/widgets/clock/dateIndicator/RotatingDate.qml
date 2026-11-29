@@ -11,7 +11,7 @@ Item {
     property string style: Config.options.background.widgets.clock.cookie.dateStyle
     property color color: Appearance.colors.colOnSecondaryContainer
     property real angleStep: 12 * Math.PI / 180
-    property string dateText: Qt.locale().toString(DateTime.clock.date, "ddd dd")
+    property string dateText: Translation.locale.toString(DateTime.clock.date, "ddd dd")
     
     // False while the clock is hidden (CookieClock.secondsVisible): the date
     // stops turning, nothing redraws per second.

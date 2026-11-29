@@ -261,7 +261,7 @@ PanelWindow {
                 StyledText {
                     Layout.fillWidth: true
                     Layout.leftMargin: 8
-                    text: Qt.locale().standaloneMonthName(root.month.getMonth()) + " " + root.month.getFullYear()
+                    text: Translation.locale.standaloneMonthName(root.month.getMonth()) + " " + root.month.getFullYear()
                     font.weight: Font.Medium
                     color: Appearance.colors.colOnLayer1
                 }
@@ -304,7 +304,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
                         // Monday first
-                        text: Qt.locale().dayName((index + 1) % 7, Locale.ShortFormat)
+                        text: Translation.locale.dayName((index + 1) % 7, Locale.ShortFormat)
                         font.pixelSize: Appearance.font.pixelSize.smaller
                         color: Appearance.colors.colSubtext
                     }

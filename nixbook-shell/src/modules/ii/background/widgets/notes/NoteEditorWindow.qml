@@ -175,13 +175,13 @@ PanelWindow {
                             font.pixelSize: Appearance.font.pixelSize.larger
                             font.weight: Font.Medium
                             color: Appearance.colors.colOnLayer1
-                            text: root.noteId ? "Note" : "New note"
+                            text: root.noteId ? Translation.tr("Note") : Translation.tr("New note")
                         }
                         StyledText {
                             visible: root.createdAt > 0
                             font.pixelSize: Appearance.font.pixelSize.smaller
                             color: Appearance.colors.colSubtext
-                            text: Qt.formatDateTime(new Date(root.createdAt), Qt.locale().dateTimeFormat(Locale.ShortFormat))
+                            text: Qt.formatDateTime(new Date(root.createdAt), Translation.locale.dateTimeFormat(Locale.ShortFormat))
                         }
                     }
 
@@ -198,18 +198,18 @@ PanelWindow {
                 NoteEditorButton {
                     visible: root.noteId !== null
                     iconText: "delete"
-                    tooltip: "Delete note"
+                    tooltip: Translation.tr("Delete note")
                     onClicked: root.deleteNote()
                 }
                 NoteEditorButton {
                     iconText: "content_copy"
-                    tooltip: "Copy to clipboard"
+                    tooltip: Translation.tr("Copy to clipboard")
                     enabled: textArea.text.length > 0
                     onClicked: Clipboard.copy(textArea.text)
                 }
                 NoteEditorButton {
                     iconText: "close"
-                    tooltip: "Close (Esc)"
+                    tooltip: Translation.tr("Close (Esc)")
                     onClicked: root.close()
                 }
             }
@@ -233,7 +233,7 @@ PanelWindow {
                     TextArea.flickable: StyledTextArea {
                         id: textArea
                         wrapMode: TextArea.Wrap
-                        placeholderText: "Type your note..."
+                        placeholderText: Translation.tr("Type your note...")
                         font.pixelSize: Appearance.font.pixelSize.normal
                         padding: 12
                         rightPadding: 16 // room for the scrollbar
@@ -278,7 +278,7 @@ PanelWindow {
                 }
 
                 DialogButton {
-                    buttonText: "Save"
+                    buttonText: Translation.tr("Save")
                     enabled: root.dirty && textArea.text.trim().length > 0
                     onClicked: root.close()
                 }

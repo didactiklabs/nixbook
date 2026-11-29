@@ -41,7 +41,7 @@ StyledPopup {
             spacing: 5
 
             ResourceCard {
-                label: "Swap"
+                label: Translation.tr("Swap")
                 iconText: "swap_horiz"
                 iconShape: MaterialShape.Shape.Bun
                 value: ResourceUsage.swapUsedPercentage

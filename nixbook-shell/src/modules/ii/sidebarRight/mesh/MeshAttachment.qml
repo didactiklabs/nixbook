@@ -164,7 +164,7 @@ ColumnLayout {
                     if (!root.here && root.message.mine && root.message.status !== "sent") return size;
                     if (!root.here && root.waitsForClick) {
                         const until = (root.file.exp ?? 0) > 0
-                            ? Translation.tr(" · on the server until %1").arg(Qt.locale().toString(new Date(root.file.exp * 1000), Locale.ShortFormat))
+                            ? Translation.tr(" · on the server until %1").arg(Translation.locale.toString(new Date(root.file.exp * 1000), Locale.ShortFormat))
                             : "";
                         return size + until;
                     }
