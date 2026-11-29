@@ -2784,5 +2784,9 @@
     "Hover a setting to read it": "設定に合わせると読み方を表示",
     "Show in my language": "自分の言語で表示",
     "Show the interface in my language (Mod+Shift+J)": "インターフェースを自分の言語で表示(Mod+Shift+J)",
-    "Japanese ⇄ my language": "日本語 ⇄ 自分の言語"
+    "Japanese ⇄ my language": "日本語 ⇄ 自分の言語",
+    "Practise Japanese with DAI at your level": "自分のレベルでDAIと日本語を練習",
+    "Choose a level first: Settings > General > Language > Learning Japanese.": "先にレベルを選んでください: 設定 > 一般 > 言語 > 日本語学習。",
+    "Japanese practice needs DAI (Claude Code) and online AI on.": "日本語の練習にはDAI(Claude Code)とオンラインAIが必要です。",
+    "Right click: practise Japanese with DAI": "右クリック: DAIと日本語を練習"
 }
