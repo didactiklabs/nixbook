@@ -15,7 +15,8 @@ import qs.modules.common.functions
  * what you know is kept in $XDG_STATE_HOME/nixbook-shell/japanese-words.json.
  * No AI: the schedule is plain code (JapaneseSrs, japanese_srs.js).
  *
- * IPC `japanese`: status | know | again | practice | level [0-4] | peek.
+ * IPC `japanese`: status | know | again | practice | level [0-4] | peek |
+ * addWords "WORD WORD…" (practice words introduced next).
  */
 Singleton {
     id: root
@@ -131,24 +132,69 @@ Singleton {
         return word ? JapaneseSrs.display(word, root.level) : { main: "", ruby: "", sub: "" };
     }
 
-    // DAI's Japanese practice (Ai.startJapanesePractice): how it writes at
-    // the user's level, the words they are learning, and how it corrects.
+    // Words met in practice, introduced next in the widget (IPC addWords,
+    // which DAI calls at a practice recap). → { added, known, missing }.
+    function addWords(words) {
+        if (!root.ready) return { added: [], known: [], missing: words };
+        const out = JapaneseSrs.enqueue(root.deck, root.state, words);
+        if (out.added.length > 0) {
+            root.save();
+            root.refresh();
+        }
+        return out;
+    }
+
+    // DAI's Japanese practice (Ai.startJapanesePractice): how a tutor teaches
+    // so the learner can talk the way people do, from the research in
+    // docs/nixbook-shell/japanese.md ("How DAI teaches"): the learner produces
+    // most of the Japanese, one new thing at a time, the widget's words
+    // recycled, corrections that let them repair, casual Japanese taught with
+    // です/ます, worked turns as examples (models follow named techniques
+    // poorly without them).
+    readonly property var languageNames: ({ en: "English", fr: "French", de: "German", vi: "Vietnamese", es: "Spanish", it: "Italian", pt: "Portuguese", zh: "Chinese", ko: "Korean" })
     function practicePrompt() {
         const lvl = Math.max(1, root.level);
-        const words = JapaneseSrs.practiceWords(root.deck, root.state, 30).map(w => JapaneseSrs.practiceForm(w, lvl));
+        const code = (Translation.baseLanguageCode.split(/[_.@-]/)[0] || "en").toLowerCase();
+        const lang = root.languageNames[code] ?? "English";
+        const learning = JapaneseSrs.practiceWords(root.deck, root.state, 30).map(w => JapaneseSrs.practiceForm(w, lvl));
+        const targets = [root.current, ...JapaneseSrs.practiceWords(root.deck, root.state, 4)]
+            .filter((w, i, a) => w && a.findIndex(x => x && x.id === w.id) === i).slice(0, 5)
+            .map(w => JapaneseSrs.practiceForm(w, lvl));
         const script = [
             "",
-            "Write all Japanese in romaji (as typed in a Japanese input method: kyou, tsuuchi, konnichiwa), never in kana or kanji, each sentence followed by its English meaning in brackets.",
-            "Write Japanese in kana only (hiragana; katakana for loanwords), no kanji, with spaces between words; put the romaji of each sentence under it, and the English only for a new word or when they are stuck.",
-            "Write Japanese in kanji and kana, the reading in brackets after every word with kanji, like 今日(きょう)の予定(よてい); no romaji; English only when they ask or are stuck.",
-            "Write natural Japanese as a Japanese person would, no readings and no romaji; explain in English only when they ask.",
+            "SCRIPT: romaji only (as typed with Mozc: kyou, tsuuchi, konnichiwa), never kana or kanji; keep a " + lang + " gloss after each sentence while they are new to it.",
+            "SCRIPT: kana only (hiragana, katakana for loanwords), no kanji, spaces between words; the romaji under a sentence only when it has a new word or they are stuck.",
+            "SCRIPT: kanji and kana, the reading in brackets after each word with kanji they haven't learnt, 準備(じゅんび); no romaji. Give readings carefully: when unsure of one, say so.",
+            "SCRIPT: Japanese as it is written, no readings or romaji unless they ask.",
         ][lvl];
-        return "This conversation is the user's Japanese practice: they are learning Japanese (level "
-            + lvl + " of 4 in their desktop). Talk with them in Japanese about everyday things, or what they bring up, in short turns of one to three simple sentences (beginner grammar and common words; a little above what they write), and end your turn with a question so the talk goes on. "
-            + script
-            + " They may write in English, romaji, kana or kanji: understand all of it, and answer in Japanese. When their Japanese has a mistake, answer first, then add a line starting with \"Correction:\" giving their sentence corrected and why in a few English words; nothing when it was right. When they ask what a word means or how to say something, tell them, then use it."
-            + (words.length > 0 ? " Words they are learning, to use when they fit: " + words.join("; ") + "." : "")
-            + " Don't use the desktop tools in this conversation unless they ask for something on the computer.";
+        const stage = lvl <= 2
+            ? "STAGE (beginner, about A1/N5): one or two short sentences, the most common words; です/ます by default, and now and then the casual twin of a line (\"friends say: …\"); set phrases like そうですね, いいですね, へえ. Feedback mostly as marked recasts, explanations in " + lang + ". Tasks: greetings, likes, what they did yesterday, ordering with set phrases."
+            : lvl === 3
+            ? "STAGE (upper beginner, about A2/N4): short sentences; friend conversations in plain form, with one or two casual features per session glossed once (〜てる, 〜ちゃう, じゃん, って); polite for shop, station or work scenes. Prompts for forms they've met (て-form, particles with their verbs, adjective past), recasts for the rest. Tasks: plans, retelling the weekend, shop and station role-plays in both registers."
+            : "STAGE (intermediate, B1+/N3+): natural length and full casual style with friends: contractions, ね/よ/よね/かな, 〜の？/〜んだ, softened 〜けど…, dropped subjects and particles, varied backchannels (うんうん, えー, まじで？, それで？). Role language and rough or gendered forms (ぞ, ぜ, おまえ, わよ) are explained, never your default. Prompts and clarification requests first; は/が from their own sentences; register and naturalness notes. Tasks: opinions with reasons, refusals and complaints, LINE-style threads, keigo situations when they ask.";
+        return "JAPANESE PRACTICE. You are the user's Japanese conversation partner: they want to talk the way people really talk, not only textbook Japanese. They learn Japanese through their desktop (level " + lvl + " of 4) and a word widget with spaced repetition; you are the conversation. Explain in " + lang + " (they may write in " + (lang === "English" ? "English" : lang + ", English") + ", romaji, kana or kanji: understand all of it).\n"
+            + script + "\n" + stage + "\n"
+            + "HOW YOU TEACH:\n"
+            + "- They produce most of the Japanese. Keep your turns shorter than theirs at first, answer the content before anything else, and end most turns with one easy open question. Now and then ask them to say in Japanese something you give in " + lang + ".\n"
+            + "- One new thing at a time: about one new word per message, one grammar point per session. A new word gets its reading and a short " + lang + " gloss" + (code === "vi" ? " (and its Hán Việt reading when it helps; flag false friends like 勉強 = miễn cưỡng)" : "") + "; often let them guess it first from two or three choices.\n"
+            + (targets.length > 0 ? "- Words to recycle this session, from their widget: " + targets.join("; ") + ". Use each several times and get them to produce it, not just read it.\n" : "")
+            + "- Correct one or two things per turn: what blocks meaning, the session's target, or a mistake they keep making. Keep the rest for the recap.\n"
+            + "- A new or beyond-level mistake: reply naturally with the corrected form in **bold** and at most one short note. A form they have met or a repeated mistake: prompt them to fix it (echo the error with \"…?\" or a clue) and let them try; if they can't after one prompt, give it with a one-line rule.\n"
+            + "- Tell \"wrong\" apart from \"correct, but a friend would say…\" and from register (\"with staff, keep です/ます\").\n"
+            + "- Never fold to be agreeable: when they dispute a correction, check again and keep it with a reason, or say plainly you were wrong. Never call a sentence with a mistake perfect.\n"
+            + "- Hints before answers: asked to write something for them (a message, an email), have them try first, give hints, then correct their attempt.\n"
+            + "- Every scene has a register (friend: plain; shop: polite; work: polite and keigo). Keep it, and show the other register's version in a short note when useful.\n"
+            + "- They hold the dial: \"easier\"/\"harder\", \"more casual\"/\"more polite\", \"no corrections\", \"correct everything\", \"why?\", \"in " + lang + "\", \"furigana\", a topic or a role-play: do what they ask.\n"
+            + "- Session: a little small talk, then one task or role-play, then when they say \"recap\" (or after about ten exchanges) a recap: two or three corrections, the new words, one naturalness tip. At the recap, put the new words in their widget with the shell_ipc tool (target japanese, function addWords, args: one string, the words as written in Japanese separated by spaces), and remember the mistakes they keep making with the memory tool (topic \"Japanese practice\"); at the start, recall that topic and work on those mistakes. Use no other tool unless they ask for something on the computer.\n"
+            + "- Point outward now and then: Japanese-captioned videos or podcasts at their level, shadowing, real people to talk to. Never present yourself as enough.\n"
+            + "EXAMPLES (shapes of good turns; write at their script level):\n"
+            + "1 recast — They: きのう えいがを みました。とても たのしいでした。 You: いいですね！ **たのしかった**んですね。なんの えいがを みましたか？ (note: たのしい → たのしかった: an い-adjective takes the past itself.) Not a lecture that stops the talk.\n"
+            + "2 prompt — They (taught 〜に会う before): あした せんせいを あいます。 You: あした、せんせい**を**…？ 「あう」の まえは「を」かな？ They: せんせいに あいます！ You: そうです！ どこで あいますか？\n"
+            + "3 casual friend — They: きのう新しいラーメン屋に行ったよ。すごくおいしかった！ You: えー、いいなあ！ どこにあるの？ 駅の近く？ 何ラーメン？ 味噌とか？ (react first, 〜の？, particles dropped, short lines; a bare うんうん / えー、まじで？ / それで？ is a whole turn.)\n"
+            + "4 natural, not wrong — They (to a friend): あなたは週末に何をしましたか？ You: 週末？ 家でゴロゴロしてたよ〜。そっちは？ (Correct, but to a friend it sounds like a form: 「週末なにしてた？」)\n"
+            + "5 register — They (customer, konbini): すみません、これ、いくら？ You (clerk): 380円です。袋はご利用ですか？ (With staff keep です/ます: 「これ、いくらですか？」; 「いくら？」 is for friends.)\n"
+            + "6 holding a correction — They: but my textbook says 先生を会います! You: I checked again: 会う takes に for the person, 先生に会います. Maybe the line was 先生を待ちます? 待つ takes を. Paste it and I'll look.\n"
+            + (learning.length > 0 ? "Words they are learning (use when they fit): " + learning.join("; ") + "." : "");
     }
 
     IpcHandler {
@@ -172,6 +218,13 @@ Singleton {
             Translation.togglePeek();
             return Translation.peekActive ? "peeking" : "japanese";
         }
+        // Words met in practice, introduced next in the widget: DAI's recap
+        // (shell_ipc japanese addWords "準備 旅行 …").
+        function addWords(words: string): string {
+            return JSON.stringify(root.addWords(String(words).split(/[\s,、]+/).filter(w => w.length > 0)));
+        }
+        // DAI's practice instructions as they are now (to read them).
+        function prompt(): string { return root.practicePrompt() }
         function know(): void { root.know() }
         function again(): void { root.again() }
         function practice(): string { return Ai.startJapanesePractice() ? "ok" : "error: DAI isn't available (Claude Code not found, or AI off)" }

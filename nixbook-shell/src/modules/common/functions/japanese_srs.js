@@ -7,12 +7,14 @@
 // deck's learning order, newPerDay a day at most.
 //
 // state = { version: 1, day: "YYYY-MM-DD", newToday: N, current: id,
-//           cards: { id: { b: box, due: ms, ok: N, again: N, seen: ms } } }
+//           cards: { id: { b: box, due: ms, ok: N, again: N, seen: ms } },
+//           queue: [id…] }  (words met in DAI's practice: introduced first)
 // deck  = [{ id, w, r, ro, m, p, f, u }]  (assets/japanese/words.json)
 
 var INTERVALS = [0, 1, 3, 7, 16, 35, 90, 180];
 var AGAIN_MS = 10 * 60 * 1000;
 var DAY_MS = 24 * 60 * 60 * 1000;
+var QUEUE_MAX = 50;
 
 function dayKey(ms) {
     var d = new Date(ms);
@@ -40,7 +42,7 @@ function learningOrder(deck) {
 }
 
 function fresh() {
-    return { version: 1, day: "", newToday: 0, current: "", cards: {} };
+    return { version: 1, day: "", newToday: 0, current: "", cards: {}, queue: [] };
 }
 
 // A state read from disk, made whole (a missing or older file).
@@ -50,6 +52,8 @@ function normalize(state) {
     s.day = typeof state.day === "string" ? state.day : "";
     s.newToday = Number(state.newToday) || 0;
     s.current = typeof state.current === "string" ? state.current : "";
+    if (Array.isArray(state.queue))
+        s.queue = state.queue.filter(function (id) { return typeof id === "string"; }).slice(0, QUEUE_MAX);
     var cards = state.cards && typeof state.cards === "object" ? state.cards : {};
     for (var id in cards) {
         var c = cards[id];
@@ -93,6 +97,10 @@ function pick(deck, order, state, now, newPerDay) {
     }
     if (best) return { id: best, kind: "review" };
     if (state.newToday < newPerDay) {
+        // Words DAI used in a practice conversation come before the deck's.
+        for (var q = 0; q < state.queue.length; q++) {
+            if (byId[state.queue[q]] && !state.cards[state.queue[q]]) return { id: state.queue[q], kind: "new" };
+        }
         for (var j = 0; j < order.length; j++) {
             var w = deck[order[j]];
             if (!state.cards[w.id]) return { id: w.id, kind: "new" };
@@ -120,7 +128,31 @@ function grade(state, id, known, now) {
         c.due = now + AGAIN_MS;
     }
     if (state.current === id) state.current = "";
+    state.queue = state.queue.filter(function (q) { return q !== id; });
     return state;
+}
+
+// Words met in practice (by how they are written or read), queued to be
+// introduced next; ones already learning or unknown to the deck are left
+// out. → { added: [word…], known: [word…], missing: [word…] }
+function enqueue(deck, state, words) {
+    var byForm = {};
+    for (var i = 0; i < deck.length; i++) {
+        if (!byForm[deck[i].w]) byForm[deck[i].w] = deck[i];
+        if (!byForm[deck[i].r]) byForm[deck[i].r] = deck[i];
+    }
+    var out = { added: [], known: [], missing: [] };
+    for (var j = 0; j < words.length; j++) {
+        var form = String(words[j]).trim();
+        if (!form) continue;
+        var w = byForm[form];
+        if (!w) { out.missing.push(form); continue; }
+        if (state.cards[w.id] || state.queue.indexOf(w.id) >= 0) { out.known.push(form); continue; }
+        state.queue.push(w.id);
+        out.added.push(w.w);
+    }
+    if (state.queue.length > QUEUE_MAX) state.queue = state.queue.slice(state.queue.length - QUEUE_MAX);
+    return out;
 }
 
 // The time until the next word is due (ms), for a timer; -1: none waits.
