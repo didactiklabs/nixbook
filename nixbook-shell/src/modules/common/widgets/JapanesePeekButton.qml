@@ -5,7 +5,8 @@ import qs.modules.common.widgets
 import qs.services
 
 // Learning Japanese: flips the interface back to your language and back
-// (Translation.togglePeek; also Mod+Shift+J and IPC `japanese peek`). Shows
+// (Translation.togglePeek; also Mod+Shift+J and IPC `japanese peek`); right
+// click starts a practice conversation with DAI. Shows
 // あ while in Japanese, your language's code while peeking. Only while a
 // Japanese level is on.
 RippleButton {
@@ -24,6 +25,8 @@ RippleButton {
     colBackground: root.compact ? "transparent" : Appearance.colors.colLayer2
     colBackgroundHover: root.compact ? Appearance.colors.colLayer1Hover : Appearance.colors.colLayer2Hover
     releaseAction: () => Translation.togglePeek()
+    // Right click: practise Japanese with DAI (Ai.startJapanesePractice).
+    altAction: () => Ai.startJapanesePractice()
 
     contentItem: RowLayout {
         id: peekRow
@@ -47,6 +50,7 @@ RippleButton {
     }
 
     StyledToolTip {
-        text: Translation.peekActive ? "日本語に戻る (Mod+Shift+J)" : Translation.tr("Show the interface in my language (Mod+Shift+J)")
+        text: (Translation.peekActive ? "日本語に戻る (Mod+Shift+J)" : Translation.tr("Show the interface in my language (Mod+Shift+J)"))
+            + "\n" + Translation.tr("Right click: practise Japanese with DAI")
     }
 }

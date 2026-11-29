@@ -97,8 +97,9 @@ and [wordfreq](https://github.com/rspeer/wordfreq).
 
 ## Practise with DAI
 
-**Practise** on the widget (or `nixbook-shell ipc call japanese practice`)
-opens a conversation with DAI in the left panel, a conversation partner aimed
+**Practise** on the widget, `/japanese` in DAI's chat, a right click on the
+bar's **あ** button or `nixbook-shell ipc call japanese practice` opens a
+conversation with DAI in the left panel, a conversation partner aimed
 at the Japanese people really speak, not only the textbook's. How it teaches
 comes from [the research](./japanese-research):
 
