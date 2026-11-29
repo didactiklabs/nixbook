@@ -163,12 +163,22 @@ class Tokenizer:
 
 
 def fix_readings(tokens):
-    """MeCab's few wrong readings in UI text: 何も/何か/何が/何を are なに."""
+    """MeCab's few wrong readings in UI text: 何も/何か/何が/何を are なに;
+    日本 (日本語, 日本人) is にほん, the usual reading (unidic gives にっぽん)."""
     for i, t in enumerate(tokens):
+        if t.surface.startswith("日本") and t.reading.startswith("ニッポン"):
+            t.reading = "ニホン" + t.reading[len("ニッポン"):]
+            t.pron = t.reading
         nxt = tokens[i + 1].surface if i + 1 < len(tokens) else ""
         if t.surface == "何" and nxt in ("も", "か", "が", "を", "かを"):
             t.reading = t.pron = "ナニ"
     return tokens
+
+
+# Nouns MeCab gives on their own that make one word with the kanji noun
+# before them: 日本語 (nihongo, not "nihon go"), 自動的, 安全性 (not 人:
+# じん after a nationality, にん in 管理人, MeCab knows the words).
+SUFFIX_NOUNS = {"語", "的", "性", "化", "用", "者", "式", "版", "製", "類"}
 
 
 def merge_affixes(tokens):
@@ -181,7 +191,7 @@ def merge_affixes(tokens):
             and p.jp
             and t.jp
             and not t.space
-            and (p.pos1 == "接頭辞" or t.pos1 == "接尾辞")
+            and (p.pos1 == "接頭辞" or t.pos1 == "接尾辞" or (t.surface in SUFFIX_NOUNS and has_kanji(p.surface)))
             and (has_kanji(p.surface) or has_kanji(t.surface))
         ):
             p.surface += t.surface

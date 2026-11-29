@@ -70,7 +70,7 @@ done <<<"$report"
 [ "$failed" = 0 ] && echo "ok   - ja_JP.json: every string translated, placeholders kept, within its width"
 
 # Readings and romaji that must stay right.
-out=$("$py" -I "$tool" show "設定を開く" "まだ何もダウンロードしていません" "コンピューターを再起動しますか？" "今夜は新しい曲を聴く" "おやすみモード")
+out=$("$py" -I "$tool" show "設定を開く" "まだ何もダウンロードしていません" "コンピューターを再起動しますか？" "今夜は新しい曲を聴く" "おやすみモード" "DAIと日本語を練習")
 expect() {
   if grep -qF -- "$1" <<<"$out"; then
     echo "ok   - $1"
@@ -86,6 +86,7 @@ expect "kana     まだなにもダウンロードしていません"
 expect "romaji   Konpyuutaa o saikidou shimasu ka?"
 expect "romaji   Kon'ya wa atarashii kyoku o kiku"
 expect "romaji   Oyasumi moodo"
+expect "romaji   DAI to nihongo o renshuu"
 
 # The levels: generated, and no version wider than its budget.
 "$py" -I "$tool" generate "$shell/src/translations/ja_JP.json" "$tmp/levels" --latin "$latin" --cjk "$cjk" >/dev/null
