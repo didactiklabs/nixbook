@@ -26,22 +26,77 @@ Singleton {
     // What dates and times are written with (day and month names, formats):
     // Japanese from the kanji level up (日曜日, 11月), the system's otherwise
     // (romaji and kana have no Japanese date to read: 日 is a kanji).
-    readonly property var locale: root.japaneseLevel >= 3 ? Qt.locale("ja_JP") : Qt.locale()
+    readonly property var locale: root.japaneseDates ? Qt.locale("ja_JP") : Qt.locale()
+    // (A peek shows dates in your language too.)
+    readonly property bool japaneseDates: root.japaneseLevel >= 3 && !root.peekActive
     property bool isScanning: scanLanguagesProcess.running
     property bool isLoading: false
     property string translationKeepSuffix: "/*keep*/"
     property string translationsDir: Quickshell.shellPath("translations")
     property string generatedTranslationsDir: Directories.shellConfig + "/translations"
 
-    property string languageCode: {
-        if (root.japaneseLevel > 0)
-            return root.japaneseLevels[root.japaneseLevel];
+    // The interface language you set (language.ui), whatever the Japanese
+    // level: what a peek shows (Mod+Shift+J, the bar's あ/A button).
+    readonly property string baseLanguageCode: {
         var configLang = Config?.options.language.ui ?? "auto";
-
         if (configLang !== "auto")
             return configLang;
-
         return Qt.locale().name;
+    }
+    property string languageCode: root.japaneseLevel > 0 ? root.japaneseLevels[root.japaneseLevel] : root.baseLanguageCode
+
+    // Peeking: while learning Japanese, the interface back in your language
+    // for a moment (togglePeek: the bar button, Mod+Shift+J, IPC japanese
+    // peek). Both are kept loaded, so it flips at once, and back.
+    property bool peeking: false
+    readonly property bool peekActive: root.peeking && root.japaneseLevel > 0
+    onJapaneseLevelChanged: if (root.japaneseLevel === 0) root.peeking = false
+    function togglePeek() {
+        if (root.japaneseLevel > 0) root.peeking = !root.peeking;
+    }
+
+    // The learning aids (japaneseLevel > 0): your language's strings, the
+    // Japanese as written, in kana and in romaji, by English key; and the
+    // shown text → its key, to explain what is on screen (hint()).
+    property var baseTranslations: ({})
+    property var jaPlain: ({})
+    property var jaKana: ({})
+    property var jaRomaji: ({})
+    readonly property var shownToKey: {
+        const out = {};
+        if (root.japaneseLevel === 0) return out;
+        for (const k in root.translations) {
+            const v = root.clean(root.translations[k]);
+            if (v && out[v] === undefined) out[v] = k;
+        }
+        return out;
+    }
+    function clean(t) {
+        t = String(t ?? "");
+        return t.endsWith(root.translationKeepSuffix) ? t.substring(0, t.length - root.translationKeepSuffix.length).trim() : t;
+    }
+    // { en, ja, kana, romaji, base } for a text shown at the current level,
+    // or null (not a translated string, or not learning Japanese).
+    function hint(shown) {
+        if (root.japaneseLevel === 0 || !shown) return null;
+        const key = root.shownToKey[String(shown)];
+        if (key === undefined) return null;
+        return {
+            en: key,
+            ja: root.clean(root.jaPlain[key] ?? ""),
+            kana: root.clean(root.jaKana[key] ?? ""),
+            romaji: root.clean(root.jaRomaji[key] ?? ""),
+            base: root.clean(root.baseTranslations[key] ?? key),
+        };
+    }
+    // What the pointer is on, for the Settings window's reading strip
+    // (Config* controls call it on hover).
+    property string hoveredText: ""
+    readonly property var hoveredHint: root.hint(root.hoveredText)
+    function hover(text, on) {
+        if (root.japaneseLevel === 0) return;
+        if (on) root.hoveredText = String(text ?? "");
+        else if (root.hoveredText === String(text ?? "")) root.hoveredText = "";
     }
 
     TranslationScanner {
@@ -92,6 +147,11 @@ Singleton {
         // Special cases
         if (!text) return "";
         var key = text.toString();
+        // Peeking: your own language (English: the key itself).
+        if (root.peekActive) {
+            const b = root.baseTranslations[key];
+            return b ? root.clean(b) : key;
+        }
         if (root.isLoading || (!root?.translations?.hasOwnProperty(key) && !root?.generatedTranslations?.hasOwnProperty(key)))
             return key;
         
@@ -102,6 +162,41 @@ Singleton {
             translation = translation.substring(0, translation.length - root.translationKeepSuffix.length).trim();
         }
         return translation;
+    }
+
+    // The learning aids' files, read only while learning Japanese.
+    TranslationReader {
+        id: baseFileView
+        translationsDir: root.translationsDir
+        languageCode: root.japaneseLevel > 0 ? root.baseLanguageCode : ""
+        printErrors: false
+        onLanguageCodeChanged: reread()
+        Component.onCompleted: reread()
+        onContentLoaded: (data) => root.baseTranslations = data
+    }
+    TranslationReader {
+        translationsDir: root.translationsDir
+        languageCode: root.japaneseLevel > 0 ? "ja_JP" : ""
+        printErrors: false
+        onLanguageCodeChanged: reread()
+        Component.onCompleted: reread()
+        onContentLoaded: (data) => root.jaPlain = data
+    }
+    TranslationReader {
+        translationsDir: root.translationsDir
+        languageCode: root.japaneseLevel > 0 ? "ja_JP@kana" : ""
+        printErrors: false
+        onLanguageCodeChanged: reread()
+        Component.onCompleted: reread()
+        onContentLoaded: (data) => root.jaKana = data
+    }
+    TranslationReader {
+        translationsDir: root.translationsDir
+        languageCode: root.japaneseLevel > 0 ? "ja_JP@romaji" : ""
+        printErrors: false
+        onLanguageCodeChanged: reread()
+        Component.onCompleted: reread()
+        onContentLoaded: (data) => root.jaRomaji = data
     }
 
     component TranslationScanner: Process {
@@ -136,6 +231,11 @@ Singleton {
 
         function reread() { // Proper reload in case the file was incorrect before
             translationReader.path = "";
+            // No language (a learning aid while not learning): nothing read.
+            if (!translationReader.languageCode) {
+                translationReader.contentLoaded({});
+                return;
+            }
             translationReader.path = `${translationReader.translationsDir}/${translationReader.languageCode}.json`;
             translationReader.reload();
         }

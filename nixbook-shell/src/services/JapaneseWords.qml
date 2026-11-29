@@ -15,7 +15,7 @@ import qs.modules.common.functions
  * what you know is kept in $XDG_STATE_HOME/nixbook-shell/japanese-words.json.
  * No AI: the schedule is plain code (JapaneseSrs, japanese_srs.js).
  *
- * IPC `japanese`: status | know | again | practice | level [0-4].
+ * IPC `japanese`: status | know | again | practice | level [0-4] | peek.
  */
 Singleton {
     id: root
@@ -165,6 +165,12 @@ Singleton {
                 due: c.due,
                 deck: root.deck.length,
             });
+        }
+        // The interface in your language for a moment, and back (Mod+Shift+J).
+        function peek(): string {
+            if (Translation.japaneseLevel === 0) return "error: not learning Japanese (level 0)";
+            Translation.togglePeek();
+            return Translation.peekActive ? "peeking" : "japanese";
         }
         function know(): void { root.know() }
         function again(): void { root.again() }

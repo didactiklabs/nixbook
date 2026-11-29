@@ -43,6 +43,7 @@ ContentPage {
         { id: "resources",         name: Translation.tr("Resources"),            icon: "empty_dashboard" },
         { id: "systemIcons",       name: Translation.tr("System Icons"),         icon: "info" },
         { id: "notificationButton", name: Translation.tr("Notifications"),       icon: "notifications" },
+        { id: "japanesePeek",       name: Translation.tr("Japanese ⇄ my language"), icon: "translate" },
         { id: "networkSpeed",      name: Translation.tr("Network Speed"),        icon: "network_check" },
         { id: "clockWidget",       name: Translation.tr("Clock"),                icon: "schedule" },
         { id: "nextEvent",         name: Translation.tr("Next Event"),           icon: "event_upcoming" },

@@ -57,6 +57,17 @@ services).
 
 From a terminal: `nixbook-shell ipc call japanese level 2`.
 
+## Help while you read
+
+- **Back to your language for a moment**: `Mod+Shift+J`, the **あ** button in
+  the bar or the one at the bottom of Settings flips the whole interface to
+  your language (Settings → General → Language → Interface Language) at
+  once, dates included; again, and it's Japanese. Both are kept loaded, so
+  nothing reloads. `nixbook-shell ipc call japanese peek`.
+- **What a setting says**: in Settings, hovering a setting shows it at the
+  bottom of the window: the Japanese, its kana, its romaji and your
+  language (設定を開く · せっていをひらく · Settei o hiraku — Open settings).
+
 ## A word at a time
 
 The **Japanese word** desktop widget (**Settings → Desktop widgets**, or the
