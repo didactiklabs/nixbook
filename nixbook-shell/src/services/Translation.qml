@@ -200,6 +200,7 @@ Singleton {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
+            anchors.bottomMargin: 3 // the room StyledText's bottomPadding leaves under it
             horizontalAlignment: label.horizontalAlignment
             wrapMode: label.wrapMode === Text.NoWrap ? Text.NoWrap : Text.Wrap
             elide: label.elide

@@ -126,7 +126,10 @@ Text {
     readonly property real readingExtra: !root.readingItem || root.readingMode === "hover" ? 0
         : root.readingSide ? root.readingItem.implicitWidth + root.readingGap
         : root.wrapMode === Text.NoWrap && root.elide === Text.ElideNone ? Math.max(0, root.readingItem.implicitWidth - root.contentWidth) : 0
-    bottomPadding: root.readingItem && root.readingMode === "under" ? root.readingItem.contentHeight : 0
+    // The romaji line under the text, and 3 px under it: pinned to the
+    // label's bottom, its descenders touched the edge of a box without a
+    // margin of its own (a collapsed notification).
+    bottomPadding: root.readingItem && root.readingMode === "under" ? Math.ceil(root.readingItem.contentHeight) + 3 : 0
     leftPadding: root.readingExtra === 0 || root.readingSide ? 0
         : root.horizontalAlignment === Text.AlignHCenter ? root.readingExtra / 2
         : root.horizontalAlignment === Text.AlignRight ? root.readingExtra : 0
