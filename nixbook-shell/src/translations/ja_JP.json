@@ -2817,5 +2817,6 @@
     "Flashcards with Anki's scheduler, in the shell: no Anki app needed. Sign in to AnkiWeb to have the same cards and progress as Anki on your phone. Add the Anki desktop widget to see today's cards; Study opens the review.": "Ankiのスケジューラーで単語カードをシェルの中で学習できます。Ankiアプリは要りません。AnkiWebにログインすると、スマホのAnkiと同じカードと進み具合になります。Ankiのデスクトップウィジェットで今日のカードを見て、「学習」で復習を開きます。",
     "Cancelled": "中止しました",
     "Timed out": "時間切れ",
-    "Waiting for the sign-in in your browser…": "ブラウザでのログインを待っています…"
+    "Waiting for the sign-in in your browser…": "ブラウザでのログインを待っています…",
+    "DAI's Japanese practice uses the cards of this deck, one of your own.": "DAIの日本語練習は、このデッキ（あなたのデッキ）のカードを使います。"
 }

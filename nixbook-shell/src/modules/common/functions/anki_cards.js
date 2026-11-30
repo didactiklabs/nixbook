@@ -1,99 +1,10 @@
 .pragma library
 
-// Learning Japanese through Anki (services/Anki.qml): what is sent to and
-// read from the shell's Anki client (nixbook-anki), plain code so
-// tests/japanese.sh runs it under node.
-// The schedule is Anki's own; nothing here decides when a card comes back.
-
-// The kana in the order they are taught, a row per string: "かka" pairs.
-// Anki shows new cards in the order they were added, so this is the order
-// they are learnt in: hiragana row by row, the voiced ones, the
-// combinations, then katakana the same way.
-var HIRAGANA_ROWS = [
-    "あa いi うu えe おo", "かka きki くku けke こko", "さsa しshi すsu せse そso",
-    "たta ちchi つtsu てte とto", "なna にni ぬnu ねne のno", "はha ひhi ふfu へhe ほho",
-    "まma みmi むmu めme もmo", "やya ゆyu よyo", "らra りri るru れre ろro", "わwa をo んn",
-    "がga ぎgi ぐgu げge ごgo", "ざza じji ずzu ぜze ぞzo", "だda ぢji づzu でde どdo",
-    "ばba びbi ぶbu べbe ぼbo", "ぱpa ぴpi ぷpu ぺpe ぽpo",
-    "きゃkya きゅkyu きょkyo しゃsha しゅshu しょsho ちゃcha ちゅchu ちょcho",
-    "にゃnya にゅnyu にょnyo ひゃhya ひゅhyu ひょhyo みゃmya みゅmyu みょmyo",
-    "りゃrya りゅryu りょryo ぎゃgya ぎゅgyu ぎょgyo じゃja じゅju じょjo",
-    "びゃbya びゅbyu びょbyo ぴゃpya ぴゅpyu ぴょpyo っ(pause)"
-];
-var BASIC_ROWS = 10; // あ … ん
-var KANA_NOTE = {
-    "を": "typed wo", "ぢ": "typed di", "づ": "typed du",
-    "っ": "small tsu: doubles the next sound, きって kitte",
-    "ヲ": "typed wo", "ヂ": "typed di", "ヅ": "typed du",
-    "ッ": "small tsu: doubles the next sound, ベッド beddo",
-    "ー": "long vowel: the sound before lasts, ケーキ keeki"
-};
-
-function toKatakana(text) {
-    var out = "";
-    for (var i = 0; i < text.length; i++) {
-        var c = text.charCodeAt(i);
-        out += c >= 0x3041 && c <= 0x3096 ? String.fromCharCode(c + 0x60) : text.charAt(i);
-    }
-    return out;
-}
-
-// → [{ kana, romaji, note, script: "hiragana"|"katakana", basic }]
-function kana() {
-    var list = [];
-    ["hiragana", "katakana"].forEach(function (script) {
-        for (var r = 0; r < HIRAGANA_ROWS.length; r++) {
-            var pairs = HIRAGANA_ROWS[r].split(" ");
-            for (var p = 0; p < pairs.length; p++) {
-                var m = /^([ぁ-ゖ]+)(.*)$/.exec(pairs[p]);
-                var k = script === "katakana" ? toKatakana(m[1]) : m[1];
-                list.push({ kana: k, romaji: m[2], note: KANA_NOTE[k] || "", script: script, basic: r < BASIC_ROWS });
-            }
-            if (script === "katakana" && r === BASIC_ROWS - 1)
-                list.push({ kana: "ー", romaji: "(longer)", note: KANA_NOTE["ー"], script: script, basic: true });
-        }
-    });
-    return list;
-}
-
-// The note types the shell adds cards with (created when missing).
-var KANA_MODEL = "nixbook Kana";
-var WORD_MODEL = "nixbook Japanese word";
-var CSS = ".card { font-family: 'Noto Sans CJK JP', sans-serif; font-size: 24px; text-align: center; }\n"
-    + ".big { font-size: 72px; }\n.note { font-size: 16px; opacity: 0.7; }";
-
-function models() {
-    return [
-        {
-            modelName: KANA_MODEL,
-            inOrderFields: ["Kana", "Romaji", "Note"],
-            css: CSS,
-            cardTemplates: [{
-                Name: "Read it",
-                Front: "<div class=big>{{Kana}}</div>",
-                Back: "{{FrontSide}}<hr id=answer>{{Romaji}}{{#Note}}<div class=note>{{Note}}</div>{{/Note}}"
-            }]
-        },
-        {
-            modelName: WORD_MODEL,
-            inOrderFields: ["Word", "Reading", "Meaning"],
-            css: CSS,
-            cardTemplates: [{
-                Name: "Recognise",
-                Front: "<div class=big>{{Word}}</div>",
-                Back: "{{FrontSide}}<hr id=answer>{{Reading}}<div>{{Meaning}}</div>"
-            }]
-        }
-    ];
-}
-
-// The decks under the user's deck (language.japanese.ankiDeck).
-function kanaDeck(base, script) {
-    return (base || "Japanese") + "::Kana::" + (script === "katakana" ? "2 Katakana" : "1 Hiragana");
-}
-function practiceDeck(base) {
-    return (base || "Japanese") + "::DAI practice";
-}
+// Reading the user's Anki decks (services/Anki.qml): what comes back from
+// the shell's Anki client (nixbook-anki) as text, counts and searches, plain
+// code so tests/japanese.sh runs it under node. The decks are the user's
+// own: nothing here makes cards, and nothing decides when one comes back
+// (the schedule is Anki's).
 
 // The search for a deck and what is under it; "" = every deck.
 function deckQuery(deck) {
@@ -112,37 +23,6 @@ function kanaNotes(base) {
             tags: ["nixbook", "kana", k.script]
         };
     });
-}
-
-// What DAI's recap sends: "語|ご|language; 旅行|りょこう|travel" (reading
-// and meaning optional); an older "語 旅行" (words only) is read too.
-// → [{ w, r, m }]
-function parseWords(text) {
-    var s = String(text || "").trim();
-    if (!s) return [];
-    var parts = /[;\n|]/.test(s) ? s.split(/[;\n]+/) : s.split(/[\s,、]+/);
-    var out = [], seen = {};
-    for (var i = 0; i < parts.length; i++) {
-        var f = parts[i].split("|").map(function (x) { return x.trim(); });
-        if (!f[0] || seen[f[0]]) continue;
-        seen[f[0]] = true;
-        out.push({ w: f[0].slice(0, 80), r: (f[1] || "").slice(0, 80), m: (f[2] || "").slice(0, 200) });
-    }
-    return out.slice(0, 50);
-}
-
-function escapeHtml(t) {
-    return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-function wordNote(word, base) {
-    return {
-        deckName: practiceDeck(base),
-        modelName: WORD_MODEL,
-        fields: { Word: escapeHtml(word.w), Reading: escapeHtml(word.r), Meaning: escapeHtml(word.m) },
-        options: { allowDuplicate: false, duplicateScope: "deck" },
-        tags: ["nixbook", "dai-practice"]
-    };
 }
 
 // A field as plain text, whatever the deck is about: no HTML, no
@@ -191,7 +71,7 @@ function cardText(info) {
     return { id: info.cardId, front: front.slice(0, 80), back: back.slice(0, 120), interval: Number(info.interval) || 0 };
 }
 
-// A card that is a kana to read (the kana deck's, or any like it).
+// A card that is a kana to read (a kana deck's, or any like it).
 function isKanaCard(card) {
     return /^[ぁ-ゖァ-ヺー]{1,2}$/.test(card.front);
 }
