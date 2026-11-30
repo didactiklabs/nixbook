@@ -78,6 +78,87 @@ ContentPage {
                         onTriggered: Config.options.anki.deck = ankiDeckField.value.trim()
                     }
                 }
+                // The AnkiWeb account: your cards on Anki's phone apps and
+                // ankiweb.net. Signing in happens in Anki's own window.
+                Item {
+                    id: ankiWeb
+                    visible: Config.options.anki.enable
+                    Layout.fillWidth: true
+                    implicitHeight: ankiWebColumn.implicitHeight
+                    property string message: ""
+                    property bool confirmSignOut: false
+                    // Asked while this is on screen.
+                    onVisibleChanged: Anki.watch(ankiWeb, ankiWeb.visible)
+                    Component.onCompleted: Anki.watch(ankiWeb, ankiWeb.visible)
+                    Component.onDestruction: Anki.watch(ankiWeb, false)
+                    Timer {
+                        id: confirmTimer
+                        interval: 3000
+                        onTriggered: ankiWeb.confirmSignOut = false
+                    }
+                    ColumnLayout {
+                        id: ankiWebColumn
+                        anchors { left: parent.left; right: parent.right }
+                        spacing: 6
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: 8
+                            spacing: 10
+                            MaterialSymbol {
+                                text: Anki.signedIn ? "cloud_done" : "cloud_off"
+                                iconSize: Appearance.font.pixelSize.larger
+                                color: Anki.signedIn ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
+                            }
+                            StyledText {
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                                color: Appearance.colors.colOnSecondaryContainer
+                                text: !Anki.connected ? Translation.tr("Open Anki to see your AnkiWeb account")
+                                    : Anki.signedIn ? Translation.tr("AnkiWeb: signed in as %1").arg(Anki.account.user)
+                                    : Anki.accountSupported ? Translation.tr("AnkiWeb: not signed in")
+                                    : Translation.tr("Sign in to AnkiWeb in Anki: Tools > Preferences > Syncing")
+                            }
+                        }
+                        ConfigRow {
+                            uniform: true
+                            RippleButtonWithIcon {
+                                visible: !Anki.signedIn && (Anki.accountSupported || !Anki.connected)
+                                Layout.fillWidth: true
+                                buttonRadius: Appearance.rounding.normal
+                                materialIcon: "login"
+                                mainText: Anki.connected ? Translation.tr("Sign in to AnkiWeb") : Translation.tr("Open Anki")
+                                onClicked: Anki.connected ? Anki.signIn() : Anki.open()
+                            }
+                            RippleButtonWithIcon {
+                                visible: Anki.signedIn || (Anki.connected && !Anki.accountSupported)
+                                Layout.fillWidth: true
+                                buttonRadius: Appearance.rounding.normal
+                                materialIcon: "sync"
+                                mainText: Anki.syncing ? Translation.tr("Syncing…") : Translation.tr("Sync now")
+                                onClicked: if (!Anki.syncing) Anki.syncNow(err => ankiWeb.message = err ? Translation.tr("Sync failed: %1").arg(err) : Translation.tr("Synced"))
+                            }
+                            RippleButtonWithIcon {
+                                visible: Anki.signedIn
+                                Layout.fillWidth: true
+                                buttonRadius: Appearance.rounding.normal
+                                materialIcon: "logout"
+                                mainText: ankiWeb.confirmSignOut ? Translation.tr("Sign out?") : Translation.tr("Sign out")
+                                onClicked: {
+                                    if (!ankiWeb.confirmSignOut) { ankiWeb.confirmSignOut = true; confirmTimer.restart(); return; }
+                                    ankiWeb.confirmSignOut = false;
+                                    Anki.signOut();
+                                }
+                            }
+                        }
+                        StyledText {
+                            Layout.leftMargin: 8
+                            visible: ankiWeb.message.length > 0
+                            text: ankiWeb.message
+                            font.pixelSize: Appearance.font.pixelSize.small
+                            color: Appearance.colors.colSubtext
+                        }
+                    }
+                }
                 ConfigSwitch {
                     configKey: "anki.lockScreen";
                     shown: Config.options.anki.enable

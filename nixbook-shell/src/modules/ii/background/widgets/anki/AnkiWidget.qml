@@ -91,6 +91,28 @@ AbstractBackgroundWidget {
                     color: Appearance.colors.colSubtext
                     elide: Text.ElideRight
                 }
+                // Sync with AnkiWeb (signed in: Settings > Apps & accounts > Anki).
+                RippleButton {
+                    visible: Anki.connected && Anki.signedIn
+                    implicitWidth: 26
+                    implicitHeight: 26
+                    buttonRadius: Appearance.rounding.full
+                    colBackground: "transparent"
+                    releaseAction: () => { if (!Anki.syncing) Anki.syncNow(err => root.say(err ? Translation.tr("Sync failed: %1").arg(err) : Translation.tr("Synced"))) }
+                    contentItem: MaterialSymbol {
+                        anchors.centerIn: parent
+                        text: "sync"
+                        iconSize: Appearance.font.pixelSize.large
+                        color: Appearance.colors.colPrimary
+                        RotationAnimation on rotation {
+                            running: Anki.syncing
+                            from: 0; to: 360; duration: 1000; loops: Animation.Infinite
+                        }
+                    }
+                    StyledToolTip {
+                        text: Translation.tr("Sync with AnkiWeb (%1)").arg(Anki.account?.user ?? "")
+                    }
+                }
             }
 
             // Today's cards: new, learning, due (Anki's colours).

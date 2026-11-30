@@ -1,6 +1,7 @@
 # Anki
 
-Flashcards for anything you learn, in [Anki](https://apps.ankiweb.net/): its
+Flashcards for anything you learn (languages, medicine, code, music
+theory…), in [Anki](https://apps.ankiweb.net/): its
 own scheduler (FSRS), its phone apps and AnkiWeb sync. The shell shows
 today's cards on the desktop, opens Anki to study them and puts one on the
 lock screen; [learning Japanese](./japanese) uses it for the kana and DAI's
@@ -30,6 +31,28 @@ of Anki while the switch is off.
 | Use Anki                  | `anki.enable`     | off               |
 | Deck to study             | `anki.deck`       | empty: every deck |
 | A card on the lock screen | `anki.lockScreen` | on                |
+
+## Your AnkiWeb account
+
+To have the same cards on Anki's phone apps and ankiweb.net, sign in to
+AnkiWeb: **Settings → Apps & accounts → Anki → Sign in to AnkiWeb** opens
+Anki's own sign-in window (your email and password go to Anki, never through
+the shell), then syncs. The section then says who is signed in, with **Sync
+now** and **Sign out** (a second click confirms); the widget has a sync
+button. Anki also syncs by itself when it opens and closes.
+
+This comes from the shell's own small Anki add-on (`anki-addon/`), installed
+next to AnkiConnect when `anki.enable` is set in Nix. With an Anki you
+installed yourself, sign in from Anki (Tools → Preferences → Syncing);
+**Sync now** works there too.
+
+## What a card shows
+
+The lock screen and DAI read a card's fields as text, whatever the deck is
+about: HTML and sounds left out, a cloze note's deletions hidden on the
+front (`[…]`, or its hint) and listed on the back, brackets kept as written
+(`array[i]`) except Anki's furigana (`漢字[かんじ]` → `漢字(かんじ)`). A card
+with only a picture on its front isn't shown.
 
 ## The Anki widget
 

@@ -144,8 +144,10 @@ function wordNote(word, base) {
     };
 }
 
-// A field as plain text: no HTML, no [sound:…], Anki's furigana 漢字[かんじ]
-// written the shell's way, 漢字(かんじ).
+// A field as plain text, whatever the deck is about: no HTML, no
+// [sound:…]; Anki's furigana (漢字[かんじ]: kana in brackets right after a
+// word with kanji) written 漢字(かんじ), any other brackets left as they
+// are (array[i], [1]).
 function cleanField(html) {
     var t = String(html || "");
     t = t.replace(/\[sound:[^\]]*\]/g, " ");
@@ -154,20 +156,36 @@ function cleanField(html) {
     t = t.replace(/<[^>]*>/g, "");
     t = t.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"")
         .replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
-    t = t.replace(/ ?([^\s\[\]]+)\[([^\]]*)\]/g, function (m, base, reading) {
-        return reading ? base + "(" + reading + ")" : base;
+    t = t.replace(/ ?([^\s\[\]]*[\u3400-\u9fff\uf900-\ufaff々][^\s\[\]]*)\[([\u3040-\u30ffー]+)\]/g, function (m, base, reading) {
+        return base + "(" + reading + ")";
     });
     return t.replace(/\s+/g, " ").trim();
 }
 
-// A card from cardsInfo as { id, front, back, interval }: its note's first
-// two fields, in their order.
+// Cloze deletions ({{c1::answer::hint}}): the question hides them ([…] or
+// [hint]), the answer lists them.
+var CLOZE = /\{\{c\d+::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g;
+function clozeQuestion(t) {
+    return t.replace(CLOZE, function (m, answer, hint) { return "[" + (hint || "…") + "]"; });
+}
+function clozeAnswers(t) {
+    var out = [], m;
+    CLOZE.lastIndex = 0;
+    while ((m = CLOZE.exec(t)) !== null) out.push(m[1]);
+    return out;
+}
+
+// A card from cardsInfo as { id, front, back, interval }: its note's fields
+// in their order, the first as the front (a cloze note: the text with its
+// deletions hidden, and the answers first on the back).
 function cardText(info) {
     var fields = info && info.fields ? info.fields : {};
     var list = Object.keys(fields).map(function (k) { return fields[k]; })
         .sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
-    var front = cleanField(list[0] ? list[0].value : "");
-    var back = list.slice(1).map(function (f) { return cleanField(f.value); })
+    var first = list[0] ? String(list[0].value || "") : "";
+    var answers = clozeAnswers(first).map(cleanField).filter(function (x) { return x; });
+    var front = cleanField(answers.length ? clozeQuestion(first) : first);
+    var back = answers.concat(list.slice(1).map(function (f) { return cleanField(f.value); }))
         .filter(function (x) { return x; }).join(" · ");
     return { id: info.cardId, front: front.slice(0, 80), back: back.slice(0, 120), interval: Number(info.interval) || 0 };
 }

@@ -49,6 +49,14 @@ Singleton {
     property var recentCards: []
     property real recentAt: 0
     property var practiceCards: []
+    // The AnkiWeb account, from the shell's Anki add-on (anki-addon/,
+    // installed with anki.enable in Nix): { user: name or null, syncing }, or
+    // null while not known; accountSupported false: an Anki without it (signs
+    // in from its own Preferences; Sync now still works).
+    property var account: null
+    property bool accountSupported: false
+    property bool syncing: false
+    readonly property bool signedIn: !!(root.account && root.account.user !== null && root.account.user !== undefined)
     // Words DAI's recap gave while Anki was closed: [{ w, r, m }].
     property var pending: []
     property bool cacheLoaded: false
@@ -87,12 +95,13 @@ Singleton {
     // ------------------------------------------------------------ requests
 
     // One AnkiConnect action → done(error or "", result). A request still
-    // waiting after 8 s (Anki busy in a dialog) is given up.
+    // waiting after limitMs (8 s; a sync 2 min: Anki busy in a dialog) is
+    // given up.
     property var inFlight: []
-    function call(action, params, done) {
+    function call(action, params, done, limitMs = 8000) {
         if (!root.enabled) { if (done) done("off", null); return; }
         const xhr = new XMLHttpRequest();
-        const entry = { xhr: xhr, at: Date.now(), done: done, over: false };
+        const entry = { xhr: xhr, at: Date.now(), limit: limitMs, done: done, over: false };
         const finish = (err, result) => {
             if (entry.over) return;
             entry.over = true;
@@ -123,7 +132,7 @@ Singleton {
         repeat: true
         onTriggered: {
             const now = Date.now();
-            for (const e of root.inFlight.filter(e => now - e.at > 8000)) {
+            for (const e of root.inFlight.filter(e => now - e.at > e.limit)) {
                 try { e.xhr.abort(); } catch (err) {}
                 e.finish("unreachable", null);
             }
@@ -149,6 +158,7 @@ Singleton {
         root.refreshing = true;
         root.call("deckNames", {}, (err, names) => {
             if (err) { root.refreshing = false; if (done) done(); return; }
+            root.refreshAccount();
             const list = names ?? [];
             root.kanaDeckExists = list.includes(AnkiCards.kanaDeck(root.japaneseDeck, "hiragana"));
             const decks = AnkiCards.statsDecks(list, root.deck);
@@ -267,6 +277,54 @@ Singleton {
             root.saveCache();
             root.refresh();
         });
+    }
+
+    // ------------------------------------------------------------ AnkiWeb
+
+    function refreshAccount(done) {
+        root.call("nixbookAccount", {}, (err, r) => {
+            if (err === "unreachable" || err === "off") { if (done) done(); return; }
+            root.accountSupported = !err;
+            root.account = err ? null : r;
+            if (done) done();
+        });
+    }
+    // Anki's own sign-in window (the password typed there, never seen
+    // here), then a sync; looked at every 2 s for 3 minutes until signed in.
+    function signIn() {
+        root.open(() => {
+            if (!root.accountSupported) { root.raise(); return; }
+            root.call("nixbookSignIn", {}, () => {
+                Qt.callLater(root.raise);
+                accountPoll.tries = 0;
+                accountPoll.start();
+            });
+        });
+    }
+    function signOut(done) {
+        root.call("nixbookSignOut", {}, (err) => {
+            root.refreshAccount();
+            if (done) done(err);
+        });
+    }
+    // A sync with AnkiWeb now (AnkiConnect's sync, no window) → done(error).
+    function syncNow(done) {
+        root.syncing = true;
+        root.call("sync", {}, (err) => {
+            root.syncing = false;
+            root.refresh();
+            if (done) done(err);
+        }, 120000);
+    }
+    Timer {
+        id: accountPoll
+        property int tries: 0
+        interval: 2000
+        repeat: true
+        onTriggered: {
+            if (++tries > 90 || root.signedIn) { stop(); return; }
+            root.refreshAccount();
+        }
     }
 
     // ------------------------------------------------------------ Anki itself
