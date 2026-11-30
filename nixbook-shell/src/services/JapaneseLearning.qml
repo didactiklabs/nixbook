@@ -37,11 +37,14 @@ Singleton {
     readonly property var languageNames: ({ en: "English", fr: "French", de: "German", vi: "Vietnamese", es: "Spanish", it: "Italian", pt: "Portuguese", zh: "Chinese", ko: "Korean" })
     // The language you set for the interface (language.ui), by name: what
     // DAI explains and talks in while the interface is in Japanese.
+    function baseLanguageCode() {
+        return (Translation.baseLanguageCode.split(/[_.@-]/)[0] || "en").toLowerCase();
+    }
     function baseLanguageName() {
-        const code = (Translation.baseLanguageCode.split(/[_.@-]/)[0] || "en").toLowerCase();
-        return root.languageNames[code] ?? "English";
+        return root.languageNames[root.baseLanguageCode()] ?? "English";
     }
     function practicePrompt() {
+        const code = root.baseLanguageCode();
         const lang = root.baseLanguageName();
         // Their Anki cards (front — back), weakest first; the kana ones apart.
         const cards = Anki.enabled ? Anki.practiceCards : [];

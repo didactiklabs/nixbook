@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Learning Japanese: what goes to and comes from Anki under node
-# (anki-tests.js), then the interface's translation (ja_JP.json: every
+# (anki-tests.js), DAI's practice prompt (japanese-practice-tests.js), then the interface's translation (ja_JP.json: every
 # string the QML asks for is translated, placeholders and markup kept, within
 # the English's width but for the words listed in ALLOWED_WIDE) and the
 # levels made from it (scripts/ja-ui-text.py: a few readings that must stay
@@ -11,8 +11,9 @@ shell="$(cd "$here/.." && pwd)"
 
 if command -v node >/dev/null; then
   node "$here/anki-tests.js"
+  node "$here/japanese-practice-tests.js"
 else
-  nix-shell -p nodejs --run "node '$here/anki-tests.js'"
+  nix-shell -p nodejs --run "node '$here/anki-tests.js' && node '$here/japanese-practice-tests.js'"
 fi
 
 # The generator's own tools and fonts (japanese-ui.nix), from the shell's
