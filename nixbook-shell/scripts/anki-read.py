@@ -8,7 +8,8 @@ lock screen's card and desktop-mcp's `anki` tool.
 Actions (the same answers as the `anki` tool's): status, decks, counts
 {deck}, find {query, limit}, progress {deck, days}, weak {deck, limit},
 recent {deck} (cardsInfo-like: the lock screen's and DAI's cards), history
-{days} (reviews per day).
+{days} (reviews per day), options {deck} (its options preset, the decks
+sharing it, its own limits, FSRS: as the add-on's nixbookDeckOptions).
 
 Never the user's file: a snapshot of it (SQLite's backup, read-only, so a
 consistent copy even mid-write) in $XDG_RUNTIME_DIR/nixbook-anki/, made
@@ -234,6 +235,21 @@ class Reader:
         ids = list(self.col.find_cards(f"{q} prop:lapses>=2 -is:suspended"))
         cards = sorted(self.cards(ids[:MAX_CARDS]), key=lambda c: (-(c["lapses"] or 0), c["ease"] or 999))
         return {"total": len(ids), "cards": cards[:limit]}
+
+    # A deck's options, as the add-on's nixbookDeckOptions gives them.
+    def a_options(self, args):
+        deck = str(args.get("deck") or "")
+        did = self.col.decks.id_for_name(deck)
+        if not did:
+            raise ValueError(f"no deck {deck!r}")
+        d = self.col.decks.get(did)
+        if d.get("dyn"):
+            raise ValueError(f"{deck!r} is a filtered deck: it has no options preset")
+        conf = self.col.decks.config_dict_for_deck_id(did)
+        shared = sorted(self.col.decks.name(i) for i in self.col.decks.decks_using_config(conf) if i != did)
+        return {"deck": self.col.decks.name(did), "preset": conf, "sharedWith": shared,
+                "deckLimits": {k: d.get(k) for k in ("desiredRetention", "newLimit", "reviewLimit")},
+                "fsrs": bool(self.col.get_config("fsrs", False))}
 
     # What the lock screen and DAI's practice show: cardsInfo's shape.
     def a_recent(self, args):

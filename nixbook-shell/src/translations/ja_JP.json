@@ -1005,6 +1005,8 @@
     "Gmail (Meru)": "Gmail (Meru)",
     "Live": "ライブ",
     "Live, through Meru's bridge: every account's Gmail in the theme's colours, light or dark": "Meruのブリッジ経由でライブ反映: すべてのアカウントのGmailをテーマの色で (ライトでもダークでも)",
+    "Anki": "Anki",
+    "Live, through nixbook-shell's Anki add-on: Anki light or dark as the shell is, in the theme's colours": "nixbook-shellのAnkiアドオン経由でライブ反映: シェルに合わせてライト/ダーク、テーマの色で",
     "Live, through its bridge: always dark (the app has no light look), in the theme's colours": "ブリッジ経由でライブ反映: 常にダーク (アプリにライト表示はありません)、テーマの色で",
     "Live: every web page in the theme's colours (Dark Reader's engine, in nixbook's Zen extension). Pages with their own dark mode may look different": "ライブ: すべてのウェブページをテーマの色で表示します (Dark Readerのエンジン、nixbookのZen拡張機能内)。独自のダークモードを持つページは見た目が異なる場合があります",
     "Loading screen": "読み込み画面",

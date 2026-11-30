@@ -15,6 +15,10 @@
 #     only has a dark look, so it gets the palette's dark version.
 #   gmail: the same for Meru (Gmail's app, bridged as "gmail"), in each of
 #     its Gmail pages (one per account); light or dark as the palette is.
+#   anki: the palette as Anki's own colour names (anki.json), which
+#     nixbook-shell's Anki add-on (anki-addon/theme.py) watches: Anki's
+#     windows and pages take it live, light or dark as the palette is;
+#     removed, Anki's own colours again.
 #   zen: the CSS imported by each profile's userChrome.css (zen-theme.py);
 #     Zen only reads it at startup, so a running Zen offers a restart.
 #   zen-pages: web pages in the palette's colours (Dark Reader's library in
@@ -45,6 +49,7 @@ ytm_settings="$XDG_CONFIG_HOME/YouTube Music/config.json"
 ytm_socket="$XDG_RUNTIME_DIR/nixbook-electron/youtube-music.sock"
 gmail_css="$APPS_DIR/gmail.css"
 gmail_socket="$XDG_RUNTIME_DIR/nixbook-electron/gmail.sock"
+anki_json="$APPS_DIR/anki.json"
 zen_pages="$APPS_DIR/zen-pages.json"
 zen_socket="$XDG_RUNTIME_DIR/nixbook-zen/bridge.sock"
 
@@ -75,6 +80,7 @@ on qt && pairs+=("$TEMPLATES/qt-colors.conf" "$APPS_DIR/qt-colors.conf")
 on vesktop && pairs+=("$TEMPLATES/vesktop.css" "$vesktop_css")
 on youtube-music && pairs+=("$TEMPLATES/youtube-music.css" "$ytm_css")
 on gmail && pairs+=("$TEMPLATES/gmail.css" "$gmail_css")
+on anki && pairs+=("$TEMPLATES/anki.json" "$anki_json")
 on zen-pages && pairs+=("$TEMPLATES/zen-pages.json" "$zen_pages")
 if on zen; then
   while IFS= read -r profile; do
@@ -137,6 +143,9 @@ style_app() {
 }
 style_app youtube-music "$ytm_css" "$ytm_socket"
 style_app gmail "$gmail_css" "$gmail_socket"
+
+# Anki: its add-on follows the file (gone: Anki's own colours).
+on anki || rm -f "$anki_json"
 
 # Zen's web pages: the colours to the running Zen (null: pages left as they
 # are).
