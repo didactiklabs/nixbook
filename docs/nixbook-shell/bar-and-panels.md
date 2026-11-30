@@ -72,6 +72,8 @@ The charge limit shows on laptops whose firmware has one (the kernel's `charge_c
 
 Hover shows Tailscale and NetBird status, IPs and exit node. The panel toggles each VPN, switches tailnet or NetBird profile and sets or clears the exit node, updating optimistically and reverting on failure.
 
+A connect or a switch that needs a sign-in waits for it in your browser (up to 3 minutes): **Cancel**, beside the progress bar, stops it and drops the half-done login (`netbird down` / `tailscale down`), so you can open the right browser workspace or account and connect again. A try left running is ended before the next one starts. From a terminal: `nixbook-shell ipc call vpn status|toggle tailscale|toggle netbird|cancel`.
+
 ## Launcher
 
 **Mod+D** opens the launcher. It searches apps with a tiered, typo-tolerant scorer (name, executable, keywords, description…) ranked by how often you use them, and switches mode with a prefix:

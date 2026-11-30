@@ -2814,5 +2814,8 @@
     "This one": "こちら",
     "Undo (Ctrl+Z)": "元に戻す(Ctrl+Z)",
     "Your cards here and on AnkiWeb both changed in a way that can't be merged. Keep which?": "ここのカードとAnkiWebのカードが両方とも変わり、まとめられません。どちらを残しますか？",
-    "Flashcards with Anki's scheduler, in the shell: no Anki app needed. Sign in to AnkiWeb to have the same cards and progress as Anki on your phone. Add the Anki desktop widget to see today's cards; Study opens the review.": "Ankiのスケジューラーで単語カードをシェルの中で学習できます。Ankiアプリは要りません。AnkiWebにログインすると、スマホのAnkiと同じカードと進み具合になります。Ankiのデスクトップウィジェットで今日のカードを見て、「学習」で復習を開きます。"
+    "Flashcards with Anki's scheduler, in the shell: no Anki app needed. Sign in to AnkiWeb to have the same cards and progress as Anki on your phone. Add the Anki desktop widget to see today's cards; Study opens the review.": "Ankiのスケジューラーで単語カードをシェルの中で学習できます。Ankiアプリは要りません。AnkiWebにログインすると、スマホのAnkiと同じカードと進み具合になります。Ankiのデスクトップウィジェットで今日のカードを見て、「学習」で復習を開きます。",
+    "Cancelled": "中止しました",
+    "Timed out": "時間切れ",
+    "Waiting for the sign-in in your browser…": "ブラウザでのログインを待っています…"
 }

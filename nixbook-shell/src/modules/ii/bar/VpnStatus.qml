@@ -278,9 +278,45 @@ MouseArea {
                 font.weight: Font.DemiBold
             }
 
-            StyledIndeterminateProgressBar {
+            // A connect or switch running: its progress, and Cancel (a
+            // sign-in opened in the wrong browser workspace or account: stop
+            // it and try again; VpnState.cancelOp).
+            RowLayout {
                 Layout.fillWidth: true
                 visible: VpnState.busy
+                spacing: 10
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    StyledIndeterminateProgressBar {
+                        Layout.fillWidth: true
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        visible: VpnState.opMayLogin && waitHint.waited
+                        text: Translation.tr("Waiting for the sign-in in your browser…")
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Appearance.font.pixelSize.smaller
+                        color: Appearance.colors.colSubtext
+                    }
+                    Timer {
+                        id: waitHint
+                        property bool waited: false
+                        interval: 3000
+                        running: VpnState.busy && !waited
+                        onTriggered: waited = true
+                    }
+                    Connections {
+                        target: VpnState
+                        function onBusyChanged() { waitHint.waited = false }
+                    }
+                }
+                RippleButtonWithIcon {
+                    buttonRadius: Appearance.rounding.normal
+                    materialIcon: "close"
+                    mainText: Translation.tr("Cancel")
+                    onClicked: VpnState.cancelOp()
+                }
             }
 
             StyledText {
