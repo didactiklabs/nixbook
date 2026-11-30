@@ -144,15 +144,90 @@ Singleton {
         root.operationFinished(kind, ok)
     }
 
+    // The process an operation runs.
+    function opProc(kind) {
+        return ({ tsToggle: tsToggleProc, tsSwitch: tsSwitchProc, tsExit: tsExitProc,
+            nbToggle: nbToggleProc, nbSelect: nbSelectProc })[kind] ?? null
+    }
+    // A connect can wait on a sign-in in the browser (`tailscale up`,
+    // `netbird up` print a login link and wait): longer than the rest.
+    readonly property bool opMayLogin: (root.op === "tsToggle" || root.op === "nbToggle") && root.opTarget === "up"
+        || root.op === "tsSwitch" || root.op === "nbSelect"
+
+    // Stops the running operation: its command ended, and a connect's login
+    // left waiting dropped (`netbird down` / `tailscale down`), so the next
+    // try starts a fresh sign-in (signed in with the wrong account, in
+    // another browser workspace…).
+    function cancelOp(message) {
+        if (!root.busy) return
+        const kind = root.op
+        const login = root.opMayLogin
+        const p = root.opProc(kind)
+        root.finishOp(false, message ?? Translation.tr("Cancelled"))
+        if (p && p.running) {
+            p.cancelled = true
+            p.running = false
+        }
+        if (login && kind.startsWith("nb")) Quickshell.execDetached(["netbird", "down"])
+        else if (login && kind.startsWith("ts")) Quickshell.execDetached(["tailscale", "down"])
+        root.refreshStatus()
+        root.refreshLists(true)
+    }
+
+    // Starts an operation's process; one still running from a cancelled or
+    // timed-out try is ended first, and this one starts once it has.
+    function startProc(p) {
+        if (p.running) {
+            p.cancelled = true
+            p.startAfter = true
+            p.running = false
+            return
+        }
+        p.running = true
+    }
+    function procExited(p) {
+        if (p.startAfter) {
+            p.startAfter = false
+            p.cancelled = false
+            p.running = true
+            return true
+        }
+        if (p.cancelled) {
+            p.cancelled = false
+            return true
+        }
+        return false
+    }
+
+    // `nixbook-shell ipc call vpn status|toggle tailscale|netbird|cancel`.
+    IpcHandler {
+        target: "vpn"
+        function status(): string {
+            return JSON.stringify({ op: root.op, target: root.opTarget, error: root.opError,
+                tailscale: { available: root.tsAvailable, connected: root.tsConnected, status: root.tsStatusText },
+                netbird: { available: root.nbAvailable, connected: root.nbConnected, status: root.nbStatusText } });
+        }
+        function toggle(which: string): string {
+            if (root.busy) return "error: busy (" + root.op + "): cancel first"
+            if (which === "tailscale") root.tsToggle()
+            else if (which === "netbird") root.nbToggle()
+            else return "error: tailscale or netbird"
+            return "ok"
+        }
+        function cancel(): string {
+            if (!root.busy) return "nothing to cancel"
+            root.cancelOp()
+            return "ok"
+        }
+    }
+
     Timer {
         id: opTimeout
-        interval: 20000
+        interval: root.opMayLogin ? 180000 : 20000
         onTriggered: {
             if (!root.busy) return
             console.log(`[VpnState] ${root.op} timed out`)
-            root.finishOp(false, "Timed out")
-            root.refreshStatus()
-            root.refreshLists(true)
+            root.cancelOp(Translation.tr("Timed out"))
         }
     }
 
@@ -301,17 +376,20 @@ Singleton {
         tsStatusText = root.tsConnected ? "Disconnected" : "Connecting…"
         tsToggleProc.command = ["tailscale", root.opTarget]
         tsToggleProc.err = ""
-        tsToggleProc.running = true
+        root.startProc(tsToggleProc)
     }
 
     Process {
         id: tsToggleProc
         property string err: ""
+        property bool cancelled: false
+        property bool startAfter: false
         stderr: StdioCollector {
             id: tsToggleErr
             onStreamFinished: tsToggleProc.err = tsToggleErr.text
         }
         onExited: (code) => {
+            if (root.procExited(tsToggleProc)) return
             const ok = code === 0
             if (root.op === "tsToggle")
                 root.finishOp(ok, ok ? "" : root.describeError(code, tsToggleProc.err))
@@ -329,17 +407,20 @@ Singleton {
         tsSelectedNetwork = name
         tsSwitchProc.command = ["tailscale", "switch", name]
         tsSwitchProc.err = ""
-        tsSwitchProc.running = true
+        root.startProc(tsSwitchProc)
     }
 
     Process {
         id: tsSwitchProc
         property string err: ""
+        property bool cancelled: false
+        property bool startAfter: false
         stderr: StdioCollector {
             id: tsSwitchErr
             onStreamFinished: tsSwitchProc.err = tsSwitchErr.text
         }
         onExited: (code) => {
+            if (root.procExited(tsSwitchProc)) return
             const ok = code === 0
             if (root.op === "tsSwitch") {
                 if (!ok) root.tsSelectedNetwork = root.tsPrevSelected
@@ -358,7 +439,7 @@ Singleton {
         tsExitNode = opTarget
         tsExitProc.command = ["tailscale", "set", "--exit-node=" + opTarget]
         tsExitProc.err = ""
-        tsExitProc.running = true
+        root.startProc(tsExitProc)
     }
 
     function tsClearExitNode() {
@@ -368,17 +449,20 @@ Singleton {
         tsExitNode = ""
         tsExitProc.command = ["tailscale", "set", "--exit-node="]
         tsExitProc.err = ""
-        tsExitProc.running = true
+        root.startProc(tsExitProc)
     }
 
     Process {
         id: tsExitProc
         property string err: ""
+        property bool cancelled: false
+        property bool startAfter: false
         stderr: StdioCollector {
             id: tsExitErr
             onStreamFinished: tsExitProc.err = tsExitErr.text
         }
         onExited: (code) => {
+            if (root.procExited(tsExitProc)) return
             const ok = code === 0
             if (root.op === "tsExit") {
                 if (!ok) root.tsExitNode = root.tsPrevExit
@@ -480,17 +564,20 @@ Singleton {
         nbStatusText = root.nbConnected ? "Disconnected" : "Connecting…"
         nbToggleProc.command = ["netbird", root.opTarget]
         nbToggleProc.err = ""
-        nbToggleProc.running = true
+        root.startProc(nbToggleProc)
     }
 
     Process {
         id: nbToggleProc
         property string err: ""
+        property bool cancelled: false
+        property bool startAfter: false
         stderr: StdioCollector {
             id: nbToggleErr
             onStreamFinished: nbToggleProc.err = nbToggleErr.text
         }
         onExited: (code) => {
+            if (root.procExited(nbToggleProc)) return
             const ok = code === 0
             if (root.op === "nbToggle")
                 root.finishOp(ok, ok ? "" : root.describeError(code, nbToggleProc.err))
@@ -508,17 +595,20 @@ Singleton {
         nbSelectedProfile = name
         nbSelectProc.command = ["netbird", "profile", "select", name]
         nbSelectProc.err = ""
-        nbSelectProc.running = true
+        root.startProc(nbSelectProc)
     }
 
     Process {
         id: nbSelectProc
         property string err: ""
+        property bool cancelled: false
+        property bool startAfter: false
         stderr: StdioCollector {
             id: nbSelectErr
             onStreamFinished: nbSelectProc.err = nbSelectErr.text
         }
         onExited: (code) => {
+            if (root.procExited(nbSelectProc)) return
             const ok = code === 0
             if (root.op === "nbSelect") {
                 if (!ok) root.nbSelectedProfile = root.nbPrevProfile
