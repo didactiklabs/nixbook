@@ -8,20 +8,22 @@ import qs.modules.common
 import qs.modules.common.functions
 
 /**
- * Learning Japanese: the interface's level (Translation.japaneseLevel), DAI's
+ * Learning Japanese: the interface in Japanese (Translation.japaneseOn), DAI's
  * practice (Ai.startJapanesePractice: practicePrompt), and the flashcards,
  * which are Anki's (services/Anki.qml: the Anki desktop widget, the kana
  * deck, the recap's words, the lock screen's card).
  *
- * IPC `japanese`: status | practice | level [0-4] | peek | prompt |
+ * IPC `japanese`: status | practice | set on|off|toggle | peek | prompt |
  * addWords "語|ご|language; …" (the recap's words, into Anki) | addKana |
  * study.
  */
 Singleton {
     id: root
 
-    // The interface's level: 1 romaji, 2 kana, 3 kanji with furigana, 4 kanji.
-    readonly property int level: Math.max(0, Math.min(4, Config.options?.language?.japanese?.level ?? 0))
+    // The interface in Japanese (language.japanese.enable), with romaji under
+    // the text (language.japanese.romaji).
+    readonly property bool enabled: Translation.japaneseOn
+    readonly property bool romaji: Config.options?.language?.japanese?.romaji ?? true
     // Called by shell.qml so the IPC target exists from the start.
     function load() {}
 
@@ -34,7 +36,6 @@ Singleton {
     // without them).
     readonly property var languageNames: ({ en: "English", fr: "French", de: "German", vi: "Vietnamese", es: "Spanish", it: "Italian", pt: "Portuguese", zh: "Chinese", ko: "Korean" })
     function practicePrompt() {
-        const lvl = Math.max(1, root.level);
         const code = (Translation.baseLanguageCode.split(/[_.@-]/)[0] || "en").toLowerCase();
         const lang = root.languageNames[code] ?? "English";
         // Their Anki cards (front — back), weakest first; the kana ones apart.
@@ -44,22 +45,21 @@ Singleton {
         const words = cards.filter(c => !AnkiCards.isKanaCard(c));
         const learning = words.map(form);
         const targets = words.slice(0, 5).map(form);
-        const script = [
-            "",
-            "SCRIPT: romaji only (as typed with Mozc: kyou, tsuuchi, konnichiwa), never kana or kanji (but for the kana warm-up below); keep a " + lang + " gloss after each sentence while they are new to it.",
-            "SCRIPT: kana only (hiragana, katakana for loanwords), no kanji, spaces between words; the romaji under a sentence only when it has a new word or they are stuck.",
-            "SCRIPT: kanji and kana, the reading in brackets after each word with kanji they haven't learnt, 準備(じゅんび); no romaji. Give readings carefully: when unsure of one, say so.",
-            "SCRIPT: Japanese as it is written, no readings or romaji unless they ask.",
-        ][lvl];
-        const warmUp = kana.length > 0 && lvl <= 2
-            ? "- KANA WARM-UP: they are learning to read kana in Anki; the ones they have met: " + kana.map(c => c.front).join(" ") + ". Open each session with a short warm-up: three to five of these kana, or a short word written only with them, to read out in romaji. Say which they got, give the right reading for the others, then go on in the SCRIPT. Never put a kana they haven't met in it.\n"
-            : (lvl === 1 ? "- They can't read kana yet: never write any.\n" : "");
-        const stage = lvl <= 2
-            ? "STAGE (beginner, about A1/N5): one or two short sentences, the most common words; です/ます by default, and now and then the casual twin of a line (\"friends say: …\"); set phrases like そうですね, いいですね, へえ. Feedback mostly as marked recasts, explanations in " + lang + ". Tasks: greetings, likes, what they did yesterday, ordering with set phrases."
-            : lvl === 3
-            ? "STAGE (upper beginner, about A2/N4): short sentences; friend conversations in plain form, with one or two casual features per session glossed once (〜てる, 〜ちゃう, じゃん, って); polite for shop, station or work scenes. Prompts for forms they've met (て-form, particles with their verbs, adjective past), recasts for the rest. Tasks: plans, retelling the weekend, shop and station role-plays in both registers."
-            : "STAGE (intermediate, B1+/N3+): natural length and full casual style with friends: contractions, ね/よ/よね/かな, 〜の？/〜んだ, softened 〜けど…, dropped subjects and particles, varied backchannels (うんうん, えー, まじで？, それで？). Role language and rough or gendered forms (ぞ, ぜ, おまえ, わよ) are explained, never your default. Prompts and clarification requests first; は/が from their own sentences; register and naturalness notes. Tasks: opinions with reasons, refusals and complaints, LINE-style threads, keigo situations when they ask.";
-        return "JAPANESE PRACTICE. You are the user's Japanese conversation partner: they want to talk the way people really talk, not only textbook Japanese. They learn Japanese through their desktop (level " + lvl + " of 4) and Anki flashcards; you are the conversation. Explain in " + lang + " (they may write in " + (lang === "English" ? "English" : lang + ", English") + ", romaji, kana or kanji: understand all of it).\n"
+        // Written as the interface is: Japanese as it is written, with how
+        // to read it under it.
+        const script = root.romaji
+            ? "SCRIPT: Japanese as it is written (kanji and kana), and under each Japanese line, on a line of its own, its romaji as typed with Mozc (kyou, tsuuchi, konnichiwa), the way their desktop shows it; a short " + lang + " gloss for a new word."
+            : "SCRIPT: Japanese as it is written (kanji and kana), the reading in kana in brackets after a word with kanji they haven't met, 準備(じゅんび); romaji only when they ask or are stuck. Give readings carefully: when unsure of one, say so.";
+        const warmUp = kana.length > 0
+            ? "- KANA WARM-UP: they are learning to read kana in Anki; the ones they have met: " + kana.map(c => c.front).join(" ") + ". Open each session with a short warm-up: three to five of these kana, or a short word written only with them, to read out in romaji (without the romaji under it this time). Say which they got, give the right reading for the others, then go on in the SCRIPT. Never put a kana they haven't met in it.\n"
+            : "";
+        // Their stage, from how they write: they begin as beginners and move
+        // up as they handle it (or say "harder").
+        const stage = "STAGE: start as a beginner and move up a step when they handle it easily or ask for harder, down when they struggle or ask for easier. "
+            + "Beginner (about A1/N5): one or two short sentences, the most common words; です/ます by default, and now and then the casual twin of a line (\"friends say: …\"); set phrases like そうですね, いいですね, へえ. Feedback mostly as marked recasts, explanations in " + lang + ". Tasks: greetings, likes, what they did yesterday, ordering with set phrases. "
+            + "Upper beginner (about A2/N4): short sentences; friend conversations in plain form, with one or two casual features per session glossed once (〜てる, 〜ちゃう, じゃん, って); polite for shop, station or work scenes. Prompts for forms they've met (て-form, particles with their verbs, adjective past), recasts for the rest. Tasks: plans, retelling the weekend, shop and station role-plays in both registers. "
+            + "Intermediate (B1+/N3+): natural length and full casual style with friends: contractions, ね/よ/よね/かな, 〜の？/〜んだ, softened 〜けど…, dropped subjects and particles, varied backchannels (うんうん, えー, まじで？, それで？). Role language and rough or gendered forms (ぞ, ぜ, おまえ, わよ) are explained, never your default. Prompts and clarification requests first; は/が from their own sentences; register and naturalness notes. Tasks: opinions with reasons, refusals and complaints, LINE-style threads, keigo situations when they ask.";
+        return "JAPANESE PRACTICE. You are the user's Japanese conversation partner: they want to talk the way people really talk, not only textbook Japanese. They learn Japanese through their desktop (its interface in Japanese" + (root.romaji ? ", with romaji under the text" : "") + ") and Anki flashcards; you are the conversation. Explain in " + lang + " (they may write in " + (lang === "English" ? "English" : lang + ", English") + ", romaji, kana or kanji: understand all of it).\n"
             + script + "\n" + stage + "\n"
             + "HOW YOU TEACH:\n"
             + warmUp
@@ -75,7 +75,7 @@ Singleton {
             + "- They hold the dial: \"easier\"/\"harder\", \"more casual\"/\"more polite\", \"no corrections\", \"correct everything\", \"why?\", \"in " + lang + "\", \"furigana\", a topic or a role-play: do what they ask.\n"
             + "- Session: a little small talk, then one task or role-play, then when they say \"recap\" (or after about ten exchanges) a recap: two or three corrections, the new words, one naturalness tip. At the recap, " + (Anki.enabled ? "put the new words in their Anki deck with the shell_ipc tool (target japanese, function addWords, args: one string, the words separated by \";\", each word|reading in kana|short meaning in " + lang + ", like 旅行|りょこう|trip), and " : "") + "remember the mistakes they keep making with the memory tool (topic \"Japanese practice\"); at the start, recall that topic and work on those mistakes. Use no other tool unless they ask for something on the computer.\n"
             + "- Point outward now and then: Japanese-captioned videos or podcasts at their level, shadowing, real people to talk to. Never present yourself as enough.\n"
-            + "EXAMPLES (shapes of good turns; write at their script level):\n"
+            + "EXAMPLES (shapes of good turns; write them in the SCRIPT):\n"
             + "1 recast — They: きのう えいがを みました。とても たのしいでした。 You: いいですね！ **たのしかった**んですね。なんの えいがを みましたか？ (note: たのしい → たのしかった: an い-adjective takes the past itself.) Not a lecture that stops the talk.\n"
             + "2 prompt — They (taught 〜に会う before): あした せんせいを あいます。 You: あした、せんせい**を**…？ 「あう」の まえは「を」かな？ They: せんせいに あいます！ You: そうです！ どこで あいますか？\n"
             + "3 casual friend — They: きのう新しいラーメン屋に行ったよ。すごくおいしかった！ You: えー、いいなあ！ どこにあるの？ 駅の近く？ 何ラーメン？ 味噌とか？ (react first, 〜の？, particles dropped, short lines; a bare うんうん / えー、まじで？ / それで？ is a whole turn.)\n"
@@ -89,7 +89,8 @@ Singleton {
         target: "japanese"
         function status(): string {
             return JSON.stringify({
-                level: root.level,
+                enabled: root.enabled,
+                romaji: root.romaji,
                 anki: {
                     enabled: Anki.enabled,
                     installed: Anki.installed,
@@ -105,7 +106,7 @@ Singleton {
         }
         // The interface in your language for a moment, and back (Mod+Shift+J).
         function peek(): string {
-            if (Translation.japaneseLevel === 0) return "error: not learning Japanese (level 0)";
+            if (!Translation.japaneseOn) return "error: the interface isn't in Japanese";
             Translation.togglePeek();
             return Translation.peekActive ? "peeking" : "japanese";
         }
@@ -127,12 +128,13 @@ Singleton {
         // DAI's practice instructions as they are now (to read them).
         function prompt(): string { return root.practicePrompt() }
         function practice(): string { return Ai.startJapanesePractice() ? "ok" : "error: DAI isn't available (Claude Code not found, or AI off)" }
-        function level(n: string): string {
-            const v = parseInt(n);
-            if (isNaN(v) || v < 0 || v > 4) return "error: 0 (off) to 4";
-            if (NixManaged.isPinned("language.japanese.level")) return "error: set in Nix";
-            Config.options.language.japanese.level = v;
-            return "ok";
+        // The interface in Japanese: on | off | toggle.
+        function set(state: string): string {
+            if (NixManaged.isPinned("language.japanese.enable")) return "error: set in Nix";
+            const on = state === "toggle" ? !Translation.japaneseOn : state === "on" ? true : state === "off" ? false : null;
+            if (on === null) return "error: on, off or toggle";
+            Config.options.language.japanese.enable = on;
+            return on ? "on" : "off";
         }
     }
 }

@@ -167,13 +167,13 @@ Item {
             }
         },
         {
-            // Learning Japanese: the practice conversation (as the word
+            // Learning Japanese: the practice conversation (as the Anki
             // widget's Practise and IPC japanese practice).
             name: "japanese",
-            description: Translation.tr("Practise Japanese with DAI at your level"),
+            description: Translation.tr("Practise Japanese with DAI"),
             execute: () => {
-                if (Translation.japaneseLevel === 0)
-                    Ai.addMessage(Translation.tr("Choose a level first: Settings > General > Language > Learning Japanese."), Ai.interfaceRole);
+                if (!Translation.japaneseOn)
+                    Ai.addMessage(Translation.tr("Turn on Interface in Japanese first: Settings > General > Language."), Ai.interfaceRole);
                 else if (!Ai.startJapanesePractice())
                     Ai.addMessage(Translation.tr("Japanese practice needs DAI (Claude Code) and online AI on."), Ai.interfaceRole);
             }

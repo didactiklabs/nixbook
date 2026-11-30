@@ -4,40 +4,55 @@ The shell can teach you Japanese through what you already look at every day:
 its own menus, [Anki](./anki) flashcards (starting with the kana), and
 conversations with DAI.
 
-## The interface, a step at a time
+## The interface in Japanese, with how to read it
 
-**Settings → General → Language → Learning Japanese** (`language.japanese.level`)
-sets how the whole interface is written: every menu, panel, button and message.
+**Settings → General → Language → Interface in Japanese**
+(`language.japanese.enable`) puts the whole interface in Japanese, every
+menu, panel, button and message, in place of the interface language
+(`language.ui`, which a peek shows). With **Romaji under the Japanese**
+(`language.japanese.romaji`, on by default) any Japanese on screen has how to
+read it in small romaji, as you type it with Mozc:
 
-| Level        | How it reads                                 | "Open settings"            |
-| ------------ | -------------------------------------------- | -------------------------- |
-| Off          | the interface language (`language.ui`)       | Open settings              |
-| Rōmaji       | Japanese in romaji, as you type it with Mozc | Settei o hiraku            |
-| かな         | kana only: hiragana, katakana for loanwords  | せっていをひらく           |
-| 漢字(かんじ) | kanji with their reading after them          | 設定(せってい)を開(ひら)く |
-| 日本語       | Japanese as it is written                    | 設定を開く                 |
+```
+設定を開く
+Settei o hiraku
+```
 
-The levels are made at build time from the Japanese translation
-(`src/translations/ja_JP.json`, every string of the shell) by
-`scripts/ja-ui-text.py`: MeCab (fugashi with unidic-lite) reads each sentence
-and gives every word its reading; the romaji is the one Mozc takes (きょう →
-kyou, っ doubles the next letter, particles as said: は → wa, を → o).
+Where it goes, decided per text once it is laid out (`StyledText.qml`,
+`Translation.fitReading`):
+
+- **under** it, where its container grows with it or has room for the line:
+  settings, menus, panels, notifications, the Settings sidebar;
+- **beside** it, in small type right after the text, in a chip or a tab that
+  keeps its height (24時間 24 jikan);
+- **on hover**, in a strip that can't take a second line (the bar, the dock):
+  pointing at the text shows its romaji at once in a small pill over it,
+  fitted to the text; nothing in the strip moves.
+
+Nothing is cut or shrunk, and with the switch off (or a text without
+Japanese) nothing is added: the interface is the same pixel for pixel.
+
+The shell's own strings get their readings at build time from the Japanese
+translation (`src/translations/ja_JP.json`) through `scripts/ja-ui-text.py`,
+into `ja_JP@reading.json`. Japanese it didn't write (songs, window titles,
+dates, a filled-in name) is read while it runs by `nixbook-ja-reading` (the
+same script, `serve`; MeCab and its dictionary, ~320 MB), installed when
+`language.japanese.enable` is set in Nix, or by adding
+`programs.nixbook-shell.package.passthru.jaReading` to `home.packages` (as
+totoro does, the switch staying in the menu); each text is read once and
+kept. Without it, only the shell's own strings have readings. In both: MeCab (fugashi with
+unidic-lite) reads each sentence and gives every word its reading; the romaji
+is the one Mozc takes (きょう → kyou, っ doubles the next letter, particles as
+said: は → wa, を → o; ・ → ·; dates by rule, 11月30日(月) →
+11-gatsu 30-nichi (getsu)). Names are MeCab's best guess (米津玄師 is read
+"Yonetsu genshi", not Yonezu Kenshi).
 
 **Menus keep their size.** Japanese glyphs are about twice as wide as Latin
-letters and romaji runs longer than English, so nothing is counted in
-characters: each string has a width budget measured with the shell's own
-fonts (Inter, Noto Sans CJK JP), from the English it replaces. A version
-wider than its budget falls back a step:
-
-- romaji too wide: the English stays;
-- kana too wide: the kanji come back on the longest words until it fits;
-- kanji with readings too wide: the readings go first on the words you see
-  most often in the interface (設定, 表示…), so rare words keep theirs.
-
-The Japanese translation itself is checked against the same budgets
-(`nixbook-shell/tests/japanese.sh`); the few single words with no shorter
-natural form (ストップウォッチ, バリエーション…) are listed there, checked where
-they sit.
+letters, so each Japanese string is checked against a width budget measured
+with the shell's own fonts (Inter, Noto Sans CJK JP) from the English it
+replaces (`nixbook-shell/tests/japanese.sh`); the few single words with no
+shorter natural form (ストップウォッチ, バリエーション…) are listed there,
+checked where they sit.
 
 Kanji are drawn with the Japanese font: Inter has no CJK glyphs, and the
 system's fallback was Noto Sans CJK **KR**, the Korean shapes of the same
@@ -45,17 +60,20 @@ characters. A fontconfig rule for the shell's process alone
 (`~/.config/fontconfig/conf.d/56-nixbook-shell-japanese.conf`) puts Noto Sans
 CJK JP after Inter.
 
-Dates and times follow from the kanji level up: day and month names in
-Japanese (`Translation.locale`), and a date format you haven't changed is
-written the Japanese way, 11月29日(日), 2026/11/29 (Settings → General → Time:
-a format of your own stays yours). At the romaji and kana levels dates keep
-the system's language: a Japanese date has no kana form (日 is a kanji).
+Dates and times are Japanese too: day and month names (`Translation.locale`),
+and a date format you haven't changed is written the Japanese way,
+11月29日(日), 2026/11/29 (Settings → General → Time: a format of your own
+stays yours).
 
 Not translated: what the shell's shell scripts say in their own
 notifications (recording, live wallpapers), and names (apps, themes,
 services).
 
-From a terminal: `nixbook-shell ipc call japanese level 2`.
+From a terminal: `nixbook-shell ipc call japanese set on|off|toggle`.
+
+The five reading levels of 2026-11-29 (romaji, kana, kanji with readings,
+Japanese) were replaced by this switch: a config that had a level on gets the
+interface in Japanese.
 
 ## Help while you read
 
@@ -65,20 +83,21 @@ From a terminal: `nixbook-shell ipc call japanese level 2`.
   once, dates included; again, and it's Japanese. Both are kept loaded, so
   nothing reloads. `nixbook-shell ipc call japanese peek`.
 - **What a setting says**: in Settings, hovering a setting shows it at the
-  bottom of the window: the Japanese, its kana, its romaji and your
-  language (設定を開く · せっていをひらく · Settei o hiraku — Open settings).
+  bottom of the window: the Japanese, its romaji and your language
+  (設定を開く · Settei o hiraku — Open settings).
 
 ## Flashcards in Anki
 
 The flashcards are [Anki](./anki)'s. With Anki turned on, **Anki deck for
-Japanese** (`language.japanese.ankiDeck`, `Japanese`; under the level
-setting) is where Japanese is learnt: the kana deck and DAI's new words go
+Japanese** (`language.japanese.ankiDeck`, `Japanese`; under Interface in
+Japanese) is where Japanese is learnt: the kana deck and DAI's new words go
 into it, and DAI's practice uses its cards.
 
 ### Starting with the kana
 
-Not reading kana yet: press **Add the kana deck to Anki** under the level
-setting, or **Add the kana** on the [Anki widget](./anki) while a level is on
+Not reading kana yet: press **Add the kana deck to Anki** under Interface in
+Japanese, or **Add the kana** on the [Anki widget](./anki) while the interface
+is in Japanese
 (or `nixbook-shell ipc call japanese addKana`). It makes
 `Japanese::Kana::1 Hiragana` and `Japanese::Kana::2 Katakana`, 211 cards
 (the kana alone in front, its sound in romaji behind, a note for を, ぢ, づ, っ
@@ -91,7 +110,7 @@ way. Anki shows new cards in the order they were added, 20 a day by default
 
 ## Practise with DAI
 
-**Practise** on the Anki widget (while a level is on), `/japanese` in DAI's chat, a right click on the
+**Practise** on the Anki widget (while the interface is in Japanese), `/japanese` in DAI's chat, a right click on the
 bar's **あ** button or `nixbook-shell ipc call japanese practice` opens a
 conversation with DAI in the left panel, a conversation partner aimed
 at the Japanese people really speak, not only the textbook's. How it teaches
@@ -107,9 +126,13 @@ comes from [the research](./japanese-research):
   weeks (the weakest first) are used and asked for again, and the session's
   new words go into `Japanese::DAI practice` in Anki at the recap
   (`japanese addWords "旅行|りょこう|trip; …"`; kept until Anki is open).
-- **A kana warm-up**: at the romaji and kana levels, while you're learning
-  kana in Anki, each session starts with three to five of the kana you've
-  met to read aloud (the only kana it writes at the romaji level).
+- **Written like the interface**: Japanese as it is written, with each
+  line's romaji under it while **Romaji under the Japanese** is on (with it
+  off, kana readings in brackets after the kanji you haven't met).
+- **Where you are**: it starts as a beginner and moves up a step when you
+  handle it easily or say "harder", down when you struggle or say "easier".
+- **A kana warm-up**: while you're learning kana in Anki, each session starts
+  with three to five of the kana you've met to read aloud.
 - **Corrections you can fix**: one or two per turn. A new mistake is
   recast (its corrected form in **bold** in a natural reply); one you've met
   before is pointed at ("せんせい**を**…？") so you fix it yourself. "Wrong",

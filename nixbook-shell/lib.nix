@@ -30,6 +30,7 @@ rec {
   # them are translated by `legacyModule`.
   legacyKeys = [
     "appearance.persona.enable"
+    "language.japanese.level"
   ]
   ++ removedKeys;
 

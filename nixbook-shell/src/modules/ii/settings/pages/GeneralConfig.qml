@@ -304,24 +304,30 @@ ContentPage {
                     }
                 }
 
-                // Learning Japanese: every menu in Japanese, one script at a
-                // time. The names are the levels themselves, never translated.
-                ConfigSelectionArray {
-                    configKey: "language.japanese.level";
+                // Learning Japanese: every menu in Japanese, with how to read
+                // it in small romaji under it where there is room
+                // (ReadingText; the bar and chips: their tooltips and the
+                // reading strip below).
+                ConfigSwitch {
+                    configKey: "language.japanese.enable";
                     enabled: !nixManaged;
-                    text: Translation.tr("Learning Japanese")
-                    icon: "school"
-                    currentValue: Config.options.language.japanese.level
-                    onSelected: newValue => {
-                        Config.options.language.japanese.level = newValue;
+                    buttonIcon: "school"
+                    text: Translation.tr("Interface in Japanese")
+                    checked: Config.options.language.japanese.enable
+                    onCheckedChanged: {
+                        Config.options.language.japanese.enable = checked;
                     }
-                    options: [
-                        { displayName: Translation.tr("Off"), value: 0 },
-                        { displayName: "Rōmaji", value: 1 },
-                        { displayName: "かな", value: 2 },
-                        { displayName: "漢字(かんじ)", value: 3 },
-                        { displayName: "日本語", value: 4 },
-                    ]
+                }
+                ConfigSwitch {
+                    configKey: "language.japanese.romaji";
+                    shown: Config.options.language.japanese.enable
+                    enabled: !nixManaged;
+                    buttonIcon: "text_fields"
+                    text: Translation.tr("Romaji under the Japanese")
+                    checked: Config.options.language.japanese.romaji
+                    onCheckedChanged: {
+                        Config.options.language.japanese.romaji = checked;
+                    }
                 }
                 StyledText {
                     Layout.leftMargin: 8
@@ -330,7 +336,7 @@ ContentPage {
                     wrapMode: Text.Wrap
                     color: Appearance.colors.colSubtext
                     font.pixelSize: Appearance.font.pixelSize.small
-                    text: Translation.tr("The whole interface in Japanese: in romaji first, then in kana, then with kanji and their reading, then as Japanese is written. It replaces the interface language while on. A text too long for its place stays one step back.")
+                    text: Translation.tr("The whole interface in Japanese, in place of the interface language, with how to read it in small romaji under the text where there is room. Mod+Shift+J or the あ button shows your language for a moment.")
                 }
                 // Japanese in Anki (services/Anki.qml, with anki.enable in
                 // Settings > Apps & accounts > Anki): the deck the kana and

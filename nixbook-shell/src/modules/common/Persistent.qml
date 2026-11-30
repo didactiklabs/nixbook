@@ -78,6 +78,7 @@ Singleton {
                 property bool widgetsPeekToggle: false
                 property bool notificationButton: false
                 property bool japanesePeek: false
+                property bool japaneseSwitch: false
             }
 
             // Automatic updates (UpdateState): the run started on its own

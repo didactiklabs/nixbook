@@ -921,14 +921,14 @@ Item {
             }
 
             // Learning Japanese: what the hovered setting says (its Japanese,
-            // its reading, your language) and the peek to your language.
+            // its romaji, your language) and the peek to your language.
             // Always the same height while learning, so pages don't jump.
             Rectangle {
                 id: readingStrip
                 // Above the page: its content isn't clipped to its area.
                 z: 1
                 readonly property var hint: Translation.hoveredHint
-                visible: Translation.japaneseLevel > 0
+                visible: Translation.japaneseOn
                 Layout.fillWidth: true
                 Layout.leftMargin: 10
                 Layout.rightMargin: 10
@@ -962,8 +962,7 @@ Item {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             text: readingStrip.hint
-                                ? [readingStrip.hint.kana !== readingStrip.hint.ja ? readingStrip.hint.kana : "", readingStrip.hint.romaji !== readingStrip.hint.en ? readingStrip.hint.romaji : ""].filter(s => s.length > 0).join("  ·  ")
-                                  + "  —  " + readingStrip.hint.base
+                                ? (readingStrip.hint.romaji ? readingStrip.hint.romaji + "  —  " : "") + readingStrip.hint.base
                                 : ""
                             font.pixelSize: Appearance.font.pixelSize.smaller
                             color: Appearance.colors.colSubtext

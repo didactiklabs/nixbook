@@ -670,7 +670,8 @@
   "language": {
     "japanese": {
       "ankiDeck": "Japanese",
-      "level": 0
+      "enable": false,
+      "romaji": true
     },
     "translator": {
       "sourceLanguage": "auto",

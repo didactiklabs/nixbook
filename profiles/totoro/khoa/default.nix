@@ -24,6 +24,11 @@ in
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y pkgs.slack "slack")
     pkgs.moonlight-qt
     # (Anki, with AnkiConnect: anki.enable in ./nixbookShellConfig.nix.)
+    # The romaji of Japanese the shell didn't write (songs, window titles,
+    # dates) under it, while the interface is in Japanese (set in the menu:
+    # language.japanese.enable). Installed here rather than by setting it in
+    # Nix, which would lock the switch.
+    config.programs.nixbook-shell.package.passthru.jaReading
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y actual-budget "actual-budget")
     moonfin
     pear-desktop

@@ -206,8 +206,17 @@ Singleton {
             }
             done.notificationButton = true;
         }
-        // Learning Japanese: the peek button (japanesePeek, invisible while no
-        // level is on) after the bell in a layout saved before it; not when
+        // Learning Japanese: the levels (1 romaji … 4 Japanese) became one
+        // switch with romaji under the text: any level turns it on.
+        if (!done.japaneseSwitch) {
+            const ja = root.options.language.japanese;
+            if (ja.level > 0 && !NixManaged.isPinned("language.japanese.enable"))
+                ja.enable = true;
+            ja.level = 0;
+            done.japaneseSwitch = true;
+        }
+        // Learning Japanese: the peek button (japanesePeek, invisible while
+        // not learning) after the bell in a layout saved before it; not when
         // the layout is set in Nix.
         if (!done.japanesePeek) {
             const layouts = root.options.bar?.layouts;
@@ -1268,6 +1277,14 @@ Singleton {
                 // 0 off (the language above), 1 romaji, 2 kana, 3 kanji with
                 // their reading (設定(せってい)), 4 Japanese as it is written.
                 property JsonObject japanese: JsonObject {
+                    // The interface in Japanese (ja_JP), in place of
+                    // language.ui (what a peek shows).
+                    property bool enable: false
+                    // How to read it: romaji in small type under the
+                    // Japanese where there is room (ReadingText).
+                    property bool romaji: true
+                    // Legacy (the five reading levels, 2026-11-29): read once
+                    // to turn enable on (migrations.japaneseSwitch).
                     property int level: 0
                     // The Anki deck Japanese is learnt in (with anki.enable):
                     // the kana deck and DAI's words go under it, and DAI's

@@ -1,5 +1,6 @@
 import qs.modules.common
 import qs.modules.common.functions
+import qs.services
 import QtQuick
 
 Text {
@@ -28,6 +29,76 @@ Text {
     color: Appearance?.m3colors.m3onBackground ?? "black"
     linkColor: Appearance?.m3colors.m3primary
 
+    // Learning Japanese with romaji on (Translation.readingsOn): any Japanese
+    // in this text gets how to read it in small romaji (made only for such a
+    // text: off, or nothing Japanese, nothing is added and the text is as it
+    // always was):
+    // - under it, where its container grows with it or has room for the line
+    //   (the text grows by it, and by the romaji's extra width when that is
+    //   the wider and the text is neither cut nor wrapped);
+    // - beside it, where the container keeps its height (a chip, a tab);
+    // - on hover, in a pill over the text, where it sits in a strip that
+    //   can't take a second line (the bar, the dock): the layout untouched.
+    // Decided once laid out (Translation.fitReading → placeReading).
+    readonly property string reading: Translation.readingsOn ? Translation.readingFor(root.text) : ""
+    property Item readingItem: null
+    // "under" | "beside" | "hover"
+    property string readingMode: "under"
+    readonly property bool readingSide: root.readingMode === "beside"
+    property real _readingH0: 0
+    property real _readingBase: 0
+    onReadingChanged: root.syncReading()
+    function syncReading() {
+        if (root.reading.length > 0 && !root.readingItem) {
+            // The container's height and the text's, before the line.
+            root._readingH0 = root.parent ? root.parent.height : 0;
+            root._readingBase = root.height;
+            root.readingMode = "under";
+            root.readingItem = Translation.readingUnder.createObject(root);
+            Translation.fitReading(root);
+        } else if (root.reading.length === 0 && root.readingItem) {
+            root.readingItem.destroy();
+            root.readingItem = null;
+            root.readingMode = "under";
+        }
+    }
+    property int readingChecks: 0
+    function placeReading() {
+        if (!root.readingItem || root.readingMode !== "under" || !root.visible) return;
+        const win = root.Window.window;
+        const outOf = (it) => {
+            if (!win || !it) return false;
+            const p = it.mapToItem(null, 0, 0);
+            return p.y < -0.5 || p.y + it.height > win.height + 0.5;
+        };
+        // A strip: the line pushes it (or its container) out of the window.
+        const strip = outOf(root) || outOf(root.parent) || outOf(root.parent?.parent);
+        // A fixed container: it didn't grow for the line and had no room.
+        const line = root.readingItem.contentHeight;
+        const grew = root.parent && root.parent.height > root._readingH0 + 0.5;
+        const room = root._readingH0 - root._readingBase;
+        const fixed = root.parent && !grew && line > room + 0.5;
+        if (!strip && !fixed) { root.readingChecks = 0; return; }
+        // Seen twice a little apart: a layout still growing isn't a misfit.
+        if (++root.readingChecks < 2) { Translation.fitReading(root); return; }
+        root.readingItem.destroy();
+        root.readingMode = strip ? "hover" : "beside";
+        root.readingItem = (strip ? Translation.readingHover : Translation.readingBeside).createObject(root);
+    }
+    onVisibleChanged: if (root.visible && root.readingItem && root.readingMode === "under") Translation.fitReading(root)
+    readonly property real readingGap: 6
+    readonly property real readingExtra: !root.readingItem || root.readingMode === "hover" ? 0
+        : root.readingSide ? root.readingItem.implicitWidth + root.readingGap
+        : root.wrapMode === Text.NoWrap && root.elide === Text.ElideNone ? Math.max(0, root.readingItem.implicitWidth - root.contentWidth) : 0
+    bottomPadding: root.readingItem && root.readingMode === "under" ? root.readingItem.contentHeight : 0
+    leftPadding: root.readingExtra === 0 || root.readingSide ? 0
+        : root.horizontalAlignment === Text.AlignHCenter ? root.readingExtra / 2
+        : root.horizontalAlignment === Text.AlignRight ? root.readingExtra : 0
+    rightPadding: root.readingExtra === 0 ? 0
+        : root.readingSide ? root.readingExtra
+        : root.horizontalAlignment === Text.AlignHCenter ? root.readingExtra / 2
+        : root.horizontalAlignment === Text.AlignRight ? 0 : root.readingExtra
+
     component Anim: NumberAnimation {
         target: root
         duration: 300 / 2
@@ -38,6 +109,7 @@ Text {
     Component.onCompleted: {
         textAnimationBehavior.originalX = root.x;
         textAnimationBehavior.originalY = root.y;
+        root.syncReading();
     }
 
     Behavior on text {
