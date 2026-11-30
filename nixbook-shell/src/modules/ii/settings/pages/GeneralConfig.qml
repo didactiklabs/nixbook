@@ -340,10 +340,12 @@ ContentPage {
                 }
                 // Japanese in Anki (services/Anki.qml, with anki.enable in
                 // Settings > Apps & accounts > Anki): the deck the kana and
-                // DAI's words go into, and DAI's practice reads.
+                // DAI's words go into, and DAI's practice reads. Only while
+                // the interface is in Japanese: Anki is otherwise about any
+                // subject.
                 ConfigTextArea {
                     configKey: "language.japanese.ankiDeck";
-                    shown: Config.options.anki.enable
+                    shown: Config.options.anki.enable && Translation.japaneseOn
                     enabled: !nixManaged;
                     id: ankiDeckField
                     Layout.fillWidth: true
@@ -360,7 +362,7 @@ ContentPage {
                     }
                 }
                 ConfigRow {
-                    shown: Config.options.anki.enable
+                    shown: Config.options.anki.enable && Translation.japaneseOn
                     uniform: true
                     RippleButtonWithIcon {
                         Layout.fillWidth: true
@@ -375,12 +377,13 @@ ContentPage {
                     Layout.leftMargin: 8
                     Layout.rightMargin: 8
                     Layout.fillWidth: true
-                    visible: text.length > 0 && Config.options.anki.enable
+                    visible: text.length > 0 && Config.options.anki.enable && Translation.japaneseOn
                     wrapMode: Text.Wrap
                     color: Appearance.colors.colSubtext
                     font.pixelSize: Appearance.font.pixelSize.small
                 }
                 StyledText {
+                    visible: Translation.japaneseOn
                     Layout.leftMargin: 8
                     Layout.rightMargin: 8
                     Layout.fillWidth: true
