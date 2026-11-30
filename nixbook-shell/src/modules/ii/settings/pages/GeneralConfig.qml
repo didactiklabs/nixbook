@@ -332,29 +332,58 @@ ContentPage {
                     font.pixelSize: Appearance.font.pixelSize.small
                     text: Translation.tr("The whole interface in Japanese: in romaji first, then in kana, then with kanji and their reading, then as Japanese is written. It replaces the interface language while on. A text too long for its place stays one step back.")
                 }
-                // The word widget (Settings > Desktop widgets: Japanese word).
-                ConfigSpinBox {
-                    configKey: "language.japanese.newPerDay";
+                // Japanese in Anki (services/Anki.qml, with anki.enable in
+                // Settings > Apps & accounts > Anki): the deck the kana and
+                // DAI's words go into, and DAI's practice reads.
+                ConfigTextArea {
+                    configKey: "language.japanese.ankiDeck";
+                    shown: Config.options.anki.enable
                     enabled: !nixManaged;
-                    icon: "school"
-                    text: Translation.tr("New words a day")
-                    value: Config.options.language.japanese.newPerDay
-                    from: 1
-                    to: 50
-                    stepSize: 1
-                    onValueChanged: {
-                        Config.options.language.japanese.newPerDay = value;
+                    id: ankiDeckField
+                    Layout.fillWidth: true
+                    fieldWidth: 220
+                    buttonIcon: "style"
+                    text: Translation.tr("Anki deck for Japanese")
+                    placeholderText: "Japanese"
+                    value: Config.options.language.japanese.ankiDeck
+                    onValueChanged: ankiDeckTimer.restart()
+                    Timer {
+                        id: ankiDeckTimer
+                        interval: 600
+                        onTriggered: Config.options.language.japanese.ankiDeck = ankiDeckField.value.trim()
                     }
                 }
-                ConfigSwitch {
-                    configKey: "language.japanese.lockScreen";
-                    enabled: !nixManaged;
-                    buttonIcon: "lock"
-                    text: Translation.tr("Today's word on the lock screen")
-                    checked: Config.options.language.japanese.lockScreen
-                    onCheckedChanged: {
-                        Config.options.language.japanese.lockScreen = checked;
+                ConfigRow {
+                    shown: Config.options.anki.enable
+                    uniform: true
+                    RippleButtonWithIcon {
+                        Layout.fillWidth: true
+                        buttonRadius: Appearance.rounding.normal
+                        materialIcon: "translate"
+                        mainText: Translation.tr("Add the kana deck to Anki")
+                        onClicked: Anki.open(() => Anki.addKanaDeck(msg => kanaMessage.text = msg))
                     }
+                }
+                StyledText {
+                    id: kanaMessage
+                    Layout.leftMargin: 8
+                    Layout.rightMargin: 8
+                    Layout.fillWidth: true
+                    visible: text.length > 0 && Config.options.anki.enable
+                    wrapMode: Text.Wrap
+                    color: Appearance.colors.colSubtext
+                    font.pixelSize: Appearance.font.pixelSize.small
+                }
+                StyledText {
+                    Layout.leftMargin: 8
+                    Layout.rightMargin: 8
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    color: Appearance.colors.colSubtext
+                    font.pixelSize: Appearance.font.pixelSize.small
+                    text: Config.options.anki.enable
+                        ? Translation.tr("The kana deck (hiragana, then katakana, in the order they are taught) and DAI's new words go into this deck; DAI's practice uses its cards.")
+                        : Translation.tr("To learn with flashcards, turn on Anki in Settings > Apps & accounts.")
                 }
             }
         }

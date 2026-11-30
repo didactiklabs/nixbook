@@ -44,6 +44,63 @@ ContentPage {
         Layout.fillHeight: true
         spacing: 20
 
+        // Anki (services/Anki.qml) through its AnkiConnect add-on.
+        ContentSection {
+            icon: "style"
+            shape: MaterialShape.Shape.PuffyDiamond
+            title: "Anki"
+            GroupedList {
+                ConfigSwitch {
+                    configKey: "anki.enable";
+                    enabled: !nixManaged;
+                    buttonIcon: "style"
+                    text: Translation.tr("Use Anki")
+                    checked: Config.options.anki.enable
+                    onCheckedChanged: {
+                        Config.options.anki.enable = checked;
+                    }
+                }
+                ConfigTextArea {
+                    configKey: "anki.deck";
+                    shown: Config.options.anki.enable
+                    enabled: !nixManaged;
+                    id: ankiDeckField
+                    Layout.fillWidth: true
+                    fieldWidth: 220
+                    buttonIcon: "style"
+                    text: Translation.tr("Deck to study")
+                    placeholderText: Translation.tr("All decks")
+                    value: Config.options.anki.deck
+                    onValueChanged: ankiDeckTimer.restart()
+                    Timer {
+                        id: ankiDeckTimer
+                        interval: 600
+                        onTriggered: Config.options.anki.deck = ankiDeckField.value.trim()
+                    }
+                }
+                ConfigSwitch {
+                    configKey: "anki.lockScreen";
+                    shown: Config.options.anki.enable
+                    enabled: !nixManaged;
+                    buttonIcon: "lock"
+                    text: Translation.tr("A card on the lock screen")
+                    checked: Config.options.anki.lockScreen
+                    onCheckedChanged: {
+                        Config.options.anki.lockScreen = checked;
+                    }
+                }
+                StyledText {
+                    Layout.leftMargin: 8
+                    Layout.rightMargin: 8
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    color: Appearance.colors.colSubtext
+                    font.pixelSize: Appearance.font.pixelSize.small
+                    text: Translation.tr("Add the Anki desktop widget to see today's cards and study them. The shell talks to Anki through its AnkiConnect add-on (code 2055492159), which comes with Anki when Anki is turned on in Nix. Learning Japanese uses it too.")
+                }
+            }
+        }
+
         ContentSection {
             icon: "cloud_sync"
             shape: MaterialShape.Shape.PuffyDiamond

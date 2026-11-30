@@ -51,7 +51,7 @@ Scope {
     // when left empty (Ai.dropIfEmpty).
     property bool fromBubble: false
     // The user's Japanese practice (Ai.startJapanesePractice): DAI talks in
-    // Japanese at their level, with their words (JapaneseWords.practicePrompt).
+    // Japanese at their level, with their words (JapaneseLearning.practicePrompt).
     property bool japanesePractice: false
     // The bubble talks with DAI whatever the panel's model: the config
     // assistant chosen there answered a request made in the bubble with

@@ -23,7 +23,7 @@ in
   home.packages = [
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y pkgs.slack "slack")
     pkgs.moonlight-qt
-    pkgs.anki
+    # (Anki, with AnkiConnect: anki.enable in ./nixbookShellConfig.nix.)
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y actual-budget "actual-budget")
     moonfin
     pear-desktop
