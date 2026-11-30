@@ -1,6 +1,7 @@
 import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
+import qs.services
 import QtQuick.Layouts
 
 Rectangle {
@@ -15,7 +16,9 @@ Rectangle {
     property int cardWidth: 150 
 
     width: cardWidth
-    height: 96 
+    // Taller by what its text needs while Japanese has its romaji
+    // (Translation.roomFor); 96 otherwise.
+    height: Translation.roomFor(96, cardContent.implicitHeight + 24)
     radius: 16 
     
     color: Appearance.colors.colSurfaceContainerLow
@@ -27,6 +30,7 @@ Rectangle {
     }
 
     ColumnLayout {
+        id: cardContent
         anchors.fill: parent
         anchors.margins: 12
         spacing: 6

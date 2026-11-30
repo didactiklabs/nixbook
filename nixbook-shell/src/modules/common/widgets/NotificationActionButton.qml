@@ -8,7 +8,7 @@ RippleButton {
     property string buttonText
     property string urgency
 
-    implicitHeight: 34
+    implicitHeight: Translation.roomFor(34, button.contentItem.implicitHeight + 10)
     leftPadding: 15
     rightPadding: 15
     buttonRadius: Appearance.rounding.small

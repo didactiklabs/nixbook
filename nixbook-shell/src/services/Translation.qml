@@ -168,6 +168,15 @@ Singleton {
             }
         }
     }
+    // A box with a fixed height (a card, a button) that holds text: its
+    // height, or what its content needs when that is more, while Japanese
+    // has its romaji; just its height otherwise, so the interface is as it
+    // always was. `height: Translation.roomFor(96, content.implicitHeight +
+    // margins)`. A box without it gets the romaji beside its text instead.
+    function roomFor(design, needed) {
+        return root.readingsOn ? Math.max(design, Math.ceil(needed)) : design;
+    }
+
     // The romaji a StyledText with a reading draws (created only for those:
     // a text without Japanese, or with the setting off, has none and looks
     // as it always did): under the text, as wide as the label, aligned,

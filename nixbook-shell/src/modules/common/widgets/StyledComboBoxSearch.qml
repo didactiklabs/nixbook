@@ -26,7 +26,7 @@ ComboBox {
         }).length
     }
 
-    implicitHeight: 40
+    implicitHeight: Translation.roomFor(40, buttonLayout.implicitHeight + 12)
     Layout.fillWidth: true
 
     background: Rectangle {

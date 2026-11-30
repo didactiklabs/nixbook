@@ -1,4 +1,5 @@
 import QtQuick
+import qs.services
 import QtQuick.Layouts
 import qs
 import qs.modules.common
@@ -22,7 +23,7 @@ Rectangle {
     property bool pointingHandCursor: true
 
     implicitWidth: 260
-    implicitHeight: 80
+    implicitHeight: Translation.roomFor(80, cardRow.implicitHeight + 24)
     radius: Appearance.rounding.large 
     color: root.cardBgColor
     border.width: 0

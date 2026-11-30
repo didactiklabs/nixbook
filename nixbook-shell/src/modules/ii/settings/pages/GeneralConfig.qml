@@ -367,7 +367,7 @@ ContentPage {
                         buttonRadius: Appearance.rounding.normal
                         materialIcon: "translate"
                         mainText: Translation.tr("Add the kana deck to Anki")
-                        onClicked: Anki.open(() => Anki.addKanaDeck(msg => kanaMessage.text = msg))
+                        onClicked: Anki.addKanaDeck(msg => kanaMessage.text = msg)
                     }
                 }
                 StyledText {
