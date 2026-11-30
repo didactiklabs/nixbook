@@ -18,7 +18,9 @@ AbstractBackgroundWidget {
     hoverEnabled: true
 
     implicitWidth: 300
-    implicitHeight: 220
+    // Taller by what its text needs while Japanese has its romaji
+    // (Translation.roomFor); 220 otherwise.
+    implicitHeight: Translation.roomFor(220, widgetContent.implicitHeight + 32)
 
     readonly property var counts: Anki.counts
     readonly property int total: root.counts["new"] + root.counts.learn + root.counts.review
@@ -67,6 +69,7 @@ AbstractBackgroundWidget {
         }
 
         ColumnLayout {
+            id: widgetContent
             anchors { fill: parent; margins: 16 }
             spacing: 8
 

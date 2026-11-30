@@ -36,7 +36,8 @@ Text {
     // - under it, where its container grows with it or has room for the line
     //   (the text grows by it, and by the romaji's extra width when that is
     //   the wider and the text is neither cut nor wrapped);
-    // - beside it, where the container keeps its height (a chip, a tab);
+    // - beside it, where the container keeps its height (a chip, a tab) and
+    //   the text neither wraps nor is cut;
     // - on hover, in a pill over the text, where it sits in a strip that
     //   can't take a second line (the bar, the dock): the layout untouched.
     // Decided once laid out (Translation.fitReading → placeReading).
@@ -49,6 +50,9 @@ Text {
     function syncReading() {
         if (root.reading.length > 0 && !root.readingItem) {
             root.readingMode = "under";
+            root.readingChecks = 0;
+            root._readingTries = 0;
+            root._readingSizes = "";
             root.readingItem = Translation.readingUnder.createObject(root);
             Translation.fitReading(root);
         } else if (root.reading.length === 0 && root.readingItem) {
@@ -58,49 +62,66 @@ Text {
         }
     }
     property int readingChecks: 0
+    property int _readingTries: 0
+    property string _readingSizes: ""
     function placeReading() {
-        if (!root.readingItem || root.readingMode !== "under" || !root.visible) return;
-        const line = root.readingItem.contentHeight;
+        if (!root.readingItem || root.readingMode === "hover" || !root.visible) return;
         // The containers around it, up to the first one that scrolls (a text
         // scrolled out of view isn't out of place) and at most five up.
+        // Layouts (RowLayout, ColumnLayout…) are only arrangements inside a
+        // box: sticking out of one but not of the box around it (a button's
+        // padding) is fine, so only boxes are measured.
         const around = [];
         let scrolls = false;
         for (let a = root.parent; a && around.length < 5; a = a.parent) {
             if (a.contentY !== undefined && a.contentHeight !== undefined) { scrolls = true; break; }
             around.push(a);
         }
-        // Sticking out of one of them: the line made it too tall for a box
-        // that keeps its size (a card, a chip, the bar). Within one that grew
-        // for it, nothing sticks out.
-        // Layouts (RowLayout, ColumnLayout…) are only arrangements inside a
-        // box: sticking out of one but not of the box around it (a button's
-        // padding) is fine.
-        let out = 0;
-        for (const a of around) {
-            if (a.height <= 0 || a.width <= 0 || a.layoutDirection !== undefined) continue;
+        const boxes = around.filter(a => a.width > 0 && a.height > 0 && a.layoutDirection === undefined);
+        // How far it sticks out of them, down/up and sideways.
+        let outV = 0, outH = 0;
+        for (const a of boxes) {
             const p = root.mapToItem(a, 0, 0);
-            out = Math.max(out, p.y + root.height - a.height, -p.y);
+            outV = Math.max(outV, p.y + root.height - a.height, -p.y);
+            outH = Math.max(outH, p.x + root.width - a.width, -p.x);
         }
-        const misfit = out > 1;
-        // A strip: the text or its containers leave the window (the bar).
+        // A strip: the text or its containers leave the window (the bar), or
+        // a misfit in a thin window (the bar, the dock: under 120 px).
         const win = root.Window.window;
         const leaves = (it) => {
             if (!win || !it || scrolls) return false;
             const p = it.mapToItem(null, 0, 0);
             return p.y < -0.5 || p.y + it.height > win.height + 0.5;
         };
-        // A strip (the bar, the dock: a window under 120 px) has no room to
-        // grow sideways either: hover there.
+        const misfit = root.readingMode === "under" ? outV > 1 : outH > 1;
         const strip = leaves(root) || leaves(around[0]) || leaves(around[1])
             || (misfit && !scrolls && win && win.height <= 120);
         if (!strip && !misfit) { root.readingChecks = 0; return; }
-        // Seen twice a little apart: a layout still growing isn't a misfit.
-        if (++root.readingChecks < 2) { Translation.fitReading(root); return; }
+        // Seen twice a little apart with the containers settled: a layout
+        // still growing (an animated button) isn't a misfit.
+        const sizes = around.map(a => `${Math.round(a.width)}x${Math.round(a.height)}`).join(",");
+        if (sizes !== root._readingSizes) {
+            root._readingSizes = sizes;
+            root.readingChecks = 0;
+        }
+        root._readingTries++;
+        if (++root.readingChecks < 2 && root._readingTries <= 12) { Translation.fitReading(root); return; }
+        // Under doesn't fit: beside, for a text that neither wraps nor is cut
+        // (a wrapping or cut one would be squeezed into a column of single
+        // characters), looked at again once laid out; beside sticking out
+        // sideways (a button of a set width), or a strip: hover, the layout
+        // untouched.
+        const beside = root.readingMode === "under" && !strip
+            && root.wrapMode === Text.NoWrap && root.elide === Text.ElideNone;
         root.readingItem.destroy();
-        root.readingMode = strip ? "hover" : "beside";
-        root.readingItem = (strip ? Translation.readingHover : Translation.readingBeside).createObject(root);
+        root.readingChecks = 0;
+        root._readingTries = 0;
+        root._readingSizes = "";
+        root.readingMode = beside ? "beside" : "hover";
+        root.readingItem = (beside ? Translation.readingBeside : Translation.readingHover).createObject(root);
+        if (beside) Translation.fitReading(root);
     }
-    onVisibleChanged: if (root.visible && root.readingItem && root.readingMode === "under") Translation.fitReading(root)
+    onVisibleChanged: if (root.visible && root.readingItem && root.readingMode !== "hover") Translation.fitReading(root)
     readonly property real readingGap: 6
     readonly property real readingExtra: !root.readingItem || root.readingMode === "hover" ? 0
         : root.readingSide ? root.readingItem.implicitWidth + root.readingGap
