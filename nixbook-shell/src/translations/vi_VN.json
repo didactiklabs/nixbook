@@ -366,5 +366,13 @@
   "Good evening": "Chào buổi tối",
   "Show password": "Hiện mật khẩu",
   "Hide password": "Ẩn mật khẩu",
-  "Sign in": "Đăng nhập"
+  "Sign in": "Đăng nhập",
+  "An import is already running": "Đang có một lần nhập",
+  "Nothing new: those cards are already here": "Không có gì mới: các thẻ đó đã có",
+  "%1 cards added, in %2": "Đã thêm %1 thẻ, vào %2",
+  "%1 cards added": "Đã thêm %1 thẻ",
+  "Import an Anki deck": "Nhập bộ thẻ Anki",
+  "Importing…": "Đang nhập…",
+  "Import a deck (.apkg)…": "Nhập bộ thẻ (.apkg)…",
+  "A shared deck: download its .apkg file (ankiweb.net/shared), then import it here. Its cards come in new.": "Bộ thẻ chia sẻ: tải tệp .apkg (ankiweb.net/shared), rồi nhập ở đây. Các thẻ vào dưới dạng thẻ mới."
 }

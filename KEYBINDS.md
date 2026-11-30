@@ -412,7 +412,8 @@ from (right click: the next track). On AZERTY, Ctrl and the digit-row key
 
 Source: `nixbook-shell/src/modules/ii/anki/AnkiReviewContent.qml`. Opened by
 the Anki widget's **Study** (or `nixbook-shell ipc call anki review`). On
-AZERTY, the digit-row keys without Shift (`&` `é` `"` `'`) work too.
+AZERTY, the digit-row keys without Shift (`&` `é` `"` `'`) work too, and the
+numpad's `1`–`4` with Num Lock on or off.
 
 | Keybind           | Action                                    |
 | ----------------- | ----------------------------------------- |

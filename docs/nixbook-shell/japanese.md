@@ -112,6 +112,23 @@ way. Anki shows new cards in the order they were added, 20 a day by default
 
 `nixbook-shell ipc call japanese status|addKana`.
 
+### Decks with audio
+
+The built-in kana deck has no sound. To hear each word, import a shared
+deck ([Importing a shared deck](./anki#importing-a-shared-deck)) into your
+Japanese deck. The ones most recommended in 2026:
+
+- **Kana with audio**: [Japanese Kana (Hiragana, Katakana, Mnemonics, 2x
+  Audio, Stroke)](https://ankiweb.net/shared/info/1133476087): each kana
+  with a male and a female voice, Tofugu's mnemonics and the stroke order;
+  or Tofugu's own decks.
+- **First words**: [Kaishi 1.5k](https://ankiweb.net/shared/info/1196762551)
+  (also on GitHub): the 1,500 most useful words, each with its audio, an
+  example sentence with audio and its pitch accent; kept up to date. About
+  ten new words a day takes five months. Then Core 2k/6k for more.
+
+Kaishi is words only: grammar comes from elsewhere (and DAI's practice).
+
 ## Practise with DAI
 
 **Practise** on the Anki widget (while the interface is in Japanese), `/japanese` in DAI's chat, a right click on the

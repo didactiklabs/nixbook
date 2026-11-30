@@ -106,9 +106,15 @@ Item {
                 event.accepted = true;
                 return;
             }
-            // 1-4, or the AZERTY digit row's & é " ' (no Shift).
+            // 1-4: the digit row or the numpad (Num Lock on: digits; off:
+            // its keys say End, Down, Page Down, Left, flagged as keypad
+            // keys, so the plain arrows stay free), or the AZERTY digit
+            // row's & é " ' (no Shift).
             const azerty = { [Qt.Key_Ampersand]: 1, [Qt.Key_Eacute]: 2, [Qt.Key_QuoteDbl]: 3, [Qt.Key_Apostrophe]: 4 };
-            const n = azerty[event.key] ?? (event.key - Qt.Key_1 + 1);
+            const keypadOff = { [Qt.Key_End]: 1, [Qt.Key_Down]: 2, [Qt.Key_PageDown]: 3, [Qt.Key_Left]: 4 };
+            const n = azerty[event.key]
+                ?? ((event.modifiers & Qt.KeypadModifier) ? keypadOff[event.key] : undefined)
+                ?? (event.key - Qt.Key_1 + 1);
             if (n >= 1 && n <= 4 && root.phase === "answer") { root.answer(n); event.accepted = true; }
         }
     }

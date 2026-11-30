@@ -227,6 +227,36 @@ ContentPage {
                         onTriggered: Config.options.anki.server = ankiServerField.value.trim()
                     }
                 }
+                // A deck someone shared (ankiweb.net/shared, GitHub): the
+                // .apkg file downloaded in the browser, imported here with
+                // its sounds and pictures (no Anki app to import it with).
+                ColumnLayout {
+                    id: ankiImport
+                    visible: Config.options.anki.enable
+                    Layout.fillWidth: true
+                    spacing: 4
+                    property string message: ""
+                    ConfigRow {
+                        uniform: true
+                        RippleButtonWithIcon {
+                            Layout.fillWidth: true
+                            enabled: !Anki.importing
+                            buttonRadius: Appearance.rounding.normal
+                            materialIcon: "download"
+                            mainText: Anki.importing ? Translation.tr("Importing…") : Translation.tr("Import a deck (.apkg)…")
+                            onClicked: Anki.pickAndImport((msg, err) => ankiImport.message = err ? err : msg)
+                        }
+                    }
+                    StyledText {
+                        Layout.leftMargin: 8
+                        Layout.rightMargin: 8
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        color: Appearance.colors.colSubtext
+                        text: ankiImport.message || Translation.tr("A shared deck: download its .apkg file (ankiweb.net/shared), then import it here. Its cards come in new.")
+                    }
+                }
                 ConfigSwitch {
                     configKey: "anki.lockScreen";
                     shown: Config.options.anki.enable

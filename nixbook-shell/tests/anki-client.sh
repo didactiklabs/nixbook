@@ -4,7 +4,8 @@
 # counts, undo, a wrong card refused), and syncing two collections through
 # Anki's own sync server (anki-sync-server, nixpkgs) with a stand-in keyring:
 # sign-in (a wrong password refused), a first upload, a fresh download, a
-# review and a new note going both ways, sign-out.
+# review and a new note going both ways, sign-out; and a shared deck (.apkg,
+# made here with Anki's own exporter) imported with its sound.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 shell="$(cd "$here/.." && pwd)"
@@ -47,6 +48,30 @@ const a = new Function(s + "\nreturn { kanaNotes, models, wordNote }")();
 console.log(JSON.stringify({ models: a.models(), kana: a.kanaNotes("Japanese"),
   word: a.wordNote({ w: "猫", r: "ねこ", m: "cat" }, "Japanese") }));
 ' "$shell/src/modules/common/functions/anki_cards.js")
+
+# A shared deck as Anki exports one: a deck, a note with a sound, the
+# sound file (Anki's library, as the client runs it).
+pythonpath=$(sed -n 's/^export PYTHONPATH=//p' "$client/bin/nixbook-anki")
+python=$(grep -o '/nix/store/[^ ]*/bin/python3' "$client/bin/nixbook-anki" | head -n 1)
+mkdir -p "$tmp/maker"
+PYTHONPATH=$pythonpath "$python" -P - "$tmp/maker" "$tmp/shared.apkg" <<'EOF'
+import os, sys
+from anki.collection import Collection, DeckIdLimit, ExportAnkiPackageOptions
+d, out = sys.argv[1], sys.argv[2]
+col = Collection(os.path.join(d, "collection.anki2"))
+did = col.decks.id("Shared Kana", create=True)
+for front, back in (("あ", "a"), ("い", "i")):
+    n = col.new_note(col.models.by_name("Basic"))
+    n["Front"], n["Back"] = front, f"{back}[sound:{back}.mp3]"
+    col.add_note(n, did)
+for back in ("a", "i"):
+    with open(os.path.join(col.media.dir(), f"{back}.mp3"), "wb") as f:
+        f.write(b"ID3fake sound " + back.encode())
+col.export_anki_package(out_path=out, limit=DeckIdLimit(did),
+                        options=ExportAnkiPackageOptions(with_scheduling=False, with_deck_configs=False, with_media=True, legacy=False))
+col.close()
+EOF
+touch "$tmp/whole.colpkg"
 
 CLIENT="$client/bin/nixbook-anki" TMP="$tmp" ENDPOINT="http://127.0.0.1:$port/" NOTES="$notes" python3 - <<'EOF'
 import json, os, subprocess, sys
@@ -125,7 +150,19 @@ recent = A("recent", deck="Japanese")
 check("recent cards carry their fields", recent and "Kana" in recent[0]["fields"], recent[:1])
 
 check("sign out", A("logout") == {"user": None} and "error" in A("sync"))
-for p in (pa, pb):
+
+pc, C = client("C")
+r = C("importPackage", path=f"{tmp}/shared.apkg")
+check("a shared deck imported: its notes, its deck", r.get("added") == 2 and r.get("cards") == 2 and r.get("decks") == ["Shared Kana"], r)
+check("its sounds in the media folder", os.path.isfile(f"{tmp}/C/collection.media/a.mp3"))
+r = C("next", deck="Shared Kana")
+check("its cards come in new, the sound on the answer",
+      r["card"]["kind"] == "new" and "a.mp3" in r["card"]["answerSounds"], r["card"])
+r = C("importPackage", path=f"{tmp}/shared.apkg")
+check("imported again: nothing new", r.get("added") == 0, r)
+check("a whole collection (.colpkg) is refused", "error" in C("importPackage", path=f"{tmp}/whole.colpkg"))
+check("a missing file is refused", "error" in C("importPackage", path=f"{tmp}/nothing.apkg"))
+for p in (pa, pb, pc):
     p.stdin.close()
     p.wait(timeout=30)
 sys.exit(1 if failed else 0)

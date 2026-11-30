@@ -206,6 +206,47 @@ Singleton {
         return { queued: words.length };
     }
 
+    // A deck someone shared (an .apkg: ankiweb.net/shared, GitHub…) into
+    // the collection, with its sounds and pictures, synced after →
+    // done(message, error).
+    property bool importing: false
+    function importPackage(path, done) {
+        if (root.importing) { if (done) done("", Translation.tr("An import is already running")); return; }
+        root.importing = true;
+        root.call("importPackage", { path: path }, (err, r) => {
+            root.importing = false;
+            if (!err) { root.refresh(); if (root.signedIn) root.syncNow(); }
+            if (done) done(err ? "" : root.importText(r), err);
+        });
+    }
+    function importText(r) {
+        if (!r) return "";
+        if (r.added === 0) return Translation.tr("Nothing new: those cards are already here");
+        const deck = (r.decks ?? [])[0] ?? "";
+        return deck ? Translation.tr("%1 cards added, in %2").arg(r.cards).arg(deck)
+            : Translation.tr("%1 cards added").arg(r.cards);
+    }
+    // Choose the file, then import it (Settings > Apps & accounts > Anki).
+    property var pickDone: null
+    function pickAndImport(done) {
+        if (picker.running || root.importing) return;
+        root.pickDone = done ?? null;
+        picker.running = true;
+    }
+    Process {
+        id: picker
+        command: ["kdialog", "--title", Translation.tr("Import an Anki deck"), "--getopenfilename",
+            `${Quickshell.env("HOME")}/Downloads`, "*.apkg | Anki deck (*.apkg)"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const path = text.trim();
+                const done = root.pickDone;
+                root.pickDone = null;
+                if (path) root.importPackage(path, done);
+            }
+        }
+    }
+
     // ------------------------------------------------------------ AnkiWeb
 
     // The password goes to the client on its own line (never in a request,
