@@ -3,6 +3,10 @@
 # (homeManagerModules/nixbookShellConfig/settings.nix, set as defaults).
 {
   customHomeManagerModules.nixbookShellConfig.settings = {
+    # Anki (the Anki desktop widget, a card on the lock screen, the kana
+    # deck and DAI's Japanese practice); set here, it installs Anki with
+    # AnkiConnect too.
+    anki.enable = true;
     # appearance.theme = "persona";
     # Persona cut-in rules. "last:" is the last message of a chat thread with
     # its sender: the phone (KDE Connect) re-posts the whole conversation on

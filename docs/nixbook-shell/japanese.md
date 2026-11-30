@@ -1,7 +1,7 @@
 # Learning Japanese
 
 The shell can teach you Japanese through what you already look at every day:
-its own menus, a word a day on the desktop and the lock screen, and
+its own menus, [Anki](./anki) flashcards (starting with the kana), and
 conversations with DAI.
 
 ## The interface, a step at a time
@@ -68,36 +68,30 @@ From a terminal: `nixbook-shell ipc call japanese level 2`.
   bottom of the window: the Japanese, its kana, its romaji and your
   language (設定を開く · せっていをひらく · Settei o hiraku — Open settings).
 
-## A word at a time
+## Flashcards in Anki
 
-The **Japanese word** desktop widget (**Settings → Desktop widgets**, or the
-desktop menu → Widgets) shows one word, written at your level: romaji with the
-kana under it, kana with the romaji under it, kanji with real furigana above,
-or kanji alone. Say what it means, press **Show**, then:
+The flashcards are [Anki](./anki)'s. With Anki turned on, **Anki deck for
+Japanese** (`language.japanese.ankiDeck`, `Japanese`; under the level
+setting) is where Japanese is learnt: the kana deck and DAI's new words go
+into it, and DAI's practice uses its cards.
 
-- **Again**: it comes back in 10 minutes;
-- **Know it**: it comes back later each time, 1, 3, 7, 16, 35, 90 and 180 days.
+### Starting with the kana
 
-New words come in the order a learner meets them: JMdict's common words in
-the order they are written most (wordfreq), the ones in your own menus brought
-forward, so 表示, 設定, 保存 and 通知 come early. **New words a day** (5) is under
-the level setting; reviews come on top. Your progress is in
-`~/.local/state/nixbook-shell/japanese-words.json`; the schedule is plain code
-(`src/modules/common/functions/japanese_srs.js`), no AI.
+Not reading kana yet: press **Add the kana deck to Anki** under the level
+setting, or **Add the kana** on the [Anki widget](./anki) while a level is on
+(or `nixbook-shell ipc call japanese addKana`). It makes
+`Japanese::Kana::1 Hiragana` and `Japanese::Kana::2 Katakana`, 211 cards
+(the kana alone in front, its sound in romaji behind, a note for を, ぢ, づ, っ
+and ー), in the order they are taught: hiragana row by row (あいうえお,
+かきくけこ…), the voiced ones, the combinations (きゃ…), then katakana the same
+way. Anki shows new cards in the order they were added, 20 a day by default
+(its deck options). Pressing it again adds nothing twice.
 
-While a level is on, the lock screen shows today's word with its meaning
-(**Today's word on the lock screen**).
-
-The deck (`assets/japanese/words.json`, 6000 words) is made at build time from
-[JMdict](https://www.edrdg.org/jmdict/j_jmdict.html) (EDRDG, CC BY-SA 4.0,
-through [jmdict-simplified](https://github.com/scriptin/jmdict-simplified))
-and [wordfreq](https://github.com/rspeer/wordfreq).
-
-`nixbook-shell ipc call japanese status|know|again`.
+`nixbook-shell ipc call japanese status|addKana`.
 
 ## Practise with DAI
 
-**Practise** on the widget, `/japanese` in DAI's chat, a right click on the
+**Practise** on the Anki widget (while a level is on), `/japanese` in DAI's chat, a right click on the
 bar's **あ** button or `nixbook-shell ipc call japanese practice` opens a
 conversation with DAI in the left panel, a conversation partner aimed
 at the Japanese people really speak, not only the textbook's. How it teaches
@@ -109,10 +103,13 @@ comes from [the research](./japanese-research):
 - **One new thing at a time**: about one new word per message, glossed in
   your language (with the Hán Việt reading for a Vietnamese speaker), often
   guessed first from two or three choices; one grammar point per session.
-- **Your widget's words come back**: the word on the widget and the ones
-  you're learning are used and asked for again, and the session's new words
-  go into the widget at the recap (`japanese addWords`), first in its
-  queue.
+- **Your Anki cards come back**: the cards you've studied in the last two
+  weeks (the weakest first) are used and asked for again, and the session's
+  new words go into `Japanese::DAI practice` in Anki at the recap
+  (`japanese addWords "旅行|りょこう|trip; …"`; kept until Anki is open).
+- **A kana warm-up**: at the romaji and kana levels, while you're learning
+  kana in Anki, each session starts with three to five of the kana you've
+  met to read aloud (the only kana it writes at the romaji level).
 - **Corrections you can fix**: one or two per turn. A new mistake is
   recast (its corrected form in **bold** in a natural reply); one you've met
   before is pointed at ("せんせい**を**…？") so you fix it yourself. "Wrong",

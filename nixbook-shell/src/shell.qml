@@ -61,6 +61,9 @@ ShellRoot {
         Contacts.load()
         TimerService.load()
         EqualizerAutoService.load()
+        // Learning Japanese: the japanese IPC target (level, peek, practice,
+        // the Anki actions) exists once the service is.
+        JapaneseLearning.load()
         // Echo cancellation: on again if it was (its quick toggle may not be
         // built), and resting while nothing records the microphone.
         EchoCancel.load()

@@ -160,8 +160,7 @@ pkgs.stdenvNoCC.mkDerivation {
   buildPhase = ''
     runHook preBuild
     cp -r --no-preserve=mode ${generatedAssets}/. assets/
-    # Learning Japanese: the interface's levels (translations/ja_JP@*.json)
-    # and the word widget's deck (assets/japanese/).
+    # Learning Japanese: the interface's levels (translations/ja_JP@*.json).
     cp -r --no-preserve=mode ${japaneseUi}/. ./
     runHook postBuild
   '';

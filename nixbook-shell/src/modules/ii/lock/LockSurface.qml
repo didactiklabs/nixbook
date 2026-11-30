@@ -207,14 +207,12 @@ MouseArea {
         }
     }
 
-    // Today's Japanese word (services/JapaneseWords.qml), while the interface
-    // is learning Japanese (language.japanese.level, lockScreen): written at
-    // its level, with its meaning; nothing to press here.
+    // One of your recent Anki cards (services/Anki.qml: anki.deck, another
+    // each hour; anki.enable and anki.lockScreen); nothing to press here.
     Rectangle {
         id: japaneseWord
-        readonly property var word: JapaneseWords.lockWord
-        readonly property var shown: JapaneseWords.display(word)
-        visible: JapaneseWords.level > 0 && (Config.options.language.japanese.lockScreen ?? true) && word !== null
+        readonly property var card: Anki.lockCard
+        visible: card !== null
         anchors {
             right: parent.right
             bottom: mainIsland.top
@@ -234,15 +232,7 @@ MouseArea {
             StyledText {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                text: japaneseWord.shown.ruby
-                visible: text.length > 0
-                font.pixelSize: Appearance.font.pixelSize.small
-                color: Appearance.colors.colSubtext
-            }
-            StyledText {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                text: japaneseWord.shown.main
+                text: japaneseWord.card?.front ?? ""
                 font.pixelSize: 34
                 font.weight: Font.Medium
                 fontSizeMode: Text.HorizontalFit
@@ -251,17 +241,10 @@ MouseArea {
             }
             StyledText {
                 Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                text: JapaneseWords.level === 4 ? `${japaneseWord.word?.r ?? ""} · ${japaneseWord.word?.ro ?? ""}` : japaneseWord.shown.sub
-                visible: text.length > 0
-                font.pixelSize: Appearance.font.pixelSize.small
-                color: Appearance.colors.colSubtext
-            }
-            StyledText {
-                Layout.fillWidth: true
                 Layout.topMargin: 4
                 horizontalAlignment: Text.AlignHCenter
-                text: japaneseWord.word?.m ?? ""
+                text: japaneseWord.card?.back ?? ""
+                visible: text.length > 0
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
                 elide: Text.ElideRight

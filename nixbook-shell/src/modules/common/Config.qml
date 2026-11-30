@@ -905,9 +905,8 @@ Singleton {
                         property real z: 0
                         property string sizeMode: "2x2"
                     }
-                    // A Japanese word to learn (services/JapaneseWords.qml),
-                    // written at language.japanese.level.
-                    property JsonObject japaneseWord: JsonObject {
+                    // Anki's cards for today (services/Anki.qml).
+                    property JsonObject anki: JsonObject {
                         property bool enable: false
                         property string placementStrategy: "free"
                         property real x: 420
@@ -1226,6 +1225,19 @@ Singleton {
                 }
             }
 
+            // Anki (services/Anki.qml, through its AnkiConnect add-on): the
+            // Anki desktop widget, a card on the lock screen, and what
+            // learning Japanese adds (language.japanese.ankiDeck). Set in Nix,
+            // enable also installs Anki with AnkiConnect.
+            property JsonObject anki: JsonObject {
+                property bool enable: false
+                // The deck the widget counts and studies, with its
+                // subdecks; "" = every deck.
+                property string deck: ""
+                // One of your recent cards on the lock screen.
+                property bool lockScreen: true
+            }
+
             property JsonObject keep: JsonObject {
                 // The notes' sync with Google Keep (services/KeepSync.qml).
                 property bool enable: true // The sync on its own, every refreshMinutes
@@ -1257,11 +1269,10 @@ Singleton {
                 // their reading (設定(せってい)), 4 Japanese as it is written.
                 property JsonObject japanese: JsonObject {
                     property int level: 0
-                    // The word widget: new words a day at most (reviews
-                    // come on top).
-                    property int newPerDay: 5
-                    // Today's word on the lock screen, while the level is on.
-                    property bool lockScreen: true
+                    // The Anki deck Japanese is learnt in (with anki.enable):
+                    // the kana deck and DAI's words go under it, and DAI's
+                    // practice reads its cards.
+                    property string ankiDeck: "Japanese"
                 }
                 property JsonObject translator: JsonObject {
                     property string targetLanguage: "auto" // Run `trans -list-all` for available languages

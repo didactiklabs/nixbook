@@ -134,6 +134,11 @@
       }
     }
   },
+  "anki": {
+    "deck": "",
+    "enable": false,
+    "lockScreen": true
+  },
   "appearance": {
     "loadingScreen": {
       "early": true
@@ -277,6 +282,13 @@
     "splitSide": "left",
     "wallpaperAnimation": "magic",
     "widgets": {
+      "anki": {
+        "enable": false,
+        "placementStrategy": "free",
+        "x": 420,
+        "y": 380,
+        "z": 0
+      },
       "blurRadius": 32,
       "blurWidgets": false,
       "calendar": {
@@ -375,13 +387,6 @@
         "placementStrategy": "free",
         "x": 400,
         "y": 100,
-        "z": 0
-      },
-      "japaneseWord": {
-        "enable": false,
-        "placementStrategy": "free",
-        "x": 420,
-        "y": 380,
         "z": 0
       },
       "media": {
@@ -664,9 +669,8 @@
   },
   "language": {
     "japanese": {
-      "level": 0,
-      "lockScreen": true,
-      "newPerDay": 5
+      "ankiDeck": "Japanese",
+      "level": 0
     },
     "translator": {
       "sourceLanguage": "auto",
