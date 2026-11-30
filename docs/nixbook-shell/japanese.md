@@ -100,8 +100,7 @@ with no Japanese buttons.
 ### Starting with the kana
 
 Not reading kana yet: press **Add the kana deck to Anki** under Interface in
-Japanese, or **Add the kana** on the [Anki widget](./anki) while the interface
-is in Japanese
+Japanese
 (or `nixbook-shell ipc call japanese addKana`). It makes
 `Japanese::Kana::1 Hiragana` and `Japanese::Kana::2 Katakana`, 211 cards
 (the kana alone in front, its sound in romaji behind, a note for を, ぢ, づ, っ

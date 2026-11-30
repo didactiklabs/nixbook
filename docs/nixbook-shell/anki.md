@@ -91,8 +91,9 @@ reviews (a column a week, today at the bottom right) and your **streak**
 (days in a row with reviews; today not studied yet doesn't break it).
 **Study** opens Anki's review of that deck, starting Anki first when it is
 closed (its first start asks for a language and a profile). While you are
-[learning Japanese](./japanese) it also has **Add the kana** (until that
-deck exists) and **Practise** with DAI.
+[learning Japanese](./japanese) it also has **Practise** with DAI (the
+kana deck and the decks with audio are added from Settings → General →
+Language).
 
 The counts and the heatmap don't need Anki open: with Anki closed they come
 from your collection as Anki last saved it. `nixbook-anki-read` makes a
