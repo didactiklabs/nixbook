@@ -11,6 +11,7 @@ shell="$(cd "$here/.." && pwd)"
 repo="$(cd "$shell/.." && pwd)"
 
 fetch=$(nix-build --no-out-link "$shell" -A package.passthru.ankiFetch)
+reader=$(nix-build --no-out-link "$shell" -A package.passthru.ankiRead)
 python=$(nix-build --no-out-link -E "let pkgs = import $repo/lib/pkgs.nix { }; py = pkgs.anki.python or pkgs.python3; in py.withPackages (ps: [ ps.decorator ps.distro ps.markdown ps.orjson ps.protobuf ps.requests ps.pysocks ps.typing-extensions ])")
 lib=$(nix-build --no-out-link -E "(import $repo/lib/pkgs.nix { }).anki.lib")
 site=$(echo "$lib"/lib/python3*/site-packages)
@@ -41,6 +42,35 @@ col.close()
 PY
 touch "$tmp/whole.colpkg"
 
+# A user's collection as Anki leaves it: three notes, one reviewed today.
+mkdir -p "$tmp/Anki2/User 1"
+PYTHONPATH=$site "$python/bin/python3" -P - "$tmp/Anki2/User 1/collection.anki2" <<'PY'
+import sys
+from anki.collection import Collection
+from anki.scheduler.v3 import CardAnswer
+col = Collection(sys.argv[1])
+did = col.decks.id("Japanese", create=True)
+for front, back in (("猫", "cat"), ("犬", "dog"), ("鳥", "bird")):
+    n = col.new_note(col.models.by_name("Basic"))
+    n["Front"], n["Back"] = front, back
+    col.add_note(n, did)
+col.decks.select(did)
+q = col.sched.get_queued_cards(fetch_limit=1)
+from anki.cards import Card
+card = Card(col)
+card._load_from_backend_card(q.cards[0].card)
+card.start_timer()
+col.sched.answer_card(col.sched.build_answer(card=card, states=q.cards[0].states, rating=CardAnswer.GOOD))
+col.close()
+PY
+before=$(stat -c %Y-%s "$tmp/Anki2/User 1/collection.anki2")
+read_anki() { NIXBOOK_ANKI_BASE="$tmp/Anki2" XDG_RUNTIME_DIR="$tmp" "$reader/bin/nixbook-anki-read" "$@"; }
+counts_out=$(read_anki counts '{"deck":"Japanese"}')
+history_out=$(read_anki history '{"days":3}')
+progress_out=$(read_anki progress '{"deck":"Japanese","days":7}')
+recent_out=$(read_anki recent '{"deck":"Japanese"}')
+after=$(stat -c %Y-%s "$tmp/Anki2/User 1/collection.anki2")
+
 # The fake GitHub.
 gh_port=$((29000 + RANDOM % 2000))
 mkdir -p "$tmp/gh/repos/someone/deck/releases" "$tmp/gh/repos/someone/nodeck/releases" "$tmp/gh/files"
@@ -58,9 +88,10 @@ fetch_out=$(NIXBOOK_ANKI_GITHUB_API="http://127.0.0.1:$gh_port" "$fetch/bin/nixb
 nodeck_out=$(NIXBOOK_ANKI_GITHUB_API="http://127.0.0.1:$gh_port" "$fetch/bin/nixbook-anki-fetch" someone/nodeck "$tmp/fetched/none.apkg" || true)
 bad_out=$("$fetch/bin/nixbook-anki-fetch" 'not a repo' "$tmp/fetched/x.apkg" || true)
 
-ADDON="$shell/anki-addon/__init__.py" TMP="$tmp" FETCH_OUT="$fetch_out" NODECK_OUT="$nodeck_out" BAD_OUT="$bad_out" \
+COUNTS_OUT="$counts_out" HISTORY_OUT="$history_out" PROGRESS_OUT="$progress_out" RECENT_OUT="$recent_out" \
+  UNTOUCHED="$([ "$before" = "$after" ] && echo yes || echo no)" ADDON="$shell/anki-addon/__init__.py" TMP="$tmp" FETCH_OUT="$fetch_out" NODECK_OUT="$nodeck_out" BAD_OUT="$bad_out" \
   PYTHONPATH=$site "$python/bin/python3" -P - <<'PY'
-import importlib.util, os, sys, types
+import importlib.util, json, os, sys, types
 from anki.collection import Collection
 
 tmp = os.environ["TMP"]
@@ -125,6 +156,17 @@ check("fetch: the file is the deck, no .part left",
       and not os.path.exists(f"{tmp}/fetched/deck.apkg.part"))
 check("fetch: a release without a deck says so", os.environ["NODECK_OUT"].startswith("ERROR no .apkg"), os.environ["NODECK_OUT"])
 check("fetch: a bad repository name is refused", os.environ["BAD_OUT"].startswith("ERROR usage"), os.environ["BAD_OUT"])
+r = json.loads(os.environ["COUNTS_OUT"])["result"]
+check("reader: today's counts as Anki counts them, the decks", r["counts"]["new"] == 2 and r["counts"]["found"]
+      and "Japanese" in r["decks"] and r["reviewedToday"] == 1, r)
+h = json.loads(os.environ["HISTORY_OUT"])["result"]
+check("reader: reviews per day, today first", len(h) == 3 and h[0][1] == 1 and h[1][1] == 0, h)
+pr = json.loads(os.environ["PROGRESS_OUT"])["result"]
+check("reader: progress (streak, the cards' states)", pr["streakDays"] == 1 and pr["cards"]["new"] == 2
+      and pr["cardsReviewed"] == 1, pr)
+rc = json.loads(os.environ["RECENT_OUT"])["result"]
+check("reader: the recent cards, cardsInfo's shape", len(rc) == 1 and "Front" in rc[0]["fields"], rc)
+check("reader: the user's collection untouched", os.environ["UNTOUCHED"] == "yes")
 col.close()
 sys.exit(1 if failed else 0)
 PY

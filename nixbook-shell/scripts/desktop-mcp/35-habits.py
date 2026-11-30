@@ -593,8 +593,13 @@ def habits_jobs(cfg, rec, data, now):
             and data["spans"] and now - data["spans"][0][0] >= 6 * 86400 and rec.span:
         marks["report"] = week
         report = week_report(data, now)
-        threading.Thread(target=habits_notify, daemon=True,
-                         args=("Your week on this computer", report, "office-chart-bar")).start()
+
+        def send_report(report=report):
+            # The week in Anki too (79-anki.py), read here: never in the
+            # recorder's way.
+            extra = anki_week_line()
+            habits_notify("Your week on this computer", report + ("\n" + extra if extra else ""), "office-chart-bar")
+        threading.Thread(target=send_report, daemon=True).start()
 
     mode = cfg.get("habitsTheme", "suggest")
     hint = theme_hint(data, now) if mode in ("suggest", "auto") and rec.span else None

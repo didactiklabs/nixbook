@@ -607,5 +607,8 @@
   "Anki didn't answer": "Anki hat nicht geantwortet",
   "Imported into Anki": "In Anki importiert",
   "Add the Anki desktop widget to see today's cards and study them. The shell talks to Anki through its AnkiConnect add-on (code 2055492159), which comes with nixbook's desktop apps. Learning Japanese uses it too.": "Füg das Anki-Widget zum Desktop hinzu, um die Karten des Tages zu sehen und zu lernen. Die Shell spricht mit Anki über sein Add-on AnkiConnect (Code 2055492159), das mit nixbooks Desktop-Apps kommt. Japanisch lernen nutzt es auch.",
-  "Anki isn't open or is busy": "Anki ist zu oder beschäftigt"
+  "Anki isn't open or is busy": "Anki ist zu oder beschäftigt",
+  "%1-day streak": "%1 Tage in Folge",
+  "%1 reviews today": "%1 Wiederholungen heute",
+  "Remind me to study Anki: in the evening, once a day, when cards are due and I haven't studied yet (with my streak). Never while busy": "Mich ans Anki-Lernen erinnern: abends, einmal am Tag, wenn Karten fällig sind und ich noch nicht gelernt habe (mit meiner Serie). Nie, wenn ich beschäftigt bin"
 }
