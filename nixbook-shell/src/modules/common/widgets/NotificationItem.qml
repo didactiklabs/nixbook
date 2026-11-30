@@ -149,7 +149,10 @@ Item { // Notification item area
                 id: summaryRow
                 visible: !root.onlyNotification || !root.expanded
                 Layout.fillWidth: true
-                implicitHeight: summaryText.implicitHeight
+                // The taller of the two: the message's romaji line (learning
+                // Japanese) went under the card when only the title counted.
+                // Without it both are one line of the same font.
+                implicitHeight: Math.max(summaryText.implicitHeight, summaryBody.visible ? summaryBody.implicitHeight : 0)
                 StyledText {
                     id: summaryText
                     Layout.fillWidth: summaryTextMetrics.width >= root.width * root.summaryElideRatio
@@ -160,6 +163,7 @@ Item { // Notification item area
                     text: root.notificationObject.summary || ""
                 }
                 StyledText {
+                    id: summaryBody
                     opacity: !root.expanded ? 1 : 0
                     visible: opacity > 0
                     Layout.fillWidth: true
