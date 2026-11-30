@@ -144,6 +144,14 @@ conversation with DAI in the left panel, a conversation partner aimed
 at the Japanese people really speak, not only the textbook's. How it teaches
 comes from [the research](./japanese-research):
 
+The interface being in Japanese doesn't make DAI talk Japanese: outside the
+practice it answers in your own interface language (**language.ui**, the
+system's when it is `auto`) unless you write to it in Japanese or ask for
+it, and the practice opens with "Let's practise Japanese." in your language
+(said in Japanese, DAI used to answer in nothing but Japanese, too hard to
+learn from), then pitches its Japanese at your level with explanations in
+your language.
+
 - **You produce most of the Japanese.** Its turns are short, it answers what
   you said first and ends with an easy question; now and then it asks you to
   say something in Japanese from your language.

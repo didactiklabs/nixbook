@@ -228,7 +228,8 @@ Singleton {
         root.chats = [...root.chats, chat];
         root.selectChat(chat);
         GlobalStates.sidebarLeftOpen = true;
-        Anki.loadPractice(() => chat.sendUserMessage(Translation.tr("Let's practise Japanese.")));
+        // In your language: in Japanese, DAI took it as the language to answer in.
+        Anki.loadPractice(() => chat.sendUserMessage(Translation.trSaid("Let's practise Japanese.")));
         return true;
     }
 
@@ -897,7 +898,10 @@ Singleton {
         const system = root.stableSystemPrompt
             + "\n\nYou are DAI (for desktop AI), the assistant built into the user's desktop (you run on Anthropic's Claude): when asked your name, you are DAI. You are answering in the desktop shell's side panel: keep answers short. While you work, don't narrate each step or say the same thing twice, and never write notes or plans to yourself in the chat: everything you write is shown. A tool's reply already says whether it worked: don't call another tool to check, and call independent steps together in one message."
             + (privacy ? " " + root.privacyPrompt : "")
-            + (chat.japanesePractice ? " " + JapaneseLearning.practicePrompt() : "")
+            + (chat.japanesePractice ? " " + JapaneseLearning.practicePrompt()
+                // The interface in Japanese (learning it) isn't the language
+                // to talk in: what DAI sees of the desktop is Japanese then.
+                : Translation.japaneseOn ? ` The user's desktop is in Japanese because they are learning it: they speak ${JapaneseLearning.baseLanguageName()}. Answer in ${JapaneseLearning.baseLanguageName()}, as you would otherwise, unless they write to you in Japanese or ask for Japanese.` : "")
             + (Config.options.ai.claudeCode.asComputer ? root.asComputerPrompt(desktop) : "")
             + (desktop ? " For anything about this machine beyond its summary above (how-tos, key bindings, Neovim keymaps, packages, modules), call machine_help; for a desktop tool's full guide, the tool with help: true (or tool_help)."
                 : " (machine_help isn't available now: the desktop tools are off; answer from the summary above and your own knowledge.)")
