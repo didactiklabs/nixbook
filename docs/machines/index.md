@@ -6,7 +6,7 @@ Nixbook manages five NixOS machines and one Mac. Each NixOS machine is a node in
 | --------------------------------- | ---------------------------------- | ------------- | ---------- | ----------------------------------------- |
 | [totoro](./profiles#totoro)       | Main development laptop            | khoa          | Niri       | nixbook-shell                             |
 | [tanjiro](./profiles#tanjiro)     | Development laptop (Framework 13)  | khoa          | Niri       | nixbook-shell                             |
-| [nishinoya](./profiles#nishinoya) | Development laptop                 | aamoyel       | Niri       | DankMaterialShell                         |
+| [nishinoya](./profiles#nishinoya) | Development laptop                 | aamoyel       | Niri       | nixbook-shell                             |
 | [hanamichi](./profiles#hanamichi) | Everyday & gaming desktop (NVIDIA) | chocomooncake | Niri       | nixbook-shell                             |
 | [anya](./profiles#anya)           | Gaming & streaming desktop (AMD)   | khoa          | SwayFX     | Steam Big Picture (nixbook-shell enabled) |
 

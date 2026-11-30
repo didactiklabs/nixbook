@@ -59,9 +59,11 @@ in
     zshConfig.enable = true;
     kubeswitchConfig.enable = true;
     fcitx5Config.enable = true;
-    dmsConfig = {
+    nixbookShellConfig = {
       enable = true;
-      showDock = false;
+      # No dock (was dmsConfig.showDock = false). Pinned here, so locked in
+      # the shell's menu: remove it to manage the dock from the menu.
+      settings.dock.enable = false;
     };
   };
 }
