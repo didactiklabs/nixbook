@@ -302,14 +302,14 @@ Singleton {
                         root.importing = false;
                         root.lastImportDecks = [];
                         if (!err2) root.refresh();
-                        if (done) done(err2 ? "" : Translation.tr("Imported into Anki"), err2 === "unreachable" ? Translation.tr("Anki didn't answer") : err2);
+                        if (done) done(err2 ? "" : Translation.tr("Imported into Anki"), err2 ? root.errorText(err2) : "");
                     }, 600000);
                     return;
                 }
                 root.importing = false;
                 root.lastImportDecks = r?.decks ?? [];
                 if (!err) { root.refresh(); if (root.signedIn) root.syncNow(); }
-                if (done) done(err ? "" : root.importText(r), err === "unreachable" ? Translation.tr("Anki didn't answer") : err);
+                if (done) done(err ? "" : root.importText(r), err ? root.errorText(err) : "");
             }, 600000);
         });
     }
@@ -329,16 +329,28 @@ Singleton {
     // a browser and Anki's own apps), and the file is imported when it lands
     // in ~/Downloads.
     readonly property var offers: [
+        // `deck`: the top-level deck name it comes as (Anki's import, or the
+        // same deck got some other way, from AnkiWeb or Anki's app).
         { id: "kanaAudio", name: "Japanese Kana (2x Audio)", page: "https://ankiweb.net/shared/info/1133476087",
+          deck: /^Japanese Kana \(Hiragana, Katakana/,
           what: Translation.tr("Hiragana and katakana, each with a male and a female voice, mnemonics and stroke order (from AnkiWeb: press Download there)") },
-        { id: "kaishi", name: "Kaishi 1.5k", repo: "donkuri/kaishi",
+        { id: "kaishi", name: "Kaishi 1.5k", repo: "donkuri/kaishi", deck: /^Kaishi 1\.5k/,
           what: Translation.tr("The first 1,500 words, each with its audio and an example sentence with audio (about 110 MB)") },
     ]
     // id → { decks: [names], tag }: what each offer added.
     property var fetched: ({})
+    // Added: a deck it brought is there, or one of that name (the deck was
+    // already in the collection: the import adds nothing then).
     function offerAdded(id) {
         const decks = root.fetched[id]?.decks ?? [];
-        return decks.some(d => root.topDecks.indexOf(d.split("::")[0]) >= 0);
+        const o = root.offers.find(x => x.id === id);
+        return decks.some(d => root.topDecks.indexOf(d.split("::")[0]) >= 0)
+            || (o?.deck ? root.topDecks.some(n => o.deck.test(n)) : false);
+    }
+    // An AnkiConnect error in words: "unreachable" is Anki closed, still
+    // starting, or busy in a window (its first sync, a dialog) past the wait.
+    function errorText(err) {
+        return err === "unreachable" ? Translation.tr("Anki isn't open or is busy") : String(err ?? "");
     }
     // The offer at work: { id, phase: "download"|"browser"|"import", done, total }.
     property var working: null

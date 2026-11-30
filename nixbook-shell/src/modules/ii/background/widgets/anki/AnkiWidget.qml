@@ -101,7 +101,7 @@ AbstractBackgroundWidget {
                     implicitHeight: 26
                     buttonRadius: Appearance.rounding.full
                     colBackground: "transparent"
-                    releaseAction: () => { if (!Anki.syncing) Anki.syncNow(err => root.say(err ? Translation.tr("Sync failed: %1").arg(err) : Translation.tr("Synced"))) }
+                    releaseAction: () => { if (!Anki.syncing) Anki.syncNow(err => root.say(err ? Translation.tr("Sync failed: %1").arg(Anki.errorText(err)) : Translation.tr("Synced"))) }
                     contentItem: MaterialSymbol {
                         anchors.centerIn: parent
                         text: "sync"

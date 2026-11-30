@@ -386,5 +386,6 @@
   "The download failed": "Tải xuống thất bại",
   "Anki didn't answer": "Anki không phản hồi",
   "Imported into Anki": "Đã nhập vào Anki",
-  "Add the Anki desktop widget to see today's cards and study them. The shell talks to Anki through its AnkiConnect add-on (code 2055492159), which comes with nixbook's desktop apps. Learning Japanese uses it too.": "Thêm tiện ích Anki ra màn hình để xem thẻ hôm nay và học. Shell nói chuyện với Anki qua tiện ích AnkiConnect (mã 2055492159), đi kèm các ứng dụng máy tính của nixbook. Việc học tiếng Nhật cũng dùng nó."
+  "Add the Anki desktop widget to see today's cards and study them. The shell talks to Anki through its AnkiConnect add-on (code 2055492159), which comes with nixbook's desktop apps. Learning Japanese uses it too.": "Thêm tiện ích Anki ra màn hình để xem thẻ hôm nay và học. Shell nói chuyện với Anki qua tiện ích AnkiConnect (mã 2055492159), đi kèm các ứng dụng máy tính của nixbook. Việc học tiếng Nhật cũng dùng nó.",
+  "Anki isn't open or is busy": "Anki đang đóng hoặc đang bận"
 }

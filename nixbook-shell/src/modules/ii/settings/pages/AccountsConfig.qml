@@ -135,7 +135,7 @@ ContentPage {
                                 buttonRadius: Appearance.rounding.normal
                                 materialIcon: "sync"
                                 mainText: Anki.syncing ? Translation.tr("Syncing…") : Translation.tr("Sync now")
-                                onClicked: if (!Anki.syncing) Anki.syncNow(err => ankiWeb.message = err ? Translation.tr("Sync failed: %1").arg(err) : Translation.tr("Synced"))
+                                onClicked: if (!Anki.syncing) Anki.syncNow(err => ankiWeb.message = err ? Translation.tr("Sync failed: %1").arg(Anki.errorText(err)) : Translation.tr("Synced"))
                             }
                             RippleButtonWithIcon {
                                 visible: Anki.signedIn
