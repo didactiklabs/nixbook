@@ -8,9 +8,10 @@ apps and desktop app.
                        stdout ({"id": n, "ok": true, "result": ...} or
                        {"id": n, "ok": false, "error": "..."})
 
-Commands: status, decks, next, answer, undo, recent, addNotes, login (the
-password on its own next line of stdin, never in a request), logout, sync,
-fullSync. The collection is $NIXBOOK_ANKI_DIR/collection.anki2 (default
+Commands: status, decks, next, answer, undo, recent, addNotes,
+importPackage (a shared deck's .apkg: its notes, sounds and pictures, cards
+new), login (the password on its own next line of stdin, never in a
+request), logout, sync, fullSync. The collection is $NIXBOOK_ANKI_DIR/collection.anki2 (default
 $XDG_DATA_HOME/nixbook-shell/anki), opened when needed and closed after two
 idle minutes; after ten the client leaves. AnkiWeb: the sync key (never the password) is kept in the
 keyring (secret-tool, service nixbook-anki); the account name and endpoint
@@ -313,6 +314,36 @@ class Client:
             col.add_note(note, did)
             added += 1
         return {"added": added, "skipped": skipped}
+
+    # A deck someone shared (an .apkg from ankiweb.net/shared, GitHub…): its
+    # notes, note types and media into this collection, its cards new (the
+    # author's progress left out), its deck options kept. Never a .colpkg:
+    # that is a whole collection and would replace this one.
+    def cmd_importPackage(self, req):
+        path = os.path.realpath(os.path.expanduser(str(req.get("path") or "")))
+        if path.lower().endswith(".colpkg"):
+            raise Exception("that is a whole collection (.colpkg), not a deck: it would replace yours")
+        if not path.lower().endswith(".apkg"):
+            raise Exception("an Anki deck package (.apkg) is needed")
+        if not os.path.isfile(path):
+            raise Exception("no such file")
+        col = self.open()
+        from anki.collection import ImportAnkiPackageOptions, ImportAnkiPackageRequest
+        before = {d.name for d in col.decks.all_names_and_ids()}
+        cards = col.card_count()
+        out = col.import_anki_package(ImportAnkiPackageRequest(
+            package_path=path,
+            options=ImportAnkiPackageOptions(merge_notetypes=True, with_scheduling=False, with_deck_configs=True)))
+        log = out.log
+        decks = sorted({d.name for d in col.decks.all_names_and_ids()} - before)
+        return {
+            "added": len(log.new),
+            "updated": len(log.updated),
+            "duplicates": len(log.duplicate),
+            "cards": col.card_count() - cards,
+            # The new top-level decks first (what to study).
+            "decks": sorted(decks, key=lambda n: (n.count("::"), n)),
+        }
 
     # -- AnkiWeb
     def cmd_login(self, req, password):

@@ -21,12 +21,18 @@ Scope {
         }
     }
 
-    // `nixbook-shell ipc call anki review|close|sync|status`.
+    // `nixbook-shell ipc call anki review|close|sync|status|importDeck PATH`.
     IpcHandler {
         target: "anki"
         function review(): void { GlobalStates.ankiReviewOpen = true }
         function close(): void { GlobalStates.ankiReviewOpen = false }
         function sync(): void { Anki.syncNow() }
+        // A shared deck (.apkg) into the collection.
+        function importDeck(path: string): string {
+            if (!Anki.enabled) return "error: Anki is off (Settings > Apps & accounts > Anki)";
+            Anki.importPackage(path);
+            return "importing";
+        }
         function status(): string {
             return JSON.stringify({ enabled: Anki.enabled, ready: Anki.ready, deck: Anki.deck, counts: Anki.counts,
                 user: Anki.user, syncing: Anki.syncing, conflict: Anki.conflict !== null, cards: Anki.cardCount });

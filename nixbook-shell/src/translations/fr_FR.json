@@ -626,5 +626,13 @@
   "Only while the side panel is closed, and not in Do Not Disturb.": "Seulement quand le panneau latéral est fermé, et pas en mode Ne pas déranger.",
   "Folders AI agents may write": "Dossiers où les agents IA peuvent écrire",
   "none: e.g. ~/Pictures/Assistant": "aucun : par ex. ~/Pictures/Assistant",
-  "DAI here can create and edit files there (nowhere else), and so can the apps on the agents' own desktop (from its next start), whose browser downloads into the first one, so an agent can fetch a file for you, a wallpaper say. Made if missing; not your whole home.": "DAI ici peut y créer et modifier des fichiers (nulle part ailleurs), tout comme les applications du bureau des agents (à partir de son prochain démarrage), dont le navigateur télécharge dans le premier, pour qu'un agent puisse récupérer un fichier pour vous, un fond d'écran par exemple. Créés s'ils n'existent pas ; pas votre dossier personnel entier."
+  "DAI here can create and edit files there (nowhere else), and so can the apps on the agents' own desktop (from its next start), whose browser downloads into the first one, so an agent can fetch a file for you, a wallpaper say. Made if missing; not your whole home.": "DAI ici peut y créer et modifier des fichiers (nulle part ailleurs), tout comme les applications du bureau des agents (à partir de son prochain démarrage), dont le navigateur télécharge dans le premier, pour qu'un agent puisse récupérer un fichier pour vous, un fond d'écran par exemple. Créés s'ils n'existent pas ; pas votre dossier personnel entier.",
+  "An import is already running": "Une importation est déjà en cours",
+  "Nothing new: those cards are already here": "Rien de nouveau : ces cartes sont déjà là",
+  "%1 cards added, in %2": "%1 cartes ajoutées, dans %2",
+  "%1 cards added": "%1 cartes ajoutées",
+  "Import an Anki deck": "Importer un paquet Anki",
+  "Importing…": "Importation…",
+  "Import a deck (.apkg)…": "Importer un paquet (.apkg)…",
+  "A shared deck: download its .apkg file (ankiweb.net/shared), then import it here. Its cards come in new.": "Un paquet partagé : téléchargez son fichier .apkg (ankiweb.net/shared), puis importez-le ici. Ses cartes arrivent comme nouvelles."
 }

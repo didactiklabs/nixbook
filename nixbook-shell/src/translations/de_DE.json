@@ -586,5 +586,13 @@
   "Good evening": "Guten Abend",
   "Show password": "Passwort anzeigen",
   "Hide password": "Passwort verbergen",
-  "Sign in": "Anmelden"
+  "Sign in": "Anmelden",
+  "An import is already running": "Ein Import läuft bereits",
+  "Nothing new: those cards are already here": "Nichts Neues: diese Karten sind schon da",
+  "%1 cards added, in %2": "%1 Karten hinzugefügt, in %2",
+  "%1 cards added": "%1 Karten hinzugefügt",
+  "Import an Anki deck": "Anki-Deck importieren",
+  "Importing…": "Importieren…",
+  "Import a deck (.apkg)…": "Deck importieren (.apkg)…",
+  "A shared deck: download its .apkg file (ankiweb.net/shared), then import it here. Its cards come in new.": "Ein geteiltes Deck: lade seine .apkg-Datei herunter (ankiweb.net/shared) und importiere sie hier. Seine Karten kommen als neu."
 }

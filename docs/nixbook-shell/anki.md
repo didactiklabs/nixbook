@@ -42,6 +42,17 @@ here**.
 **Sync server**: a self-hosted server (Anki's `anki-sync-server`) instead of
 AnkiWeb, used at the next sign-in.
 
+## Importing a shared deck
+
+Decks other people made (on [AnkiWeb's shared decks](https://ankiweb.net/shared/decks)
+or GitHub) come as an `.apkg` file. Download it in the browser, then
+**Settings → Apps & accounts → Anki → Import a deck (.apkg)…** and pick it
+(or `nixbook-shell ipc call anki importDeck ~/Downloads/deck.apkg`). Its
+notes, sounds and pictures come in, its cards as **new** (the author's
+progress is left out), its deck options kept; importing it again adds
+nothing twice. Signed in, it then syncs to AnkiWeb. A whole collection
+(`.colpkg`) is refused: it would replace yours.
+
 ## The Anki widget
 
 The **Anki** desktop widget (**Settings → Desktop widgets**, or the desktop
@@ -61,6 +72,7 @@ with each deck's counts.
 | ----------------- | --------------------------------- |
 | `Space` / `Enter` | Show the answer; once shown: Good |
 | `1` `2` `3` `4`   | Again, Hard, Good, Easy           |
+| Numpad `1`–`4`    | The same, Num Lock on or off      |
 | `Ctrl+Z`          | Undo the last answer              |
 | `Esc`             | Close (syncs when signed in)      |
 
@@ -91,5 +103,5 @@ an Anki desktop app's collection, and both can sync with the same AnkiWeb
 account. The client starts when the shell needs it and leaves after ten idle
 minutes.
 
-`nixbook-shell ipc call anki review|close|sync|status`;
+`nixbook-shell ipc call anki review|close|sync|status|importDeck PATH`;
 `nixbook-shell ipc call japanese addKana` adds the kana deck.
