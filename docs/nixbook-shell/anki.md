@@ -62,6 +62,18 @@ progress left out), the deck options kept; importing it again adds nothing
 twice. A whole collection (`.colpkg`) is refused: it would replace yours.
 Without the shell's add-on, AnkiConnect's own import is used.
 
+## Agents
+
+DAI and other agents reach your cards through desktop-mcp's `anki` tool
+while Anki is open: the decks and today's counts, a search in Anki's own
+syntax, how the studying goes (reviews per day, streak, pass rate, new,
+young and mature cards), the cards you fail most, and adding, fixing,
+tagging, suspending or moving cards (cards an agent adds are tagged
+`from-agent`). Deleting is asked to you first, in a notification. The
+schedule stays Anki's: no tool sets when a card comes back. DAI's
+[Japanese practice](./japanese#practise-with-dai) uses it to see your weak
+cards and how you're doing.
+
 ## What a card shows
 
 The lock screen and DAI read a card's fields as text, whatever the deck is
