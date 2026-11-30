@@ -372,18 +372,81 @@ ContentPage {
                         onClicked: Anki.addKanaDeck(msg => kanaMessage.text = msg)
                     }
                 }
+                // Decks with audio, added in a click (Anki.offers): a GitHub
+                // release downloaded, or AnkiWeb's page opened in the browser
+                // and its download imported.
+                // One item: GroupedList puts each of its items in a row of its
+                // own, and a Repeater's delegates would land outside any row.
+                ColumnLayout {
+                    property bool shown: Config.options.anki.enable && Translation.japaneseOn
+                    visible: shown
+                    Layout.fillWidth: true
+                    spacing: 4
+                Repeater {
+                    model: Anki.offers
+                    delegate: ColumnLayout {
+                        id: offerRow
+                        required property var modelData
+                        readonly property bool busy: Anki.working?.id === modelData.id
+                        readonly property bool added: Anki.offerAdded(modelData.id)
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 8
+                        Layout.rightMargin: 8
+                        spacing: 2
+                        // The name and the button on one line; what it holds
+                        // under them, wrapped to the whole width.
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+                            StyledText {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                text: offerRow.modelData.name
+                                font.weight: Font.Medium
+                                color: Appearance.colors.colOnSecondaryContainer
+                            }
+                            RippleButtonWithIcon {
+                                buttonRadius: Appearance.rounding.normal
+                                enabled: offerRow.busy ? Anki.working.phase !== "import" : Anki.working === null
+                                materialIcon: offerRow.busy ? "close" : offerRow.added ? "check" : offerRow.modelData.repo ? "download" : "open_in_new"
+                                mainText: offerRow.busy ? Translation.tr("Cancel") : offerRow.added ? Translation.tr("Added") : Translation.tr("Add")
+                                onClicked: offerRow.busy ? Anki.cancelOffer() : Anki.getOffer(offerRow.modelData.id)
+                            }
+                        }
+                        StyledText {
+                            Layout.fillWidth: true
+                            Layout.bottomMargin: 6
+                            wrapMode: Text.Wrap
+                            font.pixelSize: Appearance.font.pixelSize.small
+                            color: Appearance.colors.colSubtext
+                            text: {
+                                const w = Anki.working;
+                                if (offerRow.busy && w.phase === "download")
+                                    return w.total > 0 ? Translation.tr("Downloading… %1%").arg(Math.floor(100 * w.done / w.total)) : Translation.tr("Downloading…");
+                                if (offerRow.busy && w.phase === "browser")
+                                    return Translation.tr("Press Download on the page that opened: it is added when it lands in Downloads");
+                                if (offerRow.busy) return Translation.tr("Importing…");
+                                return Anki.offerMessages[offerRow.modelData.id] || offerRow.modelData.what;
+                            }
+                        }
+                    }
+                }
+                }
                 StyledText {
                     id: kanaMessage
                     Layout.leftMargin: 8
                     Layout.rightMargin: 8
                     Layout.fillWidth: true
-                    visible: text.length > 0 && Config.options.anki.enable && Translation.japaneseOn
+                    // `shown`: GroupedList hides a row by it, not by `visible`.
+                    property bool shown: text.length > 0 && Config.options.anki.enable && Translation.japaneseOn
+                    visible: shown
                     wrapMode: Text.Wrap
                     color: Appearance.colors.colSubtext
                     font.pixelSize: Appearance.font.pixelSize.small
                 }
                 StyledText {
-                    visible: Translation.japaneseOn
+                    property bool shown: Translation.japaneseOn
+                    visible: shown
                     Layout.leftMargin: 8
                     Layout.rightMargin: 8
                     Layout.fillWidth: true

@@ -21,12 +21,24 @@ Scope {
         }
     }
 
-    // `nixbook-shell ipc call anki review|close|sync|status|importDeck PATH`.
+    // `nixbook-shell ipc call anki review|close|sync|status|importDeck PATH|addDeck ID|offers`.
     IpcHandler {
         target: "anki"
         function review(): void { GlobalStates.ankiReviewOpen = true }
         function close(): void { GlobalStates.ankiReviewOpen = false }
         function sync(): void { Anki.syncNow() }
+        // An offered deck (Anki.offers: kaishi, kanaAudio) in a click.
+        function addDeck(id: string): string {
+            if (!Anki.enabled) return "error: Anki is off (Settings > Apps & accounts > Anki)";
+            if (!Anki.offers.some(o => o.id === id)) return "error: " + Anki.offers.map(o => o.id).join(", ");
+            if (Anki.working) return "error: busy with " + Anki.working.id;
+            Anki.getOffer(id);
+            return Anki.working?.phase === "browser" ? "opened its AnkiWeb page: press Download there" : "downloading";
+        }
+        function offers(): string {
+            return JSON.stringify({ working: Anki.working, added: Anki.offers.filter(o => Anki.offerAdded(o.id)).map(o => o.id),
+                messages: Anki.offerMessages });
+        }
         // A shared deck (.apkg) into the collection.
         function importDeck(path: string): string {
             if (!Anki.enabled) return "error: Anki is off (Settings > Apps & accounts > Anki)";
