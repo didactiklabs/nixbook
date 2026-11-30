@@ -148,15 +148,10 @@ read-only copy of it (SQLite's backup, so a consistent one) in
 and reads it with Anki's own library: your file is never opened for
 writing. Anything that changes cards needs Anki open.
 
-## Studying reminder
+## Weekly report
 
-**Settings → AI assistant → On its own → Remind me to study Anki** (on by
-default, with Anki turned on): in the evening (19:00 to 23:00), once a day,
-when cards are due and nothing was studied today, DAI says so in its bubble
-(with your streak when it's at stake) and offers to open Anki. The numbers
-are Anki's, no model writes it, and it goes through DAI's usual gates: not
-while you're busy (Do Not Disturb, a meeting, a full-screen window), not in
-quiet hours, within its daily budget. "Don't tell me this" mutes it.
+For a reminder to study, add a repeating event to your
+[calendar](./calendar): its reminder shows like any other.
 
 DAI's weekly report (Usage habits) ends with your week in Anki: reviews,
 days studied, the streak and how many passed.

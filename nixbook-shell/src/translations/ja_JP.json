@@ -2848,6 +2848,5 @@
     "Add the Anki desktop widget to see today's cards and study them. The shell talks to Anki through its AnkiConnect add-on (code 2055492159), which comes with nixbook's desktop apps. Learning Japanese uses it too.": "Ankiのデスクトップウィジェットで今日のカードを見て学習できます。シェルはAnkiConnectアドオン(コード 2055492159)でAnkiとやり取りします。nixbookのデスクトップアプリと一緒に入ります。日本語学習でも使います。",
     "Anki isn't open or is busy": "Ankiが閉じているか作業中",
     "%1-day streak": "%1日連続",
-    "%1 reviews today": "今日%1回復習",
-    "Remind me to study Anki: in the evening, once a day, when cards are due and I haven't studied yet (with my streak). Never while busy": "Ankiの学習を思い出させる：夕方に1日1回、カードの期限が来ていてまだ学習していないとき（連続日数つき）。忙しいときはしない"
+    "%1 reviews today": "今日%1回復習"
 }

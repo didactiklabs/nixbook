@@ -187,43 +187,9 @@ check "Anki closed: the reader's error said" "yes" "$(call '{"action":"weak"}' |
 check "Anki closed: a change needs Anki open" "yes 0" \
   "$(call '{"action":"add","deck":"X","notes":[{"front":"a","back":"b"}]}' | grep -q "Anki isn't open" && echo yes || echo no) $(grep -c '^add' "$tmp/read.log" || true)"
 
-# The evening nudge: cards due, none studied today, said once a day with the
-# streak; not before 19:00, not with Anki off (stand-in reader: Anki closed).
-printf '#!/usr/bin/env bash\necho %s\n' "'{\"ok\": true, \"result\": {\"reviewedToday\": 0, \"streakDays\": 5, \"cards\": {\"dueToday\": 7}}}'" >"$tmp/bin/anki-read"
-mkdir -p "$XDG_CONFIG_HOME/nixbook-shell"
-echo '{"anki": {"enable": true, "deck": "Japanese"}}' >"$XDG_CONFIG_HOME/nixbook-shell/config.json"
-nudge=$(
-  python3 - "$mcp" <<'PY'
-import importlib.util, sys, time
-spec = importlib.util.spec_from_file_location("dmcp", sys.argv[1])
-m = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(m)
-cfg = m.load_config() if hasattr(m, "load_config") else {}
-evening = time.mktime(time.strptime(time.strftime("%Y-%m-%d") + " 20:30", "%Y-%m-%d %H:%M"))
-morning = evening - 12 * 3600
-first = m.anki_nudge(cfg, {}, evening)
-again = m.anki_nudge(cfg, {}, evening + 600)
-early = m.anki_nudge(cfg, {}, morning)
-print(first["action"], "|", first["item"]["text"])
-print(again, early)
-PY
-)
-check "nudge: said in the evening, with the streak" "notify | 7 Anki cards are due in Japanese and none studied today: your 5-day streak ends tonight. Shall I open Anki?" \
-  "$(head -1 <<<"$nudge")"
-check "nudge: once a day, not in the morning" "None None" "$(tail -1 <<<"$nudge")"
-echo '{"anki": {"enable": false}}' >"$XDG_CONFIG_HOME/nixbook-shell/config.json"
-check "nudge: nothing with Anki off" "None" "$(
-  python3 - "$mcp" <<'PY'
-import importlib.util, sys, time
-spec = importlib.util.spec_from_file_location("dmcp", sys.argv[1])
-m = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(m)
-print(m.anki_nudge({}, {}, time.mktime(time.strptime(time.strftime("%Y-%m-%d") + " 21:00", "%Y-%m-%d %H:%M")) + 86400))
-PY
-)"
-
 # The weekly report's Anki line.
 printf '#!/usr/bin/env bash\necho %s\n' "'{\"ok\": true, \"result\": {\"perDay\": [[\"d1\", 30], [\"d2\", 0], [\"d3\", 12]], \"streakDays\": 3, \"passRate\": 0.874}}'" >"$tmp/bin/anki-read"
+mkdir -p "$XDG_CONFIG_HOME/nixbook-shell"
 echo '{"anki": {"enable": true}}' >"$XDG_CONFIG_HOME/nixbook-shell/config.json"
 check "weekly report: the week in Anki" "Anki: 42 reviews over 2 days, a 3-day streak, 87% passed." "$(
   python3 - "$mcp" <<'PY'

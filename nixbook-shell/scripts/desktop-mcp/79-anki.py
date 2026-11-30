@@ -540,49 +540,7 @@ def t_anki_live(ctx, args, action):
     raise ToolError("`action`: " + ", ".join(ANKI_ACTIONS))
 
 
-# -- The evening nudge (the Initiative's moment tick) -------------------------------
-ANKI_NUDGE_HOURS = (19, 23)
-
-
-def anki_nudge(cfg, event, now):
-    """In the evening, once a day: cards due and none studied today, said
-    (with the streak at stake) through the usual gates; None when not now.
-    No model: the numbers are Anki's."""
-    if shell_setting("anki.enable", False) is not True or shell_setting("ai.initiative.ankiNudge", True) is not True:
-        return None
-    if not ANKI_NUDGE_HOURS[0] <= time.localtime(now).tm_hour < ANKI_NUDGE_HOURS[1]:
-        return None
-    today = time.strftime("%Y-%m-%d", time.localtime(now))
-    if read_initiative().get("ankiNudgeDay") == today:
-        return None
-    deck = str(shell_setting("anki.deck", "") or "").strip()
-    try:
-        try:
-            p = anki_progress(deck, 7)
-        except AnkiClosed:
-            p = anki_read("progress", {"deck": deck, "days": 7})
-    except ToolError:
-        return None
-    if not isinstance(p, dict):
-        return None
-    with Initiative() as m:
-        m.data["ankiNudgeDay"] = today  # looked once today, said or not
-        m.save()
-    due = int((p.get("cards") or {}).get("dueToday") or 0)
-    if p.get("reviewedToday") or due <= 0:
-        return {"action": "none", "why": "anki: studied today, or nothing due"}
-    streak = int(p.get("streakDays") or 0)
-    where = f" in {deck}" if deck else ""
-    said = (f"{due} Anki cards are due{where} and none studied today: your {streak}-day streak ends tonight. "
-            "Shall I open Anki?" if streak >= 2 else
-            f"{due} Anki cards are due{where}, none studied today yet. Shall I open Anki?")
-    item = {"kind": "anki", "key": f"anki:{today}", "title": "DAI", "text": said, "ttl": 5 * 3600}
-    with Initiative() as m:
-        out = deliver(cfg, m.data, item, "notify", False, now)
-        m.save()
-    return out
-
-
+# -- The weekly report's line ----------------------------------------------------
 def anki_week_line():
     """The last seven days in Anki, for the weekly report: "" when Anki is
     off or can't be read."""

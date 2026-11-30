@@ -437,15 +437,6 @@ ContentPage {
                     onCheckedChanged: Config.options.ai.initiative.clipboardErrors = checked
                 }
                 ConfigSwitch {
-                    configKey: "ai.initiative.ankiNudge"
-                    shown: Config.options.anki.enable
-                    buttonIcon: "style"
-                    enabled: Config.options.ai.initiative.enable
-                    text: Translation.tr("Remind me to study Anki: in the evening, once a day, when cards are due and I haven't studied yet (with my streak). Never while busy")
-                    checked: Config.options.ai.initiative.ankiNudge
-                    onCheckedChanged: Config.options.ai.initiative.ankiNudge = checked
-                }
-                ConfigSwitch {
                     configKey: "ai.initiative.improveIdeas"
                     shown: SelfImprove.available
                     buttonIcon: "tips_and_updates"
