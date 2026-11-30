@@ -130,18 +130,18 @@ A dock with pinned and running apps (pins can be set from Nix), magnifying and b
 
 ## Other panels
 
-| Panel              | Opens with                   | What                                                                              |
-| ------------------ | ---------------------------- | --------------------------------------------------------------------------------- |
-| Overview           | Mod+O                        | Workspaces overview                                                               |
-| Session menu       | Mod+L                        | Lock, log out, suspend, reboot, power off — warns when an update or GC is running |
-| Wallpaper selector | Mod+W                        | [Wallpapers](./desktop-and-wallpapers#wallpapers)                                 |
-| OSD                | volume / brightness keys     | On-screen indicator                                                               |
-| Media controls     | bar / IPC                    | [Players](./media)                                                                |
-| Equalizer          | media controls               | [EasyEffects equalizer](./media#equalizer)                                        |
-| Desktop menu       | right-click on the desktop   | Wallpaper, widgets, theme, window layouts                                         |
-| Overlay            | IPC                          | Pinned floating widgets                                                           |
-| Screen translator  | IPC                          | Translate text on screen                                                          |
-| On-screen keyboard | IPC (`osk`)                  | Virtual keyboard                                                                  |
-| Polkit prompt      | when an app needs privileges | Themed authentication dialog (takes the keyboard at once)                         |
+| Panel              | Opens with                   | What                                                                                                                                                                                                          |
+| ------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview           | Mod+O                        | Workspaces overview                                                                                                                                                                                           |
+| Session menu       | Mod+L                        | Lock, log out, suspend, reboot, power off — warns when an update or GC is running; hold a letter (L, S, X, T, P, R, F) to choose its action, see [KEYBINDS.md](/desktop/keybindings#power-menu-nixbook-shell) |
+| Wallpaper selector | Mod+W                        | [Wallpapers](./desktop-and-wallpapers#wallpapers)                                                                                                                                                             |
+| OSD                | volume / brightness keys     | On-screen indicator                                                                                                                                                                                           |
+| Media controls     | bar / IPC                    | [Players](./media)                                                                                                                                                                                            |
+| Equalizer          | media controls               | [EasyEffects equalizer](./media#equalizer)                                                                                                                                                                    |
+| Desktop menu       | right-click on the desktop   | Wallpaper, widgets, theme, window layouts                                                                                                                                                                     |
+| Overlay            | IPC                          | Pinned floating widgets                                                                                                                                                                                       |
+| Screen translator  | IPC                          | Translate text on screen                                                                                                                                                                                      |
+| On-screen keyboard | IPC (`osk`)                  | Virtual keyboard                                                                                                                                                                                              |
+| Polkit prompt      | when an app needs privileges | Themed authentication dialog (takes the keyboard at once)                                                                                                                                                     |
 
 Panels take the keyboard focus as soon as they open, close when you click outside or switch workspace, and only one dismissable popup is open at a time.

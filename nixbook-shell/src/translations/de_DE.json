@@ -54,7 +54,7 @@
   "Place the corners to trigger at the bottom": "Platziere die Ecken zum Auslösen am unteren Rand",
   "No API key\nSet it with /key YOUR_API_KEY": "Kein API-Schlüssel\nSetze ihn mit /key DEIN_API_SCHLUESSEL",
   "Auto (System)": "Auto (System)",
-  "Arrow keys to navigate, Enter to select\nEsc or click anywhere to cancel": "Pfeiltasten zum Navigieren, Enter zum Auswählen\nEsc oder irgendwo klicken zum Abbrechen",
+  "Hold a letter, or arrow keys and Enter\nEsc or click anywhere to cancel": "Buchstaben halten, oder Pfeiltasten und Enter\nEsc oder irgendwo klicken zum Abbrechen",
   "Critically low battery": "Kritisch niedrige Batterie",
   "Open editor": "Editor öffnen",
   "%1 notifications": "%1 Benachrichtigungen",

@@ -423,6 +423,27 @@ AZERTY, the digit-row keys without Shift (`&` `é` `"` `'`) work too.
 
 ---
 
+## Power menu (nixbook-shell)
+
+Source: `nixbook-shell/src/modules/ii/sessionScreen/SessionScreen.qml`.
+Opened with `Mod+L`. Each action shows its letter: **hold** it about half a
+second (a bar fills under the button) to run it; let go before and nothing
+happens, a tap only selects the button.
+
+| Keybind          | Action                             |
+| ---------------- | ---------------------------------- |
+| Hold `L`         | Lock                               |
+| Hold `S`         | Sleep                              |
+| Hold `X`         | Log out                            |
+| Hold `T`         | Task manager                       |
+| Hold `P`         | Shut down                          |
+| Hold `R`         | Reboot                             |
+| Hold `F`         | Reboot to firmware settings        |
+| Arrows / `Enter` | Move between the buttons / run one |
+| `Esc`            | Close                              |
+
+---
+
 ## Neovim (NixVim)
 
 Sources: `homeManagerModules/nixvim/default.nix` and `homeManagerModules/nixvim/plugins/*.nix`.

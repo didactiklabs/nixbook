@@ -13,6 +13,7 @@
 # (nixbook-shell/builtin-defaults.json, i.e. src/modules/common/Config.qml).
 # `nixbook-shell config diff` prints the settings you changed from the menu as Nix
 # lines, ready to paste here or into a profile's `nixbookShellConfig.settings`.
+{ pkgs }:
 {
   appearance = {
     # Color generation (appearance.palette.type and
@@ -26,7 +27,9 @@
     };
   };
   apps = {
-    taskManager = "kitty -1 -e btop";
+    # By its store path: the power menu starts it through niri, whose
+    # environment hasn't the shell's PATH (a bare `btop` wasn't found).
+    taskManager = "kitty -1 -e ${pkgs.btop}/bin/btop";
   };
   background = {
     centeredWallpaperShape = "Heart";
