@@ -37,7 +37,7 @@ Only at login: when the shell restarts later in the same niri session (an update
 **Mod+L → Lock**, `nixbook-shell ipc call lock activate`, or after 1 minute idle ([hypridle](/desktop/#idle-and-locking-niri)) locks the session:
 
 - the theme's lock screen over the lock wallpaper (or the desktop's), with the time, the date and the weather at the top (the weather once the shell has it, from **Settings → Services → Weather**);
-- **Sleep**, **Reboot** and **Shutdown** beside the password box (with **Settings → Lock screen → Require password to power off/restart**, Reboot and Shutdown ask for the password first);
+- no power buttons: whoever is at the keyboard could otherwise shut the computer down or restart it; unlock first, then use the power menu (**Mod+L**);
 - the input method's icon (Fcitx), when it runs: a click switches it;
 - **U2F security keys** — a pulsing _"Touch your security key"_ pill while PAM waits — and fingerprints;
 - GNOME Keyring is re-unlocked with your password.

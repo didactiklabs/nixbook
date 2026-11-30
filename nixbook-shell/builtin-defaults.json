@@ -702,7 +702,6 @@
     "launchOnStartup": false,
     "materialShapeChars": true,
     "security": {
-      "requirePasswordToPower": false,
       "unlockKeyring": true
     },
     "showLockedText": true,

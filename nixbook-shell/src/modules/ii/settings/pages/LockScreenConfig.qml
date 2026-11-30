@@ -76,14 +76,6 @@ ContentPage {
                 title: Translation.tr("Security")
                 GroupedList {
                     ConfigSwitch {
-                        configKey: "lock.security.requirePasswordToPower";
-                        enabled: !nixManaged;
-                        buttonIcon: "settings_power"
-                        text: Translation.tr("Require password to power off/restart")
-                        checked: Config.options.lock.security.requirePasswordToPower
-                        onCheckedChanged: { Config.options.lock.security.requirePasswordToPower = checked }
-                    }
-                    ConfigSwitch {
                         configKey: "lock.security.unlockKeyring";
                         enabled: !nixManaged;
                         buttonIcon: "key_vertical"
