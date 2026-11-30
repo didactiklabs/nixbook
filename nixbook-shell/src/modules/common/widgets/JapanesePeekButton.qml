@@ -7,8 +7,8 @@ import qs.services
 // Learning Japanese: flips the interface back to your language and back
 // (Translation.togglePeek; also Mod+Shift+J and IPC `japanese peek`); right
 // click starts a practice conversation with DAI. Shows
-// あ while in Japanese, your language's code while peeking. Only while a
-// Japanese level is on.
+// あ while in Japanese, your language's code while peeking. Only while the
+// interface is in Japanese (language.japanese.enable).
 RippleButton {
     id: root
     // The bar's: a compact square.
@@ -17,7 +17,7 @@ RippleButton {
         const lang = Translation.baseLanguageCode.split(/[_.@-]/)[0];
         return (lang && lang !== "C" && lang !== "POSIX" ? lang : "en").toUpperCase();
     }
-    visible: Translation.japaneseLevel > 0
+    visible: Translation.japaneseOn
     implicitHeight: root.compact ? 26 : 34
     implicitWidth: root.compact ? 30 : (peekRow.implicitWidth + 20)
     buttonRadius: Appearance.rounding.full

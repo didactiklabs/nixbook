@@ -100,6 +100,20 @@ let
     exec ${pkgs.bash}/bin/bash ${./scripts/charge-limit.sh} "$@"
   '';
 
+  # How to read Japanese text the shell shows that isn't one of its own
+  # strings (a song, a window title, a date), in romaji, for the line under
+  # it (language.japanese.romaji, services/Translation.qml): MeCab through
+  # fugashi with unidic-lite, ~320 MB, so not on the shell's PATH: the Home
+  # Manager module installs it when language.japanese.enable is set in Nix.
+  jaReading = pkgs.writeShellScriptBin "nixbook-ja-reading" ''
+    exec ${
+      pkgs.python3.withPackages (ps: [
+        ps.fugashi
+        ps.unidic-lite
+      ])
+    }/bin/python3 -I ${./scripts/ja-ui-text.py} serve "$@"
+  '';
+
   # Claude usage reader for the AnthropicUsage bar widget (OpenCode OAuth).
   anthropicUsage = pkgs.writeShellScriptBin "anthropic-usage" (
     builtins.readFile ./scripts/anthropic-usage.sh
@@ -494,6 +508,7 @@ launcher.overrideAttrs (old: {
       mesh
       ytmusic
       electronBridge
+      jaReading
       ;
     youtubeLinks = {
       extension = youtubeLinksExtension;

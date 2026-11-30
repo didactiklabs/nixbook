@@ -31,7 +31,7 @@ Singleton {
     // Japanese is learnt in this one: the kana and DAI's words go under it,
     // DAI's practice reads its cards.
     readonly property string japaneseDeck: (Config.options?.language?.japanese?.ankiDeck ?? "").trim() || "Japanese"
-    readonly property bool learningJapanese: (Config.options?.language?.japanese?.level ?? 0) > 0
+    readonly property bool learningJapanese: Translation.japaneseOn
 
     // `anki` on PATH (null: not known yet).
     property var installed: null

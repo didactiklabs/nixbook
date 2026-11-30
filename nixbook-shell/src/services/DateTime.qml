@@ -24,7 +24,7 @@ Singleton {
         }
     }
 
-    // Japanese dates from the kanji level up (language.japanese.level 3–4,
+    // Japanese dates while learning Japanese (language.japanese.enable,
     // Translation.locale): a format still at its built-in value is written
     // the Japanese way (11月29日(日)); one the user chose stays theirs.
     readonly property bool japaneseDates: Translation.japaneseDates

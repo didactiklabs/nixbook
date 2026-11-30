@@ -88,27 +88,41 @@ expect "romaji   Kon'ya wa atarashii kyoku o kiku"
 expect "romaji   Oyasumi moodo"
 expect "romaji   DAI to nihongo o renshuu"
 
-# The levels: generated, and no version wider than its budget.
-"$py" -I "$tool" generate "$shell/src/translations/ja_JP.json" "$tmp/levels" --latin "$latin" --cjk "$cjk" >/dev/null
-"$py" -I - "$tool" "$tmp/levels" "$latin" "$cjk" "$shell/src/translations/ja_JP.json" <<'EOF' || failed=1
-import importlib.util, json, sys
-tool, levels, latin, cjk, ja_path = sys.argv[1:]
-spec = importlib.util.spec_from_file_location("t", tool); t = importlib.util.module_from_spec(spec); spec.loader.exec_module(t)
-w = t.Widths(latin, cjk)
-ja = json.load(open(ja_path))
+# The readings: one per Japanese string, none for a string with nothing
+# Japanese in it.
+"$py" -I "$tool" generate "$shell/src/translations/ja_JP.json" "$tmp/readings" >/dev/null
+"$py" -I - "$tmp/readings/ja_JP@reading.json" "$shell/src/translations/ja_JP.json" <<'EOF' || failed=1
+import json, re, sys
+readings, ja = (json.load(open(p)) for p in sys.argv[1:])
+jp = re.compile("[\u3040-\u30ff\u4e00-\u9fff]")
 bad = 0
-for level in ("romaji", "kana", "furigana"):
-    d = json.load(open(f"{levels}/ja_JP@{level}.json"))
-    if len(d) < len(ja) - 5:
-        print(f"FAIL - ja_JP@{level}.json has {len(d)} strings of {len(ja)}"); bad = 1
-    for en, v in d.items():
-        plain = ja[en][:-len(t.KEEP)].strip() if ja[en].endswith(t.KEEP) else ja[en]
-        room = max(t.budget(w, en), w.line(plain))
-        if w.line(v) > room + 1e-6:
-            print(f"FAIL - {level} wider than its budget: {en!r} → {v!r}"); bad = 1
+missing = [k for k, v in ja.items() if jp.search(v) and not readings.get(k)]
+if missing:
+    print(f"FAIL - {len(missing)} Japanese strings have no reading, e.g. {missing[:3]}"); bad = 1
+latin = [k for k in readings if not jp.search(ja.get(k, ""))]
+if latin:
+    print(f"FAIL - readings for strings with nothing Japanese: {latin[:3]}"); bad = 1
+for key, want in {"Settings": "Settei", "Save": "Hozon"}.items():
+    if key in readings and readings[key] != want:
+        print(f"FAIL - reading of {key!r} is {readings[key]!r}, not {want!r}"); bad = 1
+if jp.search("".join(readings.values())):
+    print("FAIL - a reading has kana or kanji in it"); bad = 1
 if not bad:
-    print("ok   - romaji, kana and furigana within their widths")
+    print(f"ok   - {len(readings)} readings, one per Japanese string")
 sys.exit(bad)
 EOF
+
+# The reading helper (nixbook-ja-reading: ja-ui-text.py serve), for Japanese
+# that isn't the shell's own: a JSON string per line, its romaji back.
+served=$(printf '%s\n' '"今夜は新しい曲を聴く"' '"11月30日(月)"' '"12月1日"' '"Hello"' | "$py" -I "$tool" serve)
+for want in '"r": "Kon'"'"'ya wa atarashii kyoku o kiku"' '"r": "11-gatsu 30-nichi (getsu)"' '"r": "12-gatsu tsuitachi"' '"t": "Hello", "r": ""'; do
+  if grep -qF -- "$want" <<<"$served"; then
+    echo "ok   - serve $want"
+  else
+    echo "FAIL - serve: $want not in:"
+    echo "$served"
+    failed=1
+  fi
+done
 
 exit "$failed"

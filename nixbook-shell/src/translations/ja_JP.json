@@ -2734,8 +2734,6 @@
     "Tip: Close a window with Super+Q": "ヒント: Super+Qでウィンドウを閉じる",
     "Top": "上",
     "Let's practise Japanese.": "日本語を練習しましょう。",
-    "Learning Japanese": "日本語学習",
-    "The whole interface in Japanese: in romaji first, then in kana, then with kanji and their reading, then as Japanese is written. It replaces the interface language while on. A text too long for its place stays one step back.": "インターフェース全体を日本語で表示します。最初はローマ字、次にかな、次に漢字と読み、最後は普通の日本語です。オンの間はインターフェースの言語の代わりになります。場所に対して長すぎる文は一つ前の段階のまま表示します。",
     "Practise": "練習",
     "Quickshell: Reload failed": "Quickshell: 再読み込みに失敗",
     "Quickshell reloaded": "再読み込み完了",
@@ -2766,8 +2764,6 @@
     "Show in my language": "自分の言語で表示",
     "Show the interface in my language (Mod+Shift+J)": "インターフェースを自分の言語で表示(Mod+Shift+J)",
     "Japanese ⇄ my language": "日本語 ⇄ 自分の言語",
-    "Practise Japanese with DAI at your level": "自分のレベルでDAIと日本語を練習",
-    "Choose a level first: Settings > General > Language > Learning Japanese.": "先にレベルを選んでください: 設定 > 一般 > 言語 > 日本語学習。",
     "Japanese practice needs DAI (Claude Code) and online AI on.": "日本語の練習にはDAI(Claude Code)とオンラインAIが必要です。",
     "Right click: practise Japanese with DAI": "右クリック: DAIと日本語を練習",
     "%1 kana cards added": "かなカードを%1枚追加",
@@ -2796,5 +2792,10 @@
     "Add the Anki desktop widget to see today's cards and study them. The shell talks to Anki through its AnkiConnect add-on (code 2055492159), which comes with Anki when Anki is turned on in Nix. Learning Japanese uses it too.": "Ankiのデスクトップウィジェットで今日のカードを見て学習できます。シェルはAnkiConnectアドオン(コード 2055492159)でAnkiとやり取りします。NixでAnkiをオンにするとAnkiと一緒に入ります。日本語学習でも使います。",
     "Turn on Anki in Settings > Apps & accounts": "設定 > アプリとアカウントでAnkiをオンに",
     "No cards in this deck yet": "まだカードがありません",
-    "Anki, Google Keep, Jellyfin, YouTube Music and YouTube links": "Anki、Google Keep、Jellyfin、YouTube Music、YouTubeリンク"
+    "Anki, Google Keep, Jellyfin, YouTube Music and YouTube links": "Anki、Google Keep、Jellyfin、YouTube Music、YouTubeリンク",
+    "Interface in Japanese": "インターフェースを日本語に",
+    "Romaji under the Japanese": "日本語の下にローマ字",
+    "The whole interface in Japanese, in place of the interface language, with how to read it in small romaji under the text where there is room. Mod+Shift+J or the あ button shows your language for a moment.": "インターフェース全体を、表示言語の代わりに日本語で表示します。場所がある所では、読み方を小さなローマ字で下に書きます。Mod+Shift+J か「あ」ボタンで、少しの間自分の言語に戻せます。",
+    "Turn on Interface in Japanese first: Settings > General > Language.": "先に「インターフェースを日本語に」をオンに: 設定 > 一般 > 言語。",
+    "Practise Japanese with DAI": "DAIと日本語を練習"
 }

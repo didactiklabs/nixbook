@@ -12,59 +12,57 @@ Singleton {
     property var generatedTranslations: ({})
     property var availableLanguages: ["en_US"]
     property var availableGeneratedLanguages: []
-    // The Japanese learning levels' files (ja_JP@romaji…) aren't languages of
-    // their own: they are chosen by language.japanese.level.
+    // ja_JP@reading (the romaji under Japanese text) isn't a language of its
+    // own.
     property var allAvailableLanguages: {
         const combined = new Set([...root.availableLanguages, ...root.availableGeneratedLanguages]);
         return Array.from(combined).filter(l => l.indexOf("@") < 0).sort();
     }
-    // language.japanese.level → the file read: 1 romaji, 2 kana, 3 furigana,
-    // 4 Japanese (ja_JP.json). Each was made within the English's width
-    // (scripts/ja-ui-text.py), so menus keep their size.
-    readonly property var japaneseLevels: ["", "ja_JP@romaji", "ja_JP@kana", "ja_JP@furigana", "ja_JP"]
-    readonly property int japaneseLevel: Math.max(0, Math.min(4, Config?.options.language.japanese?.level ?? 0))
+    // Learning Japanese (language.japanese.enable): the interface in Japanese
+    // (ja_JP.json, every string within the English's width), with how to
+    // read any Japanese text in small romaji under it (language.japanese
+    // .romaji; StyledText asks readingFor()).
+    readonly property bool japaneseOn: Config?.options.language.japanese?.enable ?? false
+    readonly property bool readingsOn: root.japaneseOn && (Config?.options.language.japanese?.romaji ?? true) && !root.peekActive
     // What dates and times are written with (day and month names, formats):
-    // Japanese from the kanji level up (日曜日, 11月), the system's otherwise
-    // (romaji and kana have no Japanese date to read: 日 is a kanji).
+    // Japanese while learning (日曜日, 11月), the system's otherwise.
     readonly property var locale: root.japaneseDates ? Qt.locale("ja_JP") : Qt.locale()
     // (A peek shows dates in your language too.)
-    readonly property bool japaneseDates: root.japaneseLevel >= 3 && !root.peekActive
+    readonly property bool japaneseDates: root.japaneseOn && !root.peekActive
     property bool isScanning: scanLanguagesProcess.running
     property bool isLoading: false
     property string translationKeepSuffix: "/*keep*/"
     property string translationsDir: Quickshell.shellPath("translations")
     property string generatedTranslationsDir: Directories.shellConfig + "/translations"
 
-    // The interface language you set (language.ui), whatever the Japanese
-    // level: what a peek shows (Mod+Shift+J, the bar's あ/A button).
+    // The interface language you set (language.ui), while learning Japanese
+    // too: what a peek shows (Mod+Shift+J, the bar's あ/A button).
     readonly property string baseLanguageCode: {
         var configLang = Config?.options.language.ui ?? "auto";
         if (configLang !== "auto")
             return configLang;
         return Qt.locale().name;
     }
-    property string languageCode: root.japaneseLevel > 0 ? root.japaneseLevels[root.japaneseLevel] : root.baseLanguageCode
+    property string languageCode: root.japaneseOn ? "ja_JP" : root.baseLanguageCode
 
     // Peeking: while learning Japanese, the interface back in your language
     // for a moment (togglePeek: the bar button, Mod+Shift+J, IPC japanese
     // peek). Both are kept loaded, so it flips at once, and back.
     property bool peeking: false
-    readonly property bool peekActive: root.peeking && root.japaneseLevel > 0
-    onJapaneseLevelChanged: if (root.japaneseLevel === 0) root.peeking = false
+    readonly property bool peekActive: root.peeking && root.japaneseOn
+    onJapaneseOnChanged: if (!root.japaneseOn) root.peeking = false
     function togglePeek() {
-        if (root.japaneseLevel > 0) root.peeking = !root.peeking;
+        if (root.japaneseOn) root.peeking = !root.peeking;
     }
 
-    // The learning aids (japaneseLevel > 0): your language's strings, the
-    // Japanese as written, in kana and in romaji, by English key; and the
-    // shown text → its key, to explain what is on screen (hint()).
+    // The learning aids (while learning Japanese): your language's strings
+    // and each Japanese string's romaji, by English key; and the shown text
+    // → its key, to say what is on screen (hint(), readingFor()).
     property var baseTranslations: ({})
-    property var jaPlain: ({})
-    property var jaKana: ({})
-    property var jaRomaji: ({})
+    property var jaReading: ({})
     readonly property var shownToKey: {
         const out = {};
-        if (root.japaneseLevel === 0) return out;
+        if (!root.japaneseOn) return out;
         for (const k in root.translations) {
             const v = root.clean(root.translations[k]);
             if (v && out[v] === undefined) out[v] = k;
@@ -75,26 +73,210 @@ Singleton {
         t = String(t ?? "");
         return t.endsWith(root.translationKeepSuffix) ? t.substring(0, t.length - root.translationKeepSuffix.length).trim() : t;
     }
-    // { en, ja, kana, romaji, base } for a text shown at the current level,
-    // or null (not a translated string, or not learning Japanese).
+    // { en, ja, romaji, base } for a Japanese text on screen, or null (not
+    // a translated string, or not learning Japanese).
     function hint(shown) {
-        if (root.japaneseLevel === 0 || !shown) return null;
+        if (!root.japaneseOn || !shown) return null;
         const key = root.shownToKey[String(shown)];
         if (key === undefined) return null;
         return {
             en: key,
-            ja: root.clean(root.jaPlain[key] ?? ""),
-            kana: root.clean(root.jaKana[key] ?? ""),
-            romaji: root.clean(root.jaRomaji[key] ?? ""),
+            ja: root.clean(root.translations[key] ?? ""),
+            romaji: root.jaReading[key] ?? "",
             base: root.clean(root.baseTranslations[key] ?? key),
         };
+    }
+    // The romaji to write under a text (StyledText), "" when there is none:
+    // not learning, romaji off, peeking, or nothing Japanese in it. The
+    // shell's own strings from the table made at build time
+    // (ja_JP@reading.json); any other Japanese (a song, a window title, a
+    // date, "ワークスペース 1") from the reading helper, asked once and kept
+    // (it answers later: readingRevision moves then).
+    readonly property var tableReadings: {
+        const out = {};
+        if (!root.japaneseOn) return out;
+        for (const k in root.jaReading) {
+            const v = root.clean(root.translations[k] ?? "");
+            if (v) out[v] = root.jaReading[k];
+        }
+        return out;
+    }
+    function hasJapanese(t) {
+        return /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/.test(t);
+    }
+    function readingFor(shown) {
+        if (!root.readingsOn || !shown) return "";
+        let t = String(shown);
+        if (!root.hasJapanese(t)) return "";
+        if (t.indexOf("<") >= 0) t = t.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+        const known = root.tableReadings[t];
+        if (known !== undefined) return known;
+        root.readingRevision;
+        const live = root._live[t];
+        if (live !== undefined) return live;
+        root.askReading(t);
+        return "";
+    }
+    // The helper's answers and what was asked, plain objects changed in place
+    // (readingFor runs inside bindings: a notifying property set there would
+    // loop); readingRevision is bumped once a batch of answers is in.
+    property int readingRevision: 0
+    property var _live: ({})
+    property var _asked: ({})
+    property var _queue: []
+    property int _liveCount: 0
+    // `nixbook-ja-reading` on PATH (installed with the setting set in Nix).
+    property var readingHelper: null
+    function askReading(t) {
+        if (root._asked[t] || root.readingHelper === false) return;
+        root._asked[t] = true;
+        root._queue.push(t);
+        Qt.callLater(root._sendReadings);
+    }
+    function _sendReadings() {
+        if (!readingProc.running || !readingProc.started) return;
+        while (root._queue.length > 0)
+            readingProc.write(JSON.stringify(root._queue.shift()) + "\n");
+    }
+    Process {
+        running: root.readingsOn && root.readingHelper === null
+        command: ["sh", "-c", "command -v nixbook-ja-reading >/dev/null"]
+        onExited: (code) => root.readingHelper = code === 0
+    }
+    Process {
+        id: readingProc
+        property bool started: false
+        running: root.readingsOn && root.readingHelper === true
+        command: ["nixbook-ja-reading"]
+        stdinEnabled: true
+        onStarted: { started = true; root._sendReadings(); }
+        onRunningChanged: if (!running) {
+            started = false;
+            // What was asked and not answered is asked again next time.
+            root._asked = ({});
+            for (const t in root._live) root._asked[t] = true;
+        }
+        stdout: SplitParser {
+            onRead: (line) => {
+                try {
+                    const a = JSON.parse(line);
+                    if (root._liveCount > 5000) { root._live = ({}); root._liveCount = 0; }
+                    root._live[a.t] = a.r ?? "";
+                    root._liveCount++;
+                    readingBump.restart();
+                } catch (e) {}
+            }
+        }
+    }
+    // The romaji a StyledText with a reading draws (created only for those:
+    // a text without Japanese, or with the setting off, has none and looks
+    // as it always did): under the text, as wide as the label, aligned,
+    // wrapped or cut like it; or beside it (readingSide) where under
+    // doesn't fit. Small type, the text's colour, faded.
+    component ReadingLine: Text {
+        readonly property Item label: parent
+        text: label.reading
+        textFormat: Text.PlainText
+        renderType: Text.NativeRendering
+        font.family: Appearance.font.family.main
+        font.pixelSize: Math.max(9, Math.round(label.font.pixelSize * 0.68))
+        font.hintingPreference: Font.PreferDefaultHinting
+        color: label.color
+        opacity: 0.65
+    }
+    readonly property Component readingUnder: Component {
+        ReadingLine {
+            // The label's whole width: its side padding is the room made for
+            // this line when it is the wider one.
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            horizontalAlignment: label.horizontalAlignment
+            wrapMode: label.wrapMode === Text.NoWrap ? Text.NoWrap : Text.Wrap
+            elide: label.elide
+            maximumLineCount: label.maximumLineCount
+        }
+    }
+    readonly property Component readingBeside: Component {
+        ReadingLine {
+            // Right after the text, wherever it is aligned.
+            readonly property real room: label.width - label.leftPadding - label.rightPadding
+            readonly property real shown: Math.min(label.contentWidth, room)
+            x: label.leftPadding + shown + label.readingGap
+                + (label.horizontalAlignment === Text.AlignHCenter ? (room - shown) / 2
+                    : label.horizontalAlignment === Text.AlignRight ? room - shown : 0)
+            anchors.verticalCenter: parent.verticalCenter
+        }
+    }
+    // On hover, where a strip has no room for it (the bar): a pill over the
+    // text with its romaji, at once (no tooltip delay), fitted to the text's
+    // width so it covers nothing else, gone as the pointer leaves. Passive:
+    // clicks and the widget's own hover card work as before.
+    readonly property Component readingHover: Component {
+        Item {
+            id: hoverRoot
+            readonly property Item label: parent
+            anchors.fill: parent
+            z: 1000
+            HoverHandler { id: hoverSeen }
+            Rectangle {
+                id: pill
+                readonly property real textWidth: Math.max(hoverRoot.label.contentWidth, 24)
+                anchors.centerIn: parent
+                width: pillText.width + 10
+                height: Math.min(hoverRoot.label.height, pillText.implicitHeight + 4) + 2
+                radius: Appearance.rounding.verysmall
+                color: Appearance.colors.colTooltip
+                opacity: hoverSeen.hovered ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                Text {
+                    id: pillText
+                    anchors.centerIn: parent
+                    width: pill.textWidth
+                    text: hoverRoot.label.reading
+                    textFormat: Text.PlainText
+                    renderType: Text.NativeRendering
+                    horizontalAlignment: Text.AlignHCenter
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 9
+                    font.family: Appearance.font.family.main
+                    font.pixelSize: Math.max(9, Math.round(hoverRoot.label.font.pixelSize * 0.9))
+                    color: Appearance.colors.colOnTooltip
+                }
+            }
+        }
+    }
+
+    // Texts whose romaji was just made, checked once laid out (placeReading).
+    property var _fitQueue: []
+    function fitReading(item) {
+        root._fitQueue.push(item);
+        fitTimer.start();
+    }
+    Timer {
+        id: fitTimer
+        interval: 250
+        onTriggered: {
+            const items = root._fitQueue;
+            root._fitQueue = [];
+            for (const it of items) {
+                try { it.placeReading(); } catch (e) {}
+            }
+        }
+    }
+
+    Timer {
+        id: readingBump
+        interval: 60
+        onTriggered: root.readingRevision++
     }
     // What the pointer is on, for the Settings window's reading strip
     // (Config* controls call it on hover).
     property string hoveredText: ""
     readonly property var hoveredHint: root.hint(root.hoveredText)
     function hover(text, on) {
-        if (root.japaneseLevel === 0) return;
+        if (!root.japaneseOn) return;
         if (on) root.hoveredText = String(text ?? "");
         else if (root.hoveredText === String(text ?? "")) root.hoveredText = "";
     }
@@ -168,7 +350,7 @@ Singleton {
     TranslationReader {
         id: baseFileView
         translationsDir: root.translationsDir
-        languageCode: root.japaneseLevel > 0 ? root.baseLanguageCode : ""
+        languageCode: root.japaneseOn ? root.baseLanguageCode : ""
         printErrors: false
         onLanguageCodeChanged: reread()
         Component.onCompleted: reread()
@@ -176,27 +358,11 @@ Singleton {
     }
     TranslationReader {
         translationsDir: root.translationsDir
-        languageCode: root.japaneseLevel > 0 ? "ja_JP" : ""
+        languageCode: root.japaneseOn ? "ja_JP@reading" : ""
         printErrors: false
         onLanguageCodeChanged: reread()
         Component.onCompleted: reread()
-        onContentLoaded: (data) => root.jaPlain = data
-    }
-    TranslationReader {
-        translationsDir: root.translationsDir
-        languageCode: root.japaneseLevel > 0 ? "ja_JP@kana" : ""
-        printErrors: false
-        onLanguageCodeChanged: reread()
-        Component.onCompleted: reread()
-        onContentLoaded: (data) => root.jaKana = data
-    }
-    TranslationReader {
-        translationsDir: root.translationsDir
-        languageCode: root.japaneseLevel > 0 ? "ja_JP@romaji" : ""
-        printErrors: false
-        onLanguageCodeChanged: reread()
-        Component.onCompleted: reread()
-        onContentLoaded: (data) => root.jaRomaji = data
+        onContentLoaded: (data) => root.jaReading = data
     }
 
     component TranslationScanner: Process {

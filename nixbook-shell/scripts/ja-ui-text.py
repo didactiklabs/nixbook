@@ -1,25 +1,23 @@
 #!/usr/bin/env python3
-"""The Japanese learning levels of the shell's interface (language.japanese.level).
+"""How to read the shell's interface in Japanese (language.japanese).
 
 From the Japanese translation (src/translations/ja_JP.json, written in kanji and
-kana as a Japanese UI is), this makes the versions a learner reads on the way to it:
+kana as a Japanese UI is), this makes ja_JP@reading.json: each string's romaji,
+as you type it with Mozc ("Settei o hiraku"), which the shell writes in small
+type under the Japanese where there is room (ReadingText.qml). Readings come
+from MeCab (fugashi + unidic-lite). A string with nothing Japanese in it has
+no reading.
 
-  ja_JP@romaji.json    level 1: the same Japanese in romaji ("Settei o hiraku")
-  ja_JP@kana.json      level 2: kana only, kanji replaced by their reading
-  ja_JP@furigana.json  level 3: kanji with their reading after them, 設定(せってい)
+The Japanese itself must not be wider than the English it replaces, or menus
+overflow: `check` measures each string with the shell's fonts (Inter for
+Latin, Noto Sans CJK JP for Japanese; advance widths from the fonts' own
+tables) against a budget made from the English (tests).
 
-Level 4 is ja_JP.json itself. Readings come from MeCab (fugashi + unidic-lite).
-
-No version may be wider than the English it replaces, or menus overflow: every
-string has a width budget measured with the shell's fonts (Inter for Latin,
-Noto Sans CJK JP for Japanese; advance widths from the fonts' own tables). A
-version over its budget falls back: romaji → the English; kana → kanji put back
-on the longest words until it fits; furigana → readings dropped, the widest
-first. `check` reports the Japanese translation's own overflows (tests).
-
-  ja-ui-text.py generate JA.json OUTDIR --latin FONT --cjk FONT
+  ja-ui-text.py generate JA.json OUTDIR
   ja-ui-text.py check JA.json --latin FONT --cjk FONT [--keys KEYS.json] [--strict]
-  ja-ui-text.py show TEXT…   (the four versions of a Japanese text, to try)
+  ja-ui-text.py show TEXT…   (a Japanese text's romaji, kana and furigana, to try)
+  ja-ui-text.py serve        (the shell's reading helper, nixbook-ja-reading:
+                              a JSON string per line in, {"t", "r"} per line out)
 """
 
 import argparse
@@ -309,7 +307,11 @@ def romaji(tokens):
     prev_jp = False
     prev_prefix = False
     for t in tokens:
-        if t.jp:
+        # Punctuation first: ・ sits in the katakana block (t.jp).
+        if t.surface in PUNCT:
+            out = out.rstrip(" ") + PUNCT[t.surface]
+            prev_jp = False
+        elif t.jp:
             if t.pos1 == "助詞" and t.surface in PARTICLE:
                 r = PARTICLE[t.surface]
             else:
@@ -319,9 +321,6 @@ def romaji(tokens):
             out += r
             prev_jp = True
             prev_prefix = t.pos1 == "接頭辞"
-        elif t.surface in PUNCT:
-            out = out.rstrip(" ") + PUNCT[t.surface]
-            prev_jp = False
         else:
             s = unicodedata.normalize("NFKC", t.surface)
             if prev_jp and not t.space and (s[:1].isalnum() or s[:1] == "("):
@@ -370,41 +369,7 @@ def join(tokens, forms):
     return "".join(t.space + f for t, f in zip(tokens, forms))
 
 
-def fitted(tokens, full, plain, widths, room, seen=None):
-    """Each token's `full` form while the whole fits in `room`, putting the
-    `plain` form back first on the words seen most often in the interface
-    (`seen`: they are learnt first; a rare word keeps its reading), then on
-    the widest."""
-    forms = [full(t) for t in tokens]
-    seen = seen or {}
-    gain = sorted(
-        (i for i, t in enumerate(tokens) if forms[i] != plain(t)),
-        key=lambda i: (
-            -seen.get(tokens[i].surface, 0),
-            widths.line(plain(tokens[i])) - widths.line(forms[i]),
-        ),
-    )
-    for i in gain:
-        if widths.line(join(tokens, forms)) <= room:
-            break
-        forms[i] = plain(tokens[i])
-    return join(tokens, forms)
-
-
 KEEP = "/*keep*/"
-
-
-def versions(english, japanese, tok, widths, seen=None):
-    keep = japanese.endswith(KEEP)
-    ja = japanese[: -len(KEEP)].strip() if keep else japanese
-    room = budget(widths, english)
-    tokens = tok(ja)
-    rom = romaji(tokens)
-    if widths.line(rom) > room:
-        rom = english
-    kana = fitted(tokens, kana_form, lambda t: t.surface, widths, room, seen)
-    furi = fitted(tokens, furigana_form, lambda t: t.surface, widths, room, seen)
-    return {"romaji": rom, "kana": kana, "furigana": furi}
 
 
 # ---------------------------------------------------------------- commands
@@ -415,29 +380,70 @@ def load(path):
         return json.load(f)
 
 
+# Dates: MeCab reads 30日 as "30ka" and (月) as "gatsu". Days 1-10, 14, 20
+# and 24 have their own words; the others are N-nichi; the weekday in
+# brackets is its short reading.
+DAY_WORDS = {
+    1: "tsuitachi", 2: "futsuka", 3: "mikka", 4: "yokka", 5: "itsuka", 6: "muika",
+    7: "nanoka", 8: "youka", 9: "kokonoka", 10: "tooka", 14: "juuyokka",
+    20: "hatsuka", 24: "nijuuyokka",
+}
+WEEKDAYS = {"月": "getsu", "火": "ka", "水": "sui", "木": "moku", "金": "kin", "土": "do", "日": "nichi"}
+DATE = re.compile(r"(?:(\d+)年)?(\d+)月(?:(\d+)日)?(?:\(([月火水木金土日])\))?|(\d+)日(?:\(([月火水木金土日])\))?")
+
+
+def date_romaji(m):
+    year, month, day, wd, day2, wd2 = m.groups()
+    parts = []
+    if year:
+        parts.append(f"{year}-nen")
+    if month:
+        parts.append(f"{month}-gatsu")
+    d = day or day2
+    if d:
+        parts.append(DAY_WORDS.get(int(d), f"{d}-nichi"))
+    w = wd or wd2
+    if w:
+        parts.append(f"({WEEKDAYS[w]})")
+    return " ".join(parts)
+
+
+def reading(japanese, tok):
+    """A Japanese string's romaji, or "" when it has nothing Japanese."""
+    ja = japanese[: -len(KEEP)].strip() if japanese.endswith(KEEP) else japanese
+    if not is_japanese(ja):
+        return ""
+    out, at = [], 0
+    for m in DATE.finditer(ja):
+        if m.start() > at:
+            out.append(romaji(tok(ja[at:m.start()])))
+        out.append(date_romaji(m))
+        at = m.end()
+    if at < len(ja):
+        out.append(romaji(tok(ja[at:])))
+    # romaji() capitalises each piece: only a sentence's start keeps it.
+    for i in range(1, len(out)):
+        if out[i] and out[i - 1] and not out[i - 1].rstrip().endswith((".", "!", "?")):
+            out[i] = out[i][:1].lower() + out[i][1:]
+    rom = re.sub(r" {2,}", " ", " ".join(x for x in out if x)).strip()
+    rom = rom[:1].upper() + rom[1:] if rom else rom
+    return "" if rom == ja else rom
+
+
 def cmd_generate(a):
     ja = load(a.ja)
-    widths = Widths(a.latin, a.cjk)
     tok = Tokenizer()
-    out = {"romaji": {}, "kana": {}, "furigana": {}}
-    # How often each word with kanji is in the interface.
-    seen = {}
-    for text in ja.values():
-        if isinstance(text, str):
-            for t in tok(text):
-                if t.jp and has_kanji(t.surface):
-                    seen[t.surface] = seen.get(t.surface, 0) + 1
+    out = {}
     for en, text in ja.items():
-        if not isinstance(text, str) or not text.strip():
-            continue
-        for level, v in versions(en, text, tok, widths, seen).items():
-            out[level][en] = v
+        if isinstance(text, str) and text.strip():
+            r = reading(text, tok)
+            if r:
+                out[en] = r
     os.makedirs(a.outdir, exist_ok=True)
-    for level, d in out.items():
-        with open(os.path.join(a.outdir, f"ja_JP@{level}.json"), "w", encoding="utf-8") as f:
-            json.dump(d, f, ensure_ascii=False, indent=2, sort_keys=True)
-            f.write("\n")
-    print(f"{len(out['kana'])} strings, 3 versions")
+    with open(os.path.join(a.outdir, "ja_JP@reading.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=2, sort_keys=True)
+        f.write("\n")
+    print(f"{len(out)} readings")
 
 
 PLACEHOLDER = re.compile(r"%\d+|<[^>]+>|\{[^}]*\}")
@@ -467,6 +473,24 @@ def cmd_check(a):
     return 1 if a.strict and (problems or missing) else 0
 
 
+def cmd_serve(a):
+    """The romaji of Japanese text the shell shows that isn't one of its own
+    strings (a song, a window title, a date): one JSON string per line on
+    stdin, {"t": text, "r": romaji or ""} per line on stdout, in order."""
+    tok = Tokenizer()
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            text = json.loads(line)
+            r = reading(str(text)[:2000], tok)
+        except Exception:
+            text, r = line, ""
+        sys.stdout.write(json.dumps({"t": text, "r": r}, ensure_ascii=False) + "\n")
+        sys.stdout.flush()
+
+
 def cmd_show(a):
     tok = Tokenizer()
     for text in a.text:
@@ -487,13 +511,13 @@ def main():
     c.add_argument("ja")
     c.add_argument("--keys")
     c.add_argument("--strict", action="store_true")
-    for s in (g, c):
-        s.add_argument("--latin", required=True)
-        s.add_argument("--cjk", required=True)
+    c.add_argument("--latin", required=True)
+    c.add_argument("--cjk", required=True)
+    sub.add_parser("serve")
     s = sub.add_parser("show")
     s.add_argument("text", nargs="+")
     a = p.parse_args()
-    return {"generate": cmd_generate, "check": cmd_check, "show": cmd_show}[a.cmd](a) or 0
+    return {"generate": cmd_generate, "check": cmd_check, "show": cmd_show, "serve": cmd_serve}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":
