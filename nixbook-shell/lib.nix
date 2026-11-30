@@ -41,6 +41,8 @@ rec {
   removedKeys = [
     "ai.agentDesktop"
     "ai.fullAi"
+    # The evening Anki reminder: a calendar reminder does it (2026-12-01).
+    "ai.initiative.ankiNudge"
     "ai.initiative.pair"
     "ai.initiative.pairReadScreen"
     "ai.teach"
