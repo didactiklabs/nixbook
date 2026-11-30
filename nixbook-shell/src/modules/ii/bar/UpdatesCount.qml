@@ -8,8 +8,11 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 
-// NixOS update indicator — left click toggles an action panel (status line,
-// Check / Execute / Logs, changelog, live log tail), right click re-checks.
+// NixOS update indicator: its panel (status line, Check / Execute / Logs,
+// changelog, live log tail) opens and closes like the battery's: hovering
+// opens it (unless popups are off or shown on click), a click opens it too
+// (toggles it when a click is what shows them), and it closes a moment after
+// the pointer left; right click re-checks.
 MouseArea {
     id: root
     property bool vertical: Config.options.bar.vertical
@@ -26,6 +29,7 @@ MouseArea {
 
     readonly property bool busy: UpdateState.checking || UpdateState.updating
     readonly property bool cursorNear: containsMouse || updatePopup.hovered
+    readonly property bool hoverOpens: Config.options.bar.tooltips.enable && !Config.options.bar.tooltips.clickToShow
 
     // One shared rotation angle: every icon variant binds `rotation` to it,
     // so stopping the check always snaps them back upright (a per-icon
@@ -43,50 +47,55 @@ MouseArea {
         running: root.busy
     }
 
-    // Leaving closes the panel after a generous grace period, so a cursor
-    // overshooting the panel or crossing the bar doesn't lose it.
     // When the panel resizes (a check finished: Execute + changelog appear),
-    // the compositor can report a leave without the cursor moving; so after
-    // a resize, auto-close waits until the cursor is seen over it again
-    // (a click elsewhere still closes it through the focus grab).
-    property bool closeArmed: true
+    // the compositor can report a leave without the cursor moving: a leave
+    // during a resize waits until it settled (400 ms), then the panel closes
+    // as usual if the pointer isn't on it. (It used to wait for the pointer
+    // to come back, and stayed open for good when it didn't.)
+    property bool resizing: false
 
     onCursorNearChanged: {
         if (cursorNear) {
-            closeArmed = true
             closeTimer.stop()
-        } else if (panelOpen && closeArmed) {
-            closeTimer.restart()
+            if (!panelOpen && hoverOpens) hoverOpenTimer.restart()
+        } else {
+            hoverOpenTimer.stop()
+            if (panelOpen && !resizing) closeTimer.restart()
         }
     }
 
-    onPanelOpenChanged: if (panelOpen) closeArmed = true
-
     function contentResized() {
         if (!root.panelOpen) return
-        root.closeArmed = false
+        root.resizing = true
         closeTimer.stop()
         settleTimer.restart()
     }
 
-    // Once the resize has settled, a cursor still over the panel re-arms it.
     Timer {
         id: settleTimer
         interval: 400
-        onTriggered: if (root.cursorNear) root.closeArmed = true
+        onTriggered: {
+            root.resizing = false
+            if (!root.cursorNear && root.panelOpen) closeTimer.restart()
+        }
+    }
+
+    Timer {
+        id: hoverOpenTimer
+        interval: 120
+        onTriggered: if (root.cursorNear) root.panelOpen = true
     }
 
     Timer {
         id: closeTimer
-        interval: 1200
-        onTriggered: {
-            if (!root.cursorNear && root.closeArmed) root.panelOpen = false
-        }
+        interval: 700
+        onTriggered: if (!root.cursorNear) root.panelOpen = false
     }
 
     onClicked: (mouse) => {
         if (mouse.button === Qt.LeftButton) {
-            root.panelOpen = !root.panelOpen
+            hoverOpenTimer.stop()
+            root.panelOpen = root.hoverOpens ? true : !root.panelOpen
         }
     }
 
@@ -179,83 +188,9 @@ MouseArea {
         }
     }
 
-    // Hover tooltip: a quick status summary, hidden while the panel is open.
-    StyledPopup {
-        hoverTarget: root
-        active: !root.panelOpen && root.containsMouse && Config.options.bar.tooltips.enable
-
-        ColumnLayout {
-            spacing: 4
-
-            StyledPopupHeaderRow {
-                icon: "deployed_code_update"
-                label: Translation.tr("System updates")
-            }
-
-            StyledPopupValueRow {
-                Layout.fillWidth: true
-                icon: UpdateState.updating || UpdateState.checking ? "sync"
-                    : UpdateState.stagedLatest ? "restart_alt"
-                    : UpdateState.updateAvailable ? "upgrade" : "check_circle"
-                label: Translation.tr("Status")
-                value: UpdateState.updating ? (UpdateState.runMode === "boot" ? Translation.tr("Installing for the next restart...") : Translation.tr("Updating..."))
-                    : UpdateState.checking ? Translation.tr("Checking...")
-                    : UpdateState.stagedLatest ? Translation.tr("Installed, restart to apply")
-                    : UpdateState.updateAvailable ? Translation.tr("Update available")
-                    : Translation.tr("Up to date")
-            }
-
-            StyledPopupValueRow {
-                Layout.fillWidth: true
-                icon: "commit"
-                label: Translation.tr("Deployed")
-                value: root.shortRev(UpdateState.localRev)
-                    + (UpdateState.localBranch !== "Unknown" ? " (" + UpdateState.localBranch + ")" : "")
-                    + (UpdateState.localDirty ? " — " + Translation.tr("dirty") : "")
-            }
-
-            StyledPopupValueRow {
-                Layout.fillWidth: true
-                visible: UpdateState.updateAvailable
-                icon: "cloud_download"
-                label: Translation.tr("Latest")
-                value: root.shortRev(UpdateState.remoteRev)
-            }
-
-            StyledPopupValueRow {
-                Layout.fillWidth: true
-                visible: UpdateState.lastResult !== ""
-                icon: UpdateState.lastResult === "failed" ? "error" : "check_circle"
-                label: Translation.tr("Last update")
-                value: (UpdateState.lastResult === "failed" ? Translation.tr("Failed")
-                        : UpdateState.runMode === "boot" ? Translation.tr("Installed for the next restart")
-                        : Translation.tr("Succeeded"))
-                    + (UpdateState.lastRunTime !== "" ? " — " + UpdateState.lastRunTime : "")
-            }
-
-            StyledPopupValueRow {
-                Layout.fillWidth: true
-                visible: UpdateState.autoEnabled
-                icon: "autorenew"
-                label: Translation.tr("Automatic")
-                value: !UpdateState.needsAction || UpdateState.updating
-                    ? (UpdateState.autoNextBoot ? Translation.tr("On, from the next restart") : Translation.tr("On"))
-                    : UpdateState.autoWaiting !== "" ? UpdateState.autoWaiting
-                    : Translation.tr("starting")
-            }
-
-            StyledText {
-                text: Translation.tr("Click to manage · right click to check")
-                font.pixelSize: Appearance.font.pixelSize.smaller
-                color: Appearance.colors.colSubtext
-            }
-        }
-    }
-
     StyledPopup {
         id: updatePopup
         hoverTarget: root
-        hoverCue: false // the hover tooltip above has it
         hoverMargin: 10
         active: root.panelOpen
 
@@ -299,6 +234,23 @@ MouseArea {
                 text: UpdateState.checkError !== ""
                     ? Translation.tr("Last check failed at %1: %2").arg(UpdateState.lastCheckTime).arg(UpdateState.checkError)
                     : Translation.tr("Last checked at %1").arg(UpdateState.lastCheckTime)
+            }
+
+            // What the hover card used to say: the branch deployed and how the
+            // last update ended.
+            StyledText {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: UpdateState.lastResult === "failed" ? Appearance.m3colors.m3error : Appearance.colors.colSubtext
+                text: Translation.tr("Deployed") + ": " + root.shortRev(UpdateState.localRev)
+                    + (UpdateState.localBranch !== "Unknown" ? " (" + UpdateState.localBranch + ")" : "")
+                    + (UpdateState.lastResult === "" ? ""
+                        : " · " + Translation.tr("Last update") + ": "
+                          + (UpdateState.lastResult === "failed" ? Translation.tr("Failed")
+                             : UpdateState.runMode === "boot" ? Translation.tr("Installed for the next restart")
+                             : Translation.tr("Succeeded"))
+                          + (UpdateState.lastRunTime !== "" ? " — " + UpdateState.lastRunTime : ""))
             }
 
             StyledText {
