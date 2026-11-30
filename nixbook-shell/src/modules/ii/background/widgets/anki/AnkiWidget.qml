@@ -10,8 +10,8 @@ import qs.modules.ii.background.widgets
 
 // Anki on the desktop (services/Anki.qml, no Anki app): today's new,
 // learning and due cards of anki.deck, Study to review them in the shell's
-// review window, a sync with AnkiWeb. Only the user's own decks: the shell
-// adds no cards, and nothing here is about one subject.
+// review window, a sync with AnkiWeb; while learning Japanese also Add the
+// kana (while that deck isn't there) and Practise with DAI.
 AbstractBackgroundWidget {
     id: root
     configEntryName: "anki"
@@ -25,6 +25,7 @@ AbstractBackgroundWidget {
     readonly property var counts: Anki.counts
     readonly property int total: root.counts["new"] + root.counts.learn + root.counts.review
     readonly property bool hasCards: Anki.counts.found && Anki.cardCount > 0
+    readonly property bool practiceOn: Anki.learningJapanese && (Config.options?.policies?.ai ?? 1) === 1 && Ai.models["claude"] !== undefined
     property string message: ""
 
     // Polled while on screen.
@@ -143,6 +144,7 @@ AbstractBackgroundWidget {
                     : !Anki.ready ? (Anki.error || Translation.tr("Loading…"))
                     : Anki.syncing ? Translation.tr("Syncing…")
                     : !Anki.signedIn && Anki.cardCount === 0 ? Translation.tr("Sign in to AnkiWeb in Settings > Apps & accounts to get your cards")
+                    : Anki.learningJapanese && !Anki.kanaDeckExists ? Translation.tr("No cards in this deck yet: start with the kana")
                     : Translation.tr("No cards in this deck yet"))
             }
 
@@ -162,12 +164,53 @@ AbstractBackgroundWidget {
                 visible: Anki.enabled && Anki.ready
 
                 WidgetButton {
+                    visible: Anki.learningJapanese && !Anki.kanaDeckExists
+                    Layout.fillWidth: true
+                    primary: !root.hasCards
+                    symbol: "translate"
+                    label: Translation.tr("Add the kana")
+                    onActivated: Anki.addKanaDeck(msg => root.say(msg))
+                }
+                WidgetButton {
                     visible: root.hasCards
                     Layout.fillWidth: true
                     primary: true
                     symbol: "school"
                     label: root.total > 0 ? Translation.tr("Study") : Translation.tr("Done for today")
                     onActivated: Anki.study()
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                Item { Layout.fillWidth: true }
+                RippleButton {
+                    visible: root.practiceOn
+                    implicitHeight: 26
+                    implicitWidth: practiceRow.implicitWidth + 16
+                    buttonRadius: Appearance.rounding.full
+                    colBackground: "transparent"
+                    releaseAction: () => Ai.startJapanesePractice()
+                    contentItem: RowLayout {
+                        id: practiceRow
+                        anchors.centerIn: parent
+                        spacing: 4
+                        MaterialSymbol {
+                            text: "forum"
+                            iconSize: Appearance.font.pixelSize.normal
+                            color: Appearance.colors.colPrimary
+                        }
+                        StyledText {
+                            text: Translation.tr("Practise")
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            font.weight: Font.DemiBold
+                            color: Appearance.colors.colPrimary
+                        }
+                    }
+                    StyledToolTip {
+                        text: Translation.tr("Practise Japanese with DAI, using your Anki cards")
+                    }
                 }
             }
         }

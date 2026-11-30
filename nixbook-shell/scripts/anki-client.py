@@ -8,10 +8,9 @@ apps and desktop app.
                        stdout ({"id": n, "ok": true, "result": ...} or
                        {"id": n, "ok": false, "error": "..."})
 
-Commands: status, decks, next, answer, undo, recent, login (the password on
-its own next line of stdin, never in a request), logout, sync, fullSync; and
-addNotes, which the shell never sends (its decks are the user's own: the
-tests fill a collection with it). The collection is $NIXBOOK_ANKI_DIR/collection.anki2 (default
+Commands: status, decks, next, answer, undo, recent, addNotes, login (the
+password on its own next line of stdin, never in a request), logout, sync,
+fullSync. The collection is $NIXBOOK_ANKI_DIR/collection.anki2 (default
 $XDG_DATA_HOME/nixbook-shell/anki), opened when needed and closed after two
 idle minutes; after ten the client leaves. AnkiWeb: the sync key (never the password) is kept in the
 keyring (secret-tool, service nixbook-anki); the account name and endpoint
@@ -171,9 +170,12 @@ class Client:
 
     def cmd_status(self, req):
         col = self.open()
+        names = [d.name for d in col.decks.all_names_and_ids()]
+        japanese = req.get("japaneseDeck") or "Japanese"
         a = self.account.load()
         return {
             "counts": self.deck_counts(req.get("deck") or ""),
+            "kanaDeck": f"{japanese}::Kana::1 Hiragana" in names,
             "cards": col.card_count(),
             "user": a["user"] if a and self.account.auth() else None,
             "media": dict(self.media),

@@ -1,7 +1,7 @@
 # Learning Japanese
 
 The shell can teach you Japanese through what you already look at every day:
-its own menus, [Anki](./anki) flashcards (your own decks), and
+its own menus, [Anki](./anki) flashcards (starting with the kana), and
 conversations with DAI.
 
 ## The interface in Japanese, with how to read it
@@ -90,17 +90,29 @@ interface in Japanese.
 
 ## Flashcards in Anki
 
-The flashcards are [Anki](./anki)'s, with your own decks: add the ones you
-want in Anki or on AnkiWeb (a kana deck to start reading, a vocabulary
-deck…); the shell adds no cards. With Anki turned on, **Anki deck for
+The flashcards are [Anki](./anki)'s. With Anki turned on, **Anki deck for
 Japanese** (`language.japanese.ankiDeck`, `Japanese`; under Interface in
-Japanese) names your Japanese deck: DAI's practice uses its cards.
+Japanese) is where Japanese is learnt: the kana deck and DAI's new words go
+into it, and DAI's practice uses its cards.
 
-`nixbook-shell ipc call japanese status`.
+### Starting with the kana
+
+Not reading kana yet: press **Add the kana deck to Anki** under Interface in
+Japanese, or **Add the kana** on the [Anki widget](./anki) while the interface
+is in Japanese
+(or `nixbook-shell ipc call japanese addKana`). It makes
+`Japanese::Kana::1 Hiragana` and `Japanese::Kana::2 Katakana`, 211 cards
+(the kana alone in front, its sound in romaji behind, a note for を, ぢ, づ, っ
+and ー), in the order they are taught: hiragana row by row (あいうえお,
+かきくけこ…), the voiced ones, the combinations (きゃ…), then katakana the same
+way. Anki shows new cards in the order they were added, 20 a day by default
+(its deck options). Pressing it again adds nothing twice.
+
+`nixbook-shell ipc call japanese status|addKana`.
 
 ## Practise with DAI
 
-`/japanese` in DAI's chat, a right click on the
+**Practise** on the Anki widget (while the interface is in Japanese), `/japanese` in DAI's chat, a right click on the
 bar's **あ** button or `nixbook-shell ipc call japanese practice` opens a
 conversation with DAI in the left panel, a conversation partner aimed
 at the Japanese people really speak, not only the textbook's. How it teaches
@@ -113,8 +125,9 @@ comes from [the research](./japanese-research):
   your language (with the Hán Việt reading for a Vietnamese speaker), often
   guessed first from two or three choices; one grammar point per session.
 - **Your Anki cards come back**: the cards you've studied in the last two
-  weeks (the weakest first) are used and asked for again; at the recap it
-  lists the session's new words, for you to add to your deck if you want.
+  weeks (the weakest first) are used and asked for again, and the session's
+  new words go into `Japanese::DAI practice` in Anki at the recap
+  (`japanese addWords "旅行|りょこう|trip; …"`; kept until Anki is open).
 - **Written like the interface**: Japanese as it is written, with each
   line's romaji under it while **Romaji under the Japanese** is on (with it
   off, kana readings in brackets after the kanji you haven't met).

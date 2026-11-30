@@ -3,11 +3,20 @@ import Quickshell
 import "anki_cards.js" as Cards
 
 /**
- * Reading the user's Anki decks (anki_cards.js, plain code, tested under
+ * Learning Japanese through Anki (anki_cards.js, plain code, tested under
  * node by tests/japanese.sh), for services/Anki.qml.
  */
 Singleton {
+    readonly property string kanaModel: Cards.KANA_MODEL
+    readonly property string wordModel: Cards.WORD_MODEL
+    function kana() { return Cards.kana() }
+    function models() { return Cards.models() }
+    function kanaDeck(base, script) { return Cards.kanaDeck(base, script) }
+    function practiceDeck(base) { return Cards.practiceDeck(base) }
     function deckQuery(deck) { return Cards.deckQuery(deck) }
+    function kanaNotes(base) { return Cards.kanaNotes(base) }
+    function parseWords(text) { return Cards.parseWords(text) }
+    function wordNote(word, base) { return Cards.wordNote(word, base) }
     function cleanField(html) { return Cards.cleanField(html) }
     function isKanaCard(card) { return Cards.isKanaCard(card) }
     function practiceCards(infos, count) { return Cards.practiceCards(infos, count) }

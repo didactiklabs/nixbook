@@ -4,8 +4,7 @@ Flashcards for anything you learn (languages, medicine, code, music
 theory…), with [Anki](https://apps.ankiweb.net/)'s own scheduler, right in
 the shell: **no Anki app needed**. Sign in to AnkiWeb and the shell has the
 same cards and progress as Anki on your phone and ankiweb.net.
-The decks are yours: add them in Anki or on AnkiWeb, the shell adds no cards.
-[Learning Japanese](./japanese)'s practice with DAI reads your Japanese deck.
+[Learning Japanese](./japanese) uses it for the kana and DAI's words.
 
 ## Turning it on
 
@@ -92,4 +91,5 @@ an Anki desktop app's collection, and both can sync with the same AnkiWeb
 account. The client starts when the shell needs it and leaves after ten idle
 minutes.
 
-`nixbook-shell ipc call anki review|close|sync|status`.
+`nixbook-shell ipc call anki review|close|sync|status`;
+`nixbook-shell ipc call japanese addKana` adds the kana deck.

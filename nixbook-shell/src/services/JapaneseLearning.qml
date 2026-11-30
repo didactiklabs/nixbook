@@ -9,11 +9,12 @@ import qs.modules.common.functions
 
 /**
  * Learning Japanese: the interface in Japanese (Translation.japaneseOn), DAI's
- * practice (Ai.startJapanesePractice: practicePrompt), which reads the cards
- * of the user's own Japanese deck in Anki (services/Anki.qml; the shell
- * adds none).
+ * practice (Ai.startJapanesePractice: practicePrompt), and the flashcards,
+ * which are Anki's (services/Anki.qml: the Anki desktop widget, the kana
+ * deck, the recap's words, the lock screen's card).
  *
  * IPC `japanese`: status | practice | set on|off|toggle | peek | prompt |
+ * addWords "語|ご|language; …" (the recap's words, into Anki) | addKana |
  * study.
  */
 Singleton {
@@ -72,7 +73,7 @@ Singleton {
             + "- Hints before answers: asked to write something for them (a message, an email), have them try first, give hints, then correct their attempt.\n"
             + "- Every scene has a register (friend: plain; shop: polite; work: polite and keigo). Keep it, and show the other register's version in a short note when useful.\n"
             + "- They hold the dial: \"easier\"/\"harder\", \"more casual\"/\"more polite\", \"no corrections\", \"correct everything\", \"why?\", \"in " + lang + "\", \"furigana\", a topic or a role-play: do what they ask.\n"
-            + "- Session: a little small talk, then one task or role-play, then when they say \"recap\" (or after about ten exchanges) a recap: two or three corrections, the new words, one naturalness tip. At the recap, remember the mistakes they keep making with the memory tool (topic \"Japanese practice\"); at the start, recall that topic and work on those mistakes. Use no other tool unless they ask for something on the computer.\n"
+            + "- Session: a little small talk, then one task or role-play, then when they say \"recap\" (or after about ten exchanges) a recap: two or three corrections, the new words, one naturalness tip. At the recap, " + (Anki.enabled ? "put the new words in their Anki deck with the shell_ipc tool (target japanese, function addWords, args: one string, the words separated by \";\", each word|reading in kana|short meaning in " + lang + ", like 旅行|りょこう|trip), and " : "") + "remember the mistakes they keep making with the memory tool (topic \"Japanese practice\"); at the start, recall that topic and work on those mistakes. Use no other tool unless they ask for something on the computer.\n"
             + "- Point outward now and then: Japanese-captioned videos or podcasts at their level, shadowing, real people to talk to. Never present yourself as enough.\n"
             + "EXAMPLES (shapes of good turns; write them in the SCRIPT):\n"
             + "1 recast — They: きのう えいがを みました。とても たのしいでした。 You: いいですね！ **たのしかった**んですね。なんの えいがを みましたか？ (note: たのしい → たのしかった: an い-adjective takes the past itself.) Not a lecture that stops the talk.\n"
@@ -96,6 +97,7 @@ Singleton {
                     deck: Anki.deck,
                     japaneseDeck: Anki.japaneseDeck,
                     counts: Anki.counts,
+                    kanaDeck: Anki.kanaDeckExists,
                     practiceCards: Anki.practiceCards.length,
                     user: Anki.user,
                 },
@@ -107,6 +109,18 @@ Singleton {
             Translation.togglePeek();
             return Translation.peekActive ? "peeking" : "japanese";
         }
+        // The recap's words into Anki's practice deck: DAI's
+        // shell_ipc japanese addWords "旅行|りょこう|trip; 準備|じゅんび|getting ready".
+        function addWords(words: string): string {
+            if (!Anki.enabled) return "error: Anki is off (Settings > Apps & accounts > Anki)";
+            const list = AnkiCards.parseWords(words);
+            if (list.length === 0) return "error: no words";
+            const r = Anki.addWords(list);
+            return `ok: ${r.queued} words added to Anki (${AnkiCards.practiceDeck(Anki.japaneseDeck)})`;
+        }
+        // The kana deck into Anki (hiragana then katakana), under the
+        // Japanese deck.
+        function addKana(): void { Anki.addKanaDeck() }
         // Anki's review of the deck.
         function study(): void { Anki.study() }
         // DAI's practice instructions as they are now (to read them).
