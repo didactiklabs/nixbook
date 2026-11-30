@@ -64,6 +64,7 @@ Other apps can follow the palette the shell shows (the wallpaper's or the theme'
 | Vesktop        | Live, through its themes folder                                                                                                             |
 | YouTube Music  | Live, through its Electron bridge; always dark (the app has no light look), in the theme's colours: surfaces, text, menus, the progress bar |
 | Gmail (Meru)   | Live, through Meru's Electron bridge, in every account's Gmail page; light or dark as the palette is                                        |
+| Anki           | Live, through nixbook-shell's Anki add-on: its windows and pages, light or dark as the palette is ([Anki](./anki#in-anki-itself))           |
 | Websites (Zen) | Live: every web page in the palette's surface, text and accent (Dark Reader's engine in nixbook's Zen extension); off by default            |
 | Zen Browser    | At startup (its `userChrome.css`); while Zen runs, a notification offers to restart it                                                      |
 

@@ -2,7 +2,8 @@
 # desktop-mcp's `anki` tool (scripts/desktop-mcp/79-anki.py) against a fake
 # AnkiConnect: status, decks, find, progress, weak, add (duplicates skipped,
 # tags kept), update, tag, suspend, move, delete (asked first: no → nothing
-# deleted), study, and Anki closed.
+# deleted), study, a deck's options (read by name; changed only when asked
+# and allowed, a shared preset only with a scope), and Anki closed.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 mcp="$here/../scripts/desktop-mcp.py"
@@ -76,6 +77,20 @@ def result(action, p):
     if action == "notesInfo":
         return [{"noteId": n, "fields": {"Front": {"value": f"note {n}", "order": 0}, "Back": {"value": "b", "order": 1}}}
                 for n in p["notes"]]
+    if action in ("nixbookDeckOptions", "nixbookSetDeckOptions"):
+        conf = {"id": 1, "name": "Default", "new": {"perDay": 20, "delays": [1.0, 10.0, 1440.0], "ints": [1, 4, 0],
+                "initialFactor": 2500, "bury": False}, "rev": {"perDay": 200, "maxIvl": 36500, "bury": False},
+                "lapse": {"delays": [10.0], "leechFails": 8, "leechAction": 1}, "desiredRetention": 0.9, "timer": 0}
+        limits = {"newLimit": None, "reviewLimit": None, "desiredRetention": None}
+        for path, v in (p.get("preset") or {}).items():
+            node, parts = conf, path.split(".")
+            for part in parts[:-1]:
+                node = node[part]
+            if isinstance(node, list): node[int(parts[-1])] = v
+            else: node[parts[-1]] = v
+        limits.update(p.get("deckLimits") or {})
+        return {"deck": p["deck"], "preset": conf, "sharedWith": [] if p.get("ownPreset") else ["Japanese::Kana"],
+                "deckLimits": limits, "fsrs": True}
     return None
 class H(BaseHTTPRequestHandler):
     def do_POST(self):
@@ -133,6 +148,25 @@ check "study: Anki's review of the deck" "1" "$(
   call '{"action":"study","deck":"Japanese"}' >/dev/null
   asked guiDeckReview
 )"
+out=$(call '{"action":"options","deck":"Japanese"}')
+check "options: by name, steps as Anki writes them, the preset and who shares it" \
+  "20 1m 10m 1d tag only 0.9 True Default Japanese::Kana None" \
+  "$(j '*[d["options"][k] for k in ("newCardsPerDay", "learningSteps", "leechAction", "desiredRetention", "fsrs")], d["preset"], ",".join(d["presetSharedWith"]), d["options"]["thisDeckNewLimit"]' <<<"$out")"
+out=$(call '{"action":"set_options","deck":"Japanese","options":{"newCardsPerDay":30}}')
+check "set_options: a shared preset needs a scope, nothing changed" "yes 0" \
+  "$(grep -q 'also used by Japanese::Kana' <<<"$out" && echo yes || echo no) $(asked nixbookSetDeckOptions)"
+check "set_options: a value out of range refused" "yes" \
+  "$(call '{"action":"set_options","deck":"Japanese","options":{"desiredRetention":2}}' | grep -q 'between 0.7 and 0.99' && echo yes || echo no)"
+check "set_options: an unknown option refused" "yes" \
+  "$(call '{"action":"set_options","deck":"Japanese","options":{"cheat":1}}' | grep -q 'not an Anki option' && echo yes || echo no)"
+echo deny >"$tmp/answer"
+call '{"action":"set_options","deck":"Japanese","scope":"deck","options":{"newCardsPerDay":30}}' >/dev/null
+check "set_options: asked, a no changes nothing" "0" "$(asked nixbookSetDeckOptions)"
+echo allow >"$tmp/answer"
+out=$(call '{"action":"set_options","deck":"Japanese","scope":"deck","options":{"newCardsPerDay":30,"learningSteps":"1m 15m 2h 1d","thisDeckReviewLimit":100,"showAnswerTimer":true}}')
+check "set_options: a yes changes it, in Anki's own form, on a copy for this deck" \
+  '30 1m 15m 2h 1d 100 | {"new.perDay": 30, "new.delays": [1.0, 15.0, 120.0, 1440.0], "timer": 1} {"reviewLimit": 100} True' \
+  "$(j '*[d["options"][k] for k in ("newCardsPerDay", "learningSteps", "thisDeckReviewLimit")],' <<<"$out") | $(grep '"nixbookSetDeckOptions"' "$tmp/anki.log" | j 'json.dumps(d["params"]["preset"]), json.dumps(d["params"]["deckLimits"]), d["params"]["ownPreset"]')"
 kill "$fake_pid"
 wait "$fake_pid" 2>/dev/null || true
 fake_pid=

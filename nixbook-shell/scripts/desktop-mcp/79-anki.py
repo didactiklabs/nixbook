@@ -6,12 +6,12 @@
 # schedule stays Anki's. Deleting asks the user first.
 
 ANKI_URL = os.environ.get("NIXBOOK_ANKI_URL", "http://127.0.0.1:8765")
-ANKI_ACTIONS = ("status", "decks", "find", "progress", "weak", "add", "update", "tag", "suspend",
-                "unsuspend", "move", "delete", "sync", "study")
+ANKI_ACTIONS = ("status", "decks", "find", "progress", "weak", "options", "add", "update", "tag", "suspend",
+                "unsuspend", "move", "delete", "set_options", "sync", "study")
 ANKI_MAX_NOTES = 50
 # The reads that work with Anki closed (nixbook-anki-read: its last saved
 # collection, on a snapshot).
-ANKI_READS = ("status", "decks", "find", "progress", "weak")
+ANKI_READS = ("status", "decks", "find", "progress", "weak", "options")
 ANKI_MAX_CARDS = 200
 
 
@@ -142,6 +142,216 @@ def anki_progress(deck, days):
     }
 
 
+# -- A deck's options ---------------------------------------------------------------
+# Anki's deck options: most live in a preset (Default…), which several decks
+# can share; a deck also has its own new/review limits. The agents see them by
+# name (as Anki's options screen words them); the add-on's
+# nixbookDeckOptions / nixbookSetDeckOptions read and change Anki's own
+# dicts (PRESET_PATHS / DECK_KEYS there).
+# name -> (where, path, kind, low, high): where is preset | deck | collection;
+# kind int | float | bool | steps (learning steps, "10m 1d") | ease (the
+# starting ease, 2.5 = 2500) | a tuple of choices (their index is the value).
+ANKI_OPTIONS = {
+    "newCardsPerDay": ("preset", "new.perDay", "int", 0, 9999),
+    "maximumReviewsPerDay": ("preset", "rev.perDay", "int", 0, 99999),
+    "learningSteps": ("preset", "new.delays", "steps", None, None),
+    "relearningSteps": ("preset", "lapse.delays", "steps", None, None),
+    "graduatingIntervalDays": ("preset", "new.ints.0", "int", 1, 36500),
+    "easyIntervalDays": ("preset", "new.ints.1", "int", 1, 36500),
+    "maximumIntervalDays": ("preset", "rev.maxIvl", "int", 1, 36500),
+    "minimumIntervalDays": ("preset", "lapse.minInt", "int", 1, 36500),
+    "desiredRetention": ("preset", "desiredRetention", "float", 0.7, 0.99),
+    "startingEase": ("preset", "new.initialFactor", "ease", 1.31, 5.0),
+    "easyBonus": ("preset", "rev.ease4", "float", 1.0, 5.0),
+    "intervalModifier": ("preset", "rev.ivlFct", "float", 0.5, 2.0),
+    "hardInterval": ("preset", "rev.hardFactor", "float", 0.5, 1.3),
+    "newIntervalAfterLapse": ("preset", "lapse.mult", "float", 0.0, 1.0),
+    "leechThreshold": ("preset", "lapse.leechFails", "int", 1, 99),
+    "leechAction": ("preset", "lapse.leechAction", ("suspend", "tag only"), None, None),
+    "buryNewSiblings": ("preset", "new.bury", "bool", None, None),
+    "buryReviewSiblings": ("preset", "rev.bury", "bool", None, None),
+    "buryInterdayLearningSiblings": ("preset", "buryInterdayLearning", "bool", None, None),
+    "newCardsVsReviews": ("preset", "newMix", ("mix with reviews", "after reviews", "before reviews"), None, None),
+    "maximumAnswerSeconds": ("preset", "maxTaken", "int", 30, 7200),
+    "showAnswerTimer": ("preset", "timer", "bool", None, None),
+    "autoplayAudio": ("preset", "autoplay", "bool", None, None),
+    "replayQuestionAudioWithAnswer": ("preset", "replayq", "bool", None, None),
+    # The deck's own, over its preset's (null: the preset's).
+    "thisDeckNewLimit": ("deck", "newLimit", "int?", 0, 9999),
+    "thisDeckReviewLimit": ("deck", "reviewLimit", "int?", 0, 99999),
+    "thisDeckDesiredRetention": ("deck", "desiredRetention", "float?", 0.7, 0.99),
+    # Every deck at once.
+    "fsrs": ("collection", "fsrs", "bool", None, None),
+}
+
+
+def anki_get_path(conf, path):
+    node = conf
+    for part in path.split("."):
+        node = node[int(part)] if isinstance(node, list) else node.get(part)
+        if node is None:
+            return None
+    return node
+
+
+def anki_steps_text(minutes):
+    out = []
+    for m in minutes or []:
+        m = float(m)
+        if m >= 1440 and m % 1440 == 0:
+            out.append(f"{int(m // 1440)}d")
+        elif m >= 60 and m % 60 == 0:
+            out.append(f"{int(m // 60)}h")
+        elif m == int(m):
+            out.append(f"{int(m)}m")
+        else:
+            out.append(f"{round(m * 60)}s")
+    return " ".join(out)
+
+
+def anki_steps(value, name):
+    """'1m 10m 1d' (or a list of those, or of minutes) -> minutes."""
+    items = value.replace(",", " ").split() if isinstance(value, str) else value
+    if not isinstance(items, list) or len(items) > 20:
+        raise ToolError(f"`{name}`: steps like \"1m 10m 1d\" (s, m, h, d; at most 20)")
+    out = []
+    for item in items:
+        if isinstance(item, (int, float)) and not isinstance(item, bool):
+            m = float(item)
+        else:
+            match = re.fullmatch(r"(\d+(?:\.\d+)?)\s*([smhd]?)", str(item).strip().lower())
+            if not match:
+                raise ToolError(f"`{name}`: {item!r} isn't a step (10m, 1h, 1d)")
+            m = float(match.group(1)) * {"s": 1 / 60, "": 1, "m": 1, "h": 60, "d": 1440}[match.group(2)]
+        if not 0 < m <= 1440 * 365:
+            raise ToolError(f"`{name}`: a step is between 1 second and a year")
+        out.append(round(m, 3))
+    return out
+
+
+def anki_options_view(raw):
+    """Anki's dicts (nixbookDeckOptions) -> the options by name."""
+    conf, limits = raw.get("preset") or {}, raw.get("deckLimits") or {}
+    values = {}
+    for name, (where, path, kind, _low, _high) in ANKI_OPTIONS.items():
+        if where == "collection":
+            v = raw.get("fsrs")
+        elif where == "deck":
+            v = limits.get(path)
+        else:
+            v = anki_get_path(conf, path)
+        if v is None and where != "deck":
+            continue
+        if kind == "steps":
+            v = anki_steps_text(v)
+        elif kind == "ease":
+            v = round(v / 1000, 2)
+        elif kind == "bool":
+            v = bool(v)
+        elif isinstance(kind, tuple):
+            v = kind[v] if isinstance(v, int) and 0 <= v < len(kind) else v
+        values[name] = v
+    shared = raw.get("sharedWith")
+    return {
+        "deck": raw.get("deck"),
+        "preset": conf.get("name"),
+        "presetSharedWith": shared,
+        "options": values,
+        "note": ("desiredRetention is what FSRS aims for; with fsrs off, Anki uses the SM-2 options "
+                 "(startingEase, easyBonus, intervalModifier, hardInterval, newIntervalAfterLapse). "
+                 "thisDeck… null: the preset's limit."),
+    }
+
+
+def anki_options_raw(deck):
+    """The deck's options from Anki (the shell's add-on), else AnkiConnect's
+    getDeckConfig (preset only, sharing unknown)."""
+    try:
+        return anki_call("nixbookDeckOptions", {"deck": deck})
+    except AnkiClosed:
+        raise
+    except ToolError as e:
+        if "unsupported action" not in str(e).lower():
+            raise
+    conf = anki_call("getDeckConfig", {"deck": deck})
+    if not isinstance(conf, dict):
+        raise ToolError(f"Anki: no deck {deck!r}")
+    return {"deck": deck, "preset": conf, "sharedWith": None, "deckLimits": {}, "fsrs": None}
+
+
+def anki_option_value(name, value):
+    """VALUE for option NAME, checked -> Anki's own form."""
+    where, path, kind, low, high = ANKI_OPTIONS[name]
+    if isinstance(kind, str) and kind.endswith("?"):
+        if value is None:
+            return None
+        kind = kind[:-1]
+    if kind == "steps":
+        return anki_steps(value, name)
+    if isinstance(kind, tuple):
+        if isinstance(value, str) and value.lower() in kind:
+            return kind.index(value.lower())
+        raise ToolError(f"`{name}`: one of " + ", ".join(f'"{c}"' for c in kind))
+    if kind == "bool":
+        if not isinstance(value, bool):
+            raise ToolError(f"`{name}`: true or false")
+        return int(value) if path == "timer" else value  # Anki keeps the timer as 0/1
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ToolError(f"`{name}`: a number")
+    if kind == "int" and value != int(value):
+        raise ToolError(f"`{name}`: a whole number")
+    if not low <= value <= high:
+        raise ToolError(f"`{name}`: between {low} and {high}")
+    if kind == "ease":
+        return int(round(value * 1000))
+    return int(value) if kind == "int" else float(value)
+
+
+def anki_set_options(ctx, args):
+    deck = anki_deck_arg(args, required=True)
+    changes = args.get("options")
+    if not isinstance(changes, dict) or not changes:
+        raise ToolError("set_options: `options` {name: value}, the names `options` answers with")
+    unknown = sorted(set(changes) - set(ANKI_OPTIONS))
+    if unknown:
+        raise ToolError("not an Anki option here: " + ", ".join(unknown) + " (options: " + ", ".join(ANKI_OPTIONS) + ")")
+    raw = anki_options_raw(deck)
+    if raw.get("sharedWith") is None:
+        raise ToolError("changing a deck's options needs nixbook-shell's Anki add-on (with AnkiConnect alone it "
+                        "can only be read): ask the user to change them in Anki (the deck's gear > Options)")
+    before = anki_options_view(raw)["options"]
+    preset, limits, fsrs = {}, {}, None
+    for name, value in changes.items():
+        where, path, *_ = ANKI_OPTIONS[name]
+        v = anki_option_value(name, value)
+        if where == "preset":
+            preset[path] = v
+        elif where == "deck":
+            limits[path] = v
+        else:
+            fsrs = v
+    scope = args.get("scope")
+    shared = raw.get("sharedWith") or []
+    if preset and shared and scope not in ("preset", "deck"):
+        raise ToolError(f"{deck}'s options preset ({raw['preset'].get('name')}) is also used by "
+                        + ", ".join(shared[:10]) + (f" and {len(shared) - 10} more" if len(shared) > 10 else "")
+                        + ": pass scope \"preset\" to change it for all of them, or \"deck\" to give "
+                        + f"{deck} a copy of its own first (ask the user which)")
+    lines = [f"{n}: {before.get(n)!r} → {changes[n]!r}" for n in changes]
+    where = (f" (preset {raw['preset'].get('name')}, also used by {len(shared)} other deck{'s' if len(shared) != 1 else ''})"
+             if preset and shared and scope == "preset" else " (a copy of its preset for this deck alone)"
+             if preset and shared else "")
+    if fsrs is not None:
+        lines.append("FSRS is one switch for every deck")
+    ask_user_yes(ctx, f"Let the agent change the Anki options of {deck}?",
+                 "; ".join(lines)[:600] + where + ".",
+                 key=None if fsrs is not None else f"anki:options:{deck}",
+                 label=f"Change the Anki options of {deck}")
+    after = anki_call("nixbookSetDeckOptions", {"deck": deck, "preset": preset, "deckLimits": limits,
+                                                "fsrs": fsrs, "ownPreset": bool(preset and shared and scope == "deck")})
+    return {"changed": list(changes), **anki_options_view(after)}
+
+
 @tool(
     "anki",
     "shell",
@@ -151,11 +361,16 @@ def anki_progress(deck, days):
     "\"is:due\", \"rated:7:1\", \"猫\"; limit} → cards (front, back, interval, ease, lapses, state); "
     "progress {deck, days: 1-90 (14)} → reviews per day, streak, pass rate over those days, new / "
     "young / mature / due cards; weak {deck, limit} → the cards failed most (lapses), to practise or "
-    "fix. Changing: add {deck, notes: [{front, back, tags}] (≤ 50), model (Basic)} (duplicates "
+    "fix; options {deck} → the deck's options by name (new cards/day, maximum reviews/day, learning "
+    "steps, desired retention, FSRS…; its preset and the decks sharing it). Changing: add {deck, notes: [{front, back, tags}] (≤ 50), model (Basic)} (duplicates "
     "skipped; the deck made when missing); update {note, front, back}; tag {notes, add, remove}; "
     "suspend / unsuspend {cards}; move {cards, deck}; delete {notes} (asked to the user first); sync "
-    "(with AnkiWeb, Anki's own sync); study {deck} (Anki's review on screen). Ids come from find "
-    "and weak. Never change scheduling by hand: Anki decides when a card comes back.",
+    "(with AnkiWeb, Anki's own sync); study {deck} (Anki's review on screen); set_options {deck, "
+    "options: {name: value} (the names options gives: newCardsPerDay 30, learningSteps \"1m 10m 1d\", "
+    "desiredRetention 0.9, thisDeckNewLimit null…), scope: preset | deck (needed when the preset is "
+    "shared: change it for every deck on it, or give this deck its own copy; ask the user which)} "
+    "(asked to the user first). Ids come from find and weak. Never change a card's schedule by hand: "
+    "Anki decides when a card comes back.",
     obj({
         "action": {"type": "string", "enum": list(ANKI_ACTIONS)},
         "query": {"type": "string", "description": "find: Anki search syntax"},
@@ -171,10 +386,13 @@ def anki_progress(deck, days):
         "cards": {"type": "array", "items": {"type": "integer"}, "description": "card ids"},
         "add": {"type": "string", "description": "tag: tags to add, space-separated"},
         "remove": {"type": "string", "description": "tag: tags to remove, space-separated"},
+        "options": {"type": "object", "description": "set_options: {name: value}, names as options gives them"},
+        "scope": {"type": "string", "enum": ["preset", "deck"],
+                  "description": "set_options on a shared preset: every deck on it, or a copy for this deck"},
     }, ["action"]),
     brief="The user's Anki flashcards (Anki open): status, decks, find, progress (reviews, streak, "
-          "pass rate, mature cards), weak (failed most); add, update, tag, suspend, unsuspend, move, "
-          "delete (asked), sync, study.",
+          "pass rate, mature cards), weak (failed most), options (a deck's settings); add, update, tag, "
+          "suspend, unsuspend, move, delete (asked), set_options (asked), sync, study.",
     destructive=True,
 )
 def t_anki(ctx, args):
@@ -190,6 +408,8 @@ def t_anki(ctx, args):
             result = anki_read(action, read_args)
             if result is None:
                 raise
+            if action == "options":
+                result = anki_options_view(result)
             note = "Anki is closed: this is the collection as Anki last saved it (adding or changing cards needs Anki open)"
             return [text({"note": note, **result} if isinstance(result, dict) else {"note": note, "decks": result})]
     return t_anki_live(ctx, args, action)
@@ -224,6 +444,10 @@ def t_anki_live(ctx, args, action):
     if action == "progress":
         days = max(1, min(90, as_int(args, "days", required=False) or 14))
         return [text(anki_progress(anki_deck_arg(args), days))]
+    if action == "options":
+        return [text(anki_options_view(anki_options_raw(anki_deck_arg(args, required=True))))]
+    if action == "set_options":
+        return [text(anki_set_options(ctx, args))]
     if action == "weak":
         q = anki_deck_query(anki_deck_arg(args))
         limit = max(1, min(50, as_int(args, "limit", required=False) or 10))

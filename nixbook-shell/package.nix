@@ -120,7 +120,7 @@ let
   # (anki.enable in Nix).
   ankiAddon = pkgs.anki-utils.buildAnkiAddon {
     pname = "nixbook-shell";
-    version = "1.1";
+    version = "1.2";
     src = ./anki-addon;
   };
 

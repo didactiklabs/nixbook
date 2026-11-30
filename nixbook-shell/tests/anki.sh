@@ -3,7 +3,8 @@
 # deck import (anki-addon/__init__.py, nixbookImportPackage: Anki's own
 # library with a stand-in for Anki's window and AnkiConnect, importing an
 # .apkg made by Anki's exporter: notes, deck, sound, cards new, twice = no
-# duplicate, a .colpkg refused) and nixbook-anki-fetch against a fake
+# duplicate, a .colpkg refused), its colours (theme.py: the palette file
+# read, cleaned, made into Anki's CSS variables) and nixbook-anki-fetch against a fake
 # GitHub (a release's .apkg, a release without one, a bad name).
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -131,6 +132,38 @@ spec = importlib.util.spec_from_file_location("nixbook_addon", os.environ["ADDON
 spec.loader.exec_module(importlib.util.module_from_spec(spec))
 check("the actions are added to AnkiConnect",
       all(hasattr(AnkiConnect, a) for a in ("nixbookAccount", "nixbookSignIn", "nixbookSignOut", "nixbookImportPackage")))
+
+# theme.py: the palette the shell renders for Anki (app-templates/anki.json).
+os.environ["XDG_STATE_HOME"] = os.path.join(tmp, "state")
+qt.QFileSystemWatcher = qt.QWebEngineScript = object
+colors = types.ModuleType("aqt.colors")
+colors.FG = {"light": "#000000", "dark": "#ffffff"}
+colors.CANVAS = {"light": "#f5f5f5", "dark": "#2c2c2c"}
+colors.BUTTON_PRIMARY_BG = {"light": "#3b82f6", "dark": "#3b82f6"}
+aqt.colors = colors
+sys.modules["aqt.colors"] = colors
+spec = importlib.util.spec_from_file_location("nixbook_theme", os.path.join(os.path.dirname(os.environ["ADDON"]), "theme.py"))
+theme = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(theme)
+os.makedirs(theme.APPS_DIR)
+check("theme: no palette file, Anki's own colours", theme._read_palette() is None)
+with open(theme.PALETTE_FILE, "w") as f:
+    json.dump({"mode": "dark", "colors": {"FG": "#fff7fb", "CANVAS": "#110e11", "BUTTON_PRIMARY_BG": "#e0b6f0",
+                                          "NOT_ANKIS": "#123456", "CANVAS_GLASS": "red; } body { x"}}, f)
+p = theme._read_palette()
+check("theme: Anki's own colour names only, nothing that isn't a colour",
+      p["mode"] == "dark" and sorted(p["colors"]) == ["BUTTON_PRIMARY_BG", "CANVAS", "FG"], p)
+light = p["colors"]["BUTTON_PRIMARY_BG"]
+lum = theme._luminance(tuple(int(light[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+check("theme: a light primary darkened until Anki's white text reads on it", 1.05 / (lum + 0.05) >= 4.5, light)
+css = theme.css_text(p)
+check("theme: the colours as Anki's CSS variables, over its light and dark ones",
+      css.startswith(":root, :root.night-mode {") and "--canvas: #110e11 !important;" in css and "--fg: #fff7fb !important;" in css, css[:200])
+check("theme: the heatmap's cells in the accent", ".q20 { fill: color-mix(in srgb, var(--accent-card) 100%" in css)
+check("theme: nothing without a palette", theme.css_text(None) == "")
+with open(theme.PALETTE_FILE, "w") as f:
+    f.write("{not json")
+check("theme: a half-written file is no palette", theme._read_palette() is None)
 
 imp = lambda p: AnkiConnect.nixbookImportPackage(AnkiConnect(), p)
 r = imp(f"{tmp}/shared.apkg")

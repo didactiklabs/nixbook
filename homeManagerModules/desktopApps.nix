@@ -11,18 +11,19 @@ let
   # itself); Linux only (an AppImage).
   meru = cfg.nixbookShellConfig.electronA11y pkgs.customPkgs.meru "meru";
   withMeru = pkgs.stdenv.hostPlatform.isLinux;
-  # Anki for everyone with desktopApps; where nixbook-shell runs, with the
-  # AnkiConnect add-on and the shell's own, which its Anki widget, lock
-  # screen card and deck imports talk to (anki.enable then works from the
-  # menu alone, and the shell doesn't install a second Anki).
-  anki =
-    if cfg.nixbookShellConfig.enable then
-      pkgs.anki.withAddons [
-        pkgs.ankiAddons.anki-connect
-        config.programs.nixbook-shell.package.passthru.ankiAddon
-      ]
-    else
-      pkgs.anki;
+  # Anki for everyone with desktopApps, with Review Heatmap (the reviews of
+  # the past months as a calendar under the deck list); where nixbook-shell
+  # runs, also the AnkiConnect add-on and the shell's own, which its Anki
+  # widget, lock screen card and deck imports talk to (anki.enable then
+  # works from the menu alone, and the shell doesn't install a second Anki)
+  # and which colours Anki like the shell.
+  anki = pkgs.anki.withAddons (
+    [ pkgs.ankiAddons.review-heatmap ]
+    ++ lib.optionals cfg.nixbookShellConfig.enable [
+      pkgs.ankiAddons.anki-connect
+      config.programs.nixbook-shell.package.passthru.ankiAddon
+    ]
+  );
 in
 {
   options.customHomeManagerModules.desktopApps = {
@@ -41,8 +42,8 @@ in
             - libreoffice — office suite (Writer, Calc, Impress, Draw…)
 
           Learning:
-            - anki      — flashcards (with AnkiConnect and nixbook-shell's
-                          add-on where nixbook-shell runs)
+            - anki      — flashcards (with Review Heatmap; AnkiConnect and
+                          nixbook-shell's add-on where nixbook-shell runs)
 
           Communication & entertainment:
             - meru       — Gmail as a desktop app (mailto: links; Gmail links

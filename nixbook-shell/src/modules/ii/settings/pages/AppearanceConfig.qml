@@ -140,8 +140,16 @@ ContentPage {
                             text: Translation.tr("Live: every web page in the theme's colours (Dark Reader's engine, in nixbook's Zen extension). Pages with their own dark mode may look different")
                         }
                     }
-                    Item {
-                        Layout.fillWidth: true
+                    ConfigSwitch {
+                        configKey: "appearance.wallpaperTheming.apps.anki";
+                        enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
+                        buttonIcon: "school"
+                        text: Translation.tr("Anki")
+                        checked: Config.options.appearance.wallpaperTheming.apps.anki
+                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.anki = checked }
+                        StyledToolTip {
+                            text: Translation.tr("Live, through nixbook-shell's Anki add-on: Anki light or dark as the shell is, in the theme's colours")
+                        }
                     }
                 }
                 ConfigSwitch {

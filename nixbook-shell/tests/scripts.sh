@@ -431,6 +431,7 @@ full_palette=$(grep -ohE 'colors\.[a-z_]+\.(default|dark)' "$colors"/app-templat
   jq -R -s -c 'split("\n") | map(select(. != "")) | map({(.): "#abcdef"}) | add')
 gmail_css="$home/.local/state/quickshell/user/generated/apps/gmail.css"
 zen_pages="$home/.local/state/quickshell/user/generated/apps/zen-pages.json"
+anki_json="$home/.local/state/quickshell/user/generated/apps/anki.json"
 # A running Zen: its bridge's socket, logging what it is sent.
 mkdir -p "$tmp/nixbook-zen"
 python3 -c '
@@ -447,7 +448,9 @@ for _ in $(seq 50); do
   [ -S "$tmp/nixbook-zen/bridge.sock" ] && break
   sleep 0.1
 done
-in_home "$colors/apply-app-colors.sh" "$full_palette" vesktop,youtube-music,gmail,zen,zen-pages
+in_home "$colors/apply-app-colors.sh" "$full_palette" vesktop,youtube-music,gmail,zen,zen-pages,anki
+expect_eq "apply-app-colors.sh: Anki's colours rendered (JSON, Anki's names, every colour filled)" "light #abcdef false" \
+  "$(jq -r '.mode + " " + .colors.CANVAS' "$anki_json") $(grep -q '{{' "$anki_json" && echo true || echo false)"
 expect_eq "apply-app-colors.sh: Zen's web pages: their colours rendered" "light #abcdef" \
   "$(jq -r '"\(.mode) \(.background)"' "$zen_pages")"
 expect_eq "apply-app-colors.sh: ...sent to the running Zen" "$(jq -c '{cmd: "theme", theme: .}' "$zen_pages")" "$(tail -1 "$tmp/zen-bridge.log")"
@@ -481,6 +484,7 @@ in_home "$colors/apply-app-colors.sh" "$full_palette" ""
 expect_eq "apply-app-colors.sh: switched off, Vesktop theme turned off" '["other.css"]' "$(jq -c .enabledThemes "$home/.config/vesktop/settings/settings.json")"
 expect_eq "apply-app-colors.sh: ...YouTube Music CSS removed" "false" "$([ -e "$ytm_css" ] && echo true || echo false)"
 expect_eq "apply-app-colors.sh: ...Gmail CSS removed" "false" "$([ -e "$gmail_css" ] && echo true || echo false)"
+expect_eq "apply-app-colors.sh: ...Anki's colours removed (Anki's own again)" "false" "$([ -e "$anki_json" ] && echo true || echo false)"
 expect_eq "apply-app-colors.sh: ...Zen's web pages turned off in the running Zen" '{"cmd":"theme","theme":null}' "$(tail -1 "$tmp/zen-bridge.log")"
 expect_eq "apply-app-colors.sh: ...their colours removed" "false" "$([ -e "$zen_pages" ] && echo true || echo false)"
 kill "$zen_bridge_pid" 2>/dev/null || true

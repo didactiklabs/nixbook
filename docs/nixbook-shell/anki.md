@@ -35,6 +35,34 @@ of Anki while the switch is off.
 | Deck to study             | `anki.deck`       | empty: every deck |
 | A card on the lock screen | `anki.lockScreen` | on                |
 
+## In Anki itself
+
+- **A heatmap of your reviews** under the deck list:
+  [Review Heatmap](https://github.com/glutanimate/review-heatmap), installed
+  with every Anki nixbook sets up. It shows the past months as a calendar,
+  your daily average and streaks; its buttons switch the year and open its
+  options.
+- **The shell's colours**, live: **Settings → Appearance → Color generation →
+  Apps → Anki** (`appearance.wallpaperTheming.apps.anki`, on by default, like
+  the other apps under [App colours](./themes#app-colours)). Anki's windows
+  and pages (deck list, reviewer, browser, editor, statistics, options) take
+  the palette the shell shows, and Anki is light or dark as the shell is. The
+  heatmap's cells are drawn in the palette's accent. Turned off, Anki has its
+  own look again and its own **Theme** setting (Preferences) counts; while it
+  is on, that setting is set aside.
+- **Readable cards in dark mode**: text pasted into a card from a light page
+  or an editor brings its light background and dark colours along, which
+  Anki's dark mode leaves as they are (light text on a light block). In the
+  reviewer and the previews, a light background a card's text carries is
+  made dark, and text that doesn't stand out from what is behind it gets a
+  lighter shade of its colour; back as it was in light mode. This works with
+  or without the shell's colours. The editor shows the text as it is stored:
+  nothing is changed in your notes.
+
+Both come from nixbook-shell's add-on (`nixbook-shell/anki-addon/theme.py`
+and `web.js`), so they are there in an Anki with that add-on (the one
+`desktopApps` or `anki.installApp` installs).
+
 ## Your AnkiWeb account
 
 To have the same cards on Anki's phone apps and ankiweb.net, sign in to
@@ -73,6 +101,24 @@ tagging, suspending or moving cards (cards an agent adds are tagged
 schedule stays Anki's: no tool sets when a card comes back. DAI's
 [Japanese practice](./japanese#practise-with-dai) uses it to see your weak
 cards and how you're doing. Adding, changing or deleting needs Anki open.
+
+**A deck's options** (what Anki's gear → Options shows) are in reach too:
+ask "how many new cards a day do I get in Japanese?", "raise it to 30",
+"make the learning steps 1m 10m 1h", "aim for 85% retention" or "turn on
+FSRS". `options {deck}` reads them by name (new cards and reviews per day,
+learning and relearning steps, graduating, easy and maximum intervals,
+desired retention, the SM-2 eases, leech threshold and action, burying,
+the new/review mix, the timer and audio, the deck's own limits over its
+preset's, FSRS), with the preset's name and the other decks on it; also
+with Anki closed. `set_options {deck, options: {name: value}}` changes them
+after asking you in a notification (old → new for each; **Always allow** is
+offered per deck, never for FSRS, which is one switch for every deck). Most
+options live in a **preset** several decks can share: when the deck's is
+shared, the agent has to say which you want, `scope: "preset"` (every deck
+on it) or `scope: "deck"` (this deck gets a copy of its own first). Values
+are checked (the same ranges as Anki's screen); only those options can be
+changed, and only with nixbook-shell's Anki add-on (with AnkiConnect alone
+they can be read). The cards' own schedules are never touched.
 
 ## What a card shows
 
