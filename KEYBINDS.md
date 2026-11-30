@@ -365,13 +365,19 @@ Source: `homeManagerModules/zshConfig.nix` (`zshConfig`). Emacs keymap
 (`defaultKeymap = "emacs"`; without it zsh switches to vi mode because `$EDITOR`
 is nvim), so the usual readline keys work: `Ctrl+A`/`Ctrl+E` line start/end,
 `Ctrl+K`/`Ctrl+U` kill to end/start, `Ctrl+W` delete word, `Alt+B`/`Alt+F` word
-back/forward.
+back/forward. The editing keys (Home, End, Insert, Delete, Backspace, arrows,
+Page Up/Down, Ctrl+arrows, Shift+Tab) are bound from the terminal's own
+description (terminfo), as bash does, so they work in any terminal.
 
 | Keybind         | Action                                  |
 | --------------- | --------------------------------------- |
 | `Up` / `Down`   | History search on what is already typed |
 | `Ctrl+Right`    | Forward word                            |
 | `Ctrl+Left`     | Backward word                           |
+| `Delete`        | Delete the character under the cursor   |
+| `Home` / `End`  | Line start / end                        |
+| `Insert`        | Overwrite mode on / off                 |
+| `PgUp` / `PgDn` | First / last line of the history        |
 | `Ctrl+Delete`   | Delete next word                        |
 | `Shift+Tab`     | Previous completion                     |
 | `Ctrl+X Ctrl+E` | Edit the command line in `$EDITOR`      |
