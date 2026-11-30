@@ -2843,5 +2843,6 @@
     "Open Anki to see your AnkiWeb account": "AnkiWebのアカウントはAnkiを開くと表示",
     "Opening Anki…": "Ankiを開いています…",
     "Sign in to AnkiWeb in Anki: Tools > Preferences > Syncing": "Ankiでログイン: ツール > 設定 > 同期",
-    "Add the Anki desktop widget to see today's cards and study them. The shell talks to Anki through its AnkiConnect add-on (code 2055492159), which comes with nixbook's desktop apps. Learning Japanese uses it too.": "Ankiのデスクトップウィジェットで今日のカードを見て学習できます。シェルはAnkiConnectアドオン(コード 2055492159)でAnkiとやり取りします。nixbookのデスクトップアプリと一緒に入ります。日本語学習でも使います。"
+    "Add the Anki desktop widget to see today's cards and study them. The shell talks to Anki through its AnkiConnect add-on (code 2055492159), which comes with nixbook's desktop apps. Learning Japanese uses it too.": "Ankiのデスクトップウィジェットで今日のカードを見て学習できます。シェルはAnkiConnectアドオン(コード 2055492159)でAnkiとやり取りします。nixbookのデスクトップアプリと一緒に入ります。日本語学習でも使います。",
+    "Anki isn't open or is busy": "Ankiが閉じているか作業中"
 }
