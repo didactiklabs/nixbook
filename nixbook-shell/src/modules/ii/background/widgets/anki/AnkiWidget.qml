@@ -8,10 +8,10 @@ import qs.modules.common.widgets
 import qs.modules.common.widgets.widgetCanvas
 import qs.modules.ii.background.widgets
 
-// Anki on the desktop (services/Anki.qml): today's new, learning and due
-// cards of anki.deck, Study to review them in Anki (opened first when
-// closed); while learning Japanese also Add the kana (while that deck isn't
-// there) and Practise with DAI. Anki keeps the schedule.
+// Anki on the desktop (services/Anki.qml, no Anki app): today's new,
+// learning and due cards of anki.deck, Study to review them in the shell's
+// review window, a sync with AnkiWeb; while learning Japanese also Add the
+// kana (while that deck isn't there) and Practise with DAI.
 AbstractBackgroundWidget {
     id: root
     configEntryName: "anki"
@@ -22,6 +22,7 @@ AbstractBackgroundWidget {
 
     readonly property var counts: Anki.counts
     readonly property int total: root.counts["new"] + root.counts.learn + root.counts.review
+    readonly property bool hasCards: Anki.counts.found && Anki.cardCount > 0
     readonly property bool practiceOn: Anki.learningJapanese && (Config.options?.policies?.ai ?? 1) === 1 && Ai.models["claude"] !== undefined
     property string message: ""
 
@@ -93,7 +94,7 @@ AbstractBackgroundWidget {
                 }
                 // Sync with AnkiWeb (signed in: Settings > Apps & accounts > Anki).
                 RippleButton {
-                    visible: Anki.connected && Anki.signedIn
+                    visible: Anki.ready && Anki.signedIn
                     implicitWidth: 26
                     implicitHeight: 26
                     buttonRadius: Appearance.rounding.full
@@ -110,7 +111,7 @@ AbstractBackgroundWidget {
                         }
                     }
                     StyledToolTip {
-                        text: Translation.tr("Sync with AnkiWeb (%1)").arg(Anki.account?.user ?? "")
+                        text: Translation.tr("Sync with AnkiWeb (%1)").arg(Anki.user)
                     }
                 }
             }
@@ -119,7 +120,7 @@ AbstractBackgroundWidget {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                visible: Anki.connected && Anki.counts.found
+                visible: Anki.ready && root.hasCards
                 spacing: 4
                 CountColumn { Layout.fillWidth: true; Layout.preferredWidth: 1; value: root.counts["new"]; label: Translation.tr("New"); tone: "#4a90e2" }
                 CountColumn { Layout.fillWidth: true; Layout.preferredWidth: 1; value: root.counts.learn; label: Translation.tr("Learning"); tone: "#e05d5d" }
@@ -130,24 +131,23 @@ AbstractBackgroundWidget {
             StyledText {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                visible: !(Anki.connected && Anki.counts.found)
+                visible: !(Anki.ready && root.hasCards)
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 wrapMode: Text.Wrap
                 color: Appearance.colors.colOnPrimaryContainer
                 opacity: 0.85
                 text: root.message || (!Anki.enabled ? Translation.tr("Turn on Anki in Settings > Apps & accounts")
-                    : Anki.installed === false ? Translation.tr("Anki isn't installed")
-                    : Anki.starting ? Translation.tr("Opening Anki…")
-                    : !Anki.connected && Anki.windowOpen && !Anki.starting ? Translation.tr("Anki is open without its AnkiConnect add-on (code 2055492159)")
-                    : !Anki.connected ? Translation.tr("Anki isn't open")
+                    : !Anki.ready ? (Anki.error || Translation.tr("Loading…"))
+                    : Anki.syncing ? Translation.tr("Syncing…")
+                    : !Anki.signedIn && Anki.cardCount === 0 ? Translation.tr("Sign in to AnkiWeb in Settings > Apps & accounts to get your cards")
                     : Anki.learningJapanese && !Anki.kanaDeckExists ? Translation.tr("No cards in this deck yet: start with the kana")
                     : Translation.tr("No cards in this deck yet"))
             }
 
             StyledText {
                 Layout.fillWidth: true
-                visible: root.message.length > 0 && Anki.connected && Anki.counts.found
+                visible: root.message.length > 0 && Anki.ready && root.hasCards
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
                 font.pixelSize: Appearance.font.pixelSize.small
@@ -158,24 +158,23 @@ AbstractBackgroundWidget {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
-                visible: Anki.enabled && Anki.installed !== false
+                visible: Anki.enabled && Anki.ready
 
                 WidgetButton {
-                    visible: Anki.connected && Anki.learningJapanese && !Anki.kanaDeckExists
+                    visible: Anki.learningJapanese && !Anki.kanaDeckExists
                     Layout.fillWidth: true
-                    primary: !Anki.counts.found
+                    primary: !root.hasCards
                     symbol: "translate"
                     label: Translation.tr("Add the kana")
                     onActivated: Anki.addKanaDeck(msg => root.say(msg))
                 }
                 WidgetButton {
-                    visible: !Anki.connected || Anki.counts.found
+                    visible: root.hasCards
                     Layout.fillWidth: true
                     primary: true
-                    symbol: Anki.connected ? "school" : "open_in_new"
-                    label: !Anki.connected ? Translation.tr("Open Anki")
-                        : root.total > 0 ? Translation.tr("Study") : Translation.tr("Done for today")
-                    onActivated: Anki.connected ? Anki.study() : Anki.open()
+                    symbol: "school"
+                    label: root.total > 0 ? Translation.tr("Study") : Translation.tr("Done for today")
+                    onActivated: Anki.study()
                 }
             }
 

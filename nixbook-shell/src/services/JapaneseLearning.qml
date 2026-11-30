@@ -93,14 +93,13 @@ Singleton {
                 romaji: root.romaji,
                 anki: {
                     enabled: Anki.enabled,
-                    installed: Anki.installed,
-                    connected: Anki.connected,
+                    ready: Anki.ready,
                     deck: Anki.deck,
                     japaneseDeck: Anki.japaneseDeck,
                     counts: Anki.counts,
                     kanaDeck: Anki.kanaDeckExists,
                     practiceCards: Anki.practiceCards.length,
-                    waiting: Anki.pending.length,
+                    user: Anki.user,
                 },
             });
         }
@@ -117,12 +116,11 @@ Singleton {
             const list = AnkiCards.parseWords(words);
             if (list.length === 0) return "error: no words";
             const r = Anki.addWords(list);
-            return Anki.connected ? `ok: ${r.queued} words sent to Anki (${AnkiCards.practiceDeck(Anki.japaneseDeck)})`
-                : `ok: ${r.queued} words kept; they go into Anki (${AnkiCards.practiceDeck(Anki.japaneseDeck)}) when it is open`;
+            return `ok: ${r.queued} words added to Anki (${AnkiCards.practiceDeck(Anki.japaneseDeck)})`;
         }
         // The kana deck into Anki (hiragana then katakana), under the
         // Japanese deck.
-        function addKana(): void { Anki.open(() => Anki.addKanaDeck()) }
+        function addKana(): void { Anki.addKanaDeck() }
         // Anki's review of the deck.
         function study(): void { Anki.study() }
         // DAI's practice instructions as they are now (to read them).

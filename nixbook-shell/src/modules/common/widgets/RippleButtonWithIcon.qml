@@ -1,4 +1,5 @@
 import QtQuick
+import qs.services
 import QtQuick.Layouts
 import qs.modules.common
 import qs.modules.common.widgets
@@ -17,7 +18,7 @@ RippleButton {
             color: Appearance.colors.colOnSecondaryContainer
         }
     }
-    implicitHeight: 35
+    implicitHeight: Translation.roomFor(35, buttonWithIconRoot.contentItem.implicitHeight + 12)
     horizontalPadding: 10
     buttonRadius: Appearance.rounding.small
     colBackground: Appearance.colors.colLayer2

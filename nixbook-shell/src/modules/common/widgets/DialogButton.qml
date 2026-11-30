@@ -2,6 +2,7 @@ import qs.modules.common
 import qs.modules.common.functions
 import qs.modules.common.widgets
 import QtQuick
+import qs.services
 
 /**
  * Material 3 dialog button. See https://m3.material.io/components/dialogs/overview
@@ -11,7 +12,7 @@ RippleButton {
 
     property string buttonText
     padding: 14
-    implicitHeight: 36
+    implicitHeight: Translation.roomFor(36, buttonTextWidget.implicitHeight + 12)
     implicitWidth: buttonTextWidget.implicitWidth + padding * 2
     buttonRadius: Appearance?.rounding.full ?? 9999
 

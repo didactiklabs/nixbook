@@ -114,14 +114,31 @@ let
     }/bin/python3 -I ${./scripts/ja-ui-text.py} serve "$@"
   '';
 
-  # The shell's Anki add-on (anki-addon/): AnkiConnect actions for the
-  # AnkiWeb account (sign in with Anki's own window, status, sign out);
-  # installed with AnkiConnect by hm-module.nix (anki.enable in Nix).
-  ankiAddon = pkgs.anki-utils.buildAnkiAddon {
-    pname = "nixbook-shell";
-    version = "1.0";
-    src = ./anki-addon;
-  };
+  # The shell's own Anki client (scripts/anki-client.py, services/Anki.qml):
+  # Anki's library alone (its Rust core and scheduler, ~40 MB: a copy of
+  # its `anki` package, none of the desktop app's Qt) with Anki's Python and
+  # the library's few modules, on the shell's PATH. Syncs with AnkiWeb.
+  # (Anki's Python: the one its Rust core is built for; a nixpkgs whose anki
+  # doesn't expose it builds anki with its python3.)
+  ankiPy = pkgs.anki.python or pkgs.python3;
+  ankiLib = pkgs.runCommand "nixbook-anki-lib" { } ''
+    mkdir -p $out/${ankiPy.sitePackages}
+    cp -r ${pkgs.anki.lib}/${ankiPy.sitePackages}/anki $out/${ankiPy.sitePackages}/
+  '';
+  ankiPython = ankiPy.withPackages (ps: [
+    ps.decorator
+    ps.distro
+    ps.markdown
+    ps.orjson
+    ps.protobuf
+    ps.requests
+    ps.pysocks
+    ps.typing-extensions
+  ]);
+  ankiClient = pkgs.writeShellScriptBin "nixbook-anki" ''
+    export PYTHONPATH=${ankiLib}/${ankiPy.sitePackages}
+    exec ${ankiPython}/bin/python3 -P ${./scripts/anki-client.py} "$@"
+  '';
 
   # Claude usage reader for the AnthropicUsage bar widget (OpenCode OAuth).
   anthropicUsage = pkgs.writeShellScriptBin "anthropic-usage" (
@@ -372,6 +389,7 @@ let
       ytmusic # `nixbook-ytmusic` — YouTube Music in the background (services/YouTubeMusic.qml)
       shell.passthru.pythonEnv
       anthropicUsage # `anthropic-usage` — AnthropicUsage bar widget
+      ankiClient # `nixbook-anki` — the shell's Anki client, AnkiWeb sync (services/Anki.qml)
       chargeLimit # `nixbook-charge-limit` — the battery panel's charge limit (services/Battery.qml)
       echoCancel # `nixbook-echo-cancel rest on|off` — the canceller resting while nothing records (services/EchoCancel.qml)
       desktopMcp # `nixbook-desktop-mcp` — desktop tools of the AI chat
@@ -518,7 +536,7 @@ launcher.overrideAttrs (old: {
       ytmusic
       electronBridge
       jaReading
-      ankiAddon
+      ankiClient
       ;
     youtubeLinks = {
       extension = youtubeLinksExtension;

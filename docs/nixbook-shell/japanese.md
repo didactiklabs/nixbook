@@ -22,9 +22,11 @@ Where it goes, decided per text once it is laid out (`StyledText.qml`,
 `Translation.fitReading`):
 
 - **under** it, where its container grows with it or has room for the line:
-  settings, menus, panels, notifications, the Settings sidebar;
-- **beside** it, in small type right after the text, in a chip or a tab that
-  keeps its height (24時間 24 jikan);
+  settings, menus, panels, notifications, the Settings sidebar; cards and
+  buttons with a set height grow to fit it (`Translation.roomFor`: the
+  battery and resources cards, buttons, dropdowns);
+- **beside** it, in small type right after the text, where it would stick out
+  of a box that keeps its height (a chip, a tab: 24時間 24 jikan);
 - **on hover**, in a strip that can't take a second line (the bar, the dock):
   pointing at the text shows its romaji at once in a small pill over it,
   fitted to the text; nothing in the strip moves.

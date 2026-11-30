@@ -45,14 +45,9 @@ Text {
     // "under" | "beside" | "hover"
     property string readingMode: "under"
     readonly property bool readingSide: root.readingMode === "beside"
-    property real _readingH0: 0
-    property real _readingBase: 0
     onReadingChanged: root.syncReading()
     function syncReading() {
         if (root.reading.length > 0 && !root.readingItem) {
-            // The container's height and the text's, before the line.
-            root._readingH0 = root.parent ? root.parent.height : 0;
-            root._readingBase = root.height;
             root.readingMode = "under";
             root.readingItem = Translation.readingUnder.createObject(root);
             Translation.fitReading(root);
@@ -65,20 +60,40 @@ Text {
     property int readingChecks: 0
     function placeReading() {
         if (!root.readingItem || root.readingMode !== "under" || !root.visible) return;
+        const line = root.readingItem.contentHeight;
+        // The containers around it, up to the first one that scrolls (a text
+        // scrolled out of view isn't out of place) and at most five up.
+        const around = [];
+        let scrolls = false;
+        for (let a = root.parent; a && around.length < 5; a = a.parent) {
+            if (a.contentY !== undefined && a.contentHeight !== undefined) { scrolls = true; break; }
+            around.push(a);
+        }
+        // Sticking out of one of them: the line made it too tall for a box
+        // that keeps its size (a card, a chip, the bar). Within one that grew
+        // for it, nothing sticks out.
+        // Layouts (RowLayout, ColumnLayout…) are only arrangements inside a
+        // box: sticking out of one but not of the box around it (a button's
+        // padding) is fine.
+        let out = 0;
+        for (const a of around) {
+            if (a.height <= 0 || a.width <= 0 || a.layoutDirection !== undefined) continue;
+            const p = root.mapToItem(a, 0, 0);
+            out = Math.max(out, p.y + root.height - a.height, -p.y);
+        }
+        const misfit = out > 1;
+        // A strip: the text or its containers leave the window (the bar).
         const win = root.Window.window;
-        const outOf = (it) => {
-            if (!win || !it) return false;
+        const leaves = (it) => {
+            if (!win || !it || scrolls) return false;
             const p = it.mapToItem(null, 0, 0);
             return p.y < -0.5 || p.y + it.height > win.height + 0.5;
         };
-        // A strip: the line pushes it (or its container) out of the window.
-        const strip = outOf(root) || outOf(root.parent) || outOf(root.parent?.parent);
-        // A fixed container: it didn't grow for the line and had no room.
-        const line = root.readingItem.contentHeight;
-        const grew = root.parent && root.parent.height > root._readingH0 + 0.5;
-        const room = root._readingH0 - root._readingBase;
-        const fixed = root.parent && !grew && line > room + 0.5;
-        if (!strip && !fixed) { root.readingChecks = 0; return; }
+        // A strip (the bar, the dock: a window under 120 px) has no room to
+        // grow sideways either: hover there.
+        const strip = leaves(root) || leaves(around[0]) || leaves(around[1])
+            || (misfit && !scrolls && win && win.height <= 120);
+        if (!strip && !misfit) { root.readingChecks = 0; return; }
         // Seen twice a little apart: a layout still growing isn't a misfit.
         if (++root.readingChecks < 2) { Translation.fitReading(root); return; }
         root.readingItem.destroy();
