@@ -6,6 +6,11 @@
 }:
 let
   cfg = config.customHomeManagerModules;
+  # Gmail's desktop app, Pro features on (customPkgs/meru.nix), bridged for
+  # nixbook-shell's agents where it runs (it opens mail.google.com links
+  # itself); Linux only (an AppImage).
+  meru = cfg.nixbookShellConfig.electronA11y pkgs.customPkgs.meru "meru";
+  withMeru = pkgs.stdenv.hostPlatform.isLinux;
 in
 {
   options.customHomeManagerModules.desktopApps = {
@@ -24,6 +29,8 @@ in
             - libreoffice — office suite (Writer, Calc, Impress, Draw…)
 
           Communication & entertainment:
+            - meru       — Gmail as a desktop app (mailto: links; Gmail links
+                           from Zen open in it)
             - vesktop    — custom Discord client (Vencord-patched)
             - spotify    — music streaming client
 
@@ -67,8 +74,17 @@ in
         pinta # paint
         wifi-qr
       ]
+      ++ lib.optional withMeru meru
       ++ lib.optionals (!cfg.zenBrowserConfig.enable) [
         firefox
       ];
+    # Mail links (mailto:) open a message to write in Meru; Gmail's links
+    # clicked in Zen (or opened by other apps) open in it too.
+    xdg.mimeApps.defaultApplications."x-scheme-handler/mailto" = lib.mkIf withMeru (
+      lib.mkDefault "meru.desktop"
+    );
+    customHomeManagerModules.zenBrowserConfig.openInApps = lib.mkIf withMeru (
+      meru.nixbookOpenLinks or { }
+    );
   };
 }
