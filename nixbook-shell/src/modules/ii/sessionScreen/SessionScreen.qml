@@ -96,10 +96,61 @@ Scope {
                 anchors.centerIn: parent
                 spacing: 15
 
+                // Each action has a letter: a tap selects its button,
+                // holding it (holdTime) runs the action; let go before and
+                // nothing happens.
+                readonly property int holdTime: 600
+                property var holding: null
+                property real holdProgress: 0
+                readonly property var shortcuts: ({
+                    [Qt.Key_L]: sessionLock,
+                    [Qt.Key_S]: sessionSleep,
+                    [Qt.Key_X]: sessionLogout,
+                    [Qt.Key_T]: sessionTaskManager,
+                    [Qt.Key_P]: sessionShutdown,
+                    [Qt.Key_R]: sessionReboot,
+                    [Qt.Key_F]: sessionFirmwareReboot
+                })
+                function stopHold() {
+                    holdAnim.stop();
+                    contentColumn.holding = null;
+                    contentColumn.holdProgress = 0;
+                }
+                NumberAnimation {
+                    id: holdAnim
+                    target: contentColumn
+                    property: "holdProgress"
+                    from: 0
+                    to: 1
+                    duration: contentColumn.holdTime
+                    onFinished: {
+                        const b = contentColumn.holding;
+                        contentColumn.stopHold();
+                        if (b && sessionRoot.shown) b.clicked();
+                    }
+                }
+                Connections {
+                    target: sessionRoot
+                    function onShownChanged() { contentColumn.stopHold(); }
+                }
+
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Escape) {
                         sessionRoot.hide();
+                        return;
                     }
+                    const b = contentColumn.shortcuts[event.key];
+                    if (!b || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) return;
+                    event.accepted = true;
+                    if (event.isAutoRepeat || contentColumn.holding === b) return;
+                    b.forceActiveFocus();
+                    contentColumn.holding = b;
+                    holdAnim.restart();
+                }
+                Keys.onReleased: event => {
+                    if (event.isAutoRepeat || !contentColumn.shortcuts[event.key]) return;
+                    event.accepted = true;
+                    if (contentColumn.holding === contentColumn.shortcuts[event.key]) contentColumn.stopHold();
                 }
 
                 ColumnLayout {
@@ -122,7 +173,7 @@ Scope {
                         Layout.alignment: Qt.AlignHCenter
                         horizontalAlignment: Text.AlignHCenter
                         font.pixelSize: Appearance.font.pixelSize.normal
-                        text: Translation.tr("Arrow keys to navigate, Enter to select\nEsc or click anywhere to cancel")
+                        text: Translation.tr("Hold a letter, or arrow keys and Enter\nEsc or click anywhere to cancel")
                     }
                 }
 
@@ -133,6 +184,8 @@ Scope {
 
                     SessionActionButton {
                         id: sessionLock
+                        shortcut: "L"
+                        holdProgress: contentColumn.holding === sessionLock ? contentColumn.holdProgress : 0
                         focus: sessionRoot.shown
                         buttonIcon: "lock"
                         buttonText: Translation.tr("Lock")
@@ -149,6 +202,8 @@ Scope {
                     }
                     SessionActionButton {
                         id: sessionSleep
+                        shortcut: "S"
+                        holdProgress: contentColumn.holding === sessionSleep ? contentColumn.holdProgress : 0
                         buttonIcon: "dark_mode"
                         buttonText: Translation.tr("Sleep")
                         onClicked: {
@@ -165,6 +220,8 @@ Scope {
                     }
                     SessionActionButton {
                         id: sessionLogout
+                        shortcut: "X"
+                        holdProgress: contentColumn.holding === sessionLogout ? contentColumn.holdProgress : 0
                         buttonIcon: "logout"
                         buttonText: Translation.tr("Logout")
                         onClicked: {
@@ -181,6 +238,8 @@ Scope {
                     }
                     SessionActionButton {
                         id: sessionTaskManager
+                        shortcut: "T"
+                        holdProgress: contentColumn.holding === sessionTaskManager ? contentColumn.holdProgress : 0
                         buttonIcon: "browse_activity"
                         buttonText: Translation.tr("Task Manager")
                         onClicked: {
@@ -197,6 +256,8 @@ Scope {
 
                     SessionActionButton {
                         id: sessionShutdown
+                        shortcut: "P"
+                        holdProgress: contentColumn.holding === sessionShutdown ? contentColumn.holdProgress : 0
                         buttonIcon: "power_settings_new"
                         buttonText: Translation.tr("Shutdown")
                         onClicked: {
@@ -212,6 +273,8 @@ Scope {
                     }
                     SessionActionButton {
                         id: sessionReboot
+                        shortcut: "R"
+                        holdProgress: contentColumn.holding === sessionReboot ? contentColumn.holdProgress : 0
                         buttonIcon: "restart_alt"
                         buttonText: Translation.tr("Reboot")
                         onClicked: {
@@ -228,6 +291,8 @@ Scope {
                     }
                     SessionActionButton {
                         id: sessionFirmwareReboot
+                        shortcut: "F"
+                        holdProgress: contentColumn.holding === sessionFirmwareReboot ? contentColumn.holdProgress : 0
                         buttonIcon: "settings_applications"
                         buttonText: Translation.tr("Reboot to firmware settings")
                         onClicked: {

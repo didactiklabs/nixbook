@@ -10,6 +10,10 @@ RippleButton {
     property string buttonText
     property bool keyboardDown: false
     property real size: 120
+    // Its letter (held in the power menu: SessionScreen.qml) and how far
+    // that hold has come, 0 to 1.
+    property string shortcut: ""
+    property real holdProgress: 0
 
     buttonRadius: (button.focus || button.down) ? size / 2 : Appearance.rounding.verylarge
     colBackground: button.keyboardDown ? Appearance.colors.colSecondaryContainerActive : 
@@ -49,6 +53,47 @@ RippleButton {
         horizontalAlignment: Text.AlignHCenter
         iconSize: 45
         text: buttonIcon
+    }
+
+    // The letter, and the hold filling a bar under the icon.
+    Item {
+        anchors.fill: parent
+        z: 2
+        visible: button.shortcut.length > 0
+
+        Rectangle {
+            anchors {
+                horizontalCenter: parent.horizontalCenter
+                bottom: parent.bottom
+                bottomMargin: 16
+            }
+            implicitWidth: 22
+            implicitHeight: 22
+            radius: 6
+            color: "transparent"
+            border.width: 1
+            border.color: button.colText
+            opacity: 0.7
+            StyledText {
+                anchors.centerIn: parent
+                text: button.shortcut
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                font.weight: Font.DemiBold
+                color: button.colText
+            }
+        }
+        Rectangle {
+            anchors {
+                horizontalCenter: parent.horizontalCenter
+                bottom: parent.bottom
+                bottomMargin: 8
+            }
+            visible: button.holdProgress > 0
+            implicitWidth: (parent.width - 48) * button.holdProgress
+            implicitHeight: 4
+            radius: 2
+            color: button.colText
+        }
     }
 
     StyledToolTip {

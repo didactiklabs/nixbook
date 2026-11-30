@@ -541,7 +541,9 @@ in
         }).package;
       # Shared settings, as defaults so a profile's `settings` win key by key.
       settings = lib.mkMerge [
-        (lib.mapAttrsRecursive (_: lib.mkDefault) (import ./nixbookShellConfig/settings.nix))
+        (lib.mapAttrsRecursive (_: lib.mkDefault) (
+          import ./nixbookShellConfig/settings.nix { inherit pkgs; }
+        ))
         # The former jellyfinMcp.player.maxBitrateMbps, forwarded (a warning says so).
         (lib.mkIf (cfg.jellyfinMcp.player.maxBitrateMbps != null) {
           ai.jellyfin.maxBitrateMbps = cfg.jellyfinMcp.player.maxBitrateMbps;

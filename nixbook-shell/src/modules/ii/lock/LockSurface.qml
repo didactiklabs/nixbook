@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
+import QtQuick.Effects
 import Qt5Compat.GraphicalEffects
 import Quickshell.Services.UPower
 import Quickshell.Services.Mpris
@@ -10,8 +11,8 @@ import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
 import qs.modules.common.panels.lock
-import qs.modules.ii.bar as Bar
 import Quickshell
+import Quickshell.Widgets
 import Quickshell.Services.SystemTray
 
 MouseArea {
@@ -154,6 +155,80 @@ MouseArea {
         Timer {
             id: shapeCycleCooldown
             interval: 400
+        }
+    }
+
+    // The time, the date and the weather. The desktop's clock widget is on the
+    // wallpaper layer, which niri never shows behind a lock surface.
+    ColumnLayout {
+        id: lockClock
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            top: parent.top
+            topMargin: Math.round(parent.height * 0.09)
+        }
+        spacing: 0
+        opacity: root.toolbarOpacity
+        scale: root.toolbarScale
+        // White on any wallpaper, held apart from it by a soft shadow.
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: "#a0000000"
+            shadowBlur: 0.9
+            shadowVerticalOffset: 2
+            shadowHorizontalOffset: 0
+        }
+
+        StyledText {
+            Layout.alignment: Qt.AlignHCenter
+            text: DateTime.time
+            font.family: Appearance.font.family.numbers
+            font.pixelSize: Math.round(Math.min(132, Math.max(72, root.height * 0.11)))
+            font.weight: Font.DemiBold
+            color: "#ffffff"
+        }
+        StyledText {
+            Layout.alignment: Qt.AlignHCenter
+            text: DateTime.collapsedCalendarFormat
+            font.family: Appearance.font.family.title
+            font.pixelSize: Appearance.font.pixelSize.hugeass
+            font.weight: Font.Medium
+            color: "#ffffff"
+        }
+        // Shown once the weather service has an answer.
+        RowLayout {
+            id: lockWeather
+            readonly property string temp: Weather.data?.temp ?? ""
+            visible: temp.length > 0
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: 10
+            spacing: 8
+            MaterialSymbol {
+                Layout.alignment: Qt.AlignVCenter
+                fill: 1
+                text: Icons.getWeatherIcon(Weather.data?.wCode) ?? "cloud"
+                iconSize: Appearance.font.pixelSize.hugeass + 4
+                color: "#ffffff"
+            }
+            StyledText {
+                Layout.alignment: Qt.AlignVCenter
+                text: lockWeather.temp
+                font.family: Appearance.font.family.numbers
+                font.pixelSize: Appearance.font.pixelSize.hugeass
+                font.weight: Font.DemiBold
+                color: "#ffffff"
+            }
+            StyledText {
+                Layout.alignment: Qt.AlignVCenter
+                visible: text.length > 0
+                text: {
+                    const d = Weather.data?.description ?? "";
+                    return d.length > 0 ? d.charAt(0).toUpperCase() + d.slice(1) : "";
+                }
+                font.pixelSize: Appearance.font.pixelSize.large
+                color: "#e6ffffff"
+            }
         }
     }
 
@@ -567,14 +642,30 @@ MouseArea {
             }
         }
 
-        // Keyboard layout (Fcitx)
-        Bar.SysTray {
+        // Input method (Fcitx): its tray icon; a click switches it. Not the
+        // bar's tray item: its menu and tooltip are popups, which a lock
+        // surface can't have, and the compositor ended the shell for one
+        // (a red screen until it came back).
+        Item {
+            id: fcitxIndicator
+            readonly property var item: SystemTray.items.values.find(i => i.id == "Fcitx") ?? null
+            visible: item !== null
             Layout.rightMargin: 10
             Layout.alignment: Qt.AlignVCenter
-            showSeparator: false
-            showOverflowMenu: false
-            pinnedItems: SystemTray.items.values.filter(i => i.id == "Fcitx")
-            visible: pinnedItems.length > 0
+            implicitWidth: 20
+            implicitHeight: 20
+            IconImage {
+                anchors.fill: parent
+                source: fcitxIndicator.item?.icon ?? ""
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    fcitxIndicator.item?.activate();
+                    root.forceFieldFocus();
+                }
+            }
         }
     }
 
@@ -599,22 +690,25 @@ MouseArea {
             color: (Battery.isLow && !Battery.isCharging) ? Appearance.colors.colError : Appearance.colors.colOnSurfaceVariant
         }
 
-        IconToolbarButton {
+        PowerToolbarButton {
             id: sleepButton
+            symbol: "bedtime"
+            label: Translation.tr("Sleep")
             onClicked: Session.suspend()
-            text: "dark_mode"
         }
 
-        PasswordGuardedIconToolbarButton {
-            id: powerButton
-            text: "power_settings_new"
-            targetAction: LockContext.ActionEnum.Poweroff
-        }
-
-        PasswordGuardedIconToolbarButton {
+        PasswordGuardedPowerButton {
             id: rebootButton
-            text: "restart_alt"
+            symbol: "restart_alt"
+            label: Translation.tr("Reboot")
             targetAction: LockContext.ActionEnum.Reboot
+        }
+
+        PasswordGuardedPowerButton {
+            id: powerButton
+            symbol: "power_settings_new"
+            label: Translation.tr("Shutdown")
+            targetAction: LockContext.ActionEnum.Poweroff
         }
     }
 
@@ -625,7 +719,39 @@ MouseArea {
         detail: Session.closingApps ? Translation.tr("Closing apps…") : ""
     }
 
-    component PasswordGuardedIconToolbarButton: IconToolbarButton {
+    // A power action with its name: icons alone were easy to miss.
+    component PowerToolbarButton: ToolbarButton {
+        id: powerBtn
+        required property string symbol
+        required property string label
+        implicitWidth: powerRow.implicitWidth + 28
+        colBackgroundToggled: Appearance.colors.colSecondaryContainer
+        colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
+        colRippleToggled: Appearance.colors.colSecondaryContainerActive
+        readonly property color colText: toggled ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurfaceVariant
+
+        contentItem: Item {
+            RowLayout {
+                id: powerRow
+                anchors.centerIn: parent
+                spacing: 6
+                MaterialSymbol {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: powerBtn.symbol
+                    iconSize: 20
+                    color: powerBtn.colText
+                }
+                StyledText {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: powerBtn.label
+                    font.pixelSize: Appearance.font.pixelSize.small
+                    color: powerBtn.colText
+                }
+            }
+        }
+    }
+
+    component PasswordGuardedPowerButton: PowerToolbarButton {
         id: guardedBtn
         required property var targetAction
 
