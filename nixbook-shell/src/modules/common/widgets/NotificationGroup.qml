@@ -142,7 +142,9 @@ MouseArea { // Notification group area
         clip: true
         implicitHeight: root.expanded ? 
             row.implicitHeight + padding * 2 :
-            Math.min(80, row.implicitHeight + padding * 2)
+            // Collapsed: one notification's title and line, clipped at 80 px;
+            // with romaji under the Japanese, room for its two lines too.
+            Math.min(80 + (Translation.readingsOn ? 38 : 0), row.implicitHeight + padding * 2)
 
         Behavior on implicitHeight {
             id: implicitHeightAnim
