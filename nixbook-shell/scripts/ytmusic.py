@@ -2921,6 +2921,14 @@ def serve(_args):
             if not self.track():
                 return self.summary()
             if not self.mpv.running():
+                # mpv let go (idle) or gone: a pause leaves it so (loading
+                # the song again would play it: a video started from the
+                # YouTube tab, which pauses the music, started the music);
+                # play loads it again where it was.
+                if paused:
+                    self.paused = True
+                    self.changed("PlaybackStatus")
+                    return self.summary()
                 return self.load(self.index, self.base)
             pos = self.position()
             self.mpv.command("set_property", "pause", bool(paused))
