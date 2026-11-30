@@ -10,17 +10,19 @@ DAI's words.
 
 ## Turning it on
 
-**Settings → Apps & accounts → Anki → Use Anki** (`anki.enable`). Set in Nix,
-it also installs Anki with its
-[AnkiConnect](https://git.sr.ht/~foosoft/anki-connect) add-on:
+**Settings → Apps & accounts → Anki → Use Anki** (`anki.enable`), or in Nix:
 
 ```nix
 customHomeManagerModules.nixbookShellConfig.settings.anki.enable = true;
 ```
 
-Turned on from the menu only, the shell uses the Anki you have, with
-AnkiConnect added from Anki's add-on manager (Tools → Add-ons → Get Add-ons,
-code `2055492159`).
+Anki comes with `desktopApps`, already with its
+[AnkiConnect](https://git.sr.ht/~foosoft/anki-connect) add-on and the
+shell's own, so the switch alone is enough there. Without `desktopApps`,
+setting `anki.enable` in Nix installs that Anki
+(`programs.nixbook-shell.anki.installApp`); turned on from the menu only,
+the shell uses the Anki you have, with AnkiConnect added from Anki's add-on
+manager (Tools → Add-ons → Get Add-ons, code `2055492159`).
 
 The shell talks to AnkiConnect on `127.0.0.1:8765`, which answers only while
 Anki is open: to programs on this computer and to pages of

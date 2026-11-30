@@ -43,7 +43,7 @@ in
 
   home.packages = [
     pkgs.moonlight-qt
-    pkgs.anki
+    # (Anki comes with desktopApps.)
     octave
     moonfin
     pear-desktop
