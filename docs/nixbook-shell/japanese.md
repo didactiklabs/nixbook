@@ -93,7 +93,9 @@ interface in Japanese.
 The flashcards are [Anki](./anki)'s. With Anki turned on, **Anki deck for
 Japanese** (`language.japanese.ankiDeck`, `Japanese`; under Interface in
 Japanese) is where Japanese is learnt: the kana deck and DAI's new words go
-into it, and DAI's practice uses its cards.
+into it, and DAI's practice uses its cards. All of it shows only while
+**Interface in Japanese** is on: otherwise Anki is about whatever you learn,
+with no Japanese buttons.
 
 ### Starting with the kana
 
