@@ -18,7 +18,6 @@ import Quickshell.Services.SystemTray
 MouseArea {
     id: root
     required property LockContext context
-    readonly property bool requirePasswordToPower: Config.options.lock.security.requirePasswordToPower
     readonly property MprisPlayer activePlayer: {
         const preferred = Config.options.bar.media.preferredPlayer.trim().toLowerCase()
         if (preferred.length === 0) return MprisController.activePlayer
@@ -669,10 +668,12 @@ MouseArea {
         }
     }
 
-    // Right toolbar
+    // Right toolbar: the battery. No power buttons: whoever is at the
+    // keyboard could shut the computer down or restart it without the
+    // password (the power menu, Mod+L, has them once unlocked).
     Toolbar {
         id: rightIsland
-        visible: Config.options.lock.showToolbars
+        visible: Config.options.lock.showToolbars && Battery.available
         anchors {
             left: mainIsland.right
             top: mainIsland.top
@@ -689,27 +690,6 @@ MouseArea {
             text: Math.round(Battery.percentage * 100)
             color: (Battery.isLow && !Battery.isCharging) ? Appearance.colors.colError : Appearance.colors.colOnSurfaceVariant
         }
-
-        PowerToolbarButton {
-            id: sleepButton
-            symbol: "bedtime"
-            label: Translation.tr("Sleep")
-            onClicked: Session.suspend()
-        }
-
-        PasswordGuardedPowerButton {
-            id: rebootButton
-            symbol: "restart_alt"
-            label: Translation.tr("Reboot")
-            targetAction: LockContext.ActionEnum.Reboot
-        }
-
-        PasswordGuardedPowerButton {
-            id: powerButton
-            symbol: "power_settings_new"
-            label: Translation.tr("Shutdown")
-            targetAction: LockContext.ActionEnum.Poweroff
-        }
     }
 
     // Shutting down / restarting: over everything, until the machine goes down.
@@ -717,58 +697,6 @@ MouseArea {
         z: 100
         action: Session.powerAction
         detail: Session.closingApps ? Translation.tr("Closing apps…") : ""
-    }
-
-    // A power action with its name: icons alone were easy to miss.
-    component PowerToolbarButton: ToolbarButton {
-        id: powerBtn
-        required property string symbol
-        required property string label
-        implicitWidth: powerRow.implicitWidth + 28
-        colBackgroundToggled: Appearance.colors.colSecondaryContainer
-        colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
-        colRippleToggled: Appearance.colors.colSecondaryContainerActive
-        readonly property color colText: toggled ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurfaceVariant
-
-        contentItem: Item {
-            RowLayout {
-                id: powerRow
-                anchors.centerIn: parent
-                spacing: 6
-                MaterialSymbol {
-                    Layout.alignment: Qt.AlignVCenter
-                    text: powerBtn.symbol
-                    iconSize: 20
-                    color: powerBtn.colText
-                }
-                StyledText {
-                    Layout.alignment: Qt.AlignVCenter
-                    text: powerBtn.label
-                    font.pixelSize: Appearance.font.pixelSize.small
-                    color: powerBtn.colText
-                }
-            }
-        }
-    }
-
-    component PasswordGuardedPowerButton: PowerToolbarButton {
-        id: guardedBtn
-        required property var targetAction
-
-        toggled: root.context.targetAction === guardedBtn.targetAction
-
-        onClicked: {
-            if (!root.requirePasswordToPower) {
-                root.context.unlocked(guardedBtn.targetAction);
-                return;
-            }
-            if (root.context.targetAction === guardedBtn.targetAction) {
-                root.context.resetTargetAction();
-            } else {
-                root.context.targetAction = guardedBtn.targetAction;
-                root.context.shouldReFocus();
-            }
-        }
     }
 
     component IconAndTextPair: Row {

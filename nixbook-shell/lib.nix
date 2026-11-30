@@ -77,6 +77,8 @@ rec {
     "language.japanese.newPerDay"
     "language.translator.engine"
     "light.antiFlashbang"
+    # The lock screen has no power buttons any more (anyone could use them).
+    "lock.security.requirePasswordToPower"
     "musicRecognition"
     "overview"
     "regionSelector.targetRegions.layers"
