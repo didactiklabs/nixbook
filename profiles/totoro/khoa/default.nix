@@ -8,9 +8,6 @@ let
   inherit (pkgs.customPkgs) actual-budget moonfin;
   # Bridged (nixbook-shell): it opens music.youtube.com links itself.
   pear-desktop = config.customHomeManagerModules.nixbookShellConfig.electronA11y pkgs.customPkgs.pear-desktop "pear-desktop";
-  # Gmail's desktop app (bridged: it opens mail.google.com links itself; the
-  # assistant's mail goes through Gmail's API, nixbook-accounts).
-  meru = config.customHomeManagerModules.nixbookShellConfig.electronA11y pkgs.customPkgs.meru "meru";
 in
 {
   imports = [
@@ -31,10 +28,8 @@ in
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y actual-budget "actual-budget")
     moonfin
     pear-desktop
-    meru
+    # (Meru, Gmail's app, comes with desktopApps.)
   ];
-  # Mail links (mailto:) open a message to write in Meru.
-  xdg.mimeApps.defaultApplications."x-scheme-handler/mailto" = "meru.desktop";
   programs = {
     go = {
       enable = true;
@@ -101,8 +96,8 @@ in
       enable = true;
       # YouTube Music links (clicked in Zen or opened by other apps) open in
       # the app (but songs and playlists, when the shell's YouTube links
-      # setting takes them), Gmail's open in Meru.
-      openInApps = (pear-desktop.nixbookOpenLinks or { }) // (meru.nixbookOpenLinks or { });
+      # setting takes them); Gmail's open in Meru (desktopApps adds it).
+      openInApps = pear-desktop.nixbookOpenLinks or { };
     };
     rtk = {
       enable = true;
