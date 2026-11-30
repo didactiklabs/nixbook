@@ -98,7 +98,8 @@ Scope {
 
                 // Each action has a letter: a tap selects its button,
                 // holding it (holdTime) runs the action; let go before and
-                // nothing happens.
+                // nothing happens. Lock and the task manager undo nothing,
+                // so their letter runs them at once (instant).
                 readonly property int holdTime: 600
                 property var holding: null
                 property real holdProgress: 0
@@ -111,6 +112,7 @@ Scope {
                     [Qt.Key_R]: sessionReboot,
                     [Qt.Key_F]: sessionFirmwareReboot
                 })
+                readonly property var instant: [sessionLock, sessionTaskManager]
                 function stopHold() {
                     holdAnim.stop();
                     contentColumn.holding = null;
@@ -143,6 +145,11 @@ Scope {
                     if (!b || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) return;
                     event.accepted = true;
                     if (event.isAutoRepeat || contentColumn.holding === b) return;
+                    if (contentColumn.instant.indexOf(b) >= 0) {
+                        contentColumn.stopHold();
+                        b.clicked();
+                        return;
+                    }
                     b.forceActiveFocus();
                     contentColumn.holding = b;
                     holdAnim.restart();

@@ -479,6 +479,16 @@ let
     # systemd service: its ~27 surfaces each had one, with three driver threads
     # (about 30 MB and 75 threads for nothing).
     export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+    # Typing through the compositor (text-input-v3), not fcitx5-qt: with
+    # QT_IM_MODULE=fcitx (the session's) fcitx5-qt draws the input method's
+    # candidate list and its "switched to …" indicator as popups of the
+    # shell's own window, and a lock surface can't have a popup — niri ended
+    # the shell ("xdg_popup must have parent before mapping"), a red lock
+    # screen. Through text-input-v3 the input method (fcitx5's wayland_v2
+    # frontend, as for kitty and Zen) draws them itself. fcitx5-qt stays the
+    # fallback where the compositor has no text-input-v3.
+    export QT_IM_MODULE=wayland
+    export QT_IM_MODULES="wayland;fcitx"
     # Sounds (Audio.playSystemSound: the timers' ringtones, battery) are
     # looked up in XDG_DATA_DIRS; NixOS has no /usr/share/sounds, so the
     # freedesktop theme is always there as the fallback.

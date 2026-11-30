@@ -426,16 +426,17 @@ AZERTY, the digit-row keys without Shift (`&` `é` `"` `'`) work too.
 ## Power menu (nixbook-shell)
 
 Source: `nixbook-shell/src/modules/ii/sessionScreen/SessionScreen.qml`.
-Opened with `Mod+L`. Each action shows its letter: **hold** it about half a
-second (a bar fills under the button) to run it; let go before and nothing
-happens, a tap only selects the button.
+Opened with `Mod+L`. Each action shows its letter. `L` and `T` act at
+once; the others need a **hold** of about half a second (a bar fills under
+the button): let go before and nothing happens, a tap only selects the
+button.
 
 | Keybind          | Action                             |
 | ---------------- | ---------------------------------- |
-| Hold `L`         | Lock                               |
+| `L`              | Lock                               |
 | Hold `S`         | Sleep                              |
 | Hold `X`         | Log out                            |
-| Hold `T`         | Task manager                       |
+| `T`              | Task manager                       |
 | Hold `P`         | Shut down                          |
 | Hold `R`         | Reboot                             |
 | Hold `F`         | Reboot to firmware settings        |
