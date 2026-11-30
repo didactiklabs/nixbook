@@ -387,5 +387,8 @@
   "Anki didn't answer": "Anki không phản hồi",
   "Imported into Anki": "Đã nhập vào Anki",
   "Add the Anki desktop widget to see today's cards and study them. The shell talks to Anki through its AnkiConnect add-on (code 2055492159), which comes with nixbook's desktop apps. Learning Japanese uses it too.": "Thêm tiện ích Anki ra màn hình để xem thẻ hôm nay và học. Shell nói chuyện với Anki qua tiện ích AnkiConnect (mã 2055492159), đi kèm các ứng dụng máy tính của nixbook. Việc học tiếng Nhật cũng dùng nó.",
-  "Anki isn't open or is busy": "Anki đang đóng hoặc đang bận"
+  "Anki isn't open or is busy": "Anki đang đóng hoặc đang bận",
+  "%1-day streak": "Chuỗi %1 ngày",
+  "%1 reviews today": "%1 lượt ôn hôm nay",
+  "Remind me to study Anki: in the evening, once a day, when cards are due and I haven't studied yet (with my streak). Never while busy": "Nhắc tôi học Anki: buổi tối, một lần mỗi ngày, khi có thẻ đến hạn mà tôi chưa học (kèm chuỗi ngày). Không bao giờ khi tôi đang bận"
 }

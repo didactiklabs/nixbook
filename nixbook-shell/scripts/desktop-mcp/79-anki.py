@@ -9,7 +9,30 @@ ANKI_URL = os.environ.get("NIXBOOK_ANKI_URL", "http://127.0.0.1:8765")
 ANKI_ACTIONS = ("status", "decks", "find", "progress", "weak", "add", "update", "tag", "suspend",
                 "unsuspend", "move", "delete", "sync", "study")
 ANKI_MAX_NOTES = 50
+# The reads that work with Anki closed (nixbook-anki-read: its last saved
+# collection, on a snapshot).
+ANKI_READS = ("status", "decks", "find", "progress", "weak")
 ANKI_MAX_CARDS = 200
+
+
+class AnkiClosed(ToolError):
+    """AnkiConnect didn't answer: Anki is closed, starting or busy."""
+
+
+def anki_read(action, args):
+    """A read on the last saved collection (nixbook-anki-read), for when Anki
+    is closed; None when that isn't possible either."""
+    exe = os.environ.get("NIXBOOK_ANKI_READ") or shutil.which("nixbook-anki-read")
+    if not exe:
+        return None
+    try:
+        p = subprocess.run([exe, action, json.dumps(args)], capture_output=True, text=True, timeout=60)
+        reply = json.loads(p.stdout or "{}")
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+    if not reply.get("ok"):
+        raise ToolError(f"Anki is closed, and its collection couldn't be read: {reply.get('error')}")
+    return reply.get("result")
 
 
 def anki_call(action, params=None, timeout=15):
@@ -22,7 +45,7 @@ def anki_call(action, params=None, timeout=15):
         with urllib.request.urlopen(req, timeout=timeout) as r:
             reply = json.loads(r.read() or b"{}")
     except (OSError, ValueError):
-        raise ToolError("Anki isn't open, or is busy (its AnkiConnect add-on answers only while Anki runs): "
+        raise AnkiClosed("Anki isn't open, or is busy (its AnkiConnect add-on answers only while Anki runs): "
                         "ask the user to open it, or start it with launch_app {query: anki}") from None
     if not isinstance(reply, dict):
         raise ToolError("Anki: an answer it couldn't read")
@@ -156,6 +179,23 @@ def anki_progress(deck, days):
 )
 def t_anki(ctx, args):
     action = args.get("action")
+    if action in ANKI_READS:
+        try:
+            return t_anki_live(ctx, args, action)
+        except AnkiClosed:
+            # Closed: the same answer from the collection as Anki last saved it.
+            read_args = {k: args[k] for k in ("deck", "query", "limit", "days") if k in args}
+            if action == "find":
+                read_args["query"] = as_str(args, "query", max_len=500)
+            result = anki_read(action, read_args)
+            if result is None:
+                raise
+            note = "Anki is closed: this is the collection as Anki last saved it (adding or changing cards needs Anki open)"
+            return [text({"note": note, **result} if isinstance(result, dict) else {"note": note, "decks": result})]
+    return t_anki_live(ctx, args, action)
+
+
+def t_anki_live(ctx, args, action):
     if action == "status":
         version = anki_call("version", timeout=5)
         try:
@@ -274,3 +314,71 @@ def t_anki(ctx, args):
             anki_call("guiDeckBrowser")
         return [text(f"Anki's review of {deck} is on screen" if deck else "Anki's deck list is on screen")]
     raise ToolError("`action`: " + ", ".join(ANKI_ACTIONS))
+
+
+# -- The evening nudge (the Initiative's moment tick) -------------------------------
+ANKI_NUDGE_HOURS = (19, 23)
+
+
+def anki_nudge(cfg, event, now):
+    """In the evening, once a day: cards due and none studied today, said
+    (with the streak at stake) through the usual gates; None when not now.
+    No model: the numbers are Anki's."""
+    if shell_setting("anki.enable", False) is not True or shell_setting("ai.initiative.ankiNudge", True) is not True:
+        return None
+    if not ANKI_NUDGE_HOURS[0] <= time.localtime(now).tm_hour < ANKI_NUDGE_HOURS[1]:
+        return None
+    today = time.strftime("%Y-%m-%d", time.localtime(now))
+    if read_initiative().get("ankiNudgeDay") == today:
+        return None
+    deck = str(shell_setting("anki.deck", "") or "").strip()
+    try:
+        try:
+            p = anki_progress(deck, 7)
+        except AnkiClosed:
+            p = anki_read("progress", {"deck": deck, "days": 7})
+    except ToolError:
+        return None
+    if not isinstance(p, dict):
+        return None
+    with Initiative() as m:
+        m.data["ankiNudgeDay"] = today  # looked once today, said or not
+        m.save()
+    due = int((p.get("cards") or {}).get("dueToday") or 0)
+    if p.get("reviewedToday") or due <= 0:
+        return {"action": "none", "why": "anki: studied today, or nothing due"}
+    streak = int(p.get("streakDays") or 0)
+    where = f" in {deck}" if deck else ""
+    said = (f"{due} Anki cards are due{where} and none studied today: your {streak}-day streak ends tonight. "
+            "Shall I open Anki?" if streak >= 2 else
+            f"{due} Anki cards are due{where}, none studied today yet. Shall I open Anki?")
+    item = {"kind": "anki", "key": f"anki:{today}", "title": "DAI", "text": said, "ttl": 5 * 3600}
+    with Initiative() as m:
+        out = deliver(cfg, m.data, item, "notify", False, now)
+        m.save()
+    return out
+
+
+def anki_week_line():
+    """The last seven days in Anki, for the weekly report: "" when Anki is
+    off or can't be read."""
+    if shell_setting("anki.enable", False) is not True:
+        return ""
+    try:
+        try:
+            p = anki_progress("", 7)
+        except AnkiClosed:
+            p = anki_read("progress", {"days": 7})
+    except ToolError:
+        return ""
+    if not isinstance(p, dict):
+        return ""
+    days = p.get("perDay") or []
+    reviews = sum(n for _, n in days)
+    studied = sum(1 for _, n in days if n)
+    if not reviews:
+        return "Anki: no reviews this week."
+    rate = p.get("passRate")
+    return (f"Anki: {reviews} reviews over {studied} day{'s' if studied != 1 else ''}"
+            + (f", a {p['streakDays']}-day streak" if (p.get("streakDays") or 0) >= 2 else "")
+            + (f", {round(rate * 100)}% passed" if isinstance(rate, (int, float)) else "") + ".")

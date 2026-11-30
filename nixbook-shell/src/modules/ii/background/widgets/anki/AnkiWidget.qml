@@ -9,9 +9,11 @@ import qs.modules.common.widgets.widgetCanvas
 import qs.modules.ii.background.widgets
 
 // Anki on the desktop (services/Anki.qml): today's new, learning and due
-// cards of anki.deck, Study to review them in Anki (opened first when
-// closed); while learning Japanese also Add the kana (while that deck isn't
-// there) and Practise with DAI. Anki keeps the schedule.
+// cards of anki.deck (from Anki, or with Anki closed from the collection as
+// it last saved it), the last 12 weeks of reviews and the streak, Study to
+// review them in Anki (opened first when closed); while learning Japanese
+// also Add the kana (while that deck isn't there) and Practise with DAI.
+// Anki keeps the schedule.
 AbstractBackgroundWidget {
     id: root
     configEntryName: "anki"
@@ -20,10 +22,15 @@ AbstractBackgroundWidget {
     implicitWidth: 300
     // Taller by what its text needs while Japanese has its romaji
     // (Translation.roomFor); 220 otherwise.
-    implicitHeight: Translation.roomFor(220, widgetContent.implicitHeight + 32)
+    implicitHeight: Translation.roomFor(root.known ? 290 : 220, widgetContent.implicitHeight + 32)
 
     readonly property var counts: Anki.counts
     readonly property int total: root.counts["new"] + root.counts.learn + root.counts.review
+    // Counts to show: from Anki, or from its saved collection while closed.
+    readonly property bool known: (Anki.connected || Anki.fromFile) && Anki.counts.found
+    // The heatmap's days, oldest first (12 weeks; today last).
+    readonly property var days: Anki.history.slice().reverse()
+    readonly property int busiest: Math.max(1, ...Anki.history.map(d => d[1]))
     readonly property bool practiceOn: Anki.learningJapanese && (Config.options?.policies?.ai ?? 1) === 1 && Ai.models["claude"] !== undefined
     property string message: ""
 
@@ -122,18 +129,69 @@ AbstractBackgroundWidget {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                visible: Anki.connected && Anki.counts.found
+                visible: root.known
                 spacing: 4
                 CountColumn { Layout.fillWidth: true; Layout.preferredWidth: 1; value: root.counts["new"]; label: Translation.tr("New"); tone: "#4a90e2" }
                 CountColumn { Layout.fillWidth: true; Layout.preferredWidth: 1; value: root.counts.learn; label: Translation.tr("Learning"); tone: "#e05d5d" }
                 CountColumn { Layout.fillWidth: true; Layout.preferredWidth: 1; value: root.counts.review; label: Translation.tr("Due"); tone: "#4caf50" }
             }
 
+            // The last 12 weeks of reviews (a column a week, today at the
+            // bottom right) and the streak.
+            RowLayout {
+                Layout.fillWidth: true
+                visible: root.known && root.days.length > 0
+                spacing: 12
+                Grid {
+                    id: heatmap
+                    rows: 7
+                    flow: Grid.TopToBottom
+                    spacing: 2
+                    Repeater {
+                        model: root.days
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property real level: modelData[1] / root.busiest
+                            width: 8
+                            height: 8
+                            radius: 2
+                            color: modelData[1] === 0 ? ColorUtils.transparentize(Appearance.colors.colOnLayer1, 0.88)
+                                : ColorUtils.mix("#4caf50", Appearance.colors.colLayer1, 0.35 + 0.65 * Math.min(1, level))
+                        }
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    RowLayout {
+                        spacing: 4
+                        MaterialSymbol {
+                            text: "local_fire_department"
+                            fill: 1
+                            iconSize: Appearance.font.pixelSize.larger
+                            color: Anki.streak > 0 ? "#ff9800" : Appearance.colors.colSubtext
+                        }
+                        StyledText {
+                            text: Translation.tr("%1-day streak").arg(Anki.streak)
+                            font.weight: Font.Medium
+                            color: Appearance.colors.colOnPrimaryContainer
+                        }
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Appearance.font.pixelSize.smaller
+                        color: Appearance.colors.colSubtext
+                        text: Translation.tr("%1 reviews today").arg(Anki.reviewedToday)
+                    }
+                }
+            }
+
             // Closed, not installed, or no deck yet.
             StyledText {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                visible: !(Anki.connected && Anki.counts.found)
+                visible: !root.known
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 wrapMode: Text.Wrap
@@ -150,7 +208,7 @@ AbstractBackgroundWidget {
 
             StyledText {
                 Layout.fillWidth: true
-                visible: root.message.length > 0 && Anki.connected && Anki.counts.found
+                visible: root.message.length > 0 && root.known
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
                 font.pixelSize: Appearance.font.pixelSize.small
@@ -164,21 +222,22 @@ AbstractBackgroundWidget {
                 visible: Anki.enabled && Anki.installed !== false
 
                 WidgetButton {
-                    visible: Anki.connected && Anki.learningJapanese && !Anki.kanaDeckExists
+                    visible: root.known && Anki.learningJapanese && !Anki.kanaDeckExists
                     Layout.fillWidth: true
                     primary: !Anki.counts.found
                     symbol: "translate"
                     label: Translation.tr("Add the kana")
-                    onActivated: Anki.addKanaDeck(msg => root.say(msg))
+                    onActivated: Anki.open(() => Anki.addKanaDeck(msg => root.say(msg)))
                 }
                 WidgetButton {
                     visible: !Anki.connected || Anki.counts.found
                     Layout.fillWidth: true
                     primary: true
-                    symbol: Anki.connected ? "school" : "open_in_new"
-                    label: !Anki.connected ? Translation.tr("Open Anki")
+                    symbol: root.known ? "school" : "open_in_new"
+                    label: !root.known ? Translation.tr("Open Anki")
                         : root.total > 0 ? Translation.tr("Study") : Translation.tr("Done for today")
-                    onActivated: Anki.connected ? Anki.study() : Anki.open()
+                    // Study opens Anki first when it's closed.
+                    onActivated: root.known ? Anki.study() : Anki.open()
                 }
             }
 

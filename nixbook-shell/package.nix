@@ -124,6 +124,31 @@ let
     src = ./anki-addon;
   };
 
+  # The Anki collection read while Anki is closed (scripts/anki-read.py:
+  # the widget's counts, the lock screen's card, the `anki` tool's reads),
+  # on a snapshot, with Anki's own library (a copy of its `anki` package and
+  # the Python its Rust core is built for; already in the store with Anki).
+  ankiPy = pkgs.anki.python or pkgs.python3;
+  ankiLib = pkgs.runCommand "nixbook-anki-lib" { } ''
+    mkdir -p $out/${ankiPy.sitePackages}
+    cp -r ${pkgs.anki.lib}/${ankiPy.sitePackages}/anki $out/${ankiPy.sitePackages}/
+  '';
+  ankiRead = pkgs.writeShellScriptBin "nixbook-anki-read" ''
+    export PYTHONPATH=${ankiLib}/${ankiPy.sitePackages}
+    exec ${
+      ankiPy.withPackages (ps: [
+        ps.decorator
+        ps.distro
+        ps.markdown
+        ps.orjson
+        ps.protobuf
+        ps.requests
+        ps.pysocks
+        ps.typing-extensions
+      ])
+    }/bin/python3 -P ${./scripts/anki-read.py} "$@"
+  '';
+
   # A deck published as a GitHub release (Kaishi 1.5k) downloaded for the
   # shell's Anki to import (scripts/anki-fetch.sh, services/Anki.qml); curl,
   # jq and stat from the shell's PATH. Never AnkiWeb (its terms).
@@ -381,6 +406,7 @@ let
       shell.passthru.pythonEnv
       anthropicUsage # `anthropic-usage` — AnthropicUsage bar widget
       ankiFetch # `nixbook-anki-fetch` — a deck from a GitHub release (services/Anki.qml)
+      ankiRead # `nixbook-anki-read` — the Anki collection while Anki is closed
       chargeLimit # `nixbook-charge-limit` — the battery panel's charge limit (services/Battery.qml)
       echoCancel # `nixbook-echo-cancel rest on|off` — the canceller resting while nothing records (services/EchoCancel.qml)
       desktopMcp # `nixbook-desktop-mcp` — desktop tools of the AI chat
@@ -539,6 +565,7 @@ launcher.overrideAttrs (old: {
       jaReading
       ankiAddon
       ankiFetch
+      ankiRead
       ;
     youtubeLinks = {
       extension = youtubeLinksExtension;

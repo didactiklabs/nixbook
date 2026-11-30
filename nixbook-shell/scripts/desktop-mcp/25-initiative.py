@@ -1201,6 +1201,10 @@ def consider_event(cfg, event, now=None):
             if out and out["action"] != "none":
                 return out
         if not busy and not force:
+            # Anki cards due in the evening, none studied (79-anki.py).
+            out = anki_nudge(cfg, event, now)
+            if out and out["action"] != "none":
+                return out
             out = routine_idea(cfg, event, now)
             if out and (out["action"] != "none" or event.get("ideasNow")):
                 return out

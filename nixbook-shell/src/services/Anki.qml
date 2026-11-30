@@ -22,7 +22,8 @@ import qs.modules.common.functions
 Singleton {
     id: root
 
-    readonly property string url: "http://127.0.0.1:8765"
+    // AnkiConnect (NIXBOOK_ANKI_URL: another, for tests).
+    readonly property string url: Quickshell.env("NIXBOOK_ANKI_URL") || "http://127.0.0.1:8765"
     readonly property string cachePath: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/nixbook-shell/anki.json`
     // Anki is on (anki.enable): nothing is asked of Anki while it is off.
     readonly property bool enabled: Config.options?.anki?.enable ?? false
@@ -43,6 +44,21 @@ Singleton {
     // { new, learn, review, found } of the deck.
     property var counts: ({ "new": 0, learn: 0, review: 0, found: false })
     property bool kanaDeckExists: false
+    // The counts came from the collection as Anki last saved it (Anki
+    // closed: nixbook-anki-read on a snapshot), not from Anki itself.
+    property bool fromFile: false
+    // Reviews per day, today first: [[date, count]] (84 days: the widget's
+    // heatmap), and what follows from it.
+    property var history: []
+    readonly property int reviewedToday: root.history.length > 0 ? root.history[0][1] : 0
+    readonly property int streak: {
+        let n = 0;
+        for (let i = 0; i < root.history.length; i++) {
+            if (root.history[i][1] > 0) n++;
+            else if (i > 0) break; // today not studied yet doesn't break it
+        }
+        return n;
+    }
     // The top-level decks (an offered deck counts as added while its deck
     // is there).
     property var topDecks: []
@@ -156,13 +172,75 @@ Singleton {
 
     // ------------------------------------------------------------ state
 
+    // Anki closed: the same from the collection as Anki last saved it
+    // (nixbook-anki-read ACTION JSON, one at a time).
+    property var readQueue: []
+    function read(action, args, done) {
+        root.readQueue = [...root.readQueue, { action: action, args: args ?? {}, done: done }];
+        if (!reader.running) root.nextRead();
+    }
+    function nextRead() {
+        if (root.readQueue.length === 0) return;
+        const job = root.readQueue[0];
+        root.readQueue = root.readQueue.slice(1);
+        reader.job = job;
+        reader.command = ["nixbook-anki-read", job.action, JSON.stringify(job.args)];
+        reader.running = true;
+    }
+    Process {
+        id: reader
+        property var job: null
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const job = reader.job;
+                let r = null;
+                try { r = JSON.parse(text); } catch (e) {}
+                if (job?.done) job.done(r?.ok ? "" : (r?.error ?? "no answer"), r?.ok ? r.result : null);
+            }
+        }
+        onExited: Qt.callLater(root.nextRead)
+    }
+    // A history answer ([[date, count]], AnkiConnect's or the reader's) as
+    // the last 84 days, today first.
+    function setHistory(rows) {
+        const by = {};
+        for (const r of rows ?? []) if (Array.isArray(r)) by[r[0]] = r[1];
+        const out = [];
+        const day = new Date();
+        for (let i = 0; i < 84; i++) {
+            const d = new Date(day.getFullYear(), day.getMonth(), day.getDate() - i);
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            out.push([key, Number(by[key]) || 0]);
+        }
+        root.history = out;
+    }
+    function refreshFromFile(done) {
+        root.read("counts", { deck: root.deck }, (err, r) => {
+            if (err || !r) { root.refreshing = false; if (done) done(); return; }
+            root.fromFile = true;
+            root.counts = r.counts;
+            const list = r.decks ?? [];
+            root.kanaDeckExists = list.includes(AnkiCards.kanaDeck(root.japaneseDeck, "hiragana"));
+            root.topDecks = list.filter(n => n.indexOf("::") < 0);
+            root.read("history", { days: 84 }, (err2, rows) => {
+                if (!err2) root.setHistory(rows);
+                root.refreshing = false;
+                if ((Config.options?.anki?.lockScreen ?? true) && Date.now() - root.recentAt > 30 * 60000) root.loadRecent();
+                if (done) done();
+            });
+        });
+    }
+
     property bool refreshing: false
     function refresh(done) {
         if (root.refreshing) { if (done) done(); return; }
         root.refreshing = true;
         root.call("deckNames", {}, (err, names) => {
+            if (err === "unreachable") return root.refreshFromFile(done);
             if (err) { root.refreshing = false; if (done) done(); return; }
+            root.fromFile = false;
             root.refreshAccount();
+            root.call("getNumCardsReviewedByDay", {}, (e, rows) => { if (!e) root.setHistory(rows); });
             const list = names ?? [];
             root.kanaDeckExists = list.includes(AnkiCards.kanaDeck(root.japaneseDeck, "hiragana"));
             root.topDecks = list.filter(n => n.indexOf("::") < 0);
@@ -190,6 +268,8 @@ Singleton {
         const q = AnkiCards.deckQuery(deck);
         const got = (err, infos) => done(!err && infos ? AnkiCards.practiceCards(infos, 30) : null);
         root.call("findCards", { query: `${q} rated:14 -is:suspended` }, (err, ids) => {
+            // Closed: the same cards from the saved collection.
+            if (err === "unreachable") return root.read("recent", { deck: deck }, got);
             if (err) return got(err, null);
             const pick = list => root.call("cardsInfo", { cards: list.slice(-120) }, got);
             if ((ids ?? []).length >= 5) return pick(ids);

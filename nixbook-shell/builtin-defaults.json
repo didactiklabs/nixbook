@@ -64,7 +64,8 @@
       "news": false,
       "reactions": false,
       "readNotifications": false,
-      "improveIdeas": true
+      "improveIdeas": true,
+      "ankiNudge": true
     },
     "routines": {
       "enable": true,

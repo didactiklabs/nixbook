@@ -551,6 +551,10 @@ Singleton {
                     // proposed from what it saw go wrong (only with fixes or
                     // features on, where the fixer is): yes files it.
                     property bool improveIdeas: true
+                    // In the evening (19:00 to 23:00), once a day: Anki cards
+                    // due and none studied yet, said with the streak at stake
+                    // (anki.enable; no model, the usual gates).
+                    property bool ankiNudge: true
                 }
                 // The routines the user asked agents for ("whenever the music
                 // ends, play something", services/Routines.qml): run on their cue.

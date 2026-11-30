@@ -65,14 +65,14 @@ Without the shell's add-on, AnkiConnect's own import is used.
 ## Agents
 
 DAI and other agents reach your cards through desktop-mcp's `anki` tool
-while Anki is open: the decks and today's counts, a search in Anki's own
+(the reading, also with Anki closed: from its saved collection, said so): the decks and today's counts, a search in Anki's own
 syntax, how the studying goes (reviews per day, streak, pass rate, new,
 young and mature cards), the cards you fail most, and adding, fixing,
 tagging, suspending or moving cards (cards an agent adds are tagged
 `from-agent`). Deleting is asked to you first, in a notification. The
 schedule stays Anki's: no tool sets when a card comes back. DAI's
 [Japanese practice](./japanese#practise-with-dai) uses it to see your weak
-cards and how you're doing.
+cards and how you're doing. Adding, changing or deleting needs Anki open.
 
 ## What a card shows
 
@@ -86,10 +86,33 @@ with only a picture on its front isn't shown.
 
 The **Anki** desktop widget (**Settings → Desktop widgets**, or the desktop
 menu → Widgets) shows today's cards of the deck to study (with its subdecks)
-as Anki counts them: new, learning, due. **Study** opens Anki's review of
-that deck, starting Anki first when it is closed (its first start asks for a
-language and a profile). While you are [learning Japanese](./japanese) it
-also has **Add the kana** (until that deck exists) and **Practise** with DAI.
+as Anki counts them: new, learning, due; under them, the last 12 weeks of
+reviews (a column a week, today at the bottom right) and your **streak**
+(days in a row with reviews; today not studied yet doesn't break it).
+**Study** opens Anki's review of that deck, starting Anki first when it is
+closed (its first start asks for a language and a profile). While you are
+[learning Japanese](./japanese) it also has **Add the kana** (until that
+deck exists) and **Practise** with DAI.
+
+The counts and the heatmap don't need Anki open: with Anki closed they come
+from your collection as Anki last saved it. `nixbook-anki-read` makes a
+read-only copy of it (SQLite's backup, so a consistent one) in
+`$XDG_RUNTIME_DIR/nixbook-anki/`, again only when the collection changed,
+and reads it with Anki's own library: your file is never opened for
+writing. Anything that changes cards needs Anki open.
+
+## Studying reminder
+
+**Settings → AI assistant → On its own → Remind me to study Anki** (on by
+default, with Anki turned on): in the evening (19:00 to 23:00), once a day,
+when cards are due and nothing was studied today, DAI says so in its bubble
+(with your streak when it's at stake) and offers to open Anki. The numbers
+are Anki's, no model writes it, and it goes through DAI's usual gates: not
+while you're busy (Do Not Disturb, a meeting, a full-screen window), not in
+quiet hours, within its daily budget. "Don't tell me this" mutes it.
+
+DAI's weekly report (Usage habits) ends with your week in Anki: reviews,
+days studied, the streak and how many passed.
 
 ## On the lock screen
 
