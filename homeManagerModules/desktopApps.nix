@@ -11,6 +11,18 @@ let
   # itself); Linux only (an AppImage).
   meru = cfg.nixbookShellConfig.electronA11y pkgs.customPkgs.meru "meru";
   withMeru = pkgs.stdenv.hostPlatform.isLinux;
+  # Anki for everyone with desktopApps; where nixbook-shell runs, with the
+  # AnkiConnect add-on and the shell's own, which its Anki widget, lock
+  # screen card and deck imports talk to (anki.enable then works from the
+  # menu alone, and the shell doesn't install a second Anki).
+  anki =
+    if cfg.nixbookShellConfig.enable then
+      pkgs.anki.withAddons [
+        pkgs.ankiAddons.anki-connect
+        config.programs.nixbook-shell.package.passthru.ankiAddon
+      ]
+    else
+      pkgs.anki;
 in
 {
   options.customHomeManagerModules.desktopApps = {
@@ -27,6 +39,10 @@ in
 
           Office:
             - libreoffice — office suite (Writer, Calc, Impress, Draw…)
+
+          Learning:
+            - anki      — flashcards (with AnkiConnect and nixbook-shell's
+                          add-on where nixbook-shell runs)
 
           Communication & entertainment:
             - meru       — Gmail as a desktop app (mailto: links; Gmail links
@@ -73,6 +89,7 @@ in
         (cfg.nixbookShellConfig.electronA11y vesktop "vesktop") # discord
         pinta # paint
         wifi-qr
+        anki
       ]
       ++ lib.optional withMeru meru
       ++ lib.optionals (!cfg.zenBrowserConfig.enable) [
@@ -83,6 +100,8 @@ in
     xdg.mimeApps.defaultApplications."x-scheme-handler/mailto" = lib.mkIf withMeru (
       lib.mkDefault "meru.desktop"
     );
+    # The Anki above is the one the shell uses.
+    programs.nixbook-shell.anki.installApp = lib.mkIf cfg.nixbookShellConfig.enable false;
     customHomeManagerModules.zenBrowserConfig.openInApps = lib.mkIf withMeru (
       meru.nixbookOpenLinks or { }
     );

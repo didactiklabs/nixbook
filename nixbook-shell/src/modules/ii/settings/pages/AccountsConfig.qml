@@ -207,7 +207,7 @@ ContentPage {
                     wrapMode: Text.Wrap
                     color: Appearance.colors.colSubtext
                     font.pixelSize: Appearance.font.pixelSize.small
-                    text: Translation.tr("Add the Anki desktop widget to see today's cards and study them. The shell talks to Anki through its AnkiConnect add-on (code 2055492159), which comes with Anki when Anki is turned on in Nix. Learning Japanese uses it too.")
+                    text: Translation.tr("Add the Anki desktop widget to see today's cards and study them. The shell talks to Anki through its AnkiConnect add-on (code 2055492159), which comes with nixbook's desktop apps. Learning Japanese uses it too.")
                 }
             }
         }

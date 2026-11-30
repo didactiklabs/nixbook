@@ -26,7 +26,7 @@ in
     ../../totoro/khoa/nixbookShellConfig.nix
   ];
   home.packages = [
-    pkgs.anki
+    # (Anki comes with desktopApps.)
     pkgs.moonlight-qt
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y pkgs.slack "slack")
     pkgs.openfortivpn

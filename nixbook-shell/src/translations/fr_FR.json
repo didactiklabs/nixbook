@@ -645,5 +645,6 @@
   "No deck arrived in Downloads": "Aucun paquet n'est arrivé dans Téléchargements",
   "The download failed": "Le téléchargement a échoué",
   "Anki didn't answer": "Anki n'a pas répondu",
-  "Imported into Anki": "Importé dans Anki"
+  "Imported into Anki": "Importé dans Anki",
+  "Add the Anki desktop widget to see today's cards and study them. The shell talks to Anki through its AnkiConnect add-on (code 2055492159), which comes with nixbook's desktop apps. Learning Japanese uses it too.": "Ajoutez le widget Anki au bureau pour voir les cartes du jour et les réviser. La shell parle à Anki par son module AnkiConnect (code 2055492159), fourni avec les applications de bureau de nixbook. L'apprentissage du japonais l'utilise aussi."
 }
