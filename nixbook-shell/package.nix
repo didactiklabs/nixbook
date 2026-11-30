@@ -114,6 +114,15 @@ let
     }/bin/python3 -I ${./scripts/ja-ui-text.py} serve "$@"
   '';
 
+  # The shell's Anki add-on (anki-addon/): AnkiConnect actions for the
+  # AnkiWeb account (sign in with Anki's own window, status, sign out);
+  # installed with AnkiConnect by hm-module.nix (anki.enable in Nix).
+  ankiAddon = pkgs.anki-utils.buildAnkiAddon {
+    pname = "nixbook-shell";
+    version = "1.0";
+    src = ./anki-addon;
+  };
+
   # Claude usage reader for the AnthropicUsage bar widget (OpenCode OAuth).
   anthropicUsage = pkgs.writeShellScriptBin "anthropic-usage" (
     builtins.readFile ./scripts/anthropic-usage.sh
@@ -509,6 +518,7 @@ launcher.overrideAttrs (old: {
       ytmusic
       electronBridge
       jaReading
+      ankiAddon
       ;
     youtubeLinks = {
       extension = youtubeLinksExtension;

@@ -127,6 +127,34 @@ check(
   a.cleanField("日本[にほん]に 行[い]く") === "日本(にほん)に行(い)く",
   a.cleanField("日本[にほん]に 行[い]く"),
 );
+check(
+  "other brackets stay: a programming or maths card",
+  a.cleanField("array[i] = x[0] + [1]") === "array[i] = x[0] + [1]" &&
+    a.cleanField("CO[2] reacts") === "CO[2] reacts",
+  a.cleanField("array[i] = x[0] + [1]"),
+);
+const cloze = a.practiceCards(
+  [
+    {
+      cardId: 9,
+      interval: 2,
+      fields: {
+        Text: {
+          value: "The capital of {{c1::France}} is {{c2::Paris::city}}",
+          order: 0,
+        },
+        "Back Extra": { value: "Europe", order: 1 },
+      },
+    },
+  ],
+  5,
+);
+check(
+  "a cloze card: deletions hidden in front, answers on the back",
+  cloze[0].front === "The capital of […] is [city]" &&
+    cloze[0].back === "France · Paris · Europe",
+  cloze,
+);
 const infos = [
   {
     cardId: 1,
