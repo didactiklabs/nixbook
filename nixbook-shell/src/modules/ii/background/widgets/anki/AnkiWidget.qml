@@ -12,7 +12,8 @@ import qs.modules.ii.background.widgets
 // cards of anki.deck (from Anki, or with Anki closed from the collection as
 // it last saved it), the last 12 weeks of reviews and the streak, Study to
 // review them in Anki (opened first when closed); while learning Japanese
-// also Add the kana (while that deck isn't there) and Practise with DAI.
+// also Practise with DAI (the kana deck and the decks with audio are added
+// from Settings > General > Language).
 // Anki keeps the schedule.
 AbstractBackgroundWidget {
     id: root
@@ -202,7 +203,6 @@ AbstractBackgroundWidget {
                     : Anki.starting ? Translation.tr("Opening Anki…")
                     : !Anki.connected && Anki.windowOpen && !Anki.starting ? Translation.tr("Anki is open without its AnkiConnect add-on (code 2055492159)")
                     : !Anki.connected ? Translation.tr("Anki isn't open")
-                    : Anki.learningJapanese && !Anki.kanaDeckExists ? Translation.tr("No cards in this deck yet: start with the kana")
                     : Translation.tr("No cards in this deck yet"))
             }
 
@@ -221,14 +221,6 @@ AbstractBackgroundWidget {
                 spacing: 6
                 visible: Anki.enabled && Anki.installed !== false
 
-                WidgetButton {
-                    visible: root.known && Anki.learningJapanese && !Anki.kanaDeckExists
-                    Layout.fillWidth: true
-                    primary: !Anki.counts.found
-                    symbol: "translate"
-                    label: Translation.tr("Add the kana")
-                    onActivated: Anki.open(() => Anki.addKanaDeck(msg => root.say(msg)))
-                }
                 WidgetButton {
                     visible: !Anki.connected || Anki.counts.found
                     Layout.fillWidth: true
