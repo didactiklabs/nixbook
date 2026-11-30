@@ -35,9 +35,14 @@ Singleton {
     // worked turns as examples (models follow named techniques poorly
     // without them).
     readonly property var languageNames: ({ en: "English", fr: "French", de: "German", vi: "Vietnamese", es: "Spanish", it: "Italian", pt: "Portuguese", zh: "Chinese", ko: "Korean" })
-    function practicePrompt() {
+    // The language you set for the interface (language.ui), by name: what
+    // DAI explains and talks in while the interface is in Japanese.
+    function baseLanguageName() {
         const code = (Translation.baseLanguageCode.split(/[_.@-]/)[0] || "en").toLowerCase();
-        const lang = root.languageNames[code] ?? "English";
+        return root.languageNames[code] ?? "English";
+    }
+    function practicePrompt() {
+        const lang = root.baseLanguageName();
         // Their Anki cards (front — back), weakest first; the kana ones apart.
         const cards = Anki.enabled ? Anki.practiceCards : [];
         const form = c => c.back ? `${c.front} — ${c.back}` : c.front;

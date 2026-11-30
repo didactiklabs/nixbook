@@ -55,6 +55,20 @@ Singleton {
         if (root.japaneseOn) root.peeking = !root.peeking;
     }
 
+    // What the shell says to DAI, or in your name in a conversation with it
+    // (the Japanese practice's first message, the dates in its context): in
+    // your own language (language.ui) even while the interface is in
+    // Japanese. Said in Japanese, it made DAI answer in nothing but
+    // Japanese, too hard to learn from.
+    function trSaid(text) {
+        if (!text) return "";
+        const key = text.toString();
+        if (!root.japaneseOn) return root.tr(key);
+        const b = root.baseTranslations[key];
+        return b ? root.clean(b) : key;
+    }
+    readonly property var saidLocale: root.japaneseOn ? Qt.locale(root.baseLanguageCode) : root.locale
+
     // The learning aids (while learning Japanese): your language's strings
     // and each Japanese string's romaji, by English key; and the shown text
     // → its key, to say what is on screen (hint(), readingFor()).
