@@ -643,5 +643,7 @@
   "Added": "Ajouté",
   "Cancelled": "Annulé",
   "No deck arrived in Downloads": "Aucun paquet n'est arrivé dans Téléchargements",
-  "The download failed": "Le téléchargement a échoué"
+  "The download failed": "Le téléchargement a échoué",
+  "Anki didn't answer": "Anki n'a pas répondu",
+  "Imported into Anki": "Importé dans Anki"
 }

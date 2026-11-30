@@ -68,8 +68,6 @@ Singleton {
     property bool sidebarRightPeek: false
     property bool mediaControlsOpen: false
     property bool settingsOpen: false
-    // The Anki review window (modules/ii/anki/AnkiReview.qml).
-    property bool ankiReviewOpen: false
     property bool osdVolumeOpen: false
     property bool oskOpen: false
     property bool overlayOpen: false

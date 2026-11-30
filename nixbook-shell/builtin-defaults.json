@@ -137,8 +137,7 @@
   "anki": {
     "deck": "",
     "enable": false,
-    "lockScreen": true,
-    "server": ""
+    "lockScreen": true
   },
   "appearance": {
     "loadingScreen": {

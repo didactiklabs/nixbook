@@ -408,22 +408,6 @@ from (right click: the next track). On AZERTY, Ctrl and the digit-row key
 
 ---
 
-## Anki review window (nixbook-shell)
-
-Source: `nixbook-shell/src/modules/ii/anki/AnkiReviewContent.qml`. Opened by
-the Anki widget's **Study** (or `nixbook-shell ipc call anki review`). On
-AZERTY, the digit-row keys without Shift (`&` `é` `"` `'`) work too, and the
-numpad's `1`–`4` with Num Lock on or off.
-
-| Keybind           | Action                                    |
-| ----------------- | ----------------------------------------- |
-| `Space` / `Enter` | Show the answer; once shown: Good         |
-| `1` `2` `3` `4`   | Again, Hard, Good, Easy (answer shown)    |
-| `Ctrl+Z`          | Undo the last answer                      |
-| `Esc`             | Close (syncs with AnkiWeb when signed in) |
-
----
-
 ## Power menu (nixbook-shell)
 
 Source: `nixbook-shell/src/modules/ii/sessionScreen/SessionScreen.qml`.

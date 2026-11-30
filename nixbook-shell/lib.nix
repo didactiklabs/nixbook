@@ -44,6 +44,8 @@ rec {
     "ai.initiative.pair"
     "ai.initiative.pairReadScreen"
     "ai.teach"
+    # The shell's own Anki client went back to the Anki app (2026-11-30).
+    "anki.server"
     "appearance.wallpaperTheming.apps.slack"
     "appearance.wallpaperTheming.apps.youtube"
     "apps.manageUser"

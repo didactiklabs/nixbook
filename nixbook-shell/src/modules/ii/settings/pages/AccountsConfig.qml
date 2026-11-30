@@ -44,7 +44,7 @@ ContentPage {
         Layout.fillHeight: true
         spacing: 20
 
-        // Anki in the shell (services/Anki.qml, nixbook-anki; no Anki app).
+        // Anki (services/Anki.qml): the Anki app through AnkiConnect.
         ContentSection {
             icon: "style"
             shape: MaterialShape.Shape.PuffyDiamond
@@ -78,18 +78,16 @@ ContentPage {
                         onTriggered: Config.options.anki.deck = ankiDeckField.value.trim()
                     }
                 }
-                // The AnkiWeb account: the same cards and progress as Anki's
-                // phone apps and ankiweb.net (services/Anki.qml signs in and
-                // syncs itself; no Anki app). The password goes to AnkiWeb
-                // once; only its sync key is kept, in the keyring.
+                // The AnkiWeb account: your cards on Anki's phone apps and
+                // ankiweb.net. Signing in happens in Anki's own window.
                 Item {
                     id: ankiWeb
                     visible: Config.options.anki.enable
                     Layout.fillWidth: true
                     implicitHeight: ankiWebColumn.implicitHeight
                     property string message: ""
-                    property bool busy: false
                     property bool confirmSignOut: false
+                    // Asked while this is on screen.
                     onVisibleChanged: Anki.watch(ankiWeb, ankiWeb.visible)
                     Component.onCompleted: Anki.watch(ankiWeb, ankiWeb.visible)
                     Component.onDestruction: Anki.watch(ankiWeb, false)
@@ -97,16 +95,6 @@ ContentPage {
                         id: confirmTimer
                         interval: 3000
                         onTriggered: ankiWeb.confirmSignOut = false
-                    }
-                    function signIn() {
-                        if (ankiWeb.busy || !ankiEmail.text.trim() || !ankiPassword.text) return;
-                        ankiWeb.busy = true;
-                        ankiWeb.message = Translation.tr("Signing in…");
-                        Anki.signIn(ankiEmail.text.trim(), ankiPassword.text, (err) => {
-                            ankiWeb.busy = false;
-                            ankiPassword.text = "";
-                            ankiWeb.message = err ? err : Translation.tr("Synced");
-                        });
                     }
                     ColumnLayout {
                         id: ankiWebColumn
@@ -125,39 +113,24 @@ ContentPage {
                                 Layout.fillWidth: true
                                 wrapMode: Text.Wrap
                                 color: Appearance.colors.colOnSecondaryContainer
-                                text: Anki.signedIn ? Translation.tr("AnkiWeb: signed in as %1").arg(Anki.user)
-                                    : Translation.tr("AnkiWeb: not signed in")
+                                text: !Anki.connected ? Translation.tr("Open Anki to see your AnkiWeb account")
+                                    : Anki.signedIn ? Translation.tr("AnkiWeb: signed in as %1").arg(Anki.account.user)
+                                    : Anki.accountSupported ? Translation.tr("AnkiWeb: not signed in")
+                                    : Translation.tr("Sign in to AnkiWeb in Anki: Tools > Preferences > Syncing")
                             }
-                        }
-                        // Signed out: email and password (a free AnkiWeb account).
-                        MaterialTextField {
-                            id: ankiEmail
-                            visible: !Anki.signedIn
-                            Layout.fillWidth: true
-                            placeholderText: Translation.tr("AnkiWeb email")
-                            onAccepted: ankiPassword.forceActiveFocus()
-                        }
-                        MaterialTextField {
-                            id: ankiPassword
-                            visible: !Anki.signedIn
-                            Layout.fillWidth: true
-                            placeholderText: Translation.tr("Password")
-                            echoMode: TextInput.Password
-                            onAccepted: ankiWeb.signIn()
                         }
                         ConfigRow {
                             uniform: true
                             RippleButtonWithIcon {
-                                visible: !Anki.signedIn
-                                enabled: !ankiWeb.busy && ankiEmail.text.trim().length > 0 && ankiPassword.text.length > 0
+                                visible: !Anki.signedIn && (Anki.accountSupported || !Anki.connected)
                                 Layout.fillWidth: true
                                 buttonRadius: Appearance.rounding.normal
                                 materialIcon: "login"
-                                mainText: Translation.tr("Sign in to AnkiWeb")
-                                onClicked: ankiWeb.signIn()
+                                mainText: Anki.connected ? Translation.tr("Sign in to AnkiWeb") : Translation.tr("Open Anki")
+                                onClicked: Anki.connected ? Anki.signIn() : Anki.open()
                             }
                             RippleButtonWithIcon {
-                                visible: Anki.signedIn
+                                visible: Anki.signedIn || (Anki.connected && !Anki.accountSupported)
                                 Layout.fillWidth: true
                                 buttonRadius: Appearance.rounding.normal
                                 materialIcon: "sync"
@@ -177,59 +150,18 @@ ContentPage {
                                 }
                             }
                         }
-                        // Both sides changed in a way that can't be merged.
-                        ConfigRow {
-                            visible: Anki.conflict !== null
-                            uniform: true
-                            RippleButtonWithIcon {
-                                Layout.fillWidth: true
-                                buttonRadius: Appearance.rounding.normal
-                                materialIcon: "cloud_download"
-                                mainText: Translation.tr("Keep AnkiWeb's cards")
-                                onClicked: Anki.fullSync(false, err => ankiWeb.message = err ? err : Translation.tr("Synced"))
-                            }
-                            RippleButtonWithIcon {
-                                Layout.fillWidth: true
-                                buttonRadius: Appearance.rounding.normal
-                                materialIcon: "cloud_upload"
-                                mainText: Translation.tr("Keep the cards here")
-                                onClicked: Anki.fullSync(true, err => ankiWeb.message = err ? err : Translation.tr("Synced"))
-                            }
-                        }
                         StyledText {
                             Layout.leftMargin: 8
-                            Layout.fillWidth: true
-                            visible: ankiWeb.message.length > 0 || Anki.conflict !== null
-                            wrapMode: Text.Wrap
-                            text: Anki.conflict !== null ? Translation.tr("Your cards here and on AnkiWeb both changed in a way that can't be merged. Keep which?") : ankiWeb.message
+                            visible: ankiWeb.message.length > 0
+                            text: ankiWeb.message
                             font.pixelSize: Appearance.font.pixelSize.small
                             color: Appearance.colors.colSubtext
                         }
                     }
                 }
-                // A self-hosted sync server instead of AnkiWeb (Anki's
-                // anki-sync-server); empty: AnkiWeb. Used at the next sign-in.
-                ConfigTextArea {
-                    configKey: "anki.server";
-                    shown: Config.options.anki.enable && !Anki.signedIn
-                    enabled: !nixManaged;
-                    id: ankiServerField
-                    Layout.fillWidth: true
-                    fieldWidth: 250
-                    buttonIcon: "dns"
-                    text: Translation.tr("Sync server")
-                    placeholderText: "AnkiWeb"
-                    value: Config.options.anki.server
-                    onValueChanged: ankiServerTimer.restart()
-                    Timer {
-                        id: ankiServerTimer
-                        interval: 600
-                        onTriggered: Config.options.anki.server = ankiServerField.value.trim()
-                    }
-                }
                 // A deck someone shared (ankiweb.net/shared, GitHub): the
-                // .apkg file downloaded in the browser, imported here with
-                // its sounds and pictures (no Anki app to import it with).
+                // .apkg file downloaded in the browser, handed to Anki
+                // (its sounds and pictures too, cards new).
                 ColumnLayout {
                     id: ankiImport
                     visible: Config.options.anki.enable
@@ -275,7 +207,7 @@ ContentPage {
                     wrapMode: Text.Wrap
                     color: Appearance.colors.colSubtext
                     font.pixelSize: Appearance.font.pixelSize.small
-                    text: Translation.tr("Flashcards with Anki's scheduler, in the shell: no Anki app needed. Sign in to AnkiWeb to have the same cards and progress as Anki on your phone. Add the Anki desktop widget to see today's cards; Study opens the review.")
+                    text: Translation.tr("Add the Anki desktop widget to see today's cards and study them. The shell talks to Anki through its AnkiConnect add-on (code 2055492159), which comes with Anki when Anki is turned on in Nix. Learning Japanese uses it too.")
                 }
             }
         }
