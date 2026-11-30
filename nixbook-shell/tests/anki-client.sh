@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The shell's own Anki client (nixbook-anki, scripts/anki-client.py), with no
-# Anki app: adding the kana deck, reviewing with Anki's scheduler (the queue,
-# counts, undo, a wrong card refused), and syncing two collections through
+# Anki app: a collection filled with a small deck (addNotes, which only the
+# tests use), reviewing with Anki's scheduler (the queue, counts, undo, a
+# wrong card refused), and syncing two collections through
 # Anki's own sync server (anki-sync-server, nixpkgs) with a stand-in keyring:
 # sign-in (a wrong password refused), a first upload, a fresh download, a
 # review and a new note going both ways, sign-out.
@@ -40,18 +41,18 @@ for _ in $(seq 50); do
   sleep 0.1
 done
 
-notes=$(node -e '
-const fs = require("fs");
-const s = fs.readFileSync(process.argv[1], "utf8").replace(/^\.pragma library/m, "");
-const a = new Function(s + "\nreturn { kanaNotes, models, wordNote }")();
-console.log(JSON.stringify({ models: a.models(), kana: a.kanaNotes("Japanese"),
-  word: a.wordNote({ w: "猫", r: "ねこ", m: "cat" }, "Japanese") }));
-' "$shell/src/modules/common/functions/anki_cards.js")
-
-CLIENT="$client/bin/nixbook-anki" TMP="$tmp" ENDPOINT="http://127.0.0.1:$port/" NOTES="$notes" python3 - <<'EOF'
+CLIENT="$client/bin/nixbook-anki" TMP="$tmp" ENDPOINT="http://127.0.0.1:$port/" python3 - <<'EOF'
 import json, os, subprocess, sys
 
-tmp, notes = os.environ["TMP"], json.loads(os.environ["NOTES"])
+tmp = os.environ["TMP"]
+# A small deck of the user's kind (the shell itself adds none): a basic note
+# type, 20 cards in order.
+KANA = "あa いi うu えe おo かka きki くku けke こko さsa しshi すsu せse そso たta ちchi つtsu てte とto".split()
+model = {"modelName": "Basic test", "inOrderFields": ["Front", "Back"], "css": "",
+         "cardTemplates": [{"Name": "Card 1", "Front": "{{Front}}", "Back": "{{FrontSide}}<hr id=answer>{{Back}}"}]}
+note = lambda front, back: {"deckName": "Japanese", "modelName": "Basic test", "fields": {"Front": front, "Back": back},
+                            "options": {"allowDuplicate": False, "duplicateScope": "deck"}, "tags": ["test"]}
+notes = {"models": [model], "kana": [note(k[0], k[1:]) for k in KANA], "word": note("猫", "ねこ cat")}
 failed = 0
 
 
@@ -81,9 +82,9 @@ def client(name):
 ep = os.environ["ENDPOINT"]
 pa, A = client("A")
 r = A("addNotes", models=notes["models"], notes=notes["kana"])
-check("211 kana added", r == {"added": 211, "skipped": 0}, r)
+check("20 notes added", r == {"added": 20, "skipped": 0}, r)
 r = A("addNotes", models=notes["models"], notes=notes["kana"])
-check("added again: all skipped", r == {"added": 0, "skipped": 211}, r)
+check("added again: all skipped", r == {"added": 0, "skipped": 20}, r)
 
 r = A("next", deck="Japanese")
 check("the first card is あ, new, with Anki's intervals",
@@ -98,9 +99,9 @@ check("a card that isn't the one shown is refused",
       "error" in A("answer", deck="Japanese", cardId=1, ease=3))
 r = A("undo", deck="Japanese")
 check("undo gives the card back", r["counts"]["new"] == first["new"], r["counts"])
-s = A("status", deck="Japanese", japaneseDeck="Japanese")
-check("status: counts, the kana deck, 211 cards, signed out",
-      s["counts"]["found"] and s["kanaDeck"] and s["cards"] == 211 and s["user"] is None, s)
+s = A("status", deck="Japanese")
+check("status: counts, 20 cards, signed out",
+      s["counts"]["found"] and s["cards"] == 20 and s["user"] is None, s)
 check("sync signed out is refused", "error" in A("sync"))
 
 check("a wrong password is refused", "error" in A("login", "nope", user="tester", endpoint=ep))
@@ -112,7 +113,7 @@ pb, B = client("B")
 check("a fresh client signs in", B("login", "hunter2", user="tester", endpoint=ep) == {"user": "tester"})
 r = B("sync")
 check("its first sync: download", r.get("full") == "download", r)
-check("it has the 211 cards", B("status", deck="Japanese")["cards"] == 211)
+check("it has the 20 cards", B("status", deck="Japanese")["cards"] == 20)
 
 r = B("next", deck="Japanese")
 B("answer", deck="Japanese", cardId=r["card"]["id"], ease=3)
@@ -120,9 +121,9 @@ check("a review there syncs", B("sync").get("done") is True)
 check("and reaches the first", A("sync").get("done") is True and A("status", deck="Japanese")["counts"]["learn"] == 1)
 A("addNotes", models=notes["models"], notes=[notes["word"]])
 A("sync")
-check("a new note reaches the other", B("sync").get("done") and B("status")["cards"] == 212)
+check("a new note reaches the other", B("sync").get("done") and B("status")["cards"] == 21)
 recent = A("recent", deck="Japanese")
-check("recent cards carry their fields", recent and "Kana" in recent[0]["fields"], recent[:1])
+check("recent cards carry their fields", recent and "Front" in recent[0]["fields"], recent[:1])
 
 check("sign out", A("logout") == {"user": None} and "error" in A("sync"))
 for p in (pa, pb):

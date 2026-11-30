@@ -339,8 +339,8 @@ ContentPage {
                     text: Translation.tr("The whole interface in Japanese, in place of the interface language, with how to read it in small romaji under the text where there is room. Mod+Shift+J or the あ button shows your language for a moment.")
                 }
                 // Japanese in Anki (services/Anki.qml, with anki.enable in
-                // Settings > Apps & accounts > Anki): the deck the kana and
-                // DAI's words go into, and DAI's practice reads.
+                // Settings > Apps & accounts > Anki): the user's deck DAI's
+                // practice reads (the shell adds no cards).
                 ConfigTextArea {
                     configKey: "language.japanese.ankiDeck";
                     shown: Config.options.anki.enable
@@ -359,27 +359,6 @@ ContentPage {
                         onTriggered: Config.options.language.japanese.ankiDeck = ankiDeckField.value.trim()
                     }
                 }
-                ConfigRow {
-                    shown: Config.options.anki.enable
-                    uniform: true
-                    RippleButtonWithIcon {
-                        Layout.fillWidth: true
-                        buttonRadius: Appearance.rounding.normal
-                        materialIcon: "translate"
-                        mainText: Translation.tr("Add the kana deck to Anki")
-                        onClicked: Anki.addKanaDeck(msg => kanaMessage.text = msg)
-                    }
-                }
-                StyledText {
-                    id: kanaMessage
-                    Layout.leftMargin: 8
-                    Layout.rightMargin: 8
-                    Layout.fillWidth: true
-                    visible: text.length > 0 && Config.options.anki.enable
-                    wrapMode: Text.Wrap
-                    color: Appearance.colors.colSubtext
-                    font.pixelSize: Appearance.font.pixelSize.small
-                }
                 StyledText {
                     Layout.leftMargin: 8
                     Layout.rightMargin: 8
@@ -388,7 +367,7 @@ ContentPage {
                     color: Appearance.colors.colSubtext
                     font.pixelSize: Appearance.font.pixelSize.small
                     text: Config.options.anki.enable
-                        ? Translation.tr("The kana deck (hiragana, then katakana, in the order they are taught) and DAI's new words go into this deck; DAI's practice uses its cards.")
+                        ? Translation.tr("DAI's Japanese practice uses the cards of this deck, one of your own.")
                         : Translation.tr("To learn with flashcards, turn on Anki in Settings > Apps & accounts.")
                 }
             }

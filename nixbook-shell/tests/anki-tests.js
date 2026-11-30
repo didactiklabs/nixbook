@@ -1,7 +1,6 @@
-// Learning Japanese through Anki (src/modules/common/functions/
-// anki_cards.js) under node: the kana deck in teaching order, the recap's
-// words, a card's fields as plain text, today's counts and the deck
-// searches. Run by japanese.sh.
+// Reading the user's Anki decks (src/modules/common/functions/
+// anki_cards.js) under node: a card's fields as plain text, today's counts
+// and the deck searches. Run by japanese.sh.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -14,7 +13,7 @@ const src = fs
   .replace(/^\.pragma library/m, "");
 const a = new Function(
   src +
-    "\nreturn { kana, kanaNotes, kanaDeck, practiceDeck, deckQuery, parseWords, wordNote, cleanField, practiceCards, isKanaCard, deckCounts, statsDecks, lockCard, models, KANA_MODEL, WORD_MODEL }",
+    "\nreturn { deckQuery, cleanField, practiceCards, isKanaCard, deckCounts, statsDecks, lockCard }",
 )();
 
 let failed = 0,
@@ -28,89 +27,6 @@ function check(name, ok, detail) {
     );
   }
 }
-
-// The kana deck.
-const k = a.kana();
-const hira = k.filter((x) => x.script === "hiragana");
-const kata = k.filter((x) => x.script === "katakana");
-check(
-  "105 hiragana, 106 katakana (ー too)",
-  hira.length === 105 && kata.length === 106,
-  [hira.length, kata.length],
-);
-check("46 basic hiragana", hira.filter((x) => x.basic).length === 46);
-check(
-  "taught in order: あ first, then the あ row, hiragana before katakana",
-  k[0].kana === "あ" &&
-    k[4].kana === "お" &&
-    k[5].kana === "か" &&
-    k.findIndex((x) => x.script === "katakana") === 105,
-);
-check(
-  "katakana from hiragana",
-  kata.some((x) => x.kana === "シャ" && x.romaji === "sha") &&
-    kata.some((x) => x.kana === "ン" && x.basic),
-);
-check(
-  "を is said o, typed wo",
-  hira.find((x) => x.kana === "を").romaji === "o" &&
-    /wo/.test(hira.find((x) => x.kana === "を").note),
-);
-check(
-  "Hepburn romaji",
-  ["し=shi", "ち=chi", "つ=tsu", "ふ=fu", "じゃ=ja"].every((p) => {
-    const [kk, r] = p.split("=");
-    return hira.find((x) => x.kana === kk).romaji === r;
-  }),
-);
-const notes = a.kanaNotes("Japanese");
-check(
-  "kana notes: their decks under the user's, hiragana sorted first",
-  notes[0].deckName === "Japanese::Kana::1 Hiragana" &&
-    notes[notes.length - 1].deckName === "Japanese::Kana::2 Katakana" &&
-    notes[0].modelName === a.KANA_MODEL &&
-    notes[0].fields.Kana === "あ" &&
-    notes[0].options.allowDuplicate === false,
-  notes[0],
-);
-check(
-  "the note types name the fields the notes use",
-  a
-    .models()
-    .find((m) => m.modelName === a.KANA_MODEL)
-    .inOrderFields.join() === Object.keys(notes[0].fields).join() &&
-    a
-      .models()
-      .find((m) => m.modelName === a.WORD_MODEL)
-      .inOrderFields.join() === "Word,Reading,Meaning",
-);
-
-// The recap's words.
-const w = a.parseWords(
-  "旅行|りょこう|trip; 準備|じゅんび|getting ready\n旅行|x|y",
-);
-check(
-  "word|reading|meaning, ; or new lines, duplicates once",
-  w.length === 2 &&
-    w[0].w === "旅行" &&
-    w[0].r === "りょこう" &&
-    w[1].m === "getting ready",
-  w,
-);
-check(
-  "words alone (the older form)",
-  JSON.stringify(a.parseWords("猫 犬、鳥").map((x) => x.w)) ===
-    JSON.stringify(["猫", "犬", "鳥"]),
-);
-check("nothing", a.parseWords("  ").length === 0);
-const wn = a.wordNote({ w: "<b>猫</b>", r: "ねこ", m: "cat" }, "Japanese");
-check(
-  "a word note: the practice deck, its text escaped",
-  wn.deckName === "Japanese::DAI practice" &&
-    wn.modelName === a.WORD_MODEL &&
-    wn.fields.Word === "&lt;b&gt;猫&lt;/b&gt;",
-  wn,
-);
 
 // A card's text.
 check(
@@ -230,11 +146,6 @@ check(
     a.deckQuery('My "JP"') === '"deck:My \\"JP\\""' &&
     a.deckQuery("") === "deck:*",
   a.deckQuery('My "JP"'),
-);
-check(
-  "decks under the user's (none set: Japanese)",
-  a.kanaDeck("", "katakana") === "Japanese::Kana::2 Katakana" &&
-    a.practiceDeck("JP") === "JP::DAI practice",
 );
 
 console.log(`${passed} passed, ${failed} failed`);
