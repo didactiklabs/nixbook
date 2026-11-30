@@ -2825,5 +2825,11 @@
     "Import an Anki deck": "Ankiデッキをインポート",
     "Importing…": "インポート中…",
     "Import a deck (.apkg)…": "デッキをインポート（.apkg）…",
-    "A shared deck: download its .apkg file (ankiweb.net/shared), then import it here. Its cards come in new.": "共有デッキ：.apkgファイルをダウンロードして（ankiweb.net/shared）、ここでインポートします。カードは新規として入ります。"
+    "A shared deck: download its .apkg file (ankiweb.net/shared), then import it here. Its cards come in new.": "共有デッキ：.apkgファイルをダウンロードして（ankiweb.net/shared）、ここでインポートします。カードは新規として入ります。",
+    "Hiragana and katakana, each with a male and a female voice, mnemonics and stroke order (from AnkiWeb: press Download there)": "ひらがなとカタカナ。男性と女性の音声、覚え方、書き順つき（AnkiWebから：そこでDownloadを押す）",
+    "The first 1,500 words, each with its audio and an example sentence with audio (about 110 MB)": "最初の1,500語。それぞれ音声と、音声つきの例文（約110 MB）",
+    "Downloading… %1%": "ダウンロード中… %1%",
+    "Press Download on the page that opened: it is added when it lands in Downloads": "開いたページでDownloadを押してください。ダウンロードされると追加されます",
+    "Added": "追加済み",
+    "No deck arrived in Downloads": "ダウンロードにデッキがありません"
 }

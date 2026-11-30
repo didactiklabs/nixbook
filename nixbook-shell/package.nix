@@ -140,6 +140,13 @@ let
     exec ${ankiPython}/bin/python3 -P ${./scripts/anki-client.py} "$@"
   '';
 
+  # A deck published as a GitHub release (Kaishi 1.5k) downloaded for the
+  # shell's Anki to import (scripts/anki-fetch.sh, services/Anki.qml); curl,
+  # jq and stat from the shell's PATH. Never AnkiWeb (its terms).
+  ankiFetch = pkgs.writeShellScriptBin "nixbook-anki-fetch" ''
+    exec ${pkgs.bash}/bin/bash ${./scripts/anki-fetch.sh} "$@"
+  '';
+
   # Claude usage reader for the AnthropicUsage bar widget (OpenCode OAuth).
   anthropicUsage = pkgs.writeShellScriptBin "anthropic-usage" (
     builtins.readFile ./scripts/anthropic-usage.sh
@@ -390,6 +397,7 @@ let
       shell.passthru.pythonEnv
       anthropicUsage # `anthropic-usage` — AnthropicUsage bar widget
       ankiClient # `nixbook-anki` — the shell's Anki client, AnkiWeb sync (services/Anki.qml)
+      ankiFetch # `nixbook-anki-fetch` — a deck from a GitHub release (services/Anki.qml)
       chargeLimit # `nixbook-charge-limit` — the battery panel's charge limit (services/Battery.qml)
       echoCancel # `nixbook-echo-cancel rest on|off` — the canceller resting while nothing records (services/EchoCancel.qml)
       desktopMcp # `nixbook-desktop-mcp` — desktop tools of the AI chat
@@ -547,6 +555,7 @@ launcher.overrideAttrs (old: {
       electronBridge
       jaReading
       ankiClient
+      ankiFetch
       ;
     youtubeLinks = {
       extension = youtubeLinksExtension;

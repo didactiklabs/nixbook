@@ -114,18 +114,26 @@ way. Anki shows new cards in the order they were added, 20 a day by default
 
 ### Decks with audio
 
-The built-in kana deck has no sound. To hear each word, import a shared
-deck ([Importing a shared deck](./anki#importing-a-shared-deck)) into your
-Japanese deck. The ones most recommended in 2026:
+The built-in kana deck has no sound. Under **Interface in Japanese** (with
+Anki on), **Add** puts one of the decks most recommended in 2026 in your
+collection:
 
 - **Kana with audio**: [Japanese Kana (Hiragana, Katakana, Mnemonics, 2x
   Audio, Stroke)](https://ankiweb.net/shared/info/1133476087): each kana
-  with a male and a female voice, Tofugu's mnemonics and the stroke order;
-  or Tofugu's own decks.
+  with a male and a female voice, Tofugu's mnemonics and the stroke order.
+  It is only on AnkiWeb, whose terms allow nothing but a browser and Anki's
+  own apps: **Add** opens its page in the browser, you press **Download**
+  there, and the shell imports the file when it lands in Downloads (within
+  20 minutes).
 - **First words**: [Kaishi 1.5k](https://ankiweb.net/shared/info/1196762551)
   (also on GitHub): the 1,500 most useful words, each with its audio, an
   example sentence with audio and its pitch accent; kept up to date. About
-  ten new words a day takes five months. Then Core 2k/6k for more.
+  ten new words a day takes five months. Then Core 2k/6k for more. **Add**
+  downloads its author's latest GitHub release (about 110 MB) and imports
+  it in one click.
+
+Any other shared deck: [Importing a shared deck](./anki#importing-a-shared-deck).
+`nixbook-shell ipc call anki addDeck kaishi|kanaAudio`, `anki offers`.
 
 Kaishi is words only: grammar comes from elsewhere (and DAI's practice).
 

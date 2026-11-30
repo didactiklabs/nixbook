@@ -634,5 +634,14 @@
   "Import an Anki deck": "Importer un paquet Anki",
   "Importing…": "Importation…",
   "Import a deck (.apkg)…": "Importer un paquet (.apkg)…",
-  "A shared deck: download its .apkg file (ankiweb.net/shared), then import it here. Its cards come in new.": "Un paquet partagé : téléchargez son fichier .apkg (ankiweb.net/shared), puis importez-le ici. Ses cartes arrivent comme nouvelles."
+  "A shared deck: download its .apkg file (ankiweb.net/shared), then import it here. Its cards come in new.": "Un paquet partagé : téléchargez son fichier .apkg (ankiweb.net/shared), puis importez-le ici. Ses cartes arrivent comme nouvelles.",
+  "Hiragana and katakana, each with a male and a female voice, mnemonics and stroke order (from AnkiWeb: press Download there)": "Hiragana et katakana, chacun avec une voix d'homme et de femme, des moyens mnémotechniques et l'ordre des traits (sur AnkiWeb : appuyez sur Download)",
+  "The first 1,500 words, each with its audio and an example sentence with audio (about 110 MB)": "Les 1 500 premiers mots, chacun avec son audio et une phrase d'exemple avec audio (environ 110 Mo)",
+  "Downloading… %1%": "Téléchargement… %1 %",
+  "Downloading…": "Téléchargement…",
+  "Press Download on the page that opened: it is added when it lands in Downloads": "Appuyez sur Download sur la page ouverte : il est ajouté quand il arrive dans Téléchargements",
+  "Added": "Ajouté",
+  "Cancelled": "Annulé",
+  "No deck arrived in Downloads": "Aucun paquet n'est arrivé dans Téléchargements",
+  "The download failed": "Le téléchargement a échoué"
 }

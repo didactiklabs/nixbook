@@ -37,6 +37,7 @@ Singleton {
     property var counts: ({ "new": 0, learn: 0, review: 0, found: false })
     property int cardCount: 0
     property bool kanaDeckExists: false
+    property var topDecks: []
     // The AnkiWeb account ("" while signed out).
     property string user: ""
     readonly property bool signedIn: root.user.length > 0
@@ -150,6 +151,7 @@ Singleton {
                 root.counts = r.counts;
                 root.cardCount = r.cards;
                 root.kanaDeckExists = r.kanaDeck;
+                root.topDecks = r.topDecks ?? [];
                 root.user = r.user ?? "";
                 root.mediaSyncing = !!r.media?.active;
                 root.mediaDir = r.mediaDir ?? "";
@@ -210,11 +212,13 @@ Singleton {
     // the collection, with its sounds and pictures, synced after →
     // done(message, error).
     property bool importing: false
+    property var lastImportDecks: []
     function importPackage(path, done) {
         if (root.importing) { if (done) done("", Translation.tr("An import is already running")); return; }
         root.importing = true;
         root.call("importPackage", { path: path }, (err, r) => {
             root.importing = false;
+            root.lastImportDecks = r?.decks ?? [];
             if (!err) { root.refresh(); if (root.signedIn) root.syncNow(); }
             if (done) done(err ? "" : root.importText(r), err);
         });
@@ -226,6 +230,146 @@ Singleton {
         return deck ? Translation.tr("%1 cards added, in %2").arg(r.cards).arg(deck)
             : Translation.tr("%1 cards added").arg(r.cards);
     }
+    // ------------------------------------------------------------ offered decks
+
+    // Decks for learning Japanese, added in a click (Settings > General >
+    // Language, while learning Japanese). A GitHub release is downloaded
+    // directly (nixbook-anki-fetch); a deck only on AnkiWeb opens its page in
+    // the browser, whose Download is the user's (AnkiWeb's terms allow only
+    // a browser and Anki's own apps), and the file is imported when it lands
+    // in ~/Downloads.
+    readonly property var offers: [
+        { id: "kanaAudio", name: "Japanese Kana (2x Audio)", page: "https://ankiweb.net/shared/info/1133476087",
+          what: Translation.tr("Hiragana and katakana, each with a male and a female voice, mnemonics and stroke order (from AnkiWeb: press Download there)") },
+        { id: "kaishi", name: "Kaishi 1.5k", repo: "donkuri/kaishi",
+          what: Translation.tr("The first 1,500 words, each with its audio and an example sentence with audio (about 110 MB)") },
+    ]
+    // id → { decks: [names], tag }: what each offer added.
+    property var fetched: ({})
+    function offerAdded(id) {
+        const decks = root.fetched[id]?.decks ?? [];
+        return decks.some(d => root.topDecks.indexOf(d.split("::")[0]) >= 0);
+    }
+    // The offer at work: { id, phase: "download"|"browser"|"import", done, total }.
+    property var working: null
+    property var offerMessages: ({})
+    function say(id, text) {
+        const m = Object.assign({}, root.offerMessages);
+        m[id] = text;
+        root.offerMessages = m;
+    }
+    function getOffer(id) {
+        const o = root.offers.find(x => x.id === id);
+        if (!o || root.working) return;
+        root.say(id, "");
+        if (o.repo) {
+            root.working = { id: id, phase: "download", done: 0, total: 0 };
+            fetchProc.offer = id;
+            fetchProc.command = ["nixbook-anki-fetch", o.repo, `${root.downloadDir}/${id}.apkg`];
+            fetchProc.running = true;
+        } else {
+            root.working = { id: id, phase: "browser", done: 0, total: 0 };
+            downloadWatch.since = Math.floor(Date.now() / 1000) - 5;
+            downloadWatch.until = Date.now() + 20 * 60000;
+            downloadWatch.sizes = ({});
+            AppLaunch.openUrl(o.page);
+        }
+    }
+    function cancelOffer() {
+        if (!root.working) return;
+        if (fetchProc.running) fetchProc.running = false;
+        root.say(root.working.id, Translation.tr("Cancelled"));
+        root.working = null;
+    }
+    readonly property string downloadDir: `${Quickshell.env("XDG_CACHE_HOME") || `${Quickshell.env("HOME")}/.cache`}/nixbook-shell/anki-decks`
+    function importOffer(id, path, tag, removeAfter) {
+        root.working = { id: id, phase: "import", done: 0, total: 0 };
+        root.importPackage(path, (msg, err) => {
+            root.working = null;
+            if (removeAfter) Quickshell.execDetached(["rm", "-f", path]);
+            if (err) { root.say(id, err); return; }
+            const f = Object.assign({}, root.fetched);
+            f[id] = { decks: root.lastImportDecks, tag: tag ?? "" };
+            root.fetched = f;
+            root.saveCache();
+            root.say(id, msg);
+        });
+    }
+    Process {
+        id: fetchProc
+        property string offer: ""
+        property string tag: ""
+        property string failure: ""
+        property string file: ""
+        onRunningChanged: if (running) { fetchProc.failure = ""; fetchProc.file = ""; }
+        stdout: SplitParser {
+            onRead: (line) => {
+                const w = root.working;
+                if (line.startsWith("INFO ")) {
+                    const p = line.split(" ");
+                    fetchProc.tag = p[2] ?? "";
+                    if (w) root.working = Object.assign({}, w, { total: Number(p[1]) || 0 });
+                } else if (line.startsWith("SIZE ")) {
+                    if (w) root.working = Object.assign({}, w, { done: Number(line.slice(5)) || 0 });
+                } else if (line.startsWith("DONE ")) {
+                    fetchProc.file = line.slice(5);
+                } else if (line.startsWith("ERROR ")) {
+                    fetchProc.failure = line.slice(6);
+                }
+            }
+        }
+        onExited: (code) => {
+            if (!root.working || root.working.id !== fetchProc.offer) return; // cancelled
+            if (code === 0 && fetchProc.file) root.importOffer(fetchProc.offer, fetchProc.file, fetchProc.tag, true);
+            else {
+                root.say(fetchProc.offer, fetchProc.failure || Translation.tr("The download failed"));
+                root.working = null;
+            }
+        }
+    }
+    // The AnkiWeb route: a new .apkg in ~/Downloads (finished: the browser
+    // writes a .part first) whose size held for one look, within 20 minutes.
+    Timer {
+        id: downloadWatch
+        property int since: 0
+        property real until: 0
+        property var sizes: ({})
+        interval: 2000
+        repeat: true
+        running: root.working?.phase === "browser"
+        onTriggered: {
+            if (Date.now() > until) {
+                root.say(root.working.id, Translation.tr("No deck arrived in Downloads"));
+                root.working = null;
+                return;
+            }
+            if (!downloadLook.running) downloadLook.running = true;
+        }
+    }
+    Process {
+        id: downloadLook
+        command: ["find", `${Quickshell.env("HOME")}/Downloads`, "-maxdepth", "1", "-type", "f", "-iname", "*.apkg",
+            "-newermt", `@${downloadWatch.since}`, "-printf", "%s %p\n"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const w = root.working;
+                if (!w || w.phase !== "browser") return;
+                const seen = {};
+                for (const line of text.split("\n")) {
+                    const i = line.indexOf(" ");
+                    if (i < 1) continue;
+                    const size = Number(line.slice(0, i)), path = line.slice(i + 1);
+                    seen[path] = size;
+                    if (size > 0 && downloadWatch.sizes[path] === size) {
+                        root.importOffer(w.id, path, "", false);
+                        return;
+                    }
+                }
+                downloadWatch.sizes = seen;
+            }
+        }
+    }
+
     // Choose the file, then import it (Settings > Apps & accounts > Anki).
     property var pickDone: null
     function pickAndImport(done) {
@@ -307,11 +451,12 @@ Singleton {
                 root.recentCards = Array.isArray(c.recent) ? c.recent : [];
                 root.recentAt = Number(c.recentAt) || 0;
                 root.practiceCards = Array.isArray(c.practice) ? c.practice : [];
+                root.fetched = c.fetched && typeof c.fetched === "object" ? c.fetched : ({});
             } catch (e) {}
         }
     }
     function saveCache() {
         Quickshell.execDetached(["bash", "-c", 'mkdir -p "${1%/*}" && printf "%s" "$2" >"$1.tmp" && mv -f "$1.tmp" "$1"',
-            "anki-cache", root.cachePath, JSON.stringify({ recent: root.recentCards, recentAt: root.recentAt, practice: root.practiceCards })]);
+            "anki-cache", root.cachePath, JSON.stringify({ recent: root.recentCards, recentAt: root.recentAt, practice: root.practiceCards, fetched: root.fetched })]);
     }
 }

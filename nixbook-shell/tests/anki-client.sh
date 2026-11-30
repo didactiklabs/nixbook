@@ -12,10 +12,12 @@ shell="$(cd "$here/.." && pwd)"
 repo="$(cd "$shell/.." && pwd)"
 
 client=$(nix-build --no-out-link "$shell" -A package.passthru.ankiClient)
+fetch=$(nix-build --no-out-link "$shell" -A package.passthru.ankiFetch)
 server=$(nix-build --no-out-link -E "(import $repo/lib/pkgs.nix { }).anki-sync-server")
 tmp=$(mktemp -d)
 cleanup() {
   [ -n "${server_pid:-}" ] && kill "$server_pid" 2>/dev/null || true
+  [ -n "${gh_pid:-}" ] && kill "$gh_pid" 2>/dev/null || true
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -73,7 +75,25 @@ col.close()
 EOF
 touch "$tmp/whole.colpkg"
 
-CLIENT="$client/bin/nixbook-anki" TMP="$tmp" ENDPOINT="http://127.0.0.1:$port/" NOTES="$notes" python3 - <<'EOF'
+# nixbook-anki-fetch against a fake GitHub: a release whose .apkg is that
+# deck, and one with no deck.
+gh_port=$((29000 + RANDOM % 2000))
+mkdir -p "$tmp/gh/repos/someone/deck/releases" "$tmp/gh/repos/someone/nodeck/releases" "$tmp/gh/files"
+cp "$tmp/shared.apkg" "$tmp/gh/files/Deck.v1.apkg"
+printf '{"tag_name":"v1","assets":[{"name":"notes.pdf","size":1,"browser_download_url":"http://127.0.0.1:%s/files/x"},{"name":"Deck.v1.apkg","size":%s,"browser_download_url":"http://127.0.0.1:%s/files/Deck.v1.apkg"}]}' \
+  "$gh_port" "$(stat -c %s "$tmp/shared.apkg")" "$gh_port" >"$tmp/gh/repos/someone/deck/releases/latest"
+printf '{"tag_name":"v1","assets":[]}' >"$tmp/gh/repos/someone/nodeck/releases/latest"
+python3 -m http.server "$gh_port" --bind 127.0.0.1 --directory "$tmp/gh" >/dev/null 2>&1 &
+gh_pid=$!
+for _ in $(seq 50); do
+  (exec 3<>"/dev/tcp/127.0.0.1/$gh_port") 2>/dev/null && break
+  sleep 0.1
+done
+fetch_out=$(NIXBOOK_ANKI_GITHUB_API="http://127.0.0.1:$gh_port" "$fetch/bin/nixbook-anki-fetch" someone/deck "$tmp/fetched/deck.apkg")
+nodeck_out=$(NIXBOOK_ANKI_GITHUB_API="http://127.0.0.1:$gh_port" "$fetch/bin/nixbook-anki-fetch" someone/nodeck "$tmp/fetched/none.apkg" || true)
+bad_out=$("$fetch/bin/nixbook-anki-fetch" 'not a repo' "$tmp/fetched/x.apkg" || true)
+
+FETCH_OUT="$fetch_out" NODECK_OUT="$nodeck_out" BAD_OUT="$bad_out" CLIENT="$client/bin/nixbook-anki" TMP="$tmp" ENDPOINT="http://127.0.0.1:$port/" NOTES="$notes" python3 - <<'EOF'
 import json, os, subprocess, sys
 
 tmp, notes = os.environ["TMP"], json.loads(os.environ["NOTES"])
@@ -162,6 +182,17 @@ r = C("importPackage", path=f"{tmp}/shared.apkg")
 check("imported again: nothing new", r.get("added") == 0, r)
 check("a whole collection (.colpkg) is refused", "error" in C("importPackage", path=f"{tmp}/whole.colpkg"))
 check("a missing file is refused", "error" in C("importPackage", path=f"{tmp}/nothing.apkg"))
+
+out = os.environ["FETCH_OUT"].splitlines()
+check("fetch: the release's .apkg, not its other files",
+      out[0].startswith("INFO ") and out[0].endswith(" v1 Deck.v1.apkg") and out[-1] == f"DONE {tmp}/fetched/deck.apkg", out)
+check("fetch: the file is the deck, no .part left",
+      open(f"{tmp}/fetched/deck.apkg", "rb").read() == open(f"{tmp}/shared.apkg", "rb").read()
+      and not os.path.exists(f"{tmp}/fetched/deck.apkg.part"))
+check("fetch: a release without a deck says so", os.environ["NODECK_OUT"].startswith("ERROR no .apkg"), os.environ["NODECK_OUT"])
+check("fetch: a bad repository name is refused", os.environ["BAD_OUT"].startswith("ERROR usage"), os.environ["BAD_OUT"])
+r = C("status", deck="")
+check("status lists the top-level decks", "Shared Kana" in r.get("topDecks", []), r.get("topDecks"))
 for p in (pa, pb, pc):
     p.stdin.close()
     p.wait(timeout=30)

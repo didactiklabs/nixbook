@@ -178,6 +178,8 @@ class Client:
             "counts": self.deck_counts(req.get("deck") or ""),
             "kanaDeck": f"{japanese}::Kana::1 Hiragana" in names,
             "cards": col.card_count(),
+            # The top-level decks (the offered decks already added).
+            "topDecks": [n for n in names if "::" not in n],
             "user": a["user"] if a and self.account.auth() else None,
             "media": dict(self.media),
             "mediaDir": self.media_dir(),
