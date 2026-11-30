@@ -14,9 +14,10 @@ import qs.modules.common.functions
  * collection in $XDG_DATA_HOME/nixbook-shell/anki) synced with the user's
  * AnkiWeb account (or a self-hosted server, anki.server). Here: the Anki
  * widget's counts for anki.deck, the review window (AnkiReview.qml), a
- * recent card on the lock screen, the AnkiWeb account, and the cards DAI's
- * Japanese practice reads (language.japanese.ankiDeck). The decks are the
- * user's own: the shell adds no cards. No AI here: the schedule is Anki's.
+ * recent card on the lock screen, the AnkiWeb account, and what learning
+ * Japanese adds in its own deck (language.japanese.ankiDeck): the kana
+ * deck, DAI's practice cards and its recap's words. No AI here: the
+ * schedule is Anki's.
  */
 Singleton {
     id: root
@@ -27,6 +28,7 @@ Singleton {
     readonly property string deck: (Config.options?.anki?.deck ?? "").trim()
     readonly property string server: (Config.options?.anki?.server ?? "").trim()
     readonly property string japaneseDeck: (Config.options?.language?.japanese?.ankiDeck ?? "").trim() || "Japanese"
+    readonly property bool learningJapanese: Translation.japaneseOn
 
     // The client answered (the collection could be read).
     property bool ready: false
@@ -34,6 +36,7 @@ Singleton {
     // { new, learn, review, found } of the deck.
     property var counts: ({ "new": 0, learn: 0, review: 0, found: false })
     property int cardCount: 0
+    property bool kanaDeckExists: false
     // The AnkiWeb account ("" while signed out).
     property string user: ""
     readonly property bool signedIn: root.user.length > 0
@@ -136,7 +139,7 @@ Singleton {
     function refresh(done) {
         if (!root.enabled || root.refreshing) { if (done) done(); return; }
         root.refreshing = true;
-        root.call("status", { deck: root.deck }, (err, r) => {
+        root.call("status", { deck: root.deck, japaneseDeck: root.japaneseDeck }, (err, r) => {
             root.refreshing = false;
             if (err) {
                 root.ready = false;
@@ -146,6 +149,7 @@ Singleton {
                 root.error = "";
                 root.counts = r.counts;
                 root.cardCount = r.cards;
+                root.kanaDeckExists = r.kanaDeck;
                 root.user = r.user ?? "";
                 root.mediaSyncing = !!r.media?.active;
                 root.mediaDir = r.mediaDir ?? "";
@@ -179,6 +183,27 @@ Singleton {
             }
             if (done) done();
         });
+    }
+
+    // Notes into the collection (duplicates in their deck left out), synced
+    // after → done(err, added, skipped).
+    function addNotes(notes, done) {
+        root.call("addNotes", { models: AnkiCards.models(), notes: notes }, (err, r) => {
+            if (!err) { root.refresh(); if (root.signedIn) root.syncNow(); }
+            if (done) done(err, r?.added ?? 0, r?.skipped ?? 0);
+        });
+    }
+    // The kana deck (hiragana then katakana, in teaching order) under the
+    // Japanese deck → done(message).
+    function addKanaDeck(done) {
+        root.addNotes(AnkiCards.kanaNotes(root.japaneseDeck), (err, added) => {
+            if (done) done(err ? err : added > 0 ? Translation.tr("%1 kana cards added").arg(added) : Translation.tr("The kana deck is already there"));
+        });
+    }
+    // Words from DAI's recap → the practice deck.
+    function addWords(words) {
+        root.addNotes(words.map(w => AnkiCards.wordNote(w, root.japaneseDeck)));
+        return { queued: words.length };
     }
 
     // ------------------------------------------------------------ AnkiWeb
