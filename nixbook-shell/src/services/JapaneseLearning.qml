@@ -93,13 +93,15 @@ Singleton {
                 romaji: root.romaji,
                 anki: {
                     enabled: Anki.enabled,
-                    ready: Anki.ready,
+                    installed: Anki.installed,
+                    connected: Anki.connected,
+                    waiting: Anki.pending.length,
                     deck: Anki.deck,
                     japaneseDeck: Anki.japaneseDeck,
                     counts: Anki.counts,
                     kanaDeck: Anki.kanaDeckExists,
                     practiceCards: Anki.practiceCards.length,
-                    user: Anki.user,
+                    user: Anki.account?.user ?? null,
                 },
             });
         }
@@ -117,13 +119,14 @@ Singleton {
             const list = AnkiCards.parseWords(words);
             if (list.length === 0) return "error: no words";
             const r = Anki.addWords(list);
-            return `ok: ${r.queued} words added to Anki (${AnkiCards.practiceDeck(Anki.japaneseDeck)})`;
+            return Anki.connected ? `ok: ${r.queued} words sent to Anki (${AnkiCards.practiceDeck(Anki.japaneseDeck)})`
+                : `ok: ${r.queued} words kept; they go into Anki (${AnkiCards.practiceDeck(Anki.japaneseDeck)}) when it is open`;
         }
         // The kana deck into Anki (hiragana then katakana), under the
         // Japanese deck.
         function addKana(): string {
             if (!Translation.japaneseOn) return "error: Japanese learning is off (Settings > General > Language > Interface in Japanese)";
-            Anki.addKanaDeck();
+            Anki.open(() => Anki.addKanaDeck());
             return "ok";
         }
         // Anki's review of the deck.

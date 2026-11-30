@@ -9,55 +9,66 @@ import qs.modules.common
 import qs.modules.common.functions
 
 /**
- * Anki in the shell, without the Anki app (anki.*): the shell's own client
- * `nixbook-anki` (scripts/anki-client.py: Anki's library, its scheduler, a
- * collection in $XDG_DATA_HOME/nixbook-shell/anki) synced with the user's
- * AnkiWeb account (or a self-hosted server, anki.server). Here: the Anki
- * widget's counts for anki.deck, the review window (AnkiReview.qml), a
- * recent card on the lock screen, the AnkiWeb account, and what learning
- * Japanese adds in its own deck (language.japanese.ankiDeck): the kana
- * deck, DAI's practice cards and its recap's words. No AI here: the
- * schedule is Anki's.
+ * Anki (anki.*): the Anki desktop widget's counts for anki.deck, opening
+ * Anki to review it, a recent card on the lock screen, a shared deck's
+ * import, and, only while learning Japanese, what that adds in its own deck
+ * (language.japanese.ankiDeck): the kana deck, the offered decks with audio,
+ * the cards DAI's practice uses and the words its recap adds. Talks
+ * to the AnkiConnect add-on on 127.0.0.1:8765 (anki.enable set in Nix
+ * installs Anki with it), which only answers while Anki is open: what has
+ * to wait (the recap's words) waits in $XDG_STATE_HOME/nixbook-shell/
+ * anki.json with the last cards read. The schedule is Anki's; no AI here.
  */
 Singleton {
     id: root
 
+    readonly property string url: "http://127.0.0.1:8765"
+    readonly property string cachePath: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/nixbook-shell/anki.json`
+    // Anki is on (anki.enable): nothing is asked of Anki while it is off.
     readonly property bool enabled: Config.options?.anki?.enable ?? false
     // The deck the widget counts and studies (its subdecks included);
     // "" = every deck.
     readonly property string deck: (Config.options?.anki?.deck ?? "").trim()
-    readonly property string server: (Config.options?.anki?.server ?? "").trim()
+    // Japanese is learnt in this one: the kana and DAI's words go under it,
+    // DAI's practice reads its cards.
     readonly property string japaneseDeck: (Config.options?.language?.japanese?.ankiDeck ?? "").trim() || "Japanese"
     readonly property bool learningJapanese: Translation.japaneseOn
 
-    // The client answered (the collection could be read).
-    property bool ready: false
+    // `anki` on PATH (null: not known yet).
+    property var installed: null
+    // AnkiConnect answered the last request.
+    property bool connected: false
+    property bool starting: false
     property string error: ""
     // { new, learn, review, found } of the deck.
     property var counts: ({ "new": 0, learn: 0, review: 0, found: false })
-    property int cardCount: 0
     property bool kanaDeckExists: false
+    // The top-level decks (an offered deck counts as added while its deck
+    // is there).
     property var topDecks: []
-    // The AnkiWeb account ("" while signed out).
-    property string user: ""
-    readonly property bool signedIn: root.user.length > 0
-    property bool syncing: false
-    property bool mediaSyncing: false
-    property string lastSync: ""
-    // A full sync both sides changed for: the user picks (fullSync).
-    property var conflict: null
-    property string mediaDir: ""
     // [{ id, front, back, interval }], weakest first, kept across restarts:
-    // the deck's recent cards (the lock screen's) and the Japanese deck's
-    // (DAI's practice).
+    // the deck's recent cards (the lock screen's; read again at most every
+    // 30 minutes while Anki answers) and the Japanese deck's (DAI's
+    // practice; read when a practice starts).
     property var recentCards: []
     property real recentAt: 0
     property var practiceCards: []
+    // The AnkiWeb account, from the shell's Anki add-on (anki-addon/,
+    // installed with anki.enable in Nix): { user: name or null, syncing }, or
+    // null while not known; accountSupported false: an Anki without it (signs
+    // in from its own Preferences; Sync now still works).
+    property var account: null
+    property bool accountSupported: false
+    property bool syncing: false
+    readonly property bool signedIn: !!(root.account && root.account.user !== null && root.account.user !== undefined)
+    // Words DAI's recap gave while Anki was closed: [{ w, r, m }].
+    property var pending: []
+    property bool cacheLoaded: false
     readonly property var lockCard: root.enabled && (Config.options?.anki?.lockScreen ?? true)
         ? AnkiCards.lockCard(root.recentCards, root.hourTick) : null
     property real hourTick: Date.now()
 
-    // The widgets and settings on screen: refreshed while one is.
+    // The widgets on screen: polled while one is.
     property var viewers: []
     function watch(item, on) {
         const rest = root.viewers.filter(v => v !== item);
@@ -65,20 +76,12 @@ Singleton {
         if (on) root.refresh();
     }
     onEnabledChanged: if (root.enabled) root.refresh()
-    onDeckChanged: root.refresh()
 
     Timer {
-        interval: 60000
+        interval: root.connected ? 30000 : 120000
         running: root.enabled && root.viewers.length > 0
         repeat: true
         onTriggered: root.refresh()
-    }
-    // Synced every 30 minutes while signed in (the phone's reviews show up).
-    Timer {
-        interval: 30 * 60000
-        running: root.enabled && root.signedIn
-        repeat: true
-        onTriggered: root.syncNow()
     }
     Timer {
         interval: 3600000
@@ -87,85 +90,116 @@ Singleton {
         onTriggered: root.hourTick = Date.now()
     }
 
-    // ------------------------------------------------------------ the client
-
-    // One request → done(error or "", result). The client is started on the
-    // first and leaves by itself after ten idle minutes.
-    property int nextId: 1
-    property var waiting: ({})
-    property var queue: []
-    function call(cmd, params, done, secretLine) {
-        if (!root.enabled) { if (done) done("off", null); return; }
-        const id = root.nextId++;
-        const req = Object.assign({ id: id, cmd: cmd }, params ?? {});
-        root.waiting[id] = done ?? null;
-        root.queue.push(JSON.stringify(req) + "\n" + (secretLine !== undefined ? secretLine + "\n" : ""));
-        if (!client.running) client.running = true;
-        else if (client.started) root.flush();
-    }
-    function flush() {
-        while (root.queue.length > 0) client.write(root.queue.shift());
-    }
     Process {
-        id: client
-        property bool started: false
-        command: ["nixbook-anki", "serve"]
-        stdinEnabled: true
-        onStarted: { started = true; root.flush(); }
-        onRunningChanged: if (!running) {
-            started = false;
-            // Requests the client left unanswered (it ended).
-            const left = root.waiting;
-            root.waiting = ({});
-            for (const id in left) if (left[id]) left[id]("the Anki client stopped", null);
-            if (root.queue.length > 0) client.running = true;
-        }
-        stdout: SplitParser {
-            onRead: (line) => {
-                let r;
-                try { r = JSON.parse(line); } catch (e) { return; }
-                const done = root.waiting[r.id];
-                delete root.waiting[r.id];
-                if (done) done(r.ok ? "" : String(r.error ?? "error"), r.ok ? r.result : null);
+        running: true
+        command: ["sh", "-c", "command -v anki >/dev/null"]
+        onExited: (code) => root.installed = code === 0
+    }
+
+    // ------------------------------------------------------------ requests
+
+    // One AnkiConnect action → done(error or "", result). A request still
+    // waiting after limitMs (8 s; a sync 2 min: Anki busy in a dialog) is
+    // given up.
+    property var inFlight: []
+    function call(action, params, done, limitMs = 8000) {
+        if (!root.enabled) { if (done) done("off", null); return; }
+        const xhr = new XMLHttpRequest();
+        const entry = { xhr: xhr, at: Date.now(), limit: limitMs, done: done, over: false };
+        const finish = (err, result) => {
+            if (entry.over) return;
+            entry.over = true;
+            root.inFlight = root.inFlight.filter(e => e !== entry);
+            if (err === "unreachable") root.connected = false;
+            else root.connected = true;
+            if (done) done(err, result);
+        };
+        entry.finish = finish;
+        xhr.onreadystatechange = () => {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return;
+            if (xhr.status !== 200) return finish("unreachable", null);
+            try {
+                const reply = JSON.parse(xhr.responseText);
+                finish(reply.error ? String(reply.error) : "", reply.result);
+            } catch (e) {
+                finish("bad answer", null);
+            }
+        };
+        xhr.open("POST", root.url);
+        xhr.setRequestHeader("Content-Type", "application/json");
+        root.inFlight = [...root.inFlight, entry];
+        xhr.send(JSON.stringify({ action: action, version: 6, params: params ?? {} }));
+    }
+    Timer {
+        interval: 1000
+        running: root.inFlight.length > 0
+        repeat: true
+        onTriggered: {
+            const now = Date.now();
+            for (const e of root.inFlight.filter(e => now - e.at > e.limit)) {
+                try { e.xhr.abort(); } catch (err) {}
+                e.finish("unreachable", null);
             }
         }
-        stderr: SplitParser {
-            onRead: (line) => console.log("[Anki]", line)
-        }
+    }
+    // Several actions one after the other: steps = [[action, params], …]
+    // (a function of the previous result also works) → done(err, results).
+    function chain(steps, done, results = []) {
+        if (steps.length === 0) return done("", results);
+        let [action, params] = typeof steps[0] === "function" ? steps[0](results) : steps[0];
+        if (!action) return root.chain(steps.slice(1), done, results);
+        root.call(action, params, (err, result) => {
+            if (err) return done(err, results);
+            root.chain(steps.slice(1), done, [...results, result]);
+        });
     }
 
     // ------------------------------------------------------------ state
 
     property bool refreshing: false
     function refresh(done) {
-        if (!root.enabled || root.refreshing) { if (done) done(); return; }
+        if (root.refreshing) { if (done) done(); return; }
         root.refreshing = true;
-        root.call("status", { deck: root.deck, japaneseDeck: root.japaneseDeck }, (err, r) => {
-            root.refreshing = false;
-            if (err) {
-                root.ready = false;
-                root.error = err;
-            } else {
-                root.ready = true;
-                root.error = "";
-                root.counts = r.counts;
-                root.cardCount = r.cards;
-                root.kanaDeckExists = r.kanaDeck;
-                root.topDecks = r.topDecks ?? [];
-                root.user = r.user ?? "";
-                root.mediaSyncing = !!r.media?.active;
-                root.mediaDir = r.mediaDir ?? "";
-                if ((Config.options?.anki?.lockScreen ?? true) && Date.now() - root.recentAt > 30 * 60000)
-                    root.loadRecent();
+        root.call("deckNames", {}, (err, names) => {
+            if (err) { root.refreshing = false; if (done) done(); return; }
+            root.refreshAccount();
+            const list = names ?? [];
+            root.kanaDeckExists = list.includes(AnkiCards.kanaDeck(root.japaneseDeck, "hiragana"));
+            root.topDecks = list.filter(n => n.indexOf("::") < 0);
+            const decks = AnkiCards.statsDecks(list, root.deck);
+            const after = () => {
+                root.refreshing = false;
+                if (root.pending.length > 0) root.flush();
+                if ((Config.options?.anki?.lockScreen ?? true) && Date.now() - root.recentAt > 30 * 60000) root.loadRecent();
+                if (done) done();
+            };
+            if (decks.length === 0) {
+                root.counts = { "new": 0, learn: 0, review: 0, found: false };
+                return after();
             }
-            if (done) done();
+            root.call("getDeckStats", { decks: decks }, (err2, stats) => {
+                if (!err2) root.counts = AnkiCards.deckCounts(stats ?? {}, root.deck);
+                after();
+            });
         });
     }
 
+    // A deck's recent cards: the ones reviewed in the last two weeks, else
+    // any studied, weakest first → done(cards or null).
     function loadCards(deck, done) {
-        root.call("recent", { deck: deck }, (err, infos) => done(err ? null : AnkiCards.practiceCards(infos, 30)));
+        const q = AnkiCards.deckQuery(deck);
+        const got = (err, infos) => done(!err && infos ? AnkiCards.practiceCards(infos, 30) : null);
+        root.call("findCards", { query: `${q} rated:14 -is:suspended` }, (err, ids) => {
+            if (err) return got(err, null);
+            const pick = list => root.call("cardsInfo", { cards: list.slice(-120) }, got);
+            if ((ids ?? []).length >= 5) return pick(ids);
+            root.call("findCards", { query: `${q} -is:new -is:suspended` }, (err2, more) => {
+                if (err2) return got(err2, null);
+                pick([...(ids ?? []), ...(more ?? []).filter(i => !(ids ?? []).includes(i))]);
+            });
+        });
     }
-    // The lock screen's cards (anki.deck), kept for a restart.
+    // The lock screen's cards (anki.deck), kept for when Anki is closed.
     function loadRecent(done) {
         root.loadCards(root.deck, cards => {
             if (cards) {
@@ -176,7 +210,7 @@ Singleton {
             if (done) done();
         });
     }
-    // DAI's practice cards (the Japanese deck).
+    // DAI's practice cards (the Japanese deck), kept likewise.
     function loadPractice(done) {
         root.loadCards(root.japaneseDeck, cards => {
             if (cards) {
@@ -187,25 +221,67 @@ Singleton {
         });
     }
 
-    // Notes into the collection (duplicates in their deck left out), synced
-    // after → done(err, added, skipped).
-    function addNotes(notes, done) {
-        root.call("addNotes", { models: AnkiCards.models(), notes: notes }, (err, r) => {
-            if (!err) { root.refresh(); if (root.signedIn) root.syncNow(); }
-            if (done) done(err, r?.added ?? 0, r?.skipped ?? 0);
+    // The shell's note types, made when missing.
+    function ensureModels(done) {
+        root.call("modelNames", {}, (err, names) => {
+            if (err) return done(err);
+            const missing = AnkiCards.models().filter(m => !(names ?? []).includes(m.modelName));
+            root.chain(missing.map(m => ["createModel", m]), err2 => done(err2));
         });
     }
+
+    // Notes added, the duplicates and the ones Anki refuses left out.
+    // → done(err, added, skipped)
+    function addNotes(notes, decks, done) {
+        root.ensureModels(err => {
+            if (err) return done(err, 0, 0);
+            root.chain([...decks.map(d => ["createDeck", { deck: d }]), ["canAddNotesWithErrorDetail", { notes: notes }]], (err2, results) => {
+                if (err2) return done(err2, 0, 0);
+                const verdicts = results[results.length - 1] ?? [];
+                const ok = notes.filter((n, i) => verdicts[i]?.canAdd);
+                if (ok.length === 0) return done("", 0, notes.length);
+                root.call("addNotes", { notes: ok }, (err3, ids) => {
+                    if (err3) return done(err3, 0, notes.length);
+                    done("", (ids ?? []).filter(i => i).length, notes.length - ok.length);
+                });
+            });
+        });
+    }
+
     // The kana deck (hiragana then katakana, in teaching order) under the
     // Japanese deck → done(message).
     function addKanaDeck(done) {
-        root.addNotes(AnkiCards.kanaNotes(root.japaneseDeck), (err, added) => {
-            if (done) done(err ? err : added > 0 ? Translation.tr("%1 kana cards added").arg(added) : Translation.tr("The kana deck is already there"));
+        const notes = AnkiCards.kanaNotes(root.japaneseDeck);
+        const decks = [AnkiCards.kanaDeck(root.japaneseDeck, "hiragana"), AnkiCards.kanaDeck(root.japaneseDeck, "katakana")];
+        root.addNotes(notes, decks, (err, added, skipped) => {
+            if (err === "unreachable") { if (done) done(Translation.tr("Open Anki first")); return; }
+            if (err) { root.error = err; if (done) done(err); return; }
+            root.refresh();
+            if (done) done(added > 0 ? Translation.tr("%1 kana cards added").arg(added) : Translation.tr("The kana deck is already there"));
         });
     }
-    // Words from DAI's recap → the practice deck.
+
+    // Words from DAI's recap → the practice deck, now or once Anki is open.
     function addWords(words) {
-        root.addNotes(words.map(w => AnkiCards.wordNote(w, root.japaneseDeck)));
-        return { queued: words.length };
+        const known = new Set(root.pending.map(w => w.w));
+        root.pending = [...root.pending, ...words.filter(w => !known.has(w.w))].slice(-200);
+        root.saveCache();
+        root.flush();
+        return { queued: words.length, waiting: root.pending.length };
+    }
+    property bool flushing: false
+    function flush() {
+        if (root.flushing || root.pending.length === 0) return;
+        root.flushing = true;
+        const batch = root.pending.slice();
+        root.addNotes(batch.map(w => AnkiCards.wordNote(w, root.japaneseDeck)), [AnkiCards.practiceDeck(root.japaneseDeck)], (err) => {
+            root.flushing = false;
+            if (err) return;
+            const sent = new Set(batch.map(w => w.w));
+            root.pending = root.pending.filter(w => !sent.has(w.w));
+            root.saveCache();
+            root.refresh();
+        });
     }
 
     // A deck someone shared (an .apkg: ankiweb.net/shared, GitHub…) into
@@ -216,19 +292,33 @@ Singleton {
     function importPackage(path, done) {
         if (root.importing) { if (done) done("", Translation.tr("An import is already running")); return; }
         root.importing = true;
-        root.call("importPackage", { path: path }, (err, r) => {
-            root.importing = false;
-            root.lastImportDecks = r?.decks ?? [];
-            if (!err) { root.refresh(); if (root.signedIn) root.syncNow(); }
-            if (done) done(err ? "" : root.importText(r), err);
+        // In Anki (opened first when closed), by the shell's add-on: Anki's
+        // current importer, cards new. (Without the add-on, AnkiConnect's
+        // own import.)
+        root.open(() => {
+            root.call("nixbookImportPackage", { path: path }, (err, r) => {
+                if (err && /unsupported action|has no attribute/i.test(err)) {
+                    root.call("importPackage", { path: path }, (err2) => {
+                        root.importing = false;
+                        root.lastImportDecks = [];
+                        if (!err2) root.refresh();
+                        if (done) done(err2 ? "" : Translation.tr("Imported into Anki"), err2 === "unreachable" ? Translation.tr("Anki didn't answer") : err2);
+                    }, 600000);
+                    return;
+                }
+                root.importing = false;
+                root.lastImportDecks = r?.decks ?? [];
+                if (!err) { root.refresh(); if (root.signedIn) root.syncNow(); }
+                if (done) done(err ? "" : root.importText(r), err === "unreachable" ? Translation.tr("Anki didn't answer") : err);
+            }, 600000);
         });
     }
     function importText(r) {
         if (!r) return "";
         if (r.added === 0) return Translation.tr("Nothing new: those cards are already here");
         const deck = (r.decks ?? [])[0] ?? "";
-        return deck ? Translation.tr("%1 cards added, in %2").arg(r.cards).arg(deck)
-            : Translation.tr("%1 cards added").arg(r.cards);
+        return deck ? Translation.tr("%1 cards added, in %2").arg(r.added).arg(deck)
+            : Translation.tr("%1 cards added").arg(r.added);
     }
     // ------------------------------------------------------------ offered decks
 
@@ -393,54 +483,108 @@ Singleton {
 
     // ------------------------------------------------------------ AnkiWeb
 
-    // The password goes to the client on its own line (never in a request,
-    // never kept); the client keeps AnkiWeb's sync key in the keyring.
-    // Signed in, it syncs (a first sync downloads your collection).
-    function signIn(email, password, done) {
-        root.call("login", { user: email, endpoint: root.server }, (err, r) => {
-            if (!err) {
-                root.user = r.user;
-                root.syncNow(done);
-            } else if (done) done(err);
-        }, password.replace(/\n/g, ""));
+    function refreshAccount(done) {
+        root.call("nixbookAccount", {}, (err, r) => {
+            if (err === "unreachable" || err === "off") { if (done) done(); return; }
+            root.accountSupported = !err;
+            root.account = err ? null : r;
+            if (done) done();
+        });
+    }
+    // Anki's own sign-in window (the password typed there, never seen
+    // here), then a sync; looked at every 2 s for 3 minutes until signed in.
+    function signIn() {
+        root.open(() => {
+            if (!root.accountSupported) { root.raise(); return; }
+            root.call("nixbookSignIn", {}, () => {
+                Qt.callLater(root.raise);
+                accountPoll.tries = 0;
+                accountPoll.start();
+            });
+        });
     }
     function signOut(done) {
-        root.call("logout", {}, (err) => {
-            root.user = "";
+        root.call("nixbookSignOut", {}, (err) => {
+            root.refreshAccount();
             if (done) done(err);
         });
     }
+    // A sync with AnkiWeb now (AnkiConnect's sync, no window) → done(error).
     function syncNow(done) {
-        if (!root.signedIn || root.syncing) { if (done) done(root.signedIn ? "" : "not signed in"); return; }
         root.syncing = true;
-        root.call("sync", {}, (err, r) => {
+        root.call("sync", {}, (err) => {
             root.syncing = false;
-            if (!err && r?.conflict) root.conflict = r;
-            else if (!err) { root.conflict = null; root.lastSync = DateTime.time; }
-            root.refresh();
-            if (done) done(err, r);
-        });
-    }
-    // Both sides changed: keep AnkiWeb's (download) or this one's (upload).
-    function fullSync(upload, done) {
-        const usn = root.conflict?.serverMediaUsn ?? null;
-        root.syncing = true;
-        root.call("fullSync", { upload: upload, serverMediaUsn: usn }, (err) => {
-            root.syncing = false;
-            if (!err) { root.conflict = null; root.lastSync = DateTime.time; }
             root.refresh();
             if (done) done(err);
-        });
+        }, 120000);
+    }
+    Timer {
+        id: accountPoll
+        property int tries: 0
+        interval: 2000
+        repeat: true
+        onTriggered: {
+            if (++tries > 90 || root.signedIn) { stop(); return; }
+            root.refreshAccount();
+        }
     }
 
-    // Reviewing: the review window (AnkiReview.qml).
+    // ------------------------------------------------------------ Anki itself
+
+    // Anki opened, then what to do once AnkiConnect answers (up to a minute:
+    // its first start asks for a profile).
+    property var whenOpen: null
+    property int startTries: 0
+    function open(then) {
+        root.whenOpen = then ?? null;
+        root.call("version", {}, err => {
+            if (!err) return root.opened();
+            if (root.installed === false) { root.error = Translation.tr("Anki isn't installed"); return; }
+            AppLaunch.spawn(["anki"]);
+            root.starting = true;
+            root.startTries = 0;
+            startTimer.restart();
+        });
+    }
+    function opened() {
+        root.starting = false;
+        startTimer.stop();
+        const then = root.whenOpen;
+        root.whenOpen = null;
+        root.refresh();
+        if (then) then();
+        else root.raise();
+    }
+    Timer {
+        id: startTimer
+        interval: 1500
+        repeat: true
+        onTriggered: {
+            if (++root.startTries > 40) { stop(); root.starting = false; return; }
+            root.call("version", {}, err => { if (!err && root.starting) root.opened(); });
+        }
+    }
+
+    // Anki's window is open (AnkiConnect not answering then means it lacks
+    // the add-on).
+    readonly property bool windowOpen: (WM.windowList ?? []).some(w => /anki/i.test(w.appId ?? ""))
+    // Anki's window in front.
+    function raise() {
+        const w = (WM.windowList ?? []).find(w => /anki/i.test(w.appId ?? ""));
+        if (w) WM.focusWindow(w.id);
+    }
+
+    // Reviewing the deck in Anki (opened first when closed).
     function study() {
-        GlobalStates.ankiReviewOpen = true;
+        root.open(() => {
+            const done = () => Qt.callLater(root.raise);
+            if (root.deck && root.counts.found) root.call("guiDeckReview", { name: root.deck }, done);
+            else root.call("guiDeckBrowser", {}, done);
+        });
     }
 
     // ------------------------------------------------------------ cache
 
-    readonly property string cachePath: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/nixbook-shell/anki.json`
     FileView {
         id: cacheFile
         path: root.cachePath
@@ -451,12 +595,15 @@ Singleton {
                 root.recentCards = Array.isArray(c.recent) ? c.recent : [];
                 root.recentAt = Number(c.recentAt) || 0;
                 root.practiceCards = Array.isArray(c.practice) ? c.practice : [];
+                root.pending = Array.isArray(c.pending) ? c.pending : [];
                 root.fetched = c.fetched && typeof c.fetched === "object" ? c.fetched : ({});
             } catch (e) {}
+            root.cacheLoaded = true;
         }
+        onLoadFailed: root.cacheLoaded = true
     }
     function saveCache() {
         Quickshell.execDetached(["bash", "-c", 'mkdir -p "${1%/*}" && printf "%s" "$2" >"$1.tmp" && mv -f "$1.tmp" "$1"',
-            "anki-cache", root.cachePath, JSON.stringify({ recent: root.recentCards, recentAt: root.recentAt, practice: root.practiceCards, fetched: root.fetched })]);
+            "anki-cache", root.cachePath, JSON.stringify({ recent: root.recentCards, recentAt: root.recentAt, practice: root.practiceCards, pending: root.pending, fetched: root.fetched })]);
     }
 }

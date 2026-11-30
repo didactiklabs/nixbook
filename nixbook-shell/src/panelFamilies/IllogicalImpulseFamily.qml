@@ -41,7 +41,7 @@ import qs.modules.ii.frame
 Scope {
     PanelLoader { extraCondition: !Config.options.bar.vertical; component: Bar {} }
     PanelLoader { component: Background {} }
-PanelLoader { component: AnkiReview {} }
+PanelLoader { component: AnkiIpc {} }
     PanelLoader { component: WidgetsPeek {} }
     PanelLoader { extraCondition: Config.options.dock.enable; component: Dock {} }
     PanelLoader { component: EqualizerPopup {} }

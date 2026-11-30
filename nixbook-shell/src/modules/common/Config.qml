@@ -1234,14 +1234,13 @@ Singleton {
                 }
             }
 
-            // Anki in the shell, no Anki app (services/Anki.qml, nixbook-anki):
-            // the Anki desktop widget and review window, AnkiWeb sync, a card
-            // on the lock screen, and what learning Japanese adds
-            // (language.japanese.ankiDeck).
+            // Anki (services/Anki.qml, through its AnkiConnect add-on): the
+            // Anki desktop widget, a card on the lock screen, a shared deck's
+            // import, and what learning Japanese adds
+            // (language.japanese.ankiDeck). Set in Nix, enable also installs
+            // Anki with AnkiConnect.
             property JsonObject anki: JsonObject {
                 property bool enable: false
-                // A self-hosted sync server (anki-sync-server); "" = AnkiWeb.
-                property string server: ""
                 // The deck the widget counts and studies, with its
                 // subdecks; "" = every deck.
                 property string deck: ""

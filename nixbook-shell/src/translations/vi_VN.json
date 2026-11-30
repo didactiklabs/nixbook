@@ -383,5 +383,7 @@
   "Added": "Đã thêm",
   "Cancelled": "Đã hủy",
   "No deck arrived in Downloads": "Không có bộ thẻ nào trong Downloads",
-  "The download failed": "Tải xuống thất bại"
+  "The download failed": "Tải xuống thất bại",
+  "Anki didn't answer": "Anki không phản hồi",
+  "Imported into Anki": "Đã nhập vào Anki"
 }

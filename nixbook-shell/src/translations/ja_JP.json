@@ -2831,5 +2831,16 @@
     "Downloading… %1%": "ダウンロード中… %1%",
     "Press Download on the page that opened: it is added when it lands in Downloads": "開いたページでDownloadを押してください。ダウンロードされると追加されます",
     "Added": "追加済み",
-    "No deck arrived in Downloads": "ダウンロードにデッキがありません"
+    "No deck arrived in Downloads": "ダウンロードにデッキがありません",
+    "Add the Anki desktop widget to see today's cards and study them. The shell talks to Anki through its AnkiConnect add-on (code 2055492159), which comes with Anki when Anki is turned on in Nix. Learning Japanese uses it too.": "Ankiのデスクトップウィジェットで今日のカードを見て学習できます。シェルはAnkiConnectアドオン(コード 2055492159)でAnkiとやり取りします。NixでAnkiをオンにするとAnkiと一緒に入ります。日本語学習でも使います。",
+    "Anki didn't answer": "Ankiが応答しません",
+    "Anki is open without its AnkiConnect add-on (code 2055492159)": "AnkiにAnkiConnectアドオン(コード 2055492159)がありません",
+    "Anki isn't installed": "Ankiが入っていません",
+    "Anki isn't open": "Ankiは閉じています",
+    "Imported into Anki": "Ankiにインポート済み",
+    "Open Anki": "Ankiを開く",
+    "Open Anki first": "まずAnkiを開いて",
+    "Open Anki to see your AnkiWeb account": "AnkiWebのアカウントはAnkiを開くと表示",
+    "Opening Anki…": "Ankiを開いています…",
+    "Sign in to AnkiWeb in Anki: Tools > Preferences > Syncing": "Ankiでログイン: ツール > 設定 > 同期"
 }

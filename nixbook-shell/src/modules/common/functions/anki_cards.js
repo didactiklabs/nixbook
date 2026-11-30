@@ -1,8 +1,7 @@
 .pragma library
 
 // Learning Japanese through Anki (services/Anki.qml): what is sent to and
-// read from the shell's Anki client (nixbook-anki), plain code so
-// tests/japanese.sh runs it under node.
+// read from AnkiConnect, plain code so tests/japanese.sh runs it under node.
 // The schedule is Anki's own; nothing here decides when a card comes back.
 
 // The kana in the order they are taught, a row per string: "かka" pairs.
@@ -101,7 +100,7 @@ function deckQuery(deck) {
     return "\"deck:" + String(deck).replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\"";
 }
 
-// The kana deck as notes for the client (addNotes), in teaching order.
+// The kana deck as AnkiConnect notes, in teaching order.
 function kanaNotes(base) {
     return kana().map(function (k) {
         return {
