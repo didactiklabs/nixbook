@@ -880,6 +880,46 @@ off=0
 NIXBOOK_YTMUSIC_HISTORY=0 "$py" -P "$tmp/history-test.py" "$script" off 2>/dev/null || off=$?
 expect "history off: YouTube never asked" "0" "$off"
 
+# -- A pause while mpv was let go (idle) ----------------------------------------------
+# The YouTube tab pauses the music before a video plays; when the player's mpv
+# had been let go (idle), that pause loaded the song again, which played it.
+mkdir -m 700 "$tmp/run2"
+# The player's fake mpv again ($tmp/bin/mpv is the video tests' by now).
+printf '#!/usr/bin/env bash\nexec %q %q "$@"\n' "$py" "$here/fake-mpv.py" >"$tmp/bin/mpv-player"
+chmod +x "$tmp/bin/mpv-player"
+cat >"$tmp/idle.sh" <<EOF
+set -u
+export XDG_RUNTIME_DIR="$tmp/run2" NIXBOOK_YTMUSIC_IDLE_QUIT=1 NIXBOOK_YTMUSIC_MPV="$tmp/bin/mpv-player" FAKE_MPV_LOG="$tmp/mpv-idle.log" FAKE_MPV_LEN=60
+"$py" -P "$script" serve 2>"$tmp/serve-idle.log" &
+for _ in \$(seq 100); do [ -S "$tmp/run2/nixbook-ytmusic/player.sock" ] && break; sleep 0.05; done
+y() { "$py" -P "$script" "\$@"; }
+j() { "$py" -c "import json,sys; d=json.load(sys.stdin); r=d.get('result', d); print(\$1)"; }
+echo "started=\$(echo '$(q 0)' | y play-tracks | j 'r["status"]')"
+sleep 0.6
+y control pause >/dev/null
+# Let go after a second without playing (the player looks every 2 s).
+for _ in \$(seq 40); do pgrep -f "fake-mpv.py.*run2" >/dev/null || break; sleep 0.2; done
+echo "gone=\$(pgrep -f "fake-mpv.py.*run2" >/dev/null && echo running || echo gone)"
+loads=\$(wc -l <"$tmp/mpv-idle.log")
+echo "pause=\$(y control pause | j 'r["status"]')"
+sleep 0.5
+echo "loads-after-pause=\$((\$(wc -l <"$tmp/mpv-idle.log") - loads)) \$(pgrep -f "fake-mpv.py.*run2" >/dev/null && echo running || echo gone)"
+echo "play=\$(y control play | j 'r["status"]')"
+sleep 0.5
+echo "loads-after-play=\$((\$(wc -l <"$tmp/mpv-idle.log") - loads))"
+y control stop >/dev/null
+EOF
+idle=$(env -u DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR="$tmp/run2" dbus-run-session -- bash "$tmp/idle.sh" 2>&1)
+[ -z "${YTM_DEBUG:-}" ] || {
+  echo "$idle"
+  cat "$tmp/serve-idle.log"
+}
+iget() { grep "^$1=" <<<"$idle" | head -n1 | cut -d= -f2-; }
+expect "idle: a song playing, paused, then mpv let go" "Playing gone" "$(iget started) $(iget gone)"
+expect "idle: a pause then plays nothing (the video's pause)" "Paused" "$(iget pause)"
+expect "idle: and loads nothing" "0 gone" "$(iget loads-after-pause)"
+expect "idle: play loads the song again" "Playing 1" "$(iget play) $(iget loads-after-play)"
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures failure(s)"
   exit 1
