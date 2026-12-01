@@ -236,8 +236,23 @@ def anki_furigana(tokens_forms):
         if not core_read:
             out += surf
             continue
-        out += surf[:pre] + " " + core + "[" + core_read + "]" + surf[len(surf) - suf:]
+        out += surf[:pre] + split_core(core, core_read) + surf[len(surf) - suf:]
     return out.strip()
+
+
+def split_core(core, read):
+    """Kana inside a word (疲れ様) cut its furigana in pieces, each kanji
+    run over its own kana: " 疲[つか]れ 様[さま]"; one bracket for the whole
+    when the kana can't be placed."""
+    j, _ = ja()
+    runs = re.findall(r"[^ぁ-ゖァ-ヺ]+|[ぁ-ゖァ-ヺ]+", core)
+    if len(runs) > 1:
+        pattern = "".join("(.+?)" if j.has_kanji(r) else re.escape(j.to_hira(r)) for r in runs)
+        m = re.fullmatch(pattern, read)
+        if m:
+            groups = iter(m.groups())
+            return "".join(" " + r + "[" + next(groups) + "]" if j.has_kanji(r) else r for r in runs)
+    return " " + core + "[" + read + "]"
 
 
 def sentence_parts(sentence):
@@ -532,6 +547,12 @@ def make_fields(entry, voice):
                 credits.append(voice.speaker_name())
         else:
             report["sentenceAudio"] = "none: " + why
+            # VOICEVOX and MeCab read it differently: one of them is wrong
+            # (MeCab read 日曜日 にちようひ), so its furigana and romaji
+            # may be too.
+            if why.startswith("VOICEVOX says"):
+                tags.append(CHECK_TAG)
+                report["check"] = "the sentence's reading: " + why[len("VOICEVOX says "):]
     elif kaishi and kaishi.get("Sentence"):
         for k in ("Sentence", "Sentence Furigana", "Sentence Meaning", "Sentence Audio"):
             f[k] = kaishi.get(k, "")

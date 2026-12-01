@@ -295,7 +295,8 @@ PARTICLE = {"は": "wa", "へ": "e", "を": "o"}
 
 def attaches(tok):
     """Written with the word before it: endings, auxiliaries, て/ば…"""
-    if tok.pos1 == "助動詞" and tok.surface in ("に", "な", "で", "だ", "です"):
+    # The copula is a word of its own (taihen deshita, not taihendeshita).
+    if tok.pos1 == "助動詞" and tok.surface in ("に", "な", "で", "だ", "です", "でし", "でしょ", "だっ", "だろ"):
         return False
     return tok.pos1 in ("助動詞", "接尾辞") or (
         tok.pos1 == "助詞" and tok.pos2 == "接続助詞" and tok.surface in ("て", "で", "ば")
