@@ -124,9 +124,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "585d64ccfbd1f3b63b119bbff412c599a5bf86eb",
-      "url": "https://github.com/AvengeMedia/dms-plugin-registry/archive/585d64ccfbd1f3b63b119bbff412c599a5bf86eb.tar.gz",
-      "hash": "sha256-08gKJdKGRO/7irUeOkFVxSZLTuQYJueJ/Eg2WSszhx8="
+      "revision": "02f9c6f0b2d9379baeadf3bd5de7730d3449c108",
+      "url": "https://github.com/AvengeMedia/dms-plugin-registry/archive/02f9c6f0b2d9379baeadf3bd5de7730d3449c108.tar.gz",
+      "hash": "sha256-z8qA/fD87TJxK+xkgW52NYBabKC53JHiHTCfqZXmeDY="
     },
     "ds4drv": {
       "type": "Git",
