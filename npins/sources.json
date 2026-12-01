@@ -166,9 +166,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "69155d04b9d0f62101307fadde4f79100b523404",
-      "url": "https://github.com/yuezk/GlobalProtect-openconnect/archive/69155d04b9d0f62101307fadde4f79100b523404.tar.gz",
-      "hash": "sha256-hJbJOUGH1lyq8E5RUVJzM2z5O1mYpmRB0l4jvLQXMek="
+      "revision": "fe3125ec61820b126deaf76eff2791efcd143edf",
+      "url": "https://github.com/yuezk/GlobalProtect-openconnect/archive/fe3125ec61820b126deaf76eff2791efcd143edf.tar.gz",
+      "hash": "sha256-ylMiwnwA4fvlbAjr3uiYPVh7TharzTAmR2pOrTvywBc="
     },
     "goji": {
       "type": "Git",
