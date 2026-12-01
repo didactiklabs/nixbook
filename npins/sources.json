@@ -111,9 +111,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "d106a8f7111cb536005b4bc1976b0ffd4f890cac",
-      "url": "https://github.com/AvengeMedia/DankMaterialShell/archive/d106a8f7111cb536005b4bc1976b0ffd4f890cac.tar.gz",
-      "hash": "sha256-qcHc3y/9PcSp6eyt3OHzWVZnOvxSFrHqTLBUTqFywus="
+      "revision": "214d70194b1be6f5a85104cfeddc2466f06c03b5",
+      "url": "https://github.com/AvengeMedia/DankMaterialShell/archive/214d70194b1be6f5a85104cfeddc2466f06c03b5.tar.gz",
+      "hash": "sha256-h3tY+lhFVm66LPAU3cJrmbYJk9dKov6qSmn+RZNbcbI="
     },
     "dms-plugin-registry": {
       "type": "Git",
