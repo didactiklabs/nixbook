@@ -162,6 +162,10 @@ your language.
   weeks (the weakest first) are used and asked for again, and the session's
   new words go into `Japanese::DAI practice` in Anki at the recap
   (`japanese addWords "旅行|りょこう|trip; …"`; kept until Anki is open).
+  A deck the shell makes (that one, `Japanese` above it, the kana deck)
+  gets its own limit of 20 new cards a day (the deck options' **This
+  deck** tab): a new deck takes Anki's Default preset, and with that at 0
+  new cards a day it would look empty.
 - **Written like the interface**: Japanese as it is written, with each
   line's romaji under it while **Romaji under the Japanese** is on (with it
   off, kana readings in brackets after the kanji you haven't met).

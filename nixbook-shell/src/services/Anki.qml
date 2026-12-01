@@ -310,19 +310,38 @@ Singleton {
         });
     }
 
+    // New cards a day in a deck the shell makes: its own "This deck" limit,
+    // since a new deck takes Anki's Default preset, which may allow none
+    // (DAI's first recap went into a deck that looked empty).
+    readonly property int newDeckNewCards: 20
+
     // Notes added, the duplicates and the ones Anki refuses left out.
     // → done(err, added, skipped)
     function addNotes(notes, decks, done) {
         root.ensureModels(err => {
             if (err) return done(err, 0, 0);
-            root.chain([...decks.map(d => ["createDeck", { deck: d }]), ["canAddNotesWithErrorDetail", { notes: notes }]], (err2, results) => {
-                if (err2) return done(err2, 0, 0);
-                const verdicts = results[results.length - 1] ?? [];
-                const ok = notes.filter((n, i) => verdicts[i]?.canAdd);
-                if (ok.length === 0) return done("", 0, notes.length);
-                root.call("addNotes", { notes: ok }, (err3, ids) => {
-                    if (err3) return done(err3, 0, notes.length);
-                    done("", (ids ?? []).filter(i => i).length, notes.length - ok.length);
+            root.call("deckNames", {}, (errNames, names) => {
+                if (errNames) return done(errNames, 0, 0);
+                // The decks this makes, their parents too (createDeck makes them).
+                const made = [];
+                for (const d of decks) {
+                    const parts = d.split("::");
+                    for (let i = 1; i <= parts.length; i++) {
+                        const name = parts.slice(0, i).join("::");
+                        if (!(names ?? []).includes(name) && !made.includes(name)) made.push(name);
+                    }
+                }
+                root.chain([...decks.map(d => ["createDeck", { deck: d }]), ["canAddNotesWithErrorDetail", { notes: notes }]], (err2, results) => {
+                    if (err2) return done(err2, 0, 0);
+                    // Needs the shell's add-on: without it the deck keeps its preset's limit.
+                    root.chain(made.map(d => ["nixbookSetDeckOptions", { deck: d, deckLimits: { newLimit: root.newDeckNewCards } }]), () => {});
+                    const verdicts = results[results.length - 1] ?? [];
+                    const ok = notes.filter((n, i) => verdicts[i]?.canAdd);
+                    if (ok.length === 0) return done("", 0, notes.length);
+                    root.call("addNotes", { notes: ok }, (err3, ids) => {
+                        if (err3) return done(err3, 0, notes.length);
+                        done("", (ids ?? []).filter(i => i).length, notes.length - ok.length);
+                    });
                 });
             });
         });
