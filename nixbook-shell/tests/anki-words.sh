@@ -171,6 +171,7 @@ words='{"deck": "Japanese::DAI practice", "words": [
  {"word": "完璧", "reading": "かんぺき", "meaning": "perfect", "mnemonic": "can-peck-it: perfect", "kanji": "完 complete + 璧 jewel",
   "sentence": "完璧な答えです。", "sentenceMeaning": "A perfect answer.", "emoji": "💯"},
  {"word": "毎日", "reading": "まいにち", "meaning": "every day"},
+ {"word": "お疲れ様", "reading": "おつかれさま", "meaning": "thanks for your hard work", "sentence": "今日も大変でした。"},
  {"word": "考える", "reading": "かんがえる", "meaning": "to think"},
  {"word": "止める", "reading": "やめる", "meaning": "to quit"},
  {"word": "早く", "reading": "はやく", "meaning": "early", "sentence": "早く起きます。", "sentenceMeaning": "I get up early."}
@@ -179,7 +180,7 @@ out=$(printf '%s' "$words" | "$py" -I "$shell/scripts/anki-words.py" add)
 q() { printf '%s' "$out" | "$py" -c "import json,sys; r=json.load(sys.stdin); w={x['word']:x for x in r['words']}; print($1)"; }
 n() { "$py" -c "import json; s=json.load(open('$tmp/state.json')); m={x['fields']['Word']:x for x in s['notes'] if x['model']=='nixbook Japanese word'}; print($1)"; }
 
-check "five added, the old kana card upgraded" "5 1 0" "$(q "r['added'], r['updated'], r['failed']")"
+check "six added, the old kana card upgraded" "6 1 0" "$(q "r['added'], r['updated'], r['failed']")"
 check "Kaishi's word: its recording, picture and accent" "kaishi kaishi" "$(q "w['大変']['audio'], w['大変']['picture']")"
 check "  copied into the card" '[sound:kaishi-taihen.mp3] <img src="kaishi-taihen.webp"> タ<span>イヘン</span>' \
   "$(n "m['大変']['fields']['Word Audio'], m['大変']['fields']['Picture'], m['大変']['fields']['Pitch Accent']")"
@@ -200,12 +201,15 @@ check "the old はやく card is now 早く" "早く early updated" "$(n "m['早
 check "  a conjugated form: its accent not checked, said so" "not checked accent not checked" \
   "$(q "w['早く']['accent']") $(n "m['早く']['fields']['Credit'].split(' · ')[-1]")"
 check "  its sentence misread: no sentence audio" "True" "$(q "w['早く']['sentenceAudio'].startswith('none: VOICEVOX says ソウクオキマス')")"
+check "  and the card is tagged for a look" "True" "$(n "'nixbook-check-reading' in m['早く']['tags']")"
 check "no clip says ソウク or カンガエル with the wrong accent" "0" "$(grep -c 'ソウク' "$tmp/said.log" || true)"
 check "the old note type: every field, the new templates" "True True" \
   "$("$py" -c "import json; m=json.load(open('$tmp/state.json'))['models']['nixbook Japanese word']; print(m['fields'][:3]==['Word','Reading','Meaning'] and len(m['fields'])==16, 'Recognise' in m['templates'])")"
 
 fields_py=$("$py" -I "$shell/scripts/anki-words.py" model | "$py" -c "import json,sys; print(','.join(json.load(sys.stdin)['inOrderFields']))")
 fields_js=$("$py" -c "import re; s=open('$shell/src/modules/common/functions/anki_cards.js').read(); m=re.search(r'var WORD_FIELDS = \[(.*?)\];', s, re.S); print(','.join(re.findall(r'\"([^\"]+)\"', m.group(1))))")
+check "kana inside a word: furigana over each kanji" "お 疲[つか]れ 様[さま]" "$(n "m['お疲れ様']['fields']['Furigana']")"
+check "the copula apart in the romaji" "True" "$(n "'taihen deshita' in m['お疲れ様']['fields']['Sentence Romaji'].lower()")"
 check "the same fields as the shell's (anki_cards.js)" "$fields_py" "$fields_js"
 
 set +e
