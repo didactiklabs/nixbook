@@ -166,6 +166,37 @@ your language.
   gets its own limit of 20 new cards a day (the deck options' **This
   deck** tab): a new deck takes Anki's Default preset, and with that at 0
   new cards a day it would look empty.
+
+### The practice cards
+
+Each word of a recap becomes a card like Kaishi's: the word as it is
+written (kanji when it has them) on the front with its example sentence;
+on the back the word with furigana, its romaji, its pitch accent drawn
+out, the meaning, audio, a picture, the sentence with furigana, romaji and
+meaning and its audio, a mnemonic and what each kanji means. DAI writes the
+meaning, mnemonic, kanji, sentence and emoji; the rest is made on the
+computer by `nixbook-anki-words`, with nothing sent anywhere. It comes
+with learning Japanese set in Nix (or `home.packages`, as on totoro):
+VOICEVOX and its voices are about 2.4 GB. Without it, the cards hold DAI's
+text only.
+
+Nothing on a card may teach wrong Japanese, so what can't be checked is
+left out rather than guessed:
+
+|            | Where it comes from                                              | Checked                                                                                                                                                                                                 |
+| ---------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reading    | Kaishi's when Kaishi has the word, else DAI's                    | DAI's must be the dictionary's (MeCab, UniDic); if not, the card is tagged `nixbook-check-reading` and gets no audio                                                                                    |
+| Word audio | Kaishi's recording, else VOICEVOX (voice No.7, newsreader style) | what VOICEVOX says must be that reading, and its accent UniDic's first one (else no audio); a conjugated form or an expression of several words keeps VOICEVOX's accent and says **accent not checked** |
+| Sentence   | DAI's, else Kaishi's with its recording                          | its furigana and romaji from MeCab; its audio must say what MeCab reads                                                                                                                                 |
+| Picture    | Kaishi's illustration, else DAI's emoji                          | —                                                                                                                                                                                                       |
+
+Measured on Kaishi's 1,500 words against their curated readings and pitch
+accents: VOICEVOX misreads 2.4 % of words from their kanji (all caught by
+the reading check) and gives the wrong accent for 3.7 % of the rest; with
+its accent agreeing with UniDic's it is right 98.2 % of the time, nearly
+all the others an accent Japanese also says (考える ⁽³⁾ or ⁽⁴⁾).
+VOICEVOX's voices ask to be credited: each card says `VOICEVOX:No.7`.
+
 - **Written like the interface**: Japanese as it is written, with each
   line's romaji under it while **Romaji under the Japanese** is on (with it
   off, kana readings in brackets after the kanji you haven't met).

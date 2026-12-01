@@ -17,6 +17,8 @@ Singleton {
     function kanaNotes(base) { return Cards.kanaNotes(base) }
     function parseWords(text) { return Cards.parseWords(text) }
     function wordNote(word, base) { return Cards.wordNote(word, base) }
+    function wordEntry(word) { return Cards.wordEntry(word) }
+    function wordFields() { return Cards.WORD_FIELDS }
     function cleanField(html) { return Cards.cleanField(html) }
     function isKanaCard(card) { return Cards.isKanaCard(card) }
     function practiceCards(infos, count) { return Cards.practiceCards(infos, count) }

@@ -114,6 +114,26 @@ let
     }/bin/python3 -I ${./scripts/ja-ui-text.py} serve "$@"
   '';
 
+  # DAI's practice words as full Anki cards (scripts/anki-words.py, run by
+  # services/Anki.qml): furigana and romaji from MeCab, audio from Kaishi's
+  # recordings or VOICEVOX (offline; checked against the reading), a
+  # picture from Kaishi or an emoji. VOICEVOX and its voices are ~1-2 GB, so
+  # like jaReading it is installed only where learning Japanese is set in
+  # Nix (or added to home.packages); without it, cards hold DAI's text only.
+  jaCards = pkgs.writeShellScriptBin "nixbook-anki-words" ''
+    export NIXBOOK_JA_TEXT=${./scripts/ja-ui-text.py}
+    export NIXBOOK_EMOJI_FONT=${pkgs.noto-fonts-color-emoji}/share/fonts/noto/NotoColorEmoji.ttf
+    export NIXBOOK_VOICEVOX=''${NIXBOOK_VOICEVOX:-${pkgs.voicevox-engine}/bin/voicevox-engine}
+    export PATH=${pkgs.ffmpeg-headless}/bin:$PATH
+    exec ${
+      pkgs.python3.withPackages (ps: [
+        ps.fugashi
+        ps.unidic-lite
+        ps.pillow
+      ])
+    }/bin/python3 -I ${./scripts/anki-words.py} "$@"
+  '';
+
   # The shell's Anki add-on (anki-addon/): AnkiConnect actions for the
   # AnkiWeb account (sign in with Anki's own window, status, sign out) and a
   # shared deck's import; installed with AnkiConnect by hm-module.nix
@@ -563,6 +583,7 @@ launcher.overrideAttrs (old: {
       ytmusic
       electronBridge
       jaReading
+      jaCards
       ankiAddon
       ankiFetch
       ankiRead

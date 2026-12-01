@@ -130,6 +130,7 @@ cmd_shell() {
   bash nixbook-shell/tests/japanese.sh || failed=1
   bash nixbook-shell/tests/anki.sh || failed=1
   bash nixbook-shell/tests/anki-mcp.sh || failed=1
+  bash nixbook-shell/tests/anki-words.sh || failed=1
   section "nixbook-shell listening along (is the player on the host's song)"
   bash nixbook-shell/tests/listen-along.sh || failed=1
   bash nixbook-shell/tests/mesh-welcome.sh || failed=1

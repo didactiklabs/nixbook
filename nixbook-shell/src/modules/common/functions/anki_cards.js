@@ -74,17 +74,28 @@ function models() {
             }]
         },
         {
+            // nixbook-anki-words (scripts/anki-words.py) fills every field
+            // and rewrites these templates as its own; this is the type made
+            // where it isn't installed (DAI's text only).
             modelName: WORD_MODEL,
-            inOrderFields: ["Word", "Reading", "Meaning"],
+            inOrderFields: WORD_FIELDS,
             css: CSS,
             cardTemplates: [{
                 Name: "Recognise",
-                Front: "<div class=big>{{Word}}</div>",
+                Front: "<div class=big>{{Word}}</div>{{#Sentence}}<div>{{Sentence}}</div>{{/Sentence}}",
                 Back: "{{FrontSide}}<hr id=answer>{{Reading}}<div>{{Meaning}}</div>"
+                    + "{{#Sentence Meaning}}<div class=note>{{Sentence Meaning}}</div>{{/Sentence Meaning}}"
+                    + "{{#Mnemonic}}<div class=note>💡 {{Mnemonic}}</div>{{/Mnemonic}}"
+                    + "{{#Kanji}}<div class=note>{{Kanji}}</div>{{/Kanji}}"
             }]
         }
     ];
 }
+// The word cards' fields: the same list as anki-words.py's FIELDS
+// (tests/anki-words.sh compares them).
+var WORD_FIELDS = ["Word", "Reading", "Meaning", "Romaji", "Furigana", "Pitch Accent", "Mnemonic", "Kanji",
+    "Sentence", "Sentence Furigana", "Sentence Romaji", "Sentence Meaning",
+    "Word Audio", "Sentence Audio", "Picture", "Credit"];
 
 // The decks under the user's deck (language.japanese.ankiDeck).
 function kanaDeck(base, script) {
@@ -113,12 +124,40 @@ function kanaNotes(base) {
     });
 }
 
-// What DAI's recap sends: "語|ご|language; 旅行|りょこう|travel" (reading
-// and meaning optional); an older "語 旅行" (words only) is read too.
-// → [{ w, r, m }]
+// What DAI's recap sends: a JSON list of {word, reading, meaning, mnemonic,
+// kanji, sentence, sentenceMeaning, emoji}; the older
+// "語|ご|language; 旅行|りょこう|travel" (reading and meaning optional) and
+// "語 旅行" (words only) are read too.
+// → [{ w, r, m, mn, k, s, sm, e }]
+function clip(v, n) {
+    return String(v === undefined || v === null ? "" : v).trim().slice(0, n);
+}
 function parseWords(text) {
     var s = String(text || "").trim();
     if (!s) return [];
+    if (s.charAt(0) === "[" || s.charAt(0) === "{") {
+        var list = null;
+        try {
+            list = JSON.parse(s);
+        } catch (e) {
+            list = null;
+        }
+        if (list && !Array.isArray(list)) list = list.words;
+        if (Array.isArray(list)) {
+            var outJ = [], seenJ = {};
+            for (var j = 0; j < list.length; j++) {
+                var o = list[j] || {};
+                var w = clip(o.word, 80);
+                if (!w || seenJ[w]) continue;
+                seenJ[w] = true;
+                outJ.push({
+                    w: w, r: clip(o.reading, 80), m: clip(o.meaning, 200), mn: clip(o.mnemonic, 400),
+                    k: clip(o.kanji, 400), s: clip(o.sentence, 200), sm: clip(o.sentenceMeaning, 300), e: clip(o.emoji, 16)
+                });
+            }
+            return outJ.slice(0, 50);
+        }
+    }
     var parts = /[;\n|]/.test(s) ? s.split(/[;\n]+/) : s.split(/[\s,、]+/);
     var out = [], seen = {};
     for (var i = 0; i < parts.length; i++) {
@@ -138,9 +177,20 @@ function wordNote(word, base) {
     return {
         deckName: practiceDeck(base),
         modelName: WORD_MODEL,
-        fields: { Word: escapeHtml(word.w), Reading: escapeHtml(word.r), Meaning: escapeHtml(word.m) },
+        fields: {
+            Word: escapeHtml(word.w), Reading: escapeHtml(word.r), Meaning: escapeHtml(word.m),
+            Furigana: escapeHtml(word.w), Mnemonic: escapeHtml(word.mn || ""), Kanji: escapeHtml(word.k || ""),
+            Sentence: escapeHtml(word.s || ""), "Sentence Meaning": escapeHtml(word.sm || "")
+        },
         options: { allowDuplicate: false, duplicateScope: "deck" },
         tags: ["nixbook", "dai-practice"]
+    };
+}
+// The same word for nixbook-anki-words (its JSON input).
+function wordEntry(word) {
+    return {
+        word: word.w, reading: word.r || "", meaning: word.m || "", mnemonic: word.mn || "", kanji: word.k || "",
+        sentence: word.s || "", sentenceMeaning: word.sm || "", emoji: word.e || ""
     };
 }
 
