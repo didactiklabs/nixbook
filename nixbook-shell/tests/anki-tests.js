@@ -14,7 +14,7 @@ const src = fs
   .replace(/^\.pragma library/m, "");
 const a = new Function(
   src +
-    "\nreturn { kana, kanaNotes, kanaDeck, practiceDeck, deckQuery, parseWords, wordNote, cleanField, practiceCards, isKanaCard, deckCounts, statsDecks, lockCard, models, KANA_MODEL, WORD_MODEL }",
+    "\nreturn { kana, kanaNotes, kanaDeck, practiceDeck, deckQuery, parseWords, wordNote, wordEntry, WORD_FIELDS, cleanField, practiceCards, isKanaCard, deckCounts, statsDecks, lockCard, models, KANA_MODEL, WORD_MODEL }",
 )();
 
 let failed = 0,
@@ -82,7 +82,57 @@ check(
     a
       .models()
       .find((m) => m.modelName === a.WORD_MODEL)
-      .inOrderFields.join() === "Word,Reading,Meaning",
+      .inOrderFields.join() === a.WORD_FIELDS.join() &&
+    a.WORD_FIELDS.slice(0, 3).join() === "Word,Reading,Meaning",
+);
+
+// The recap's words as JSON (DAI's recap now).
+const wj = a.parseWords(
+  JSON.stringify([
+    {
+      word: "旅行",
+      reading: "りょこう",
+      meaning: "trip",
+      mnemonic: "a ryokan on a trip",
+      kanji: "旅 journey + 行 go",
+      sentence: "来月、旅行に行きます。",
+      sentenceMeaning: "I'm going on a trip next month.",
+      emoji: "✈️",
+    },
+    { word: "旅行", reading: "x" },
+    { word: "" },
+    { word: "猫" },
+  ]),
+);
+check(
+  "a JSON list: every field, duplicates and empty words once",
+  wj.length === 2 &&
+    wj[0].mn === "a ryokan on a trip" &&
+    wj[0].k === "旅 journey + 行 go" &&
+    wj[0].s === "来月、旅行に行きます。" &&
+    wj[0].e === "✈️" &&
+    wj[1].w === "猫" &&
+    wj[1].r === "",
+  wj,
+);
+check(
+  "{words: [...]} too",
+  a.parseWords('{"words":[{"word":"犬","reading":"いぬ"}]}')[0].r === "いぬ",
+);
+const we = a.wordEntry(wj[0]);
+check(
+  "a word for nixbook-anki-words",
+  we.word === "旅行" &&
+    we.sentenceMeaning === "I'm going on a trip next month." &&
+    we.emoji === "✈️",
+  we,
+);
+check(
+  "a word note without the helper: DAI's text in its fields",
+  a.wordNote(wj[0], "Japanese").fields.Mnemonic === "a ryokan on a trip" &&
+    Object.keys(a.wordNote(wj[0], "Japanese").fields).every((f) =>
+      a.WORD_FIELDS.includes(f),
+    ),
 );
 
 // The recap's words.

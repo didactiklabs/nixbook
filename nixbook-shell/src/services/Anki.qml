@@ -301,12 +301,20 @@ Singleton {
         });
     }
 
-    // The shell's note types, made when missing.
+    // The shell's note types, made when missing; the word type of an older
+    // shell (Word, Reading, Meaning) gets the fields notes now carry.
     function ensureModels(done) {
         root.call("modelNames", {}, (err, names) => {
             if (err) return done(err);
             const missing = AnkiCards.models().filter(m => !(names ?? []).includes(m.modelName));
-            root.chain(missing.map(m => ["createModel", m]), err2 => done(err2));
+            root.chain(missing.map(m => ["createModel", m]), err2 => {
+                if (err2 || !(names ?? []).includes(AnkiCards.wordModel)) return done(err2);
+                root.call("modelFieldNames", { modelName: AnkiCards.wordModel }, (err3, have) => {
+                    if (err3) return done(err3);
+                    const add = AnkiCards.wordFields().filter(f => !(have ?? []).includes(f));
+                    root.chain(add.map((f, i) => ["modelFieldAdd", { modelName: AnkiCards.wordModel, fieldName: f, index: (have ?? []).length + i }]), err4 => done(err4));
+                });
+            });
         });
     }
 
@@ -315,28 +323,38 @@ Singleton {
     // (DAI's first recap went into a deck that looked empty).
     readonly property int newDeckNewCards: 20
 
+    // The decks made (their parents too), each new one with its own new
+    // cards limit → done(err).
+    function ensureDecks(decks, done) {
+        root.call("deckNames", {}, (errNames, names) => {
+            if (errNames) return done(errNames);
+            const made = [];
+            for (const d of decks) {
+                const parts = d.split("::");
+                for (let i = 1; i <= parts.length; i++) {
+                    const name = parts.slice(0, i).join("::");
+                    if (!(names ?? []).includes(name) && !made.includes(name)) made.push(name);
+                }
+            }
+            root.chain(decks.map(d => ["createDeck", { deck: d }]), err => {
+                if (err) return done(err);
+                // Needs the shell's add-on: without it the deck keeps its preset's limit.
+                root.chain(made.map(d => ["nixbookSetDeckOptions", { deck: d, deckLimits: { newLimit: root.newDeckNewCards } }]), () => {});
+                done("");
+            });
+        });
+    }
+
     // Notes added, the duplicates and the ones Anki refuses left out.
     // → done(err, added, skipped)
     function addNotes(notes, decks, done) {
         root.ensureModels(err => {
             if (err) return done(err, 0, 0);
-            root.call("deckNames", {}, (errNames, names) => {
-                if (errNames) return done(errNames, 0, 0);
-                // The decks this makes, their parents too (createDeck makes them).
-                const made = [];
-                for (const d of decks) {
-                    const parts = d.split("::");
-                    for (let i = 1; i <= parts.length; i++) {
-                        const name = parts.slice(0, i).join("::");
-                        if (!(names ?? []).includes(name) && !made.includes(name)) made.push(name);
-                    }
-                }
-                root.chain([...decks.map(d => ["createDeck", { deck: d }]), ["canAddNotesWithErrorDetail", { notes: notes }]], (err2, results) => {
+            root.ensureDecks(decks, err1 => {
+                if (err1) return done(err1, 0, 0);
+                root.call("canAddNotesWithErrorDetail", { notes: notes }, (err2, verdicts) => {
                     if (err2) return done(err2, 0, 0);
-                    // Needs the shell's add-on: without it the deck keeps its preset's limit.
-                    root.chain(made.map(d => ["nixbookSetDeckOptions", { deck: d, deckLimits: { newLimit: root.newDeckNewCards } }]), () => {});
-                    const verdicts = results[results.length - 1] ?? [];
-                    const ok = notes.filter((n, i) => verdicts[i]?.canAdd);
+                    const ok = notes.filter((n, i) => (verdicts ?? [])[i]?.canAdd);
                     if (ok.length === 0) return done("", 0, notes.length);
                     root.call("addNotes", { notes: ok }, (err3, ids) => {
                         if (err3) return done(err3, 0, notes.length);
@@ -369,18 +387,66 @@ Singleton {
         return { queued: words.length, waiting: root.pending.length };
     }
     property bool flushing: false
+    // nixbook-anki-words installed (jaCards: with learning Japanese set in
+    // Nix): full cards with checked audio, furigana, romaji and a picture.
+    property bool wordsHelper: false
+    Process {
+        running: true
+        command: ["sh", "-c", "command -v nixbook-anki-words >/dev/null"]
+        onExited: (code) => root.wordsHelper = code === 0
+    }
+    // What the last batch of words gave ({added, updated, failed, words:
+    // [{word, audio, accent, picture, check…}]}).
+    property var lastWords: null
     function flush() {
         if (root.flushing || root.pending.length === 0) return;
         root.flushing = true;
         const batch = root.pending.slice();
-        root.addNotes(batch.map(w => AnkiCards.wordNote(w, root.japaneseDeck)), [AnkiCards.practiceDeck(root.japaneseDeck)], (err) => {
-            root.flushing = false;
-            if (err) return;
-            const sent = new Set(batch.map(w => w.w));
-            root.pending = root.pending.filter(w => !sent.has(w.w));
+        const sent = () => {
+            const done = new Set(batch.map(w => w.w));
+            root.pending = root.pending.filter(w => !done.has(w.w));
             root.saveCache();
             root.refresh();
+        };
+        const deck = AnkiCards.practiceDeck(root.japaneseDeck);
+        if (!root.wordsHelper) {
+            root.addNotes(batch.map(w => AnkiCards.wordNote(w, root.japaneseDeck)), [deck], (err) => {
+                root.flushing = false;
+                if (!err) sent();
+            });
+            return;
+        }
+        root.ensureDecks([deck], err => {
+            if (err) { root.flushing = false; return; }
+            wordsProc.batchDone = sent;
+            wordsProc.payload = JSON.stringify({ deck: deck, words: batch.map(w => AnkiCards.wordEntry(w)), tags: ["nixbook", "dai-practice"] });
+            wordsProc.running = true;
         });
+    }
+    Process {
+        id: wordsProc
+        property string payload: ""
+        property var batchDone: null
+        command: ["nixbook-anki-words", "add"]
+        stdinEnabled: true
+        stdout: StdioCollector { id: wordsOut }
+        onRunningChanged: {
+            if (!wordsProc.running) return;
+            wordsProc.write(wordsProc.payload + "\n");
+            wordsProc.stdinEnabled = false;
+        }
+        onExited: (code) => {
+            wordsProc.stdinEnabled = true;
+            root.flushing = false;
+            let r = null;
+            try { r = JSON.parse(wordsOut.text); } catch (e) {}
+            if (code === 0 && r && !r.error) {
+                root.lastWords = r;
+                if (wordsProc.batchDone) wordsProc.batchDone();
+            } else {
+                console.warn(`[Anki] nixbook-anki-words: ${r?.error ?? `exit ${code}`}`);
+            }
+        }
     }
 
     // A deck someone shared (an .apkg: ankiweb.net/shared, GitHub…) into

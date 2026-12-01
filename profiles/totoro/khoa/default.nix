@@ -26,6 +26,8 @@ in
     # language.japanese.enable). Installed here rather than by setting it in
     # Nix, which would lock the switch.
     config.programs.nixbook-shell.package.passthru.jaReading
+    # DAI's Japanese practice cards with checked audio (VOICEVOX) and pictures.
+    config.programs.nixbook-shell.package.passthru.jaCards
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y actual-budget "actual-budget")
     moonfin
     pear-desktop
