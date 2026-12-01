@@ -66,7 +66,7 @@ See the [Neovim keybindings](/desktop/keybindings#neovim-nixvim).
 
 ## OpenCode
 
-`customHomeManagerModules.opencodeConfig` configures the [OpenCode](https://opencode.ai) terminal coding assistant with Google (Gemini) and Anthropic (Claude) OAuth plugins. Other modules build on it: `goji-ai`, RTK's OpenCode hook, and the DMS usage widget. Profiles add MCP servers through `programs.opencode.settings.mcp`.
+`customHomeManagerModules.opencodeConfig` configures the [OpenCode](https://opencode.ai) terminal coding assistant with Google (Gemini) and Anthropic (Claude) OAuth plugins. Other modules build on it: `goji-ai` and RTK's OpenCode hook. Profiles add MCP servers through `programs.opencode.settings.mcp`.
 
 ## RTK
 

@@ -7,7 +7,7 @@ import qs.services
 
 /**
  * NixOS update state — port of the DMS nixos-update plugin singleton
- * (assets/dms/plugins/nixos-update/UpdateState.qml) to nixbook-shell.
+ * (formerly in nixbook's assets/dms) to nixbook-shell.
  *
  * Nothing runs in the shell: it only starts the work and watches two small
  * files, so a slow network, a big changelog or a long colmena log can't

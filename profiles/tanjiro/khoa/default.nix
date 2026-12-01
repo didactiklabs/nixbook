@@ -91,10 +91,6 @@ in
     rtk = {
       enable = true;
     };
-    # dmsConfig = {
-    #   enable = true;
-    #   showDock = true;
-    # };
     nixbookShellConfig = {
       enable = true;
     };

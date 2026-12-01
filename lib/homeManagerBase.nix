@@ -6,12 +6,6 @@
 # and are only enabled where they work.
 { pkgs, sources }:
 let
-  dmsFlake = import sources.flake-compat {
-    src = sources.dms;
-  };
-  dmsPluginRegistryFlake = import sources.flake-compat {
-    src = sources.dms-plugin-registry;
-  };
   zenBrowserFlake = import sources.flake-compat {
     src = sources.zen-browser-flake;
   };
@@ -25,8 +19,6 @@ in
     (import sources.stylix).homeModules.stylix
     (import sources.nixvim).homeModules.nixvim
     (import "${sources.agenix}/modules/age-home.nix")
-    dmsFlake.defaultNix.homeModules.dank-material-shell
-    dmsPluginRegistryFlake.defaultNix.homeModules.default
     zenBrowserFlake.defaultNix.homeModules.twilight
     ../homeManagerModules
   ];

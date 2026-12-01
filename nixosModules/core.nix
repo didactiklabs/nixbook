@@ -631,7 +631,6 @@ in
         # If a kernel-level OOM event does occur anyway,
         # strongly prefer killing nix-daemon child processes
         "nix-daemon".serviceConfig.OOMScoreAdjust = 1000;
-        # Manual NixOS upgrade service triggered by the DMS nixosUpdate bar widget
       };
     };
 

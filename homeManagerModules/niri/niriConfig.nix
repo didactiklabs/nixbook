@@ -110,9 +110,7 @@ in
       settings = {
         general = {
           lock_cmd =
-            if cfg.dmsConfig.enable then
-              "dms ipc call lock lock"
-            else if cfg.nixbookShellConfig.enable then
+            if cfg.nixbookShellConfig.enable then
               "nixbook-shell ipc call lock activate"
             else
               "${pidof} ${hyprlock} || ${hyprlock}"; # avoid starting multiple hyprlock instances.
@@ -158,8 +156,8 @@ in
     };
 
     # Enable hyprlock for screen locking (same styling as Hyprland config).
-    # Only used as the fallback locker: DMS and nixbook-shell each ship their own.
-    programs.hyprlock = lib.mkIf (!(cfg.dmsConfig.enable || cfg.nixbookShellConfig.enable)) {
+    # Only used as the fallback locker: nixbook-shell ships its own.
+    programs.hyprlock = lib.mkIf (!cfg.nixbookShellConfig.enable) {
       enable = true;
       settings = {
         general = {
@@ -436,7 +434,6 @@ in
             # bubble and the smart clipboard's chips (what was just copied).
             matches = map (namespace: { inherit namespace; }) [
               "^quickshell:(notificationPopup|personaCutIn|cyberpunkCutIn|ghibliCutIn|chiikawaAlert|meshNudge|agentSpeech|smartClipboard)$"
-              "^dms:notification-popup$"
               "^notifications$"
             ];
             block-out-from = "screencast";
@@ -757,12 +754,7 @@ in
           # Screenshots (Wayland-compatible)
           "Print".hotkey-overlay.title = "Screenshot";
           "Print".action.spawn =
-            if cfg.dmsConfig.enable then
-              [
-                "dms"
-                "screenshot"
-              ]
-            else if cfg.nixbookShellConfig.enable then
+            if cfg.nixbookShellConfig.enable then
               [
                 "nixbook-shell"
                 "ipc"
@@ -865,87 +857,6 @@ in
           "XF86AudioStop" = lockedSpawn "Stop the music" (media "pauseAll" [ "stop" ]);
         }
         // (
-          if cfg.dmsConfig.enable then
-            {
-              "Mod+N".action.spawn = [
-                "dms"
-                "ipc"
-                "call"
-                "notepad"
-                "toggle"
-              ];
-            }
-          else
-            { }
-        )
-        // (
-          if cfg.dmsConfig.enable then
-            if cfg.dmsConfig.showDock then
-              {
-                "Mod+B".action.spawn = [
-                  "bash"
-                  "-c"
-                  "dms ipc call bar toggle index 0 && dms ipc call dock toggle"
-                ];
-              }
-            else
-              {
-                "Mod+B".action.spawn = [
-                  "dms"
-                  "ipc"
-                  "call"
-                  "bar"
-                  "toggle"
-                  "index"
-                  "0"
-                ];
-              }
-          else
-            { }
-        )
-        // (
-          if cfg.dmsConfig.enable then
-            {
-              "Mod+Q".action.spawn = [
-                "dms"
-                "ipc"
-                "call"
-                "clipboard"
-                "toggle"
-              ];
-            }
-          else
-            { }
-        )
-        // (
-          if cfg.dmsConfig.enable then
-            {
-              "Mod+D".action.spawn = [
-                "dms"
-                "ipc"
-                "call"
-                "spotlight"
-                "toggle"
-              ];
-            }
-          else
-            { }
-        )
-        // (
-          if cfg.dmsConfig.enable then
-            {
-              "Mod+L".action.spawn = [
-                "dms"
-                "ipc"
-                "call"
-                "powermenu"
-                "toggle"
-              ];
-            }
-          else
-            { }
-        )
-        // (
           # NOTE: Ctrl+Space is intentionally NOT bound here. fcitx5 handles
           # it internally as "enumerate forward" to cycle through all input
           # methods (see homeManagerModules/fcitx5Config.nix). Binding it at
@@ -953,69 +864,10 @@ in
           # on/off via `fcitx5-remote -t`.
           { })
         // (
-          if cfg.dmsConfig.enable then
-            {
-              "Mod+I".action.spawn = [
-                "dms"
-                "ipc"
-                "call"
-                "inhibit"
-                "toggle"
-              ];
-            }
-          else
-            { }
-        )
-        // (
-          if cfg.dmsConfig.enable then
-            {
-              "Mod+W".action.spawn = [
-                "dms"
-                "ipc"
-                "call"
-                "dankdash"
-                "wallpaper"
-              ];
-            }
-          else
-            { }
-        )
-        // (
-          if cfg.dmsConfig.enable then
-            {
-              "Mod+O".action.spawn = [
-                "dms"
-                "ipc"
-                "call"
-                "dash"
-                "toggle"
-                "overview"
-              ];
-            }
-          else
-            { }
-        )
-        // (
-          if cfg.dmsConfig.enable then
-            {
-              "Mod+Space".action.spawn = [
-                "dms"
-                "ipc"
-                "call"
-                "widget"
-                "toggle"
-                "sathiAi"
-              ];
-            }
-          else
-            { }
-        )
-        // (
           # nixbook-shell panels. Upstream drives these with Hyprland global
           # shortcuts, which are inactive under niri (see
           # services/CompositorGlobalShortcut.qml), so everything goes through
-          # the shell's IPC instead. Layout mirrors the DMS binds above so the
-          # muscle memory carries over.
+          # the shell's IPC instead.
           # Each with its title in niri's hotkey overlay (Mod+F1), which
           # otherwise shows the raw `nixbook-shell ipc call …` command.
           lib.optionalAttrs cfg.nixbookShellConfig.enable (
@@ -1173,11 +1025,11 @@ in
           )
         )
         // (
-          # Mod+I: idle-inhibit parity with DMS. nixbook-shell has the feature
+          # Mod+I: idle inhibitor. nixbook-shell has the feature
           # (services/Idle.qml) but exposes no IpcHandler for it — only a quick
           # toggle in the right sidebar — so drive hypridle directly instead,
           # which is what actually locks/suspends this machine. Shadows niri's
-          # focus-workspace-up on Mod+I exactly like the DMS bind does.
+          # focus-workspace-up on Mod+I.
           lib.optionalAttrs cfg.nixbookShellConfig.enable {
             "Mod+I".hotkey-overlay.title = "Caffeine: no auto-lock or suspend (again: back on)";
             "Mod+I".action.spawn = [

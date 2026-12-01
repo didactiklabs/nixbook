@@ -15,12 +15,6 @@
 {
   imports =
     let
-      dmsFlake = import sources.flake-compat {
-        src = sources.dms;
-      };
-      dmsPluginRegistryFlake = import sources.flake-compat {
-        src = sources.dms-plugin-registry;
-      };
       zenBrowserFlake = import sources.flake-compat {
         src = sources.zen-browser-flake;
       };
@@ -29,8 +23,6 @@
       (import sources.stylix).homeModules.stylix
       (import sources.nixvim).homeModules.nixvim
       (import "${sources.agenix}/modules/age-home.nix").userProfileHomeManagerConfig
-      dmsFlake.defaultNix.homeModules.dank-material-shell
-      dmsPluginRegistryFlake.defaultNix.homeModules.default
       zenBrowserFlake.defaultNix.homeModules.twilight
       # Open plain-text files with VSCode when it is installed, otherwise fall back
       # to nvim launched inside a kitty terminal. The choice is made at runtime so

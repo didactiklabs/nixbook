@@ -5,11 +5,11 @@
 [Stylix](https://github.com/danth/stylix) (`customHomeManagerModules.stylixConfig`, on by default) applies one colour palette to every supported application — terminals, editors, GTK, bars:
 
 - **dark** polarity, generated from the wallpaper `profileCustomization.mainWallpaper` (set per profile);
-- every Stylix target enabled, except those that theme themselves: DankMaterialShell (matugen), k9s, and — with nixbook-shell — Qt and Zen Browser, which the shell colours like itself;
+- every Stylix target enabled, except k9s and — with nixbook-shell, which colours them like itself — Qt and Zen Browser;
 - the **phinger-cursors** cursor (24 px) and the Roboto fonts.
 
-::: info Desktop shells pin a stable palette
-With a Quickshell desktop shell (DankMaterialShell or nixbook-shell), Stylix uses the **tomorrow-night** base16 scheme instead of the wallpaper-derived one. For many wallpapers the derived palette collapses into near-identical shades (e.g. every colour a shade of purple), which makes terminals unreadable; the shells draw their own Material accent from the wallpaper anyway.
+::: info The desktop shell pins a stable palette
+With nixbook-shell, Stylix uses the **tomorrow-night** base16 scheme instead of the wallpaper-derived one. For many wallpapers the derived palette collapses into near-identical shades (e.g. every colour a shade of purple), which makes terminals unreadable; the shell draws its own Material accent from the wallpaper anyway.
 :::
 
 Set the wallpapers per user:

@@ -30,7 +30,7 @@ customNixOSModules = {
 
 ## In the desktop shell
 
-nixbook-shell's **VPN bar widget** shows Tailscale and NetBird status, IPs and the exit node on hover; its panel toggles each VPN, switches tailnet or NetBird profile, and sets or clears the exit node. DankMaterialShell has an equivalent VPN status plugin. The shell only puts the CLIs of the VPNs the system enables on its PATH.
+nixbook-shell's **VPN bar widget** shows Tailscale and NetBird status, IPs and the exit node on hover; its panel toggles each VPN, switches tailnet or NetBird profile, and sets or clears the exit node. The shell only puts the CLIs of the VPNs the system enables on its PATH.
 
 ## Other VPN clients
 

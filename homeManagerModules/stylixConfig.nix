@@ -24,7 +24,6 @@ in
           - image: pulled from profileCustomization.mainWallpaper (set per profile)
           - autoEnable: true — opt-in theming for all supported Stylix targets
           - Disabled targets:
-              dank-material-shell — DMS manages its own theming via matugen
               k9s                 — Stylix's k9s target causes schema errors
               qt, zen-browser     — with nixbookShellConfig: the shell colours
                                     them like itself (wallpaper or theme palette)
@@ -35,8 +34,8 @@ in
             - Sans-serif: Roboto
             - Serif:      Roboto Serif
 
-          Desktop-shell override: when a Quickshell shell is in use (dmsConfig
-          or nixbookShellConfig), forces the base16 scheme to tomorrow-night.yaml (from
+          Desktop-shell override: when nixbook-shell (nixbookShellConfig) is in
+          use, forces the base16 scheme to tomorrow-night.yaml (from
           base16-schemes) instead of the wallpaper-derived palette.
 
           This is not cosmetic. Stylix's auto-generated scheme is derived from
@@ -77,7 +76,6 @@ in
         # renamed `programs.rofi.font` (evaluation warning) whenever the target
         # is on.
         rofi.enable = false;
-        dank-material-shell.enable = false;
         k9s.enable = false; # enable this parameter cause this error in k9s: "load failed:Additional property ui is not allowed"
         gtk.extraCss = "";
       }
@@ -103,10 +101,9 @@ in
         };
       };
     }
-    // lib.optionalAttrs (
-      (config.customHomeManagerModules.dmsConfig.enable or false)
-      || (config.customHomeManagerModules.nixbookShellConfig.enable or false)
-    ) { base16Scheme = "${pkgs.base16-schemes}/share/themes/tomorrow-night.yaml"; }
+    // lib.optionalAttrs (config.customHomeManagerModules.nixbookShellConfig.enable or false) {
+      base16Scheme = "${pkgs.base16-schemes}/share/themes/tomorrow-night.yaml";
+    }
     # macOS: the same tomorrow-night, written out. The wallpaper-derived
     # palette and the base16-schemes file are both read while evaluating
     # (import from derivation), which a Linux machine can't build for darwin:

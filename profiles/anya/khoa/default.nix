@@ -67,7 +67,6 @@ in
     atuinConfig.didactiklabs.enable = true;
     kittyConfig.enable = true;
     zshConfig.enable = true;
-    # dmsConfig.enable = true;
     nixbookShellConfig = {
       enable = true;
     };

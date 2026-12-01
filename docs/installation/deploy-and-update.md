@@ -58,7 +58,6 @@ A deployment from a tree with uncommitted changes is recorded as **dirty** in `/
 Both desktop shells show whether the machine is behind `main`:
 
 - **nixbook-shell** — the _Updates_ bar widget compares `/etc/nixos/version` with the repository (`updates.repoUrl`). Hover for the deployed revision, branch and the last run's result; click for a panel with **Check**, **Execute** (runs `nixos-upgrade-manual.service`), **Next restart** (`nixos-upgrade-boot.service`), the changelog, and a live journal of the run. Right-click re-checks. See [Bar, launcher & panels](/nixbook-shell/bar-and-panels#updates).
-- **DankMaterialShell** — the `nixosUpdate` plugin (`dmsConfig.enableNixosUpdate`) does the same from the DMS bar.
 
 ## Rolling back
 

@@ -25,7 +25,7 @@ mkdir -p ~/.config/home-manager
 
 ## Write `home.nix`
 
-On NixOS machines, `lib/userConfig.nix` (`mkUser`) wires the modules up. Standalone, `~/.config/home-manager/home.nix` does the same: it imports the external modules nixbook's modules build on (Stylix, NixVim, agenix, niri, DankMaterialShell, Zen Browser), then every nixbook module — all off until you enable them.
+On NixOS machines, `lib/userConfig.nix` (`mkUser`) wires the modules up. Standalone, `~/.config/home-manager/home.nix` does the same: it imports the external modules nixbook's modules build on (Stylix, NixVim, agenix, niri, Zen Browser), then every nixbook module — all off until you enable them.
 
 ```nix
 { config, pkgs, lib, ... }:
@@ -42,8 +42,6 @@ in
     (import sources.nixvim).homeModules.nixvim
     (import "${sources.agenix}/modules/age-home.nix")
     (flake sources.niri-flake).homeModules.niri
-    (flake sources.dms).homeModules.dank-material-shell
-    (flake sources.dms-plugin-registry).homeModules.default
     (flake sources.zen-browser-flake).homeModules.twilight
     "${nixbookPath}/homeManagerModules"
   ];
@@ -86,7 +84,7 @@ in
 }
 ```
 
-Pick modules from the [User](/user/shell) section or the [module options reference](/reference/options). Desktop modules (`niriConfig`, `dmsConfig`, `nixbookShellConfig`) also need the compositor installed system-wide by your distribution.
+Pick modules from the [User](/user/shell) section or the [module options reference](/reference/options). Desktop modules (`niriConfig`, `nixbookShellConfig`) also need the compositor installed system-wide by your distribution.
 
 ## Activate
 

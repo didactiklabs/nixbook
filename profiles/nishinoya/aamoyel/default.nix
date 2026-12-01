@@ -61,7 +61,7 @@ in
     fcitx5Config.enable = true;
     nixbookShellConfig = {
       enable = true;
-      # No dock (was dmsConfig.showDock = false). Pinned here, so locked in
+      # No dock. Pinned here, so locked in
       # the shell's menu: remove it to manage the dock from the menu.
       settings.dock.enable = false;
     };

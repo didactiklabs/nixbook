@@ -4,7 +4,7 @@
 
 It ships:
 
-- modern **Wayland** compositors ([Niri](/desktop/niri) and [SwayFX](/desktop/sway)) with a choice of desktop shell ([DankMaterialShell](/desktop/dms) or nixbook's own [nixbook-shell](/nixbook-shell/));
+- modern **Wayland** compositors ([Niri](/desktop/niri) and [SwayFX](/desktop/sway)) with nixbook's own desktop shell, [nixbook-shell](/nixbook-shell/);
 - a fully featured **Zsh** shell with GNU CLI replacements, a complete **development and Kubernetes toolchain**, and NixVim;
 - **per-machine profiles** selected automatically by hostname;
 - **security** as a first-class concern: UEFI Secure Boot (Lanzaboote), LUKS disk encryption, agenix-managed secrets and kernel hardening;

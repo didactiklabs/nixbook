@@ -260,9 +260,6 @@ in
               "${mod}+Shift+Up" = "move up";
               "${mod}+Shift+Right" = "move right";
 
-              "${mod}+l" = if cfg.dmsConfig.enable then "exec dms ipc call powermenu toggle" else null;
-              "${mod}+d" = if cfg.dmsConfig.enable then "exec dms ipc call spotlight toggle" else null;
-
               # Brightness
               "XF86MonBrightnessDown" = "exec ${brightnessctl} set 10%-";
               "XF86MonBrightnessUp" = "exec ${brightnessctl} set +10%";
@@ -281,13 +278,9 @@ in
               "--locked XF86AudioLowerVolume" =
                 "exec ${pkgs.wireplumber}/bin/wpctl set-volume @DEFAULT_SINK@ 3%-";
               "--locked XF86AudioMute" = "exec ${pkgs.wireplumber}/bin/wpctl set-mute @DEFAULT_SINK@ toggle";
-              "Print" =
-                if cfg.dmsConfig.enable then
-                  "exec dms screenshot"
-                else
-                  ''
-                    exec ${grimshot} --notify copy area
-                  '';
+              "Print" = ''
+                exec ${grimshot} --notify copy area
+              '';
               "${mod}+ampersand" = "workspace $workspace1";
               "${mod}+eacute" = "workspace $workspace2";
               "${mod}+quotedbl" = "workspace $workspace3";
@@ -322,23 +315,10 @@ in
               "${mod}+r" = ''mode "${modeResize}"'';
               "${mod}+Shift+t" = ''mode "${modeSystem}"'';
               "${mod}+Shift+v" = "exec ${pkgs.wlprop}/bin/wlprop";
-              "${mod}+q" = if cfg.dmsConfig.enable then "exec dms ipc call clipboard toggle" else null;
-              "${mod}+i" = if cfg.dmsConfig.enable then "exec dms ipc call inhibit toggle" else null;
-              "${mod}+w" = if cfg.dmsConfig.enable then "exec dms ipc call dankdash wallpaper" else null;
-              "${mod}+o" = if cfg.dmsConfig.enable then "exec dms ipc call dash toggle overview" else null;
-              "${mod}+space" = if cfg.dmsConfig.enable then "exec dms ipc call widget toggle sathiAi" else null;
-              "${mod}+b" =
-                if cfg.dmsConfig.enable then
-                  if cfg.dmsConfig.showDock then
-                    "exec dms ipc call bar toggle index 0 && dms ipc call dock toggle"
-                  else
-                    "exec dms ipc call bar toggle index 0"
-                else
-                  null;
               "Ctrl+space" = lib.mkIf cfg.fcitx5Config.enable "exec ${pkgs.fcitx5}/bin/fcitx5-remote -t";
             }
             ## nixbook-shell panels: same IPC calls as the niri config
-            ## (niriConfig.nix). Merged last, so it overrides the DMS/no-shell
+            ## (niriConfig.nix). Merged last, so it overrides the no-shell
             ## fallbacks above, the kitty+nvim launcher on ${mod}+n and the
             ## grimshot Print bind — matching what niri does.
             // lib.optionalAttrs cfg.nixbookShellConfig.enable {

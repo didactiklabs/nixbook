@@ -139,7 +139,6 @@ export default defineConfig({
           { text: 'Niri', link: '/desktop/niri' },
           { text: 'Sway', link: '/desktop/sway' },
           { text: 'Login (greetd)', link: '/desktop/login' },
-          { text: 'DankMaterialShell', link: '/desktop/dms' },
           { text: 'Keybindings', link: '/desktop/keybindings' },
         ],
       },

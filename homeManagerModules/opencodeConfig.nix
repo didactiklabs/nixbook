@@ -26,7 +26,6 @@ in
           - rtkConfig: runs `rtk init -g --opencode` to wire up the RTK
             auto-rewrite hook for token optimisation
           - goji.nix: goji-ai uses `opencode run` to generate commit messages
-          - dmsConfig: the opencodeUsage bar widget shows token consumption
 
         Requires `opencode auth login` after activation to authenticate with
         a provider.

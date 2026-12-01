@@ -116,7 +116,7 @@ in
         - logind lid-switch behaviour: suspend on close, lock when on external power,
           ignore when docked
         - power-profiles-daemon: dynamic CPU frequency scaling (performance / balanced /
-          power-saver profiles, switchable via e.g. the DMS control centre)
+          power-saver profiles, switchable from nixbook-shell's battery panel)
         - thermald: Intel thermal management daemon to prevent CPU throttling
           (Intel CPUs only: the hardware configuration loads kvm-intel)
         - scx_lavd: sched_ext CPU scheduler built for interactivity and

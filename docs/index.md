@@ -34,7 +34,7 @@ features:
     link: /reference/options
   - icon: 🪟
     title: Modern Wayland desktop
-    details: Niri (scrollable tiling) or SwayFX, with DankMaterialShell or nixbook's own Quickshell desktop shell, themed from the wallpaper.
+    details: Niri (scrollable tiling) or SwayFX, with nixbook's own Quickshell desktop shell, themed from the wallpaper.
     link: /desktop/
   - icon: ✨
     title: nixbook-shell
