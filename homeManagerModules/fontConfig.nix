@@ -29,7 +29,7 @@ in
           Regular fonts:
             - Inter                — clean sans-serif UI font
             - Roboto / Roboto Mono / Roboto Serif — primary font family
-            - Material Design Icons — icon font used by DMS and other widgets
+            - Material Design Icons — icon font used by shell widgets
             - Font Awesome         — icon font used by various bars and prompts
 
         Enables fonts.fontconfig so the user-level fontconfig cache is managed

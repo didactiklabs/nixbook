@@ -18,16 +18,12 @@ let
   hmLib = import (sources.home-manager + "/modules/lib/stdlib-extended.nix") lib;
 
   # -- External HM modules (same imports as userConfig.nix) ---------------------
-  dmsFlake = import sources.flake-compat { src = sources.dms; };
-  dmsPluginRegistryFlake = import sources.flake-compat { src = sources.dms-plugin-registry; };
   zenBrowserFlake = import sources.flake-compat { src = sources.zen-browser-flake; };
 
   externalHmModules = [
     (import sources.stylix).homeModules.stylix
     (import sources.nixvim).homeModules.nixvim
     (import "${sources.agenix}/modules/age-home.nix")
-    dmsFlake.defaultNix.homeModules.dank-material-shell
-    dmsPluginRegistryFlake.defaultNix.homeModules.default
     zenBrowserFlake.defaultNix.homeModules.twilight
   ];
 

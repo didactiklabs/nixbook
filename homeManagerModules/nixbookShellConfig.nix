@@ -224,11 +224,6 @@ in
       shared by every nixbook machine (nixbookShellConfig/settings.nix, as
       defaults a profile's `nixbookShellConfig.settings` override key by key).
 
-      This is an alternative to DankMaterialShell (`dmsConfig`) — the two are
-      mutually exclusive, since both draw a top bar, own the lock screen and
-      register overlapping layer-shell surfaces. Flip `dmsConfig.enable` off
-      when turning this on.
-
       The shell runs as the `nixbook-shell` user service, bound to
       `graphical-session.target`. Works under niri and Hyprland; under niri
       every panel is driven through `nixbook-shell ipc call <target> <function>`
@@ -454,14 +449,6 @@ in
           readable by every user: point it at a file outside it.
         '';
       }
-      {
-        assertion = !config.customHomeManagerModules.dmsConfig.enable;
-        message = ''
-          customHomeManagerModules.nixbookShellConfig and customHomeManagerModules.dmsConfig
-          cannot both be enabled: both shells draw a top bar, a lock screen and
-          overlapping layer-shell surfaces. Pick one.
-        '';
-      }
     ];
 
     systemd.user.services.jellyfin-mpv-shim = lib.mkIf jellyfinPlayerOn {
@@ -528,8 +515,7 @@ in
       # every nixbook user adds a Google account with no Google Cloud project.
       # In clear on purpose: a desktop app's client secret isn't confidential.
       accounts.googleClient = lib.mkDefault ./nixbookShellConfig/google-oauth-client.json;
-      # The repository's quickshell pin (also DankCalendar's in dmsConfig.nix;
-      # DMS itself now embeds its own runtime, dux-qt-base).
+      # The repository's quickshell pin.
       package =
         (import ../nixbook-shell {
           inherit pkgs;

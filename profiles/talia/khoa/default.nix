@@ -1,7 +1,7 @@
 # khoa on talia: the shell, editor, Kubernetes and AI tools of the NixOS
 # machines, totoro's apps where they exist for macOS, and OmniWM (niri-like
 # scrolling tiling) instead of niri. Linux desktop modules (niri,
-# nixbook-shell, DMS, GTK, fcitx5, desktopApps' Dolphin/imv/OBS…) are left
+# nixbook-shell, GTK, fcitx5, desktopApps' Dolphin/imv/OBS…) are left
 # off: they don't exist on macOS.
 { pkgs, ... }:
 {

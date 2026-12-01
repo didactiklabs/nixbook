@@ -30,7 +30,6 @@ None of the themes blur a shadow, keeping the shell light on integrated GPUs; th
 customHomeManagerModules = {
   niriConfig.enable = true;
   nixbookShellConfig.enable = true;
-  dmsConfig.enable = false;   # the two shells are mutually exclusive
 };
 
 # NixOS (profiles/<host>/default.nix)

@@ -109,12 +109,6 @@ in
       enable = true;
       gameRadio = true;
     };
-    # Desktop shell. dmsConfig (DankMaterialShell) and nixbookShellConfig (nixbook-shell) are
-    # mutually exclusive — flip these two to switch back.
-    dmsConfig = {
-      enable = false;
-      showDock = true;
-    };
     nixbookShellConfig = {
       enable = true;
       # The desktop agent fixing nixbook by PR: this machine only, for now.

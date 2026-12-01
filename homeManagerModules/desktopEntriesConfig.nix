@@ -48,7 +48,7 @@ let
     "umpv"
     "imv-dir"
     "kbd-layout-viewer5"
-    # DMS/Quickshell runtime backend + umlaut gesture editor
+    # Quickshell runtime backend + umlaut gesture editor
     "org.quickshell"
     "schnelle-umlaute-editor"
   ];

@@ -87,7 +87,7 @@
 - **passwordless `sudo colmena`**, so deployments and the update widget never prompt;
 - USB automounting (gvfs, udisks2, devmon), geolocation (geoclue2), ydotool;
 - Qt theming through qt5ct/qt6ct (Adwaita dark), with their launcher entries hidden;
-- a **Home Manager** configuration importing Stylix, NixVim, agenix, DankMaterialShell, Zen Browser, every nixbook module and your `userImports`;
+- a **Home Manager** configuration importing Stylix, NixVim, agenix, Zen Browser, every nixbook module and your `userImports`;
 - `profileCustomization.mainWallpaper` / `lockWallpaper` options (default: the NixOS wallpaper) used by theming and the shells.
 
 `overrides` passed to `userConfig.nix` (`extraGroups`, `imports`, `customHomeManagerModules`) are merged into those defaults for every user of the machine.

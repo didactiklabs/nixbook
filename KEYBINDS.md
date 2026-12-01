@@ -14,15 +14,9 @@
 
 `Mod` / `$mod` / `Mod4` / `SUPER` all refer to the **Super (Windows) key**.
 
-Many compositor binds are conditional on which desktop shell is enabled. Two are
-available and they are mutually exclusive:
-
-- `dmsConfig` — DankMaterialShell (anya, tanjiro, nishinoya, hanamichi)
-- `nixbookShellConfig` — nixbook-shell, nixbook's Quickshell desktop shell (totoro)
-
-DMS variants are listed as "(DMS)", nixbook-shell variants as "(nixbook-shell)"; the
-no-shell fallbacks are listed where they differ. nixbook-shell binds only exist for
-Niri.
+Many compositor binds only exist with nixbook-shell (`nixbookShellConfig`),
+nixbook's Quickshell desktop shell; the no-shell fallbacks are listed where they
+differ.
 
 Keyboards are configured for the **French (AZERTY)** layout. In Sway the
 workspace digit keys are therefore bound to their AZERTY symbol names
@@ -38,37 +32,37 @@ Niri is column/scroll based; it has no numbered workspaces (workspaces stack ver
 
 ### Applications & shell
 
-| Keybind            | Action (DMS)                                             | Action (nixbook-shell)                                                     |
-| ------------------ | -------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `Mod+Return`       | Launch Kitty terminal                                    | Launch Kitty terminal                                                      |
-| `Mod+D`            | Spotlight app launcher                                   | Launcher / search overlay                                                  |
-| `Mod+Q`            | Toggle clipboard manager                                 | Launcher in clipboard-history mode                                         |
-| `Mod+N`            | Toggle notification center                               | Toggle right sidebar (pinned: closes it, frees its room; again: pinned)    |
-| `Mod+B`            | Toggle top bar (+ dock when `showDock` is enabled)       | Toggle top bar                                                             |
-| `Mod+O`            | Toggle dash overview                                     | Toggle workspaces overview                                                 |
-| `Mod+W`            | Open wallpaper picker / dankdash                         | Open wallpaper selector                                                    |
-| `Mod+Shift+D`      | —                                                        | Peek at the desktop widgets over the windows (again / Escape: back)        |
-| `Mod+Shift+J`      | —                                                        | Learning Japanese: the interface in your language, again: back to Japanese |
-| `Mod+L`            | Power menu                                               | Session screen (power menu)                                                |
-| `Mod+Space`        | Toggle Sathi AI assistant widget                         | Toggle left sidebar (pinned: closes it, frees its room; again: pinned)     |
-| `Mod+I`            | Toggle idle inhibitor                                    | Start/stop `hypridle` (idle inhibit)                                       |
-| `Mod+Escape`       | —                                                        | Toggle Settings panel                                                      |
-| `Mod+X`            | —                                                        | Launcher in theme/variant switcher mode                                    |
-| `Mod+G`            | —                                                        | Launcher as window layout picker (restore / save / delete)                 |
-| `Mod+Shift+Escape` | —                                                        | Pause / allow AI desktop control (every agent)                             |
-| `Mod+C`            | — (Center column)                                        | Ask DAI in its speech bubble (again: put it away)                          |
-| `Mod+K`            | —                                                        | Kiroshi scan: a brief of what's going on, tasks to hand off                |
-| `Mod+Alt+V`        | —                                                        | Smart clipboard: run the first action offered for a copy                   |
-| `Ctrl+Space`       | Toggle fcitx5 input method (when `fcitx5Config` enabled) | same                                                                       |
+| Keybind            | Action                                                                                  |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| `Mod+Return`       | Launch Kitty terminal                                                                   |
+| `Mod+D`            | Launcher / search overlay                                                               |
+| `Mod+Q`            | Launcher in clipboard-history mode                                                      |
+| `Mod+N`            | Toggle right sidebar (pinned: closes it, frees its room; again: pinned)                 |
+| `Mod+B`            | Toggle top bar                                                                          |
+| `Mod+O`            | Toggle workspaces overview                                                              |
+| `Mod+W`            | Open wallpaper selector                                                                 |
+| `Mod+Shift+D`      | Peek at the desktop widgets over the windows (again / Escape: back)                     |
+| `Mod+Shift+J`      | Learning Japanese: the interface in your language, again: back to Japanese              |
+| `Mod+L`            | Session screen (power menu)                                                             |
+| `Mod+Space`        | Toggle left sidebar (pinned: closes it, frees its room; again: pinned)                  |
+| `Mod+I`            | Start/stop `hypridle` (idle inhibit)                                                    |
+| `Mod+Escape`       | Toggle Settings panel                                                                   |
+| `Mod+X`            | Launcher in theme/variant switcher mode                                                 |
+| `Mod+G`            | Launcher as window layout picker (restore / save / delete)                              |
+| `Mod+Shift+Escape` | Pause / allow AI desktop control (every agent)                                          |
+| `Mod+C`            | Ask DAI in its speech bubble (again: put it away); without nixbook-shell: center column |
+| `Mod+K`            | Kiroshi scan: a brief of what's going on, tasks to hand off                             |
+| `Mod+Alt+V`        | Smart clipboard: run the first action offered for a copy                                |
+| `Ctrl+Space`       | Toggle fcitx5 input method (when `fcitx5Config` enabled)                                |
 
-nixbook-shell binds all spawn `nixbook-shell ipc call <target> <function>`.
+All but `Mod+Return` and `Ctrl+Space` exist only with nixbook-shell; they spawn `nixbook-shell ipc call <target> <function>`.
 
 Inside the right sidebar (nixbook-shell): `Ctrl+P` pins it (open beside the windows, kept across reboots) or unpins it, like `Ctrl+P` in the left sidebar; `Escape` closes it unless it is pinned.
 
 > Note: `Mod+I` is overloaded — it maps to **focus workspace up** _and_ to **toggle idle
-> inhibitor**; the shell spawn bind is merged in last and wins. Under DMS that is
-> `dms ipc call inhibit toggle`; under nixbook-shell (which exposes no idle IPC) it starts/stops
-> the `hypridle` user service directly, which is what actually auto-locks and suspends.
+> inhibitor**; the shell spawn bind is merged in last and wins. nixbook-shell exposes no
+> idle IPC, so it starts/stops the `hypridle` user service directly, which is what actually
+> auto-locks and suspends.
 
 ### Window management
 
@@ -134,20 +128,20 @@ Inside the right sidebar (nixbook-shell): `Ctrl+P` pins it (open beside the wind
 
 ### Media / brightness / screenshot
 
-| Keybind                            | Action                                                                                   |
-| ---------------------------------- | ---------------------------------------------------------------------------------------- |
-| `Print`                            | Screenshot: DMS tool, nixbook-shell region selector, or area-to-clipboard via grim+slurp |
-| `Shift+Print`                      | nixbook-shell: record the screen (region selector in record mode; again: stop)           |
-| `XF86MonBrightnessUp`              | Brightness +10%                                                                          |
-| `XF86MonBrightnessDown`            | Brightness -10%                                                                          |
-| `XF86AudioRaiseVolume`             | Volume +3%                                                                               |
-| `XF86AudioLowerVolume`             | Volume -3%                                                                               |
-| `XF86AudioMute`                    | Toggle mute                                                                              |
-| `XF86AudioMicMute`                 | Toggle microphone mute (nixbook-shell: every microphone)                                 |
-| `XF86AudioPlay`                    | Play / pause (nixbook-shell's chosen player, else playerctl)                             |
-| `XF86AudioPause` / `XF86AudioStop` | Pause the music                                                                          |
-| `XF86AudioNext`                    | Next track                                                                               |
-| `XF86AudioPrev`                    | Previous track                                                                           |
+| Keybind                            | Action                                                                         |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| `Print`                            | Screenshot: nixbook-shell region selector, or area-to-clipboard via grim+slurp |
+| `Shift+Print`                      | nixbook-shell: record the screen (region selector in record mode; again: stop) |
+| `XF86MonBrightnessUp`              | Brightness +10%                                                                |
+| `XF86MonBrightnessDown`            | Brightness -10%                                                                |
+| `XF86AudioRaiseVolume`             | Volume +3%                                                                     |
+| `XF86AudioLowerVolume`             | Volume -3%                                                                     |
+| `XF86AudioMute`                    | Toggle mute                                                                    |
+| `XF86AudioMicMute`                 | Toggle microphone mute (nixbook-shell: every microphone)                       |
+| `XF86AudioPlay`                    | Play / pause (nixbook-shell's chosen player, else playerctl)                   |
+| `XF86AudioPause` / `XF86AudioStop` | Pause the music                                                                |
+| `XF86AudioNext`                    | Next track                                                                     |
+| `XF86AudioPrev`                    | Previous track                                                                 |
 
 Volume, microphone, brightness and media keys also work on the lock screen (`allow-when-locked`).
 
@@ -241,15 +235,16 @@ below reflects the shared default module.
 | Keybind        | Action                                                   |
 | -------------- | -------------------------------------------------------- |
 | `Mod4+Return`  | Launch Kitty terminal                                    |
-| `Mod4+d`       | Spotlight app launcher (DMS)                             |
-| `Mod4+q`       | Toggle clipboard manager (DMS)                           |
-| `Mod4+n`       | Toggle notification center (DMS)                         |
-| `Mod4+b`       | Toggle top bar (+ dock when `showDock`) (DMS)            |
-| `Mod4+o`       | Toggle dash overview (DMS)                               |
-| `Mod4+w`       | Wallpaper picker / dankdash (DMS)                        |
-| `Mod4+i`       | Toggle idle inhibitor (DMS)                              |
-| `Mod4+l`       | Power menu (DMS)                                         |
-| `Mod4+space`   | Toggle Sathi AI assistant widget (DMS)                   |
+| `Mod4+n`       | Kitty with Neovim (nixbook-shell: toggle right sidebar)  |
+| `Mod4+d`       | nixbook-shell: launcher / search overlay                 |
+| `Mod4+q`       | nixbook-shell: launcher in clipboard-history mode        |
+| `Mod4+b`       | nixbook-shell: toggle top bar                            |
+| `Mod4+o`       | nixbook-shell: toggle workspaces overview                |
+| `Mod4+w`       | nixbook-shell: wallpaper selector                        |
+| `Mod4+i`       | nixbook-shell: start/stop `hypridle` (idle inhibit)      |
+| `Mod4+l`       | nixbook-shell: session screen (power menu)               |
+| `Mod4+space`   | nixbook-shell: toggle left sidebar                       |
+| `Mod4+Escape`  | nixbook-shell: toggle Settings panel                     |
 | `Ctrl+space`   | Toggle fcitx5 input method (when `fcitx5Config` enabled) |
 | `Mod4+Shift+v` | Run `wlprop` (window property inspector)                 |
 
@@ -319,18 +314,18 @@ Digit symbols: `ampersand`(1) `eacute`(2) `quotedbl`(3) `apostrophe`(4)
 
 ### Media / brightness / screenshot
 
-| Keybind                        | Action                                                |
-| ------------------------------ | ----------------------------------------------------- |
-| `Print`                        | Screenshot: DMS tool, or `grimshot` area-to-clipboard |
-| `Shift+Print`                  | nixbook-shell: record the screen (again: stop)        |
-| `XF86MonBrightnessUp`          | Brightness +10%                                       |
-| `XF86MonBrightnessDown`        | Brightness -10%                                       |
-| `Mod4+equal` / `XF86AudioNext` | Next track (playerctl, works while locked)            |
-| `Mod4+minus` / `XF86AudioPrev` | Previous track (playerctl, works while locked)        |
-| `XF86AudioPlay`                | Play/pause (works while locked)                       |
-| `XF86AudioRaiseVolume`         | Volume +3% (works while locked)                       |
-| `XF86AudioLowerVolume`         | Volume -3% (works while locked)                       |
-| `XF86AudioMute`                | Toggle mute (works while locked)                      |
+| Keybind                        | Action                                                                     |
+| ------------------------------ | -------------------------------------------------------------------------- |
+| `Print`                        | Screenshot: nixbook-shell region selector, or `grimshot` area-to-clipboard |
+| `Shift+Print`                  | nixbook-shell: record the screen (again: stop)                             |
+| `XF86MonBrightnessUp`          | Brightness +10%                                                            |
+| `XF86MonBrightnessDown`        | Brightness -10%                                                            |
+| `Mod4+equal` / `XF86AudioNext` | Next track (playerctl, works while locked)                                 |
+| `Mod4+minus` / `XF86AudioPrev` | Previous track (playerctl, works while locked)                             |
+| `XF86AudioPlay`                | Play/pause (works while locked)                                            |
+| `XF86AudioRaiseVolume`         | Volume +3% (works while locked)                                            |
+| `XF86AudioLowerVolume`         | Volume -3% (works while locked)                                            |
+| `XF86AudioMute`                | Toggle mute (works while locked)                                           |
 
 > Note: `Mod4+minus` is bound both to "previous track" and to workspace 6; the later
 > workspace binding wins. Use the media keys for track control.

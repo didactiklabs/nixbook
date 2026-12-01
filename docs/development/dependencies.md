@@ -8,7 +8,7 @@ Nixbook uses no flakes: every external input is pinned with [npins](https://gith
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Core              | `nixpkgs` (nixos-unstable), `home-manager`, `agenix`, `disko`, `stylix`, `nixvim`, `nixos-hardware`, `flake-compat`                                                                                                                           |
 | Boot              | `lanzaboote`, `crane`, `rust-overlay`                                                                                                                                                                                                         |
-| Desktop           | `niri-flake`, `quickshell`, `dms`, `dms-plugin-registry`, `dankcalendar`, `zen-browser-flake`                                                                                                                                                 |
+| Desktop           | `niri-flake`, `quickshell`, `zen-browser-flake`                                                                                                                                                                                               |
 | Gaming & hardware | `nix-proton-cachyos`, `ds4drv`, `foxblat`                                                                                                                                                                                                     |
 | Applications      | `globalprotect-openconnect`, `99` (NixVim plugin)                                                                                                                                                                                             |
 | Custom packages   | `ginx`, `goji`, `rtk`, `opencode-manager`, `openchoreo`, `crd-wizard`, `kl`, `sofka`, `kratix-cli`, `pvmigrate`, `songbird`, `witr`, `ytui`, `jtui`, `fcitx5-lotus`, `schnelle-umlaute`, `actual-budget`, `pear-desktop`, `moonfin`, `cerbos` |
@@ -46,7 +46,7 @@ in
 Flake-only projects are imported through `flake-compat`:
 
 ```nix
-(import sources.flake-compat { src = sources.dms; }).defaultNix.homeModules.dank-material-shell
+(import sources.flake-compat { src = sources.zen-browser-flake; }).defaultNix.homeModules.twilight
 ```
 
 ## Binary cache

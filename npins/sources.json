@@ -73,19 +73,6 @@
       "url": "https://api.github.com/repos/pehlicd/crd-wizard/tarball/refs/tags/v0.2.2",
       "hash": "sha256-ZXN3ya2N3OGGsm2QB+Ph4bTIkzRzRO2NTO4h1d+3hD8="
     },
-    "dankcalendar": {
-      "type": "Git",
-      "repository": {
-        "type": "GitHub",
-        "owner": "AvengeMedia",
-        "repo": "dankcalendar"
-      },
-      "branch": "master",
-      "submodules": false,
-      "revision": "dfbed6979f61186876140270aa78b164c9a01aa7",
-      "url": "https://github.com/AvengeMedia/dankcalendar/archive/dfbed6979f61186876140270aa78b164c9a01aa7.tar.gz",
-      "hash": "sha256-FMhDSkWikcFSa4ceIZHQOePr+7dYfgKOGVld4cGf9pU="
-    },
     "disko": {
       "type": "GitRelease",
       "repository": {
@@ -101,32 +88,6 @@
       "revision": "56ef5e72fec74b993ad0973b2dfa4eadeb48ba41",
       "url": "https://api.github.com/repos/nix-community/disko/tarball/refs/tags/v1.13.0",
       "hash": "sha256-CNzzBsRhq7gg4BMBuTDObiWDH/rFYHEuDRVOwCcwXw4="
-    },
-    "dms": {
-      "type": "Git",
-      "repository": {
-        "type": "GitHub",
-        "owner": "AvengeMedia",
-        "repo": "DankMaterialShell"
-      },
-      "branch": "master",
-      "submodules": false,
-      "revision": "d106a8f7111cb536005b4bc1976b0ffd4f890cac",
-      "url": "https://github.com/AvengeMedia/DankMaterialShell/archive/d106a8f7111cb536005b4bc1976b0ffd4f890cac.tar.gz",
-      "hash": "sha256-qcHc3y/9PcSp6eyt3OHzWVZnOvxSFrHqTLBUTqFywus="
-    },
-    "dms-plugin-registry": {
-      "type": "Git",
-      "repository": {
-        "type": "GitHub",
-        "owner": "AvengeMedia",
-        "repo": "dms-plugin-registry"
-      },
-      "branch": "master",
-      "submodules": false,
-      "revision": "02f9c6f0b2d9379baeadf3bd5de7730d3449c108",
-      "url": "https://github.com/AvengeMedia/dms-plugin-registry/archive/02f9c6f0b2d9379baeadf3bd5de7730d3449c108.tar.gz",
-      "hash": "sha256-z8qA/fD87TJxK+xkgW52NYBabKC53JHiHTCfqZXmeDY="
     },
     "ds4drv": {
       "type": "Git",

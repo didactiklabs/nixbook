@@ -36,7 +36,7 @@ customHomeManagerModules.niriConfig.enable = true;
 - niri's own list of shortcuts on **Mod+F1**, every shell bind with a readable title;
 - [screen sharing](#screen-sharing) helpers;
 - idle management with [hypridle](./#idle-and-locking-niri);
-- the desktop shell's panels bound to keys through `nixbook-shell ipc call …` / `dms ipc call …`;
+- the desktop shell's panels bound to keys through `nixbook-shell ipc call …`;
 - `swaybg` for the wallpaper only when nixbook-shell (which paints its own) is off;
 - **theme-coloured window animations** with nixbook-shell: the shell rewrites an included `nixbook-shell-animations.kdl` with its palette, so open/close animations (e.g. the Persona slash) follow the theme live.
 
@@ -46,7 +46,7 @@ Screen sharing goes through `xdg-desktop-portal-gnome`, which niri drives: its d
 
 - **Dynamic cast target**: pick the window "niri Dynamic Cast Target" in the dialog once. It starts empty; **Mod+Alt+W** then shows the focused window, **Mod+Alt+M** the focused monitor and **Mod+Alt+C** nothing, without sharing again.
 - The window being shared (a window share or the dynamic target) gets a **red frame**.
-- **Blocked out** for viewers (a black box; your screen and screenshots are unchanged): password managers, authenticators and password prompts (pinentry, the keyring's), private browsing windows, and the shell's notification popups, cut-ins, DAI's bubble and smart clipboard chips (DMS's notification popups too).
+- **Blocked out** for viewers (a black box; your screen and screenshots are unchanged): password managers, authenticators and password prompts (pinentry, the keyring's), private browsing windows, and the shell's notification popups, cut-ins, DAI's bubble and smart clipboard chips.
 - **Mod+Ctrl+Shift+F**: windowed fullscreen. The app thinks it is fullscreen but stays a normal window, to share a slideshow without the browser's toolbars.
 
 Blocking out covers the screencast portal only. The shell's screenshot selector shows a frozen copy of the screen, so while you take a screenshot during a share, viewers may briefly see a blocked window.

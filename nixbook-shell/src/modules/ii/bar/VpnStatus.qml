@@ -9,7 +9,7 @@ import QtQuick.Layouts
 import Quickshell
 
 // VPN status indicator — port of the DMS vpn-dms plugin
-// (assets/dms/plugins/vpn-dms) to nixbook-shell. Bar shows a lock icon per backend
+// (formerly in nixbook's assets/dms) to nixbook-shell. Bar shows a lock icon per backend
 // (coloured when connected); left click opens a panel with connect/disconnect
 // plus Tailscale account/exit-node and NetBird profile switchers.
 //

@@ -35,7 +35,6 @@
 - [desktopApps](#desktopapps)
 - [desktopEntriesConfig](#desktopentriesconfig)
 - [devTools](#devtools)
-- [dmsConfig](#dmsconfig)
 - [fastfetchConfig](#fastfetchconfig)
 - [fcitx5Config](#fcitx5config)
 - [fontConfig](#fontconfig)
@@ -290,7 +289,7 @@ Whether the CPU may run above its nominal frequency (turbo, Core Performance Boo
 - **Type:** `boolean`
 - **Default:** `false`
 
-Whether to enable laptop-specific power and display optimisations. Configures: - logind lid-switch behaviour: suspend on close, lock when on external power, ignore when docked - power-profiles-daemon: dynamic CPU frequency scaling (performance / balanced / power-saver profiles, switchable via e.g. the DMS control centre) - thermald: Intel thermal management daemon to prevent CPU throttling (Intel CPUs only: the hardware configuration loads kvm-intel) - scx_lavd: sched_ext CPU scheduler built for interactivity and battery life (latency-critical tasks first, fewer cores awake) - Wi-Fi power save on battery, off on the charger (wifiPowerSaveOnBattery) - powerManagement: general power management framework - powertop: power consumption analyser available in the system PATH Enable this on machines that are laptops (totoro, nishinoya, tanjiro). Leave disabled on desktop/server machines (anya).
+Whether to enable laptop-specific power and display optimisations. Configures: - logind lid-switch behaviour: suspend on close, lock when on external power, ignore when docked - power-profiles-daemon: dynamic CPU frequency scaling (performance / balanced / power-saver profiles, switchable from nixbook-shell's battery panel) - thermald: Intel thermal management daemon to prevent CPU throttling (Intel CPUs only: the hardware configuration loads kvm-intel) - scx_lavd: sched_ext CPU scheduler built for interactivity and battery life (latency-critical tasks first, fewer cores awake) - Wi-Fi power save on battery, off on the charger (wifiPowerSaveOnBattery) - powerManagement: general power management framework - powertop: power consumption analyser available in the system PATH Enable this on machines that are laptops (totoro, nishinoya, tanjiro). Leave disabled on desktop/server machines (anya).
 
 ### `customNixOSModules.laptopProfile.powerProfileOnBoot`
 
@@ -484,7 +483,7 @@ Whether to enable essential CLI utilities for day-to-day shell work. Installs li
 - **Type:** `boolean`
 - **Default:** `false`
 
-Whether to enable a curated set of GUI desktop applications. Installs and configures: Documents / media viewers: - zathura — lightweight keyboard-driven PDF viewer - imv — minimal Wayland image viewer (set as default for images) Office: - libreoffice — office suite (Writer, Calc, Impress, Draw…) Communication & entertainment: - vesktop — custom Discord client (Vencord-patched) - spotify — music streaming client Creation & recording: - obs-studio — screen/audio recording and streaming - pinta — simple Paint-like image editor Display management: - wdisplays — Wayland display arrangement GUI (arandr equivalent) Browser: - firefox — set as default for http/https/text/html MIME types File management (dolphinConfig.nix, active when this is enabled): - dolphin + dolphin-plugins, ark, kio-admin, ffmpegthumbs, kpeople, kservice, ntfs3g, gparted Media playback (mpvConfig.nix, active when this is enabled): - mpv with thumbfast, mpris, and modernx scripts - yt-dlp (YouTube/media downloader) - ytui (YouTube TUI), jtui (JSON viewer TUI)
+Whether to enable a curated set of GUI desktop applications. Installs and configures: Documents / media viewers: - zathura — lightweight keyboard-driven PDF viewer - imv — minimal Wayland image viewer (set as default for images) Office: - libreoffice — office suite (Writer, Calc, Impress, Draw…) Learning: - anki — flashcards (with Review Heatmap; AnkiConnect and nixbook-shell's add-on where nixbook-shell runs) Communication & entertainment: - meru — Gmail as a desktop app (mailto: links; Gmail links from Zen open in it) - vesktop — custom Discord client (Vencord-patched) - spotify — music streaming client Creation & recording: - obs-studio — screen/audio recording and streaming - pinta — simple Paint-like image editor Display management: - wdisplays — Wayland display arrangement GUI (arandr equivalent) Browser: - firefox — set as default for http/https/text/html MIME types File management (dolphinConfig.nix, active when this is enabled): - dolphin + dolphin-plugins, ark, kio-admin, ffmpegthumbs, kpeople, kservice, ntfs3g, gparted Media playback (mpvConfig.nix, active when this is enabled): - mpv with thumbfast, mpris, and modernx scripts - yt-dlp (YouTube/media downloader) - ytui (YouTube TUI), jtui (JSON viewer TUI)
 
 ### `customHomeManagerModules.desktopApps.mpvUpscaleQuality`
 
@@ -514,38 +513,6 @@ Whether to hide desktop launcher entries for non-user-facing utilities, settings
 - **Default:** `false`
 
 Whether to enable a curated set of development and DevOps tools. Installs: Language runtimes: - python3 Build / Nix tooling: - gnumake, devenv, nix-eval-jobs, nixos-generators Infrastructure-as-Code / deployment: - terraform - google-cloud-sdk (with gke-gcloud-auth-plugin for GKE access) Code generation / API: - cobra-cli — Go CLI framework scaffolding - openapi-generator-cli — OpenAPI client/server generator - templ — Go HTML templating compiler - bruno / bruno-cli — open-source API client (Postman alternative) AI assistants: - antigravity-cli (`agy`) — Google's agent CLI (successor of gemini-cli, which nixpkgs is removing) - claude-code — Anthropic Claude Code CLI Developer utilities: - devbox — portable development environments via Nix - go-task — Makefile alternative (Taskfile) - runme — runnable Markdown notebooks - npins — Nix dependency pinning tool - openchoreo-cli — OpenChoreo internal developer platform CLI (occ) - opencode-manager (`ocm`) — k9s-style TUI to manage isolated OpenCode workspaces in containers; seeds the built-in module catalogue into ~/.config/opencode-manager/modules on activation Telemetry: sets CHECKPOINT_DISABLE (HashiCorp version/usage pings from terraform) and DO_NOT_TRACK (honoured by devbox, runme and other CLIs).
-
----
-
-## dmsConfig
-
-### `customHomeManagerModules.dmsConfig.enable`
-
-- **Type:** `boolean`
-- **Default:** `false`
-
-Whether to enable DankMaterialShell (DMS) desktop shell. DMS is a Quickshell-based desktop shell providing a customisable top bar and optional dock. It is compositor-agnostic (works with niri, sway, hyprland) and integrates deeply with the rest of this configuration. Features enabled: - System monitoring widgets powered by dgop - Dynamic wallpaper-based theming via matugen (scheme-vibrant) - Audio wavelength visualiser via cava - Calendar event integration via khal - Systemd user service with auto-restart on config change - Native low (20%) / critical (10%) battery notifications Bar layout (single "Main Bar" on all screens): Left: launcherButton, nixosUpdate, workspaceSwitcher, focusedWindow Centre: music, clock, weather, opencodeUsage, githubNotifierCustom Right: systemTray, markets, vpnStatus, cpuUsage, notificationButton, dankKDEConnect, controlCenterButton, sathiAi Plugins bundled: - markets — market ticker widget - dankGifSearch — GIF search widget - dankStickerSearch — sticker search widget - dankKDEConnect — KDE Connect integration (auto-enabled with kdeconnect) - vpnStatus — Tailscale/NetBird VPN indicator (custom, from assets/) - sathiAi — AI assistant widget - githubNotifierCustom — GitHub notification indicator (custom, from assets/) - opencodeUsage — OpenCode token usage display (when opencodeConfig enabled) - nixosUpdate — NixOS update trigger widget (calls osupdate via systemd) Also registers a nixos-upgrade-manual systemd oneshot service used by the nixosUpdate bar widget to apply system updates without a terminal. When dmsConfig is enabled, stylixConfig forces the tomorrow-night base16 scheme for colour consistency.
-
-### `customHomeManagerModules.dmsConfig.enableDankCalendar`
-
-- **Type:** `boolean`
-- **Default:** `true`
-
-Whether to enable DankCalendar, a standalone calendar application from the Dank Linux Suite. It supports Local, Google, Microsoft, CalDAV, and iCloud calendars with a Quickshell-based UI. When true, the dcal binary and quickshell UI are installed and a systemd user service is registered to keep the calendar daemon running in the background (sync + reminders).
-
-### `customHomeManagerModules.dmsConfig.enableNixosUpdate`
-
-- **Type:** `boolean`
-- **Default:** `true`
-
-Whether to enable the nixosUpdate DMS bar widget and the accompanying nixos-upgrade-manual systemd oneshot service. When true, the nixosUpdate plugin (from assets/dms/plugins/nixos-update) is loaded into the bar and a systemd user service is registered so the widget can trigger a system upgrade (via osupdate) without opening a terminal. Disable this on machines where the widget is not desired or where the osupdate script is unavailable.
-
-### `customHomeManagerModules.dmsConfig.showDock`
-
-- **Type:** `boolean`
-- **Default:** `false`
-
-Whether to show the application dock below the bar. When true, a dock with running/pinned application icons appears at the bottom of the screen. Dock appearance is controlled by the dockTransparency, dockBottomGap, dockMargin, dockIconSize, and dockIndicatorStyle settings.
 
 ---
 
@@ -620,7 +587,7 @@ Whether to install the "Schnelle Umlaute" fcitx5 addon, which types umlauts and 
 - **Type:** `boolean`
 - **Default:** `false`
 
-Whether to enable font installation and fontconfig defaults. Installs a curated set of fonts and sets system-wide defaults: Default font families (fontconfig): - Monospace: Roboto Mono - Sans-serif: Roboto - Serif: Roboto Serif - Emoji: Noto Color Emoji Nerd Fonts (patched with icons for terminal use): - FiraCode Nerd Font - JetBrains Mono Nerd Font Regular fonts: - Inter — clean sans-serif UI font - Roboto / Roboto Mono / Roboto Serif — primary font family - Material Design Icons — icon font used by DMS and other widgets - Font Awesome — icon font used by various bars and prompts Enables fonts.fontconfig so the user-level fontconfig cache is managed by Home Manager.
+Whether to enable font installation and fontconfig defaults. Installs a curated set of fonts and sets system-wide defaults: Default font families (fontconfig): - Monospace: Roboto Mono - Sans-serif: Roboto - Serif: Roboto Serif - Emoji: Noto Color Emoji Nerd Fonts (patched with icons for terminal use): - FiraCode Nerd Font - JetBrains Mono Nerd Font Regular fonts: - Inter — clean sans-serif UI font - Roboto / Roboto Mono / Roboto Serif — primary font family - Material Design Icons — icon font used by shell widgets - Font Awesome — icon font used by various bars and prompts Enables fonts.fontconfig so the user-level fontconfig cache is managed by Home Manager.
 
 ---
 
@@ -861,7 +828,7 @@ Whether the Electron apps of `apps` that nixbook wraps (Vesktop with desktopApps
 - **Type:** `boolean`
 - **Default:** `false`
 
-Whether to enable nixbook-shell, nixbook's Quickshell (QML) desktop shell (`programs.nixbook-shell`, packaged in nixbook-shell/), with the settings shared by every nixbook machine (nixbookShellConfig/settings.nix, as defaults a profile's `nixbookShellConfig.settings` override key by key). This is an alternative to DankMaterialShell (`dmsConfig`) — the two are mutually exclusive, since both draw a top bar, own the lock screen and register overlapping layer-shell surfaces. Flip `dmsConfig.enable` off when turning this on. The shell runs as the `nixbook-shell` user service, bound to `graphical-session.target`. Works under niri and Hyprland; under niri every panel is driven through `nixbook-shell ipc call <target> <function>` keybinds (homeManagerModules/niri/niriConfig.nix, KEYBINDS.md).
+Whether to enable nixbook-shell, nixbook's Quickshell (QML) desktop shell (`programs.nixbook-shell`, packaged in nixbook-shell/), with the settings shared by every nixbook machine (nixbookShellConfig/settings.nix, as defaults a profile's `nixbookShellConfig.settings` override key by key). The shell runs as the `nixbook-shell` user service, bound to `graphical-session.target`. Works under niri and Hyprland; under niri every panel is driven through `nixbook-shell ipc call <target> <function>` keybinds (homeManagerModules/niri/niriConfig.nix, KEYBINDS.md).
 
 ### `customHomeManagerModules.nixbookShellConfig.jellyfinMcp.enable`
 
@@ -1122,7 +1089,7 @@ settings.toml keys (OmniWM's settings reference: https://omniwm.app/config/setti
 - **Type:** `boolean`
 - **Default:** `false`
 
-Whether to enable OpenCode AI coding assistant configuration. OpenCode is an AI-powered terminal coding assistant that supports multiple LLM providers through a plugin system. This configuration enables programs.opencode with two authentication plugins: - opencode-gemini-auth — Google Gemini OAuth authentication - opencode-anthropic-oauth — Anthropic Claude OAuth authentication When enabled, other modules integrate with OpenCode: - rtkConfig: runs `rtk init -g --opencode` to wire up the RTK auto-rewrite hook for token optimisation - goji.nix: goji-ai uses `opencode run` to generate commit messages - dmsConfig: the opencodeUsage bar widget shows token consumption Requires `opencode auth login` after activation to authenticate with a provider.
+Whether to enable OpenCode AI coding assistant configuration. OpenCode is an AI-powered terminal coding assistant that supports multiple LLM providers through a plugin system. This configuration enables programs.opencode with two authentication plugins: - opencode-gemini-auth — Google Gemini OAuth authentication - opencode-anthropic-oauth — Anthropic Claude OAuth authentication When enabled, other modules integrate with OpenCode: - rtkConfig: runs `rtk init -g --opencode` to wire up the RTK auto-rewrite hook for token optimisation - goji.nix: goji-ai uses `opencode run` to generate commit messages Requires `opencode auth login` after activation to authenticate with a provider.
 
 ---
 
@@ -1202,7 +1169,7 @@ Whether to enable the Starship cross-shell prompt. Starship is a fast, minimal, 
 - **Type:** `boolean`
 - **Default:** `true`
 
-Whether to enable Stylix declarative theming. Stylix generates a consistent base16 colour palette from the wallpaper image and applies it automatically to supported applications (terminals, editors, bars, GTK, etc.). This configuration: - polarity: dark — always generates a dark colour scheme - image: pulled from profileCustomization.mainWallpaper (set per profile) - autoEnable: true — opt-in theming for all supported Stylix targets - Disabled targets: dank-material-shell — DMS manages its own theming via matugen k9s — Stylix's k9s target causes schema errors qt, zen-browser — with nixbookShellConfig: the shell colours them like itself (wallpaper or theme palette) - Cursor: phinger-cursors-light, size 24 Fonts (shared with fontConfig): - Monospace: Roboto Mono - Sans-serif: Roboto - Serif: Roboto Serif Desktop-shell override: when a Quickshell shell is in use (dmsConfig or nixbookShellConfig), forces the base16 scheme to tomorrow-night.yaml (from base16-schemes) instead of the wallpaper-derived palette. This is not cosmetic. Stylix's auto-generated scheme is derived from `image`, and for many wallpapers it collapses into a near-monochrome palette — e.g. background #7e62f0 with color1..color6 all shades of the same purple, which makes terminals unreadable. Both shells draw their own Material You accent from the wallpaper anyway, so pinning a stable, legible base16 here keeps the two layers from compounding. Enabled by default — disable only if you want fully manual theming.
+Whether to enable Stylix declarative theming. Stylix generates a consistent base16 colour palette from the wallpaper image and applies it automatically to supported applications (terminals, editors, bars, GTK, etc.). This configuration: - polarity: dark — always generates a dark colour scheme - image: pulled from profileCustomization.mainWallpaper (set per profile) - autoEnable: true — opt-in theming for all supported Stylix targets - Disabled targets: k9s — Stylix's k9s target causes schema errors qt, zen-browser — with nixbookShellConfig: the shell colours them like itself (wallpaper or theme palette) - Cursor: phinger-cursors-light, size 24 Fonts (shared with fontConfig): - Monospace: Roboto Mono - Sans-serif: Roboto - Serif: Roboto Serif Desktop-shell override: when nixbook-shell (nixbookShellConfig) is in use, forces the base16 scheme to tomorrow-night.yaml (from base16-schemes) instead of the wallpaper-derived palette. This is not cosmetic. Stylix's auto-generated scheme is derived from `image`, and for many wallpapers it collapses into a near-monochrome palette — e.g. background #7e62f0 with color1..color6 all shades of the same purple, which makes terminals unreadable. Both shells draw their own Material You accent from the wallpaper anyway, so pinning a stable, legible base16 here keeps the two layers from compounding. Enabled by default — disable only if you want fully manual theming.
 
 ---
 

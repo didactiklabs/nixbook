@@ -20,7 +20,6 @@
   ];
 
   treefmt.config.programs.prettier.excludes = [
-    "assets/dms/plugins/**/translations.js"
     # documentation website: dependencies, build output, generated lockfile
     "docs/node_modules/**"
     "docs/.vitepress/cache/**"

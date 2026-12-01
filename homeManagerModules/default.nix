@@ -7,7 +7,6 @@
     ./desktopApps.nix
     ./desktopEntriesConfig.nix
     ./devTools.nix
-    ./dmsConfig.nix
     ./dolphinConfig.nix
     ./nixbookShellConfig.nix
     ./fastfetchConfig.nix

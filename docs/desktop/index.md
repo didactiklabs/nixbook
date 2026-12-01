@@ -6,21 +6,9 @@ Nixbook's desktop is **Wayland-only** and built from three independent layers, e
 | ------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | Login         | [greetd](./login) with tuigreet or nixbook-shell's login screen, or auto-login | `customNixOSModules.greetd`                                                           |
 | Compositor    | [Niri](./niri) (scrollable tiling, preferred) or [SwayFX](./sway) (i3-like)    | `customNixOSModules.{niri,sway}` + `customHomeManagerModules.{niriConfig,swayConfig}` |
-| Desktop shell | [nixbook-shell](/nixbook-shell/) or [DankMaterialShell](./dms)                 | `customHomeManagerModules.{nixbookShellConfig,dmsConfig}`                             |
+| Desktop shell | [nixbook-shell](/nixbook-shell/)                                               | `customHomeManagerModules.nixbookShellConfig`                                         |
 
-The two desktop shells are **mutually exclusive** (both draw a top bar, own the lock screen and register overlapping layer-shell surfaces) — an assertion stops you from enabling both. Without a shell, Niri falls back to swaybg for the wallpaper, fuzzel as launcher and hyprlock as lock screen.
-
-## Which to pick
-
-|                | nixbook-shell                                              | DankMaterialShell                       |
-| -------------- | ---------------------------------------------------------- | --------------------------------------- |
-| Compositors    | Niri                                                       | Niri, Sway, Hyprland                    |
-| Origin         | nixbook's own Quickshell shell                             | Upstream project, configured by nixbook |
-| Themes         | Material (wallpaper), Persona, Chiikawa, Cyberpunk, Ghibli | Material (matugen)                      |
-| Settings       | Nix-pinned **and** an in-shell Settings window             | Nix                                     |
-| Login screen   | Its own greeter                                            | tuigreet                                |
-| AI integration | Config assistant, DAI chat, desktop-control MCP            | Sathi AI widget                         |
-| Used on        | totoro, tanjiro, hanamichi                                 | nishinoya                               |
+Without a shell, Niri falls back to swaybg for the wallpaper, fuzzel as launcher and hyprlock as lock screen.
 
 ## Idle and locking (Niri)
 

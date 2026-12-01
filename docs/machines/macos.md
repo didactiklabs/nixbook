@@ -21,7 +21,7 @@ darwin.nix                    the macOS machines (talia; withUser: the same for 
 └── profiles/talia/           the machine and its user (khoa/)
 ```
 
-Everything that isn't Linux-specific comes along: zsh, starship, atuin, git, ssh, nixvim, kitty, the CLI and dev tools, Kubernetes tools, k9s, kubeswitch, goji, rtk, opencode, fastfetch, fonts and the stylix colours (tomorrow-night). The Linux desktop doesn't: niri, Sway, nixbook-shell, DankMaterialShell, GTK, fcitx5, Dolphin, the desktop entries. Those modules are still imported, so their options exist, but none of them is on, and `tests/darwin.nix` fails if one is switched on or a Linux desktop package ends up in the system.
+Everything that isn't Linux-specific comes along: zsh, starship, atuin, git, ssh, nixvim, kitty, the CLI and dev tools, Kubernetes tools, k9s, kubeswitch, goji, rtk, opencode, fastfetch, fonts and the stylix colours (tomorrow-night). The Linux desktop doesn't: niri, Sway, nixbook-shell, GTK, fcitx5, Dolphin, the desktop entries. Those modules are still imported, so their options exist, but none of them is on, and `tests/darwin.nix` fails if one is switched on or a Linux desktop package ends up in the system.
 
 ## Setting up a Mac
 

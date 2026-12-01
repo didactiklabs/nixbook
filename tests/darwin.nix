@@ -26,7 +26,6 @@ let
     "niriConfig"
     "swayConfig"
     "nixbookShellConfig"
-    "dmsConfig"
     "gtkConfig"
     "fcitx5Config"
     "desktopEntriesConfig"

@@ -19,7 +19,7 @@ nixbook/
 ├── customPkgs/              Packages not in nixpkgs (pkgs.customPkgs.<name>)
 ├── lib/                     pkgs.nix, overlays.nix, userConfig.nix (mkUser)
 ├── installer/               Interactive installer ISO (installs a machine's full configuration)
-├── assets/                  Certificates, kubeconfigs, wallpapers, DMS plugins…
+├── assets/                  Certificates, kubeconfigs, wallpapers…
 ├── npins/                   Pinned sources (sources.json)
 ├── tests/                   Cheap regression checks (tests/run.sh)
 ├── docs/                    This website + generated MODULES.md
@@ -56,7 +56,7 @@ hive.nix ── node "totoro" ──▶ profiles/totoro/configuration.nix
 2. **`profiles/<hostname>/configuration.nix`** derives the hostname from its directory name and imports `base.nix` with it.
 3. **`base.nix`** imports the machine's hardware configuration (`/etc/nixos/hardware-configuration.nix`), every module in `nixosModules/`, Home Manager, agenix and Lanzaboote, then the host profile. An optional `/etc/nixos/extraConfiguration.nix` is imported too when present, for machine-local tweaks that should not live in Git.
 4. **The profile** (`profiles/<hostname>/default.nix`) switches modules on (`customNixOSModules.<module>.enable = true`), sets hardware options, and creates its users with `mkUser`.
-5. **`lib/userConfig.nix` → `mkUser`** creates the account (Zsh shell, standard groups, passwordless `colmena` through sudo), and its Home Manager configuration: the external modules (Stylix, NixVim, agenix, DMS, Zen Browser), every module in `homeManagerModules/`, and the per-user directory (`profiles/<hostname>/<username>/`) where `customHomeManagerModules.*` are switched on.
+5. **`lib/userConfig.nix` → `mkUser`** creates the account (Zsh shell, standard groups, passwordless `colmena` through sudo), and its Home Manager configuration: the external modules (Stylix, NixVim, agenix, Zen Browser), every module in `homeManagerModules/`, and the per-user directory (`profiles/<hostname>/<username>/`) where `customHomeManagerModules.*` are switched on.
 
 ## One nixpkgs instance
 
