@@ -82,9 +82,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "dfbed6979f61186876140270aa78b164c9a01aa7",
-      "url": "https://github.com/AvengeMedia/dankcalendar/archive/dfbed6979f61186876140270aa78b164c9a01aa7.tar.gz",
-      "hash": "sha256-FMhDSkWikcFSa4ceIZHQOePr+7dYfgKOGVld4cGf9pU="
+      "revision": "d3a764672f3e62848c3579d90a284e743acbc601",
+      "url": "https://github.com/AvengeMedia/dankcalendar/archive/d3a764672f3e62848c3579d90a284e743acbc601.tar.gz",
+      "hash": "sha256-VPITp/o8orfFLUbu88odbQiTUxKjveaDQzPqfTMVByA="
     },
     "disko": {
       "type": "GitRelease",
