@@ -179,8 +179,14 @@ and after DAI's recap:
   started, after the word (vocabulary first: you meet a kanji in a word you
   know). The kanji in front; behind, its keyword, other meanings, its parts
   and what they picture (休 = 亻 person + 木 tree), a story, your words with
-  it and their readings (休む やすむ (yasumu)), the first of them with its
-  audio (Kaishi's recording or the DAI card's, played on the back), its on/kun readings, the
+  it, each saying how the kanji sounds in it: its part of the reading in
+  bold and which reading that is (日本語 **に**ほんご: "日 here is に (ni):
+  its on reading ニチ, shortened"; voiced as in 仕事 し**ごと**, doubled as in
+  学校 **がっ**こう; a whole-word reading like 今日 きょう said to be one),
+  the kanji alone first when you have it; the first of them with audio
+  (Kaishi's recording or the DAI card's) plays on the back. Then its
+  readings in plain words (on: from Chinese, mostly in words of several
+  kanji; kun: Japanese, alone or with kana after it, やす(む)), the
   Hán Việt reading when your interface is in Vietnamese, the stroke count.
   The story is DAI's (each recap word comes with one per kanji) or yours:
   edit it in Anki, it's never replaced. Data: KANJIDIC2 and KRADFILE

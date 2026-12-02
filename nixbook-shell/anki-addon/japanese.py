@@ -465,6 +465,8 @@ CARD_CSS = """.card { font-family: 'Noto Sans CJK JP', 'Noto Sans JP', sans-seri
 .small { font-size: 17px; opacity: 0.8; }
 .box { font-size: 17px; text-align: left; max-width: 34em; margin: 14px auto 0; padding: 8px 12px; border-radius: 10px; background: rgba(127, 127, 127, 0.12); }
 .parts { font-size: 22px; }
+.word { margin: 2px 0; }
+.how { font-size: 15px; opacity: 0.75; margin: 0 0 6px 0; }
 ruby rt { font-size: 0.5em; }"""
 
 KANA_WORD_FRONT = '<div lang="ja" class=big>{{Kana}}</div>'
@@ -618,34 +620,189 @@ def sync_kana_words(col, base, know):
     return added
 
 
+# How a kanji sounds inside a word: the word's reading cut per character,
+# each kanji matched to one of its dictionary readings or their usual sound
+# changes in compounds (voiced: ほん → ぼん; shortened: ニチ → に in 日本;
+# doubled: がく → がっ in 学校). A word none of them fits (今日 きょう, 大人
+# おとな) has a special reading of the whole word.
+VOICED = {"か": "が", "き": "ぎ", "く": "ぐ", "け": "げ", "こ": "ご", "さ": "ざ", "し": "じ", "す": "ず", "せ": "ぜ",
+          "そ": "ぞ", "た": "だ", "ち": "ぢじ", "つ": "づず", "て": "で", "と": "ど", "は": "ばぱ", "ひ": "びぴ",
+          "ふ": "ぶぷ", "へ": "べぺ", "ほ": "ぼぽ"}
+CHANGE_WORDS = {"": "", "voiced": "voiced", "shortened": "shortened", "doubled": "with a doubled consonant (っ)"}
+
+
+def kun_shown(r):
+    """A dictionary kun reading for a learner: やす.む → やす(む), -び →
+    び (as a suffix), はや- → はや (as a prefix)."""
+    note = " (as a suffix)" if r.startswith("-") else " (as a prefix)" if r.endswith("-") else ""
+    r = r.strip("-")
+    if "." in r:
+        stem, oku = r.split(".", 1)
+        r = f"{stem}({oku})"
+    return r + note
+
+
+def reading_choices(ch):
+    """[(kana, kind on|kun, shown, change)], the plain readings first."""
+    d = data()["kanji"].get(ch) or {}
+    plain = [(hiragana(r), "on", r, "") for r in d.get("on", [])]
+    plain += [(r.strip("-").split(".")[0], "kun", kun_shown(r), "") for r in d.get("kun", []) if r.strip("-").split(".")[0]]
+    changed = []
+    for kana, kind, shown, _ in plain:
+        for v in VOICED.get(kana[0], ""):
+            changed.append((v + kana[1:], kind, shown, "voiced"))
+        if len(kana) >= 2 and kana[-1] in "つちくき":
+            changed.append((kana[:-1] + "っ", kind, shown, "doubled"))
+            changed.append((kana[:-1], kind, shown, "shortened"))
+    seen, out = set(), []
+    for c in plain + changed:
+        if c[0] and (c[0], c[3]) not in seen:
+            seen.add((c[0], c[3]))
+            out.append(c)
+    return out
+
+
+def align(word, reading):
+    """WORD's reading cut per character: [(char, kana, (kind, shown, change)
+    or None)], or None when no reading of its kanji fits."""
+    reading = hiragana(reading)
+
+    def go(i, r, prev):
+        if i == len(word):
+            return [] if r == len(reading) else None
+        c = word[i]
+        if not is_kanji(c):
+            h = hiragana(c)
+            if reading.startswith(h, r):
+                rest = go(i + 1, r + len(h), None)
+                return None if rest is None else [(c, h, None)] + rest
+            return None
+        key = prev if c == "々" and prev else c
+        for kana, kind, shown, change in sorted(reading_choices(key), key=lambda x: (x[3] != "", -len(x[0]))):
+            if reading.startswith(kana, r):
+                rest = go(i + 1, r + len(kana), key)
+                if rest is not None:
+                    return [(c, kana, (kind, shown, change))] + rest
+        return None
+
+    return go(0, 0, None)
+
+
+def kanji_in_word(ch, word, furigana):
+    """How CH sounds in WORD: {"kana", "kind", "shown", "change"} (from its
+    readings), {"kana"} (the furigana's own, not one of the dictionary's),
+    {"special": the whole word's reading}, or None (no reading)."""
+    pieces = []  # (base, reading) for each furigana word; kana alone as itself
+    last = 0
+    text = re.sub(r"<[^>]*>", "", furigana or "")
+    for m in FURIGANA.finditer(text):
+        if m.start() > last:
+            for c in text[last:m.start()].strip():
+                pieces.append((c, hiragana(c)))
+        pieces.append((m.group(1), m.group(2)))
+        last = m.end()
+    for c in text[last:].strip():
+        pieces.append((c, hiragana(c)))
+    for p, (base, reading) in enumerate(pieces):
+        if ch not in base:
+            continue
+        # The sound after it: っ is written as the next consonant (がっこう: gak).
+        after = hiragana(pieces[p + 1][1])[:1] if p + 1 < len(pieces) else ""
+        if base == ch:  # its own furigana (DAI's cards: one per kanji)
+            for kana, kind, shown, change in reading_choices(ch):
+                if kana == hiragana(reading):
+                    return {"kana": reading, "kind": kind, "shown": shown, "change": change, "next": after}
+            return {"kana": reading, "next": after}
+        cut = align(base, reading)
+        if cut is None:
+            return {"special": reading}
+        for i, (c, kana, how) in enumerate(cut):
+            if c == ch and how:
+                kind, shown, change = how
+                nxt = cut[i + 1][1][:1] if i + 1 < len(cut) else after
+                return {"kana": kana, "kind": kind, "shown": shown, "change": change, "next": nxt}
+    return None
+
+
+def segment_romaji(kana, after=""):
+    """KANA's romaji where it stands: a final っ is the next sound's
+    consonant (がっ before こ: gak)."""
+    if kana.endswith(("っ", "ッ")) and after:
+        whole, tail = romaji(kana + after), romaji(after)
+        return whole[:-len(tail)] if tail and whole.endswith(tail) else romaji(kana)
+    return romaji(kana)
+
+
+def how_line(ch, how, word=""):
+    if not how:
+        return ""
+    if "special" in how:
+        return f"Here the whole word is read {how['special']} ({romaji(how['special'])}): a special reading, {ch} isn't said on its own"
+    said = f"{how['kana']} ({segment_romaji(how['kana'], how.get('next', ''))})"
+    if not how.get("kind"):
+        return f"{ch} here is {said}"
+    name = "its on reading" if how["kind"] == "on" else "its kun reading"
+    if word == ch:
+        return f"On its own: {said}, {name}"
+    return f"{ch} here is {said}: {name} {how['shown']}" + (f", {CHANGE_WORDS[how['change']]}" if how["change"] else "")
+
+
 def kanji_words(word_list, ch, limit=4):
-    """Your words with CH, a line each (word, reading, romaji, meaning);
-    the first that has a sound (Kaishi's recording, a DAI card's checked
-    audio) carries it, so the back says the kanji in a word you know. In
-    this field, not one of its own: a field added to a note type that has
-    notes makes AnkiWeb's next sync a full upload."""
-    lines, plain, sounded = [], [], False
-    for w in word_list:
+    """Your words with CH, each with how CH sounds in it: the word, its
+    reading with CH's part in bold, romaji, meaning, and a line saying which
+    reading it is. Words where CH has a regular reading come first; the
+    first with a sound (Kaishi's recording, a DAI card's checked audio)
+    carries it, so the back says the kanji in a word you know (in this field,
+    not one of its own: a field added to a note type that has notes makes
+    AnkiWeb's next sync a full upload)."""
+    found, seen = [], set()
+    for order, w in enumerate(word_list):
         f, spec = w["fields"], w["spec"]
         word = _strip(f.get(spec["word"]) or "")
-        if ch not in word:
+        if ch not in word or word in seen:
             continue
-        reading = reading_of(f.get(spec["furigana"]) or "")
-        meaning = _strip(f.get(spec["meaning"]) or "")
-        line = word + (f" {reading} ({romaji(reading)})" if reading and reading != word else "") + (f" · {meaning}" if meaning else "")
-        if line in plain:
-            continue
-        plain.append(line)
-        shown = html.escape(line)
-        if not sounded:
-            sound = re.search(r"\[sound:[^\]]+\]", f.get(spec["audio"]) or "")
-            if sound:
-                shown += " " + sound.group(0)
-                sounded = True
-        lines.append(shown)
-        if len(lines) >= limit:
-            break
-    return "<br>".join(lines)
+        seen.add(word)
+        furigana = f.get(spec["furigana"]) or ""
+        reading = reading_of(furigana)
+        how = kanji_in_word(ch, word, furigana) if reading and reading != word else None
+        # The kanji alone first (its audio is the kanji's), then words where
+        # it keeps a reading of its own, then changed ones, then special.
+        rank = (-1 if word == ch else 0) if how and how.get("kind") and not how.get("change") \
+            else 1 if how and how.get("kind") else 2
+        found.append((rank, order, word, reading, _strip(f.get(spec["meaning"]) or ""), how,
+                      re.search(r"\[sound:[^\]]+\]", f.get(spec["audio"]) or "")))
+    found.sort(key=lambda x: (x[0], x[1]))
+    lines, sounded = [], False
+    for rank, order, word, reading, meaning, how, sound in found[:limit]:
+        shown_reading = html.escape(reading)
+        if how and how.get("kana") and how["kana"] in reading:
+            i = reading.index(how["kana"])
+            shown_reading = (html.escape(reading[:i]) + "<b>" + html.escape(how["kana"]) + "</b>"
+                             + html.escape(reading[i + len(how["kana"]):]))
+        line = html.escape(word) + (f" {shown_reading} ({html.escape(romaji(reading))})" if reading and reading != word else "")
+        line += f" · {html.escape(meaning)}" if meaning else ""
+        if sound and not sounded:
+            line += " " + sound.group(0)
+            sounded = True
+        explain = how_line(ch, how, word)
+        lines.append(f"<div class=word>{line}</div>" + (f"<div class=how>{html.escape(explain)}</div>" if explain else ""))
+    return "".join(lines)
+
+
+def readings_text(k):
+    """The kanji's readings, said plainly: on (Chinese, mostly in
+    compounds), kun (Japanese, alone or with kana after it)."""
+    out = []
+    if k.get("on"):
+        out.append("on (from Chinese, mostly in words of several kanji): " + "、".join(k["on"]))
+    if k.get("kun"):
+        kun = []
+        for r in k["kun"]:
+            shown = kun_shown(r)
+            if shown not in kun:
+                kun.append(shown)
+        out.append("kun (Japanese, alone or with kana after it): " + "、".join(kun))
+    return "<br>".join(html.escape(x) for x in out)
 
 
 def kanji_fields(ch, word_list, ui):
@@ -653,18 +810,13 @@ def kanji_fields(ch, word_list, ui):
     k = d["kanji"].get(ch) or {}
     parts = d["parts"]
     shown = [f"{p} {parts.get(p, [p, ''])[1]}".strip() for p in k.get("c", [])]
-    readings = []
-    if k.get("on"):
-        readings.append("on: " + "、".join(k["on"]))
-    if k.get("kun"):
-        readings.append("kun: " + "、".join(k["kun"]))
     return {
         "Kanji": ch,
         "Keyword": k.get("k", ""),
         "Meanings": html.escape(", ".join(k.get("m", [])[1:])),
         "Parts": html.escape(" + ".join(shown)),
         "Words": kanji_words(word_list, ch),
-        "Readings": html.escape(" · ".join(readings)),
+        "Readings": readings_text(k),
         "Han Viet": html.escape(", ".join(k.get("v", []))) if ui.startswith("vi") else "",
         "Strokes": str(k.get("s") or ""),
     }
@@ -692,9 +844,10 @@ def sync_kanji(col, base, ui, stories=None):
         note = col.get_note(nid)
         fields = kanji_fields(ch, started, ui)
         changed = False
-        if note["Words"] != fields["Words"]:
-            note["Words"] = fields["Words"]
-            changed = True
+        for name in ("Words", "Readings"):
+            if note[name] != fields[name]:
+                note[name] = fields[name]
+                changed = True
         if ch in stories and not _strip(note["Story"]):
             note["Story"] = html.escape(stories[ch].strip()[:400])
             changed = True
