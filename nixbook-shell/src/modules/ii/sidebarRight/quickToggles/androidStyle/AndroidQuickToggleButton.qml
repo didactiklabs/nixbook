@@ -94,7 +94,13 @@ GroupButton {
             Rectangle {
                 id: iconBackground
                 anchors.fill: parent
-                implicitWidth: height
+                // Square, but never wider than the tile's own icon: a width
+                // that followed this (fillHeight) height without limit looped
+                // the RowLayout for good once the label column was taller
+                // than the tile (romaji under a squeezed tile's labels: the
+                // icon 44 ↔ 57 px wide, the label 13 ↔ 0, polishItems never
+                // returned and the whole shell froze, 2026-12-02).
+                implicitWidth: Math.min(height, root.baseCellHeight - root.verticalPadding * 2)
                 radius: root.radius - root.verticalPadding
                 color: {
                     const baseColor = root.toggled ? Appearance.colors.colPrimary : Appearance.colors.colLayer3
