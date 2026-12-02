@@ -88,8 +88,85 @@ function models() {
                     + "{{#Mnemonic}}<div class=note>💡 {{Mnemonic}}</div>{{/Mnemonic}}"
                     + "{{#Kanji}}<div class=note>{{Kanji}}</div>{{/Kanji}}"
             }]
+        },
+        {
+            // DAI's grammar cards; nixbook-anki-words fills furigana,
+            // romaji and audio and rewrites these templates as its own.
+            modelName: GRAMMAR_MODEL,
+            inOrderFields: GRAMMAR_FIELDS,
+            css: CSS,
+            cardTemplates: [{
+                Name: "Practise",
+                Front: "<div class=note>{{Kind}} · {{Point}}</div><div>{{Prompt}}</div>{{#Hint}}<div class=note>{{Hint}}</div>{{/Hint}}",
+                Back: "{{FrontSide}}<hr id=answer><div>{{Sentence}}</div><div>{{Meaning}}</div>"
+                    + "{{#Rule}}<div class=note>📐 {{Rule}}</div>{{/Rule}}"
+            }]
         }
     ];
+}
+// The grammar cards' fields: the same list as anki-words.py's
+// GRAMMAR_FIELDS (tests/anki-words.sh compares them).
+var GRAMMAR_MODEL = "nixbook Japanese grammar";
+var GRAMMAR_FIELDS = ["Point", "Kind", "Prompt", "Prompt Furigana", "Hint", "Sentence", "Sentence Furigana", "Sentence Romaji",
+    "Meaning", "Answer", "Rule", "Audio", "Credit", "Key"];
+var GAP = "＿＿";
+function grammarDeck(base) {
+    return (base || "Japanese") + "::Grammar";
+}
+
+// What DAI's recap sends for grammar: a JSON list of {kind "fix"|"fill",
+// point, sentence (right), wrong (fix: as the learner wrote it), blank
+// (fill: the part taken out), answer, hint, meaning, rule}. Items that
+// can't make a card are left out. → [{k, p, s, w, b, a, h, m, r}]
+function parseGrammar(text) {
+    var list = null;
+    try {
+        list = JSON.parse(String(text || "").trim());
+    } catch (e) {
+        return [];
+    }
+    if (list && !Array.isArray(list)) list = list.items;
+    if (!Array.isArray(list)) return [];
+    var out = [], seen = {};
+    for (var i = 0; i < list.length; i++) {
+        var o = list[i] || {};
+        var k = String(o.kind || "").trim().toLowerCase();
+        var item = {
+            k: k, p: clip(o.point, 80), s: clip(o.sentence, 200), w: clip(o.wrong, 200), b: clip(o.blank, 80),
+            a: clip(o.answer, 80), h: clip(o.hint, 160), m: clip(o.meaning, 300), r: clip(o.rule, 300)
+        };
+        if (!item.s || (k !== "fix" && k !== "fill")) continue;
+        if (k === "fix" && (!item.w || item.w === item.s)) continue;
+        if (k === "fill" && (!item.b || item.s.indexOf(item.b) === -1)) continue;
+        var key = k + ":" + item.s;
+        if (seen[key]) continue;
+        seen[key] = true;
+        out.push(item);
+    }
+    return out.slice(0, 20);
+}
+
+// For nixbook-anki-words grammar.
+function grammarEntry(g) {
+    return { kind: g.k, point: g.p, sentence: g.s, wrong: g.w, blank: g.b, answer: g.a, hint: g.h, meaning: g.m, rule: g.r };
+}
+
+// A grammar note with DAI's text only (no helper: no furigana nor audio).
+function grammarNote(g, base) {
+    var fill = g.k === "fill";
+    return {
+        deckName: grammarDeck(base),
+        modelName: GRAMMAR_MODEL,
+        fields: {
+            Point: escapeHtml(g.p), Kind: fill ? "Fill the gap" : "Fix it",
+            Prompt: escapeHtml(fill ? g.s.replace(g.b, GAP) : g.w),
+            Hint: escapeHtml(g.h || (fill ? g.m : "Fix the mistake")),
+            Sentence: escapeHtml(g.s), Meaning: escapeHtml(g.m), Answer: escapeHtml(fill ? g.b : g.a),
+            Rule: escapeHtml(g.r), Key: escapeHtml(g.k + ":" + g.s.replace(/\s+/g, ""))
+        },
+        options: { allowDuplicate: false, duplicateScope: "deck" },
+        tags: ["nixbook", "dai-grammar"]
+    };
 }
 // The word cards' fields: the same list as anki-words.py's FIELDS
 // (tests/anki-words.sh compares them).

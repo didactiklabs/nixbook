@@ -40,7 +40,13 @@ checked, and what can't be checked is left out rather than guessed:
                              emoji}], tags} → one JSON report line; a note of
                              the deck with that word (or its kana) is
                              updated, not doubled
-  nixbook-anki-words model   the note type as JSON (tests)
+  nixbook-anki-words grammar stdin {deck, items: [{kind fix|fill, point,
+                             sentence, wrong | blank, answer, hint, meaning,
+                             rule}], tags} → one JSON report line: DAI's
+                             grammar cards (a sentence to fix, or with a gap),
+                             furigana, romaji and checked audio of the right
+                             sentence; the same card updated, not doubled
+  nixbook-anki-words model [grammar]   the note type as JSON (tests)
   nixbook-anki-words say TEXT KANA OUT.mp3   one checked clip (to try)
 
 Environment: NIXBOOK_ANKI_URL (AnkiConnect, 127.0.0.1:8765),
@@ -121,6 +127,44 @@ def model_json():
     }
 
 
+# DAI's grammar cards (a lesson's recap): one note type, one card each.
+# "fix": a sentence the learner wrote, its mistake to correct; "fill": a
+# sentence with the lesson's form taken out. The back: the right sentence
+# with furigana, romaji, meaning, checked audio, the rule in a line.
+# AnkiCards.grammarModel (anki_cards.js) creates the same one without this
+# helper: keep the field list in step (tests/anki-words.sh compares).
+GRAMMAR_MODEL = "nixbook Japanese grammar"
+GRAMMAR_FIELDS = [
+    "Point", "Kind", "Prompt", "Prompt Furigana", "Hint", "Sentence", "Sentence Furigana", "Sentence Romaji",
+    "Meaning", "Answer", "Rule", "Audio", "Credit", "Key",
+]
+GRAMMAR_CSS = CSS + """
+.kind { font-size: 15px; opacity: 0.7; letter-spacing: 0.04em; }
+.prompt { font-size: 30px; margin-top: 10px; }
+.hint { font-size: 18px; opacity: 0.8; margin-top: 8px; }
+.rule { font-size: 18px; text-align: left; max-width: 34em; margin: 14px auto 0; padding: 8px 12px; border-radius: 10px; background: rgba(127, 127, 127, 0.12); }"""
+GRAMMAR_FRONT = """<div class=kind>{{Kind}} · {{Point}}</div>
+<div lang="ja" class=prompt>{{Prompt}}</div>
+{{#Hint}}<div class=hint>{{Hint}}</div>{{/Hint}}"""
+GRAMMAR_BACK = """{{FrontSide}}<hr id=answer>
+<div lang="ja" class=sentence>{{furigana:Sentence Furigana}}</div>
+<div class=romaji>{{Sentence Romaji}}</div>
+<div class=meaning>{{Meaning}}</div>
+{{Audio}}
+{{#Rule}}<div class=rule>📐 {{Rule}}</div>{{/Rule}}
+{{#Credit}}<div class=credit>{{Credit}}</div>{{/Credit}}"""
+GRAMMAR_TEMPLATE = "Practise"
+
+
+def grammar_model_json():
+    return {
+        "modelName": GRAMMAR_MODEL,
+        "inOrderFields": GRAMMAR_FIELDS,
+        "css": GRAMMAR_CSS,
+        "cardTemplates": [{"Name": GRAMMAR_TEMPLATE, "Front": GRAMMAR_FRONT, "Back": GRAMMAR_BACK}],
+    }
+
+
 # ---------------------------------------------------------------- AnkiConnect
 
 
@@ -153,6 +197,20 @@ def ensure_model():
             have.append(name)
     anki("updateModelTemplates", model={"name": MODEL, "templates": {TEMPLATE: {"Front": FRONT, "Back": BACK}}})
     anki("updateModelStyling", model={"name": MODEL, "css": CSS})
+
+
+def ensure_grammar_model():
+    """As ensure_model, for the grammar cards."""
+    if GRAMMAR_MODEL not in (anki("modelNames") or []):
+        anki("createModel", **grammar_model_json())
+        return
+    have = anki("modelFieldNames", modelName=GRAMMAR_MODEL) or []
+    for name in GRAMMAR_FIELDS:
+        if name not in have:
+            anki("modelFieldAdd", modelName=GRAMMAR_MODEL, fieldName=name, index=len(have))
+            have.append(name)
+    anki("updateModelTemplates", model={"name": GRAMMAR_MODEL, "templates": {GRAMMAR_TEMPLATE: {"Front": GRAMMAR_FRONT, "Back": GRAMMAR_BACK}}})
+    anki("updateModelStyling", model={"name": GRAMMAR_MODEL, "css": GRAMMAR_CSS})
 
 
 def search_value(v):
@@ -629,6 +687,122 @@ def cmd_add():
     return 0
 
 
+# ---------------------------------------------------------------- grammar
+
+GAP = "＿＿"
+
+
+def grammar_key(kind, sentence):
+    return kind + ":" + re.sub(r"\s+", "", sentence)
+
+
+def grammar_fields(item, voice):
+    """→ (fields, tags, report) for one grammar card, or raises ValueError
+    for an item that can't make one."""
+    kind = str(item.get("kind") or "").strip().lower()
+    sentence = str(item.get("sentence") or "").strip()
+    point = str(item.get("point") or "").strip()
+    if kind not in ("fix", "fill") or not sentence:
+        raise ValueError("needs kind fix|fill and the right sentence")
+    tags, report = [], {"kind": kind, "sentence": sentence}
+    if kind == "fix":
+        prompt = str(item.get("wrong") or "").strip()
+        if not prompt or prompt == sentence:
+            raise ValueError("a fix card needs the sentence as written, with its mistake")
+        answer = str(item.get("answer") or "").strip()
+        hint = str(item.get("hint") or "").strip() or "Fix the mistake"
+        shown_kind = "Fix it"
+    else:
+        answer = str(item.get("blank") or item.get("answer") or "").strip()
+        if not answer or answer not in sentence:
+            raise ValueError("a fill card needs `blank`, the part of the sentence to take out")
+        prompt = sentence.replace(answer, GAP, 1)
+        hint = str(item.get("hint") or "").strip() or str(item.get("meaning") or "").strip()
+        shown_kind = "Fill the gap"
+    f = {k: "" for k in GRAMMAR_FIELDS}
+    f["Kind"] = shown_kind
+    f["Point"] = esc(point)
+    f["Prompt"] = esc(prompt)
+    f["Hint"] = esc(hint)
+    f["Meaning"] = esc(item.get("meaning"))
+    f["Rule"] = esc(item.get("rule"))
+    f["Answer"] = esc(answer)
+    f["Key"] = esc(grammar_key(kind, sentence))
+    parts = sentence_parts(sentence)
+    furigana = esc(parts["furigana"])
+    if answer and kind == "fill":
+        # The form the card is about in bold on the back: the furigana of
+        # what comes before it, of it and after it, each on its own.
+        i = sentence.index(answer)
+        pieces = [sentence[:i], answer, sentence[i + len(answer):]]
+        furi = [esc(sentence_parts(x)["furigana"]) if x else "" for x in pieces]
+        furigana = furi[0] + " <b>" + furi[1] + "</b>" + furi[2]
+    f["Sentence"] = esc(sentence)
+    f["Sentence Furigana"] = furigana
+    f["Sentence Romaji"] = esc(parts["romaji"])
+    f["Prompt Furigana"] = esc(sentence_parts(prompt)["furigana"]) if kind == "fix" else esc(
+        sentence_parts(prompt.replace(GAP, "、"))["furigana"].replace("、", GAP, 1))
+    mp3, why, _ = voice.say([sentence], parts["sound"])
+    if mp3:
+        f["Audio"] = f"[sound:{store(media_name('grammar', sentence, 'mp3'), mp3)}]"
+        f["Credit"] = esc(f"Voice: VOICEVOX:{voice.speaker_name()}")
+        report["audio"] = "voicevox"
+    else:
+        report["audio"] = "none: " + why
+        if why.startswith("VOICEVOX says"):
+            tags.append(CHECK_TAG)
+            report["check"] = "the sentence's reading: " + why[len("VOICEVOX says "):]
+    return f, tags, report
+
+
+def cmd_grammar():
+    """stdin {deck, items: [{kind fix|fill, point, sentence, wrong | blank,
+    answer, hint, meaning, rule}], tags} → one JSON report line; the same
+    card (kind + sentence) is updated, not doubled."""
+    req = json.load(sys.stdin)
+    deck = str(req.get("deck") or "Japanese::Grammar")
+    items = [i for i in req.get("items") or [] if isinstance(i, dict)][:20]
+    tags = list(req.get("tags") or ["nixbook", "dai-grammar"])
+    try:
+        ensure_grammar_model()
+        anki("createDeck", deck=deck)
+    except AnkiError as e:
+        print(json.dumps({"error": str(e)}))
+        return 2
+    voice = Voice()
+    out = {"added": 0, "updated": 0, "failed": 0, "items": []}
+    try:
+        for item in items:
+            try:
+                fields, extra, report = grammar_fields(item, voice)
+                point_tag = re.sub(r"[^\w〜ー]+", "-", str(item.get("point") or "")).strip("-")[:40]
+                ids = anki("findNotes", query=f'"deck:{deck}" "note:{GRAMMAR_MODEL}" Key:{search_value(fields["Key"])}')
+                if ids:
+                    anki("updateNoteFields", note={"id": ids[0], "fields": fields})
+                    out["updated"] += 1
+                    report["note"] = "updated"
+                else:
+                    anki("addNote", note={"deckName": deck, "modelName": GRAMMAR_MODEL, "fields": fields,
+                                          "options": {"allowDuplicate": False, "duplicateScope": "deck"},
+                                          "tags": tags + extra + ([f"grammar::{point_tag}"] if point_tag else [])})
+                    out["added"] += 1
+                    report["note"] = "added"
+            except ValueError as e:
+                out["failed"] += 1
+                report = {"sentence": item.get("sentence"), "error": str(e)}
+            except AnkiError as e:
+                if "unreachable" in str(e):
+                    print(json.dumps({"error": str(e)}))
+                    return 2
+                out["failed"] += 1
+                report = {"sentence": item.get("sentence"), "error": str(e)}
+            out["items"].append(report)
+    finally:
+        voice.stop()
+    print(json.dumps(out, ensure_ascii=False))
+    return 0
+
+
 def cmd_say(text, kana, path):
     voice = Voice()
     try:
@@ -649,8 +823,10 @@ def main():
     a = sys.argv[1:]
     if a[:1] == ["add"]:
         return cmd_add()
+    if a[:1] == ["grammar"]:
+        return cmd_grammar()
     if a[:1] == ["model"]:
-        print(json.dumps(model_json(), ensure_ascii=False))
+        print(json.dumps(grammar_model_json() if a[1:2] == ["grammar"] else model_json(), ensure_ascii=False))
         return 0
     if a[:1] == ["say"] and len(a) == 4:
         return cmd_say(a[1], a[2], a[3])

@@ -17,6 +17,10 @@ Singleton {
     function kanaNotes(base) { return Cards.kanaNotes(base) }
     function parseWords(text) { return Cards.parseWords(text) }
     function storiesOf(words) { return Cards.storiesOf(words) }
+    function parseGrammar(text) { return Cards.parseGrammar(text) }
+    function grammarEntry(g) { return Cards.grammarEntry(g) }
+    function grammarNote(g, base) { return Cards.grammarNote(g, base) }
+    function grammarDeck(base) { return Cards.grammarDeck(base) }
     function readingStage(reading) { return Cards.readingStage(reading) }
     function wordNote(word, base) { return Cards.wordNote(word, base) }
     function wordEntry(word) { return Cards.wordEntry(word) }

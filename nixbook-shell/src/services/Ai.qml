@@ -229,7 +229,8 @@ Singleton {
         root.selectChat(chat);
         GlobalStates.sidebarLeftOpen = true;
         // In your language: in Japanese, DAI took it as the language to answer in.
-        Anki.loadPractice(() => chat.sendUserMessage(Translation.trSaid("Let's practise Japanese.")));
+        // A lesson, with an end (JapaneseLearning's LESSONS).
+        Anki.loadPractice(() => chat.sendUserMessage(Translation.trSaid("Let's start today's Japanese lesson.")));
         return true;
     }
 

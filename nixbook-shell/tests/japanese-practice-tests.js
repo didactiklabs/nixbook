@@ -165,6 +165,30 @@ check(
     "stories = for each kanji",
   ),
 );
+const lesson = prompt({ cards: [{ front: "猫", back: "cat" }] });
+check(
+  "lessons: numbered, four parts, a clear close, more only when asked",
+  lesson.includes("LESSONS, NOT AN ENDLESS CHAT") &&
+    lesson.includes("Lesson N:") &&
+    lesson.includes("✓ Lesson N done.") &&
+    lesson.includes("Ask no question after it") &&
+    lesson.includes("Go on only when they ask"),
+  lesson,
+);
+check(
+  "the recap adds grammar cards (fix and fill) with addGrammar",
+  lesson.includes("function addGrammar") &&
+    lesson.includes('"kind":"fix"') &&
+    lesson.includes('"kind":"fill"'),
+  lesson.slice(
+    lesson.indexOf("AT THE RECAP"),
+    lesson.indexOf("AT THE RECAP") + 400,
+  ),
+);
+check(
+  "no Anki: no cards asked for",
+  !prompt({}).includes("addGrammar") && prompt({}).includes("✓ Lesson N done."),
+);
 check(
   "baseLanguageName: the interface language by name",
   load({ lang: "fr_FR" }).baseLanguageName() === "French",

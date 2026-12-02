@@ -54,6 +54,10 @@ WORD_MODELS = {
     "Kaishi 1.5k": {"word": "Word", "furigana": "Word Furigana", "sentence": "Sentence",
                     "sentenceFurigana": "Sentence Furigana", "meaning": "Word Meaning", "audio": "Word Audio"},
 }
+# Cards the reading help is on, beyond the word cards: DAI's grammar cards
+# (their sentence to fix, or with a gap, is the question).
+HELP_MODELS = {**WORD_MODELS, "nixbook Japanese grammar": {"word": "Prompt", "furigana": "Prompt Furigana", "sentence": "",
+                                                            "sentenceFurigana": "", "meaning": "Meaning", "audio": "Audio"}}
 KANA_WORD_MODEL = "nixbook Kana word"
 KANJI_MODEL = "nixbook Kanji"
 KANA_WORD_FIELDS = ["Kana", "Romaji", "Meaning", "Word", "Audio", "Lookalikes", "Source"]
@@ -323,12 +327,12 @@ def furigana_html(field, know):
 
 def question_help(text, note_fields, model_name, know):
     """A word card's question with the help, or TEXT as it is."""
-    spec = WORD_MODELS.get(model_name)
+    spec = HELP_MODELS.get(model_name)
     if not spec or not know.learning_kana:
         return text
     pos = 0
     for plain, furi in (("word", "furigana"), ("sentence", "sentenceFurigana")):
-        value = (note_fields.get(spec[plain]) or "").strip()
+        value = (note_fields.get(spec[plain]) or "").strip() if spec[plain] else ""
         if not value:
             continue
         at = text.find(value, pos)
@@ -342,7 +346,7 @@ def question_help(text, note_fields, model_name, know):
 
 
 def answer_help(text, model_name, know):
-    if model_name not in WORD_MODELS or not know.learning_kana:
+    if model_name not in HELP_MODELS or not know.learning_kana:
         return text
     return help_html(text, know)
 
@@ -913,7 +917,7 @@ def card_will_show(text, card, kind, col):
     try:
         note = card.note()
         model = note.note_type()["name"]
-        if model not in WORD_MODELS:
+        if model not in HELP_MODELS:
             return text
         know = cache.get(col)
         if not know.learning_kana:
