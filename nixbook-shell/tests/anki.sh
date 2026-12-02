@@ -294,6 +294,8 @@ k = kj.get("休")
 check("japanese: a kanji's keyword, parts, your word, story", k is not None and k["Keyword"] == "rest"
       and k["Parts"] == "亻 person + 木 tree" and "休む やすむ (yasumu)" in k["Words"]
       and k["Story"] == "A person leaning on a tree: resting.", dict(k.items()) if k else None)
+check("japanese: the kanji's word carries its sound, in the Words field (no new field: no full sync)",
+      k is not None and "[sound:to rest.mp3]" in k["Words"] and "Audio" not in k.keys(), dict(k.items()) if k else None)
 deck = col.decks.by_name("Japanese::Kanji")
 check("japanese: the made decks have their own new cards a day", deck and deck.get("newLimit") == j.KANJI_NEW_PER_DAY, deck)
 again = j.sync(col, {"休": "another story"})
