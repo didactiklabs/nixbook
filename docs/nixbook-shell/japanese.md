@@ -282,6 +282,9 @@ VOICEVOX's voices ask to be credited: each card says `VOICEVOX:No.7`.
   "grammar" (what we just used), "grammar X" or "next grammar". The points
   you've met and keep missing are remembered (topic "Japanese practice") and
   revised.
+- **Pictures**: now and then it draws a kanji large with its parts
+  labelled, a lookalike pair side by side or a role-play's scene, shown in
+  the chat ([Pictures in the chat](./desktop-agents#pictures-in-the-chat)).
 - **Corrections you can fix**: one or two per turn. A new mistake is
   recast (its corrected form in **bold** in a natural reply); one you've met
   before is pointed at ("せんせい**を**…？") so you fix it yourself. "Wrong",

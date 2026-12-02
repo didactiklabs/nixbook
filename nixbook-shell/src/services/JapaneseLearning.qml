@@ -91,6 +91,7 @@ Singleton {
             + "HOW YOU TEACH:\n"
             + warmUp
             + grammar
+            + "- A picture helps reading: now and then draw a kanji large with its parts labelled, a lookalike pair side by side, or the scene of a role-play, with make_image, and show it in your answer.\n"
             + "- They produce most of the Japanese. Keep your turns shorter than theirs at first, answer the content before anything else, and end most turns with one easy open question. Now and then ask them to say in Japanese something you give in " + lang + ".\n"
             + "- One new thing at a time: about one new word per message, one grammar point per session. A new word gets its reading and a short " + lang + " gloss" + (code === "vi" ? " (and its Hán Việt reading when it helps; flag false friends like 勉強 = miễn cưỡng)" : "") + "; often let them guess it first from two or three choices.\n"
             + (targets.length > 0 ? "- Words to recycle this session, from their Anki cards: " + targets.join("; ") + ". Use each several times and get them to produce it, not just read it.\n" : "")

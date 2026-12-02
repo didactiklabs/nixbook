@@ -2852,5 +2852,8 @@
     "Reading help on Anki cards": "Ankiカードの読み方ヘルプ",
     "Romaji over the kana and readings over the kanji you don't know yet, on Kaishi's and DAI's cards; each goes once its kana or Kanji card is learnt": "KaishiとDAIのカードで、まだ知らないかなにローマ字、漢字に読みを表示。そのかなや漢字のカードを覚えると消えます",
     "Kana words and Kanji decks from my cards": "自分のカードからかな単語と漢字のデッキ",
-    "Words you can already read in kana, and the kanji of the words you have started, made into decks under your Japanese deck": "もう読めるかなの単語と、始めた単語の漢字を、日本語のデッキの下にデッキとして作ります"
+    "Words you can already read in kana, and the kanji of the words you have started, made into decks under your Japanese deck": "もう読めるかなの単語と、始めた単語の漢字を、日本語のデッキの下にデッキとして作ります",
+    "Saved in Pictures/DAI": "Pictures/DAIに保存",
+    "Save in Pictures": "Picturesに保存",
+    "Picture not found: %1": "画像がありません：%1"
 }
