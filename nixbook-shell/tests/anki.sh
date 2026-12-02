@@ -282,6 +282,13 @@ check("japanese: a kanji not known gets its reading over it, in romaji while its
 check("japanese: a kana not known gets its romaji; the particle は said wa",
       '<ruby class="nbk">み<rt>mi</rt></ruby>' in q and '<ruby class="nbk">は<rt>wa</rt></ruby>' in q, q)
 check("japanese: the sentence's bold kept", "<b><ruby>私<rt>watashi</rt></ruby></b>" in q, q)
+grammar = model("nixbook Japanese grammar", ["Prompt", "Prompt Furigana", "Meaning"], '<div lang="ja">{{Prompt}}</div>')
+gn = col.new_note(grammar)
+gn["Prompt"], gn["Prompt Furigana"], gn["Meaning"] = "家で＿＿。", "家[いえ]で＿＿。", "I rest at home."
+col.add_note(gn, did)
+q = j.question_help(gn.cards()[0].question(), dict(gn.items()), "nixbook Japanese grammar", know)
+check("japanese: a grammar card's sentence gets the help too, its gap kept",
+      "<ruby>家<rt>いえ</rt></ruby>" in q and "＿＿" in q and '<ruby class="nbk">で<rt>de</rt></ruby>' in q, q)
 
 r = j.sync(col, {"休": "A person leaning on a tree: resting."})
 kw = {col.get_note(n)["Kana"]: col.get_note(n) for n in col.find_notes('"note:nixbook Kana word"')}

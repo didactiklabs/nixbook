@@ -79,6 +79,8 @@ Singleton {
     readonly property bool signedIn: !!(root.account && root.account.user !== null && root.account.user !== undefined)
     // Words DAI's recap gave while Anki was closed: [{ w, r, m }].
     property var pending: []
+    // DAI's grammar cards waiting for Anki (AnkiCards.parseGrammar's items).
+    property var pendingGrammar: []
     property bool cacheLoaded: false
     readonly property var lockCard: root.enabled && (Config.options?.anki?.lockScreen ?? true)
         ? AnkiCards.lockCard(root.recentCards, root.hourTick) : null
@@ -248,6 +250,7 @@ Singleton {
             const after = () => {
                 root.refreshing = false;
                 if (root.pending.length > 0) root.flush();
+                if (root.pendingGrammar.length > 0) root.flushGrammar();
                 if ((Config.options?.anki?.lockScreen ?? true) && Date.now() - root.recentAt > 30 * 60000) root.loadRecent();
                 if (done) done();
             };
@@ -348,7 +351,7 @@ Singleton {
 
     // The decks made (their parents too), each new one with its own new
     // cards limit → done(err).
-    function ensureDecks(decks, done) {
+    function ensureDecks(decks, done, newLimit) {
         root.call("deckNames", {}, (errNames, names) => {
             if (errNames) return done(errNames);
             const made = [];
@@ -362,7 +365,7 @@ Singleton {
             root.chain(decks.map(d => ["createDeck", { deck: d }]), err => {
                 if (err) return done(err);
                 // Needs the shell's add-on: without it the deck keeps its preset's limit.
-                root.chain(made.map(d => ["nixbookSetDeckOptions", { deck: d, deckLimits: { newLimit: root.newDeckNewCards } }]), () => {});
+                root.chain(made.map(d => ["nixbookSetDeckOptions", { deck: d, deckLimits: { newLimit: newLimit ?? root.newDeckNewCards } }]), () => {});
                 done("");
             });
         });
@@ -370,7 +373,7 @@ Singleton {
 
     // Notes added, the duplicates and the ones Anki refuses left out.
     // → done(err, added, skipped)
-    function addNotes(notes, decks, done) {
+    function addNotes(notes, decks, done, newLimit) {
         root.ensureModels(err => {
             if (err) return done(err, 0, 0);
             root.ensureDecks(decks, err1 => {
@@ -384,7 +387,7 @@ Singleton {
                         done("", (ids ?? []).filter(i => i).length, notes.length - ok.length);
                     });
                 });
-            });
+            }, newLimit);
         });
     }
 
@@ -471,6 +474,71 @@ Singleton {
                 if (wordsProc.batchDone) wordsProc.batchDone();
             } else {
                 console.warn(`[Anki] nixbook-anki-words: ${r?.error ?? `exit ${code}`}`);
+            }
+        }
+    }
+
+    // DAI's grammar cards from a lesson's recap (a sentence of theirs to
+    // fix, a sentence with the lesson's form taken out) → the Grammar deck,
+    // now or once Anki is open. 2 new a day there: grammar sentences are
+    // slower cards than words.
+    readonly property int grammarNewCards: 2
+    function addGrammar(items) {
+        const known = new Set(root.pendingGrammar.map(g => g.k + ":" + g.s));
+        root.pendingGrammar = [...root.pendingGrammar, ...items.filter(g => !known.has(g.k + ":" + g.s))].slice(-100);
+        root.saveCache();
+        root.flushGrammar();
+        return { queued: items.length, waiting: root.pendingGrammar.length };
+    }
+    property bool flushingGrammar: false
+    property var lastGrammar: null
+    function flushGrammar() {
+        if (root.flushingGrammar || root.pendingGrammar.length === 0) return;
+        root.flushingGrammar = true;
+        const batch = root.pendingGrammar.slice();
+        const deck = AnkiCards.grammarDeck(root.japaneseDeck);
+        const sent = () => {
+            const done = new Set(batch.map(g => g.k + ":" + g.s));
+            root.pendingGrammar = root.pendingGrammar.filter(g => !done.has(g.k + ":" + g.s));
+            root.saveCache();
+            root.refresh();
+        };
+        if (!root.wordsHelper) {
+            root.addNotes(batch.map(g => AnkiCards.grammarNote(g, root.japaneseDeck)), [deck], (err) => {
+                root.flushingGrammar = false;
+                if (!err) sent();
+            }, root.grammarNewCards);
+            return;
+        }
+        root.ensureDecks([deck], err => {
+            if (err) { root.flushingGrammar = false; return; }
+            grammarProc.batchDone = sent;
+            grammarProc.payload = JSON.stringify({ deck: deck, items: batch.map(g => AnkiCards.grammarEntry(g)), tags: ["nixbook", "dai-grammar"] });
+            grammarProc.running = true;
+        }, root.grammarNewCards);
+    }
+    Process {
+        id: grammarProc
+        property string payload: ""
+        property var batchDone: null
+        command: ["nixbook-anki-words", "grammar"]
+        stdinEnabled: true
+        stdout: StdioCollector { id: grammarOut }
+        onRunningChanged: {
+            if (!grammarProc.running) return;
+            grammarProc.write(grammarProc.payload + "\n");
+            grammarProc.stdinEnabled = false;
+        }
+        onExited: (code) => {
+            grammarProc.stdinEnabled = true;
+            root.flushingGrammar = false;
+            let r = null;
+            try { r = JSON.parse(grammarOut.text); } catch (e) {}
+            if (code === 0 && r && !r.error) {
+                root.lastGrammar = r;
+                if (grammarProc.batchDone) grammarProc.batchDone();
+            } else {
+                console.warn(`[Anki] nixbook-anki-words grammar: ${r?.error ?? `exit ${code}`}`);
             }
         }
     }
@@ -800,6 +868,7 @@ Singleton {
                 root.practiceCards = Array.isArray(c.practice) ? c.practice : [];
                 if (c.reading && c.reading.kana) root.reading = c.reading;
                 root.pending = Array.isArray(c.pending) ? c.pending : [];
+                root.pendingGrammar = Array.isArray(c.pendingGrammar) ? c.pendingGrammar : [];
                 root.fetched = c.fetched && typeof c.fetched === "object" ? c.fetched : ({});
             } catch (e) {}
             root.cacheLoaded = true;
@@ -808,6 +877,6 @@ Singleton {
     }
     function saveCache() {
         Quickshell.execDetached(["bash", "-c", 'mkdir -p "${1%/*}" && printf "%s" "$2" >"$1.tmp" && mv -f "$1.tmp" "$1"',
-            "anki-cache", root.cachePath, JSON.stringify({ recent: root.recentCards, recentAt: root.recentAt, practice: root.practiceCards, reading: root.reading, pending: root.pending, fetched: root.fetched })]);
+            "anki-cache", root.cachePath, JSON.stringify({ recent: root.recentCards, recentAt: root.recentAt, practice: root.practiceCards, reading: root.reading, pending: root.pending, pendingGrammar: root.pendingGrammar, fetched: root.fetched })]);
     }
 }

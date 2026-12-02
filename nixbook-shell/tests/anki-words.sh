@@ -50,11 +50,12 @@ def save(): json.dump(state, open(sys.argv[2], "w"), ensure_ascii=False)
 def find(query):
     m_note = re.search(r'"note:([^"]+)"', query)
     m_deck = re.search(r'"deck:([^"]+)"', query)
-    m_word = re.search(r'Word:"((?:[^"\\]|\\.)*)"', query)
-    word = re.sub(r"\\(.)", r"\1", m_word.group(1)) if m_word else None
+    m_word = re.search(r'(Word|Key):"((?:[^"\\]|\\.)*)"', query)
+    field = m_word.group(1) if m_word else None
+    word = re.sub(r"\\(.)", r"\1", m_word.group(2)) if m_word else None
     return [n["id"] for n in state["notes"]
             if (not m_note or n["model"] == m_note.group(1)) and (not m_deck or n["deck"] == m_deck.group(1))
-            and (word is None or n["fields"].get("Word") == word)]
+            and (word is None or n["fields"].get(field) == word)]
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_POST(self):
@@ -211,6 +212,32 @@ fields_js=$("$py" -c "import re; s=open('$shell/src/modules/common/functions/ank
 check "kana inside a word: furigana over each kanji" "お 疲[つか]れ 様[さま]" "$(n "m['お疲れ様']['fields']['Furigana']")"
 check "the copula apart in the romaji" "True" "$(n "'taihen deshita' in m['お疲れ様']['fields']['Sentence Romaji'].lower()")"
 check "the same fields as the shell's (anki_cards.js)" "$fields_py" "$fields_js"
+
+# DAI's grammar cards.
+grammar='{"deck": "Japanese::Grammar", "items": [
+ {"kind": "fix", "point": "〜に会う", "wrong": "先生を会います。", "sentence": "先生に会います。", "answer": "に",
+  "meaning": "I meet the teacher.", "rule": "The person you meet takes に."},
+ {"kind": "fill", "point": "past polite", "sentence": "映画を見ました。", "blank": "見ました", "hint": "見る, past, polite",
+  "meaning": "I watched a film.", "rule": "〜ます → 〜ました for the past."},
+ {"kind": "fill", "point": "x", "sentence": "映画を見ました。", "blank": "食べました"},
+ {"kind": "fix", "point": "x", "wrong": "同じ。", "sentence": "同じ。"}
+]}'
+gout=$(printf '%s' "$grammar" | "$py" -I "$shell/scripts/anki-words.py" grammar)
+gq() { printf '%s' "$gout" | "$py" -c "import json,sys; r=json.load(sys.stdin); print($1)"; }
+g() { "$py" -c "import json; s=json.load(open('$tmp/state.json')); m={x['fields']['Sentence']:x for x in s['notes'] if x['model']=='nixbook Japanese grammar'}; print($1)"; }
+check "grammar: two cards, the bad items refused" "2 0 2" "$(gq "r['added'], r['updated'], r['failed']")"
+check "  a fix card: what was written, the right sentence, the rule" "Fix it|先生を会います。|The person you meet takes に." \
+  "$(g "'|'.join([m['先生に会います。']['fields'][k] for k in ('Kind', 'Prompt', 'Rule')])")"
+check "  a fill card: the gap, the form in bold behind" "映画を＿＿。 True" \
+  "$(g "m['映画を見ました。']['fields']['Prompt'], '<b>' in m['映画を見ました。']['fields']['Sentence Furigana']")"
+check "  furigana, romaji and checked audio of the right sentence" "True True voicevox" \
+  "$(g "' 先生[せんせい]' in ' '+m['先生に会います。']['fields']['Sentence Furigana'], 'sensei' in m['先生に会います。']['fields']['Sentence Romaji'].lower()") $(gq "r['items'][0]['audio']")"
+check "  tagged with its point" "True" "$(g "'grammar::〜に会う' in m['先生に会います。']['tags']")"
+again=$(printf '%s' "$grammar" | "$py" -I "$shell/scripts/anki-words.py" grammar)
+check "grammar again: updated, not doubled" "0 2" "$(printf '%s' "$again" | "$py" -c "import json,sys; r=json.load(sys.stdin); print(r['added'], r['updated'])")"
+gfields_py=$("$py" -I "$shell/scripts/anki-words.py" model grammar | "$py" -c "import json,sys; print(','.join(json.load(sys.stdin)['inOrderFields']))")
+gfields_js=$("$py" -c "import re; s=open('$shell/src/modules/common/functions/anki_cards.js').read(); m=re.search(r'var GRAMMAR_FIELDS = \[(.*?)\];', s, re.S); print(','.join(re.findall(r'\"([^\"]+)\"', m.group(1))))")
+check "grammar: the same fields as the shell's (anki_cards.js)" "$gfields_py" "$gfields_js"
 
 set +e
 closed=$(printf '%s' "$words" | NIXBOOK_ANKI_URL="http://127.0.0.1:1" "$py" -I "$shell/scripts/anki-words.py" add)

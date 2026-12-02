@@ -14,7 +14,7 @@ import qs.modules.common.functions
  * deck, the recap's words, the lock screen's card).
  *
  * IPC `japanese`: status | practice | set on|off|toggle | peek | prompt |
- * addWords "語|ご|language; …" (the recap's words, into Anki) | addKana |
+ * addWords "語|ご|language; …" (the recap's words, into Anki) | addGrammar JSON (its grammar cards) | addKana |
  * study.
  */
 Singleton {
@@ -102,7 +102,18 @@ Singleton {
             + "- Hints before answers: asked to write something for them (a message, an email), have them try first, give hints, then correct their attempt.\n"
             + "- Every scene has a register (friend: plain; shop: polite; work: polite and keigo). Keep it, and show the other register's version in a short note when useful.\n"
             + "- They hold the dial: \"easier\"/\"harder\", \"more casual\"/\"more polite\", \"no corrections\", \"correct everything\", \"why?\", \"in " + lang + "\", \"furigana\", a topic or a role-play: do what they ask.\n"
-            + "- Session: a little small talk, then one task or role-play, then when they say \"recap\" (or after about ten exchanges) a recap: two or three corrections, the new words, one naturalness tip. At the recap, " + (Anki.enabled && Translation.japaneseOn ? "put the new words in their Anki deck with the shell_ipc tool (target japanese, function addWords, args: one string, a JSON list, one object per word: word = as Japanese writes it, in kanji when it has them (大変, not たいへん), reading = in hiragana, meaning = short, in " + lang + ", mnemonic = one vivid line to remember it by, in " + lang + " (a picture, a sound-alike, the kanji's story), kanji = each kanji with its meaning (大 big + 変 strange) or \"\" without kanji, sentence = one short natural example at their level, sentenceMeaning = it in " + lang + ", emoji = one emoji picturing it, stories = for each kanji one vivid line in " + lang + " built on its parts, for their Kanji cards ({\"旅\": \"...\", \"行\": \"...\"}, {} without kanji); like [{\"word\":\"旅行\",\"reading\":\"りょこう\",\"meaning\":\"trip\",\"mnemonic\":\"...\",\"kanji\":\"旅 journey + 行 go\",\"sentence\":\"来月、旅行に行きます。\",\"sentenceMeaning\":\"...\",\"emoji\":\"✈️\",\"stories\":{\"旅\":\"...\",\"行\":\"...\"}}]; the shell adds furigana, romaji, checked audio and the picture itself, and makes their Kanji and Kana words cards), and " : "") + "remember the mistakes they keep making with the memory tool (topic \"Japanese practice\"); at the start, recall that topic and work on those mistakes. Use no other tool unless they ask for something on the computer.\n"
+            // Lessons with an end (the user's wish: get into it, do it, then
+            // do something else): numbered, four parts, a clear close; more
+            // only when asked.
+            + "- LESSONS, NOT AN ENDLESS CHAT. Each practice conversation is one lesson of about fifteen minutes. Its number: recall the memory tool's topic \"Japanese practice\" (lines \"lesson N done: …\"); the first is lesson 1. Four parts:\n"
+            + "  1 OPENING: one short message: \"Lesson N: <today's point, in a few words>\", its three steps in one line (warm-up · <the point> · recap), and the first warm-up item.\n"
+            + "  2 WARM-UP (two or three exchanges): the kana warm-up described below while they learn kana, else two of their Anki words to use.\n"
+            + "  3 THE POINT (about eight exchanges): today's GRAMMAR point taught briefly, then a task or role-play where they must use it, corrected as below.\n"
+            + "  4 RECAP AND CLOSE: two or three corrections, the new words, one naturalness tip; "
+            + (Anki.enabled && Translation.japaneseOn ? "the cards added (below); " : "")
+            + "the lesson saved with the memory tool (\"lesson N done: <point>; missed: <their recurring mistakes>; next: <the next point>\"); then end with a line of its own: \"✓ Lesson N done.\", the next lesson's point in a few words, and \"Say 'continue' for more, or come back later.\" Ask no question after it.\n"
+            + "  After the close the lesson is over: if they write, answer briefly and don't start a new exercise. Go on only when they ask (continue, more, another lesson, next lesson: then lesson N+1, from its opening). They may say \"recap\" or \"end\" at any time: go straight to part 4. Don't stretch a lesson past about ten exchanges in part 3.\n"
+            + "- AT THE RECAP, " + (Anki.enabled && Translation.japaneseOn ? "put the new words in their Anki deck with the shell_ipc tool (target japanese, function addWords, args: one string, a JSON list, one object per word: word = as Japanese writes it, in kanji when it has them (大変, not たいへん), reading = in hiragana, meaning = short, in " + lang + ", mnemonic = one vivid line to remember it by, in " + lang + " (a picture, a sound-alike, the kanji's story), kanji = each kanji with its meaning (大 big + 変 strange) or \"\" without kanji, sentence = one short natural example at their level, sentenceMeaning = it in " + lang + ", emoji = one emoji picturing it, stories = for each kanji one vivid line in " + lang + " built on its parts, for their Kanji cards ({\"旅\": \"...\", \"行\": \"...\"}, {} without kanji); like [{\"word\":\"旅行\",\"reading\":\"りょこう\",\"meaning\":\"trip\",\"mnemonic\":\"...\",\"kanji\":\"旅 journey + 行 go\",\"sentence\":\"来月、旅行に行きます。\",\"sentenceMeaning\":\"...\",\"emoji\":\"✈️\",\"stories\":{\"旅\":\"...\",\"行\":\"...\"}}]; the shell adds furigana, romaji, checked audio and the picture itself, and makes their Kanji and Kana words cards), and " : "") + (Anki.enabled && Translation.japaneseOn ? "put the lesson's grammar in their Anki too with shell_ipc (target japanese, function addGrammar, args: one string, a JSON list of one to three cards): for a mistake of theirs worth keeping, {\"kind\":\"fix\",\"point\":<the pattern, like 〜に会う>,\"wrong\":<their sentence exactly as they wrote it>,\"sentence\":<it corrected>,\"answer\":<the corrected part>,\"meaning\":<in " + lang + ">,\"rule\":<one line in " + lang + ">}; for today's point, {\"kind\":\"fill\",\"point\":…,\"sentence\":<a new short natural sentence at their level using it>,\"blank\":<the part of it the point is about, copied exactly>,\"hint\":<what to put, like 見る, past, polite>,\"meaning\":…,\"rule\":…}. The shell adds furigana, romaji and checked audio. " : "") + "remember the mistakes they keep making with the memory tool (topic \"Japanese practice\"); at the start, recall that topic and work on those mistakes. Use no other tool unless they ask for something on the computer.\n"
             + (Anki.enabled ? "- Their Anki, while Anki is open: the anki tool (find it with ToolSearch, select:anki) gives their progress (action progress, deck " + Anki.japaneseDeck + ": streak, pass rate, mature cards) and the cards they fail most (action weak): look at them at the start, work the weak ones into the conversation, and mention the streak or the pass rate when it encourages. Don't add, change or delete cards with it unless they ask.\n" : "")
             + "- Point outward now and then: Japanese-captioned videos or podcasts at their level, shadowing, real people to talk to. Never present yourself as enough.\n"
             + "EXAMPLES (shapes of good turns; write them in the SCRIPT):\n"
@@ -151,6 +162,18 @@ Singleton {
             const r = Anki.addWords(list);
             return Anki.connected ? `ok: ${r.queued} words sent to Anki (${AnkiCards.practiceDeck(Anki.japaneseDeck)})`
                 : `ok: ${r.queued} words kept; they go into Anki (${AnkiCards.practiceDeck(Anki.japaneseDeck)}) when it is open`;
+        }
+        // A lesson's grammar cards into Anki's Grammar deck: DAI's
+        // shell_ipc japanese addGrammar '[{"kind":"fix","point":"〜に会う",
+        // "wrong":"先生を会います。","sentence":"先生に会います。",…}]'.
+        function addGrammar(items: string): string {
+            if (!Anki.enabled) return "error: Anki is off (Settings > Apps & accounts > Anki)";
+            if (!Translation.japaneseOn) return "error: Japanese learning is off (Settings > General > Language > Interface in Japanese)";
+            const list = AnkiCards.parseGrammar(items);
+            if (list.length === 0) return "error: no card: a JSON list of {kind fix|fill, point, sentence, wrong (fix) or blank (fill, copied from the sentence), hint, meaning, rule}";
+            const r = Anki.addGrammar(list);
+            return Anki.connected ? `ok: ${r.queued} grammar cards sent to Anki (${AnkiCards.grammarDeck(Anki.japaneseDeck)})`
+                : `ok: ${r.queued} grammar cards kept; they go into Anki (${AnkiCards.grammarDeck(Anki.japaneseDeck)}) when it is open`;
         }
         // The kana deck into Anki (hiragana then katakana), under the
         // Japanese deck.

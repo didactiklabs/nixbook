@@ -302,11 +302,37 @@ VOICEVOX's voices ask to be credited: each card says `VOICEVOX:No.7`.
   keeping its register; anime and rough forms explained, never its default.
 - **You hold the dial**: "easier", "harder", "more casual", "more polite",
   "no corrections", "correct everything", "why?", a topic or a role-play.
-- **Sessions**: small talk, a task or role-play, then a recap when you say
-  "recap": two or three corrections, the new words, a naturalness tip; the
-  mistakes you keep making are remembered (DAI's memory, topic "Japanese
-  practice") and worked on next time. It points you to captioned videos,
-  shadowing and real people too.
+- **Lessons with an end**: each practice is one numbered lesson of about
+  fifteen minutes, so it's easy to start and to stop:
+  1. the opening: "Lesson 4: the past in です/ます", its three steps;
+  2. a warm-up (kana to read, or two of your Anki words);
+  3. the lesson's grammar point, then a task or role-play that needs it;
+  4. the recap (two or three corrections, the new words, one tip), the cards
+     added to Anki, and a close: "✓ Lesson 4 done.", what the next one is
+     about, and nothing more asked. Say "continue" (or "next lesson") to go
+     on; "recap" or "end" finishes early. The lessons done, the mistakes you
+     keep making and the next point are kept in DAI's memory (topic
+     "Japanese practice"), so the next lesson picks up from there. It points
+     you to captioned videos, shadowing and real people too.
+
+### Grammar cards
+
+At each recap DAI also puts the lesson's grammar into
+`Japanese::Grammar` (2 new cards a day), one to three cards:
+
+- **Fix it**: a sentence you wrote during the lesson, mistake included
+  (先生を会います。), to correct; behind, the right sentence
+  (先生に会います。) and the rule in one line ("the person you meet takes
+  に").
+- **Fill the gap**: a new short sentence using the lesson's point with the
+  form taken out (映画を＿＿。, hint "見る, past, polite"); behind, the
+  whole sentence with that form in bold.
+
+Behind, also the sentence's furigana, romaji, meaning and audio, made and
+checked by `nixbook-anki-words` like the word cards' (without it: DAI's
+text only). Each card is tagged `grammar::<point>`, so a point's cards can
+be found in Anki's browser, and the reading help works on them too.
+`nixbook-shell ipc call japanese addGrammar JSON`.
 
 `nixbook-shell ipc call japanese prompt` prints its instructions as they are
 now.
