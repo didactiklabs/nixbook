@@ -19,6 +19,20 @@
       "url": "https://github.com/kiwiz/gkeepapi/archive/1a94b25c18a7abfdc23d1412091129cd63652877.tar.gz",
       "hash": "sha256-3NT6GFVcN4HDPbcJAmino0FXmyoohZWl/kQqFzJTnbw="
     },
+    "kanjidic2-en": {
+      "type": "Url",
+      "url": "https://github.com/scriptin/jmdict-simplified/releases/download/3.6.2%2B20261116213322/kanjidic2-en-3.6.2%2B20261116213322.json.tgz",
+      "unpack": false,
+      "hash": "sha256-wda3G+HYI4hsrs5y57oLpxe5u1PqhmD1Cag/Nkxf8cs=",
+      "frozen": true
+    },
+    "kradfile": {
+      "type": "Url",
+      "url": "https://github.com/scriptin/jmdict-simplified/releases/download/3.6.2%2B20261116213322/kradfile-3.6.2%2B20261116213322.json.tgz",
+      "unpack": false,
+      "hash": "sha256-7BGmkReYcp0YrnFX+JzmXADzBan+mUUIhflDH+uooro=",
+      "frozen": true
+    },
     "nixpkgs": {
       "type": "Git",
       "repository": {

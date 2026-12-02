@@ -361,6 +361,32 @@ ContentPage {
                         onTriggered: Config.options.language.japanese.ankiDeck = ankiDeckField.value.trim()
                     }
                 }
+                // Learning to read (the add-on's japanese.py): the help on
+                // word cards, and the decks made from them.
+                ConfigSwitch {
+                    configKey: "language.japanese.readingHelp";
+                    shown: Config.options.anki.enable && Translation.japaneseOn
+                    enabled: !nixManaged;
+                    buttonIcon: "menu_book"
+                    text: Translation.tr("Reading help on Anki cards")
+                    checked: Config.options.language.japanese.readingHelp
+                    onCheckedChanged: Config.options.language.japanese.readingHelp = checked
+                    StyledToolTip {
+                        text: Translation.tr("Romaji over the kana and readings over the kanji you don't know yet, on Kaishi's and DAI's cards; each goes once its kana or Kanji card is learnt")
+                    }
+                }
+                ConfigSwitch {
+                    configKey: "language.japanese.practiceDecks";
+                    shown: Config.options.anki.enable && Translation.japaneseOn
+                    enabled: !nixManaged;
+                    buttonIcon: "auto_stories"
+                    text: Translation.tr("Kana words and Kanji decks from my cards")
+                    checked: Config.options.language.japanese.practiceDecks
+                    onCheckedChanged: Config.options.language.japanese.practiceDecks = checked
+                    StyledToolTip {
+                        text: Translation.tr("Words you can already read in kana, and the kanji of the words you have started, made into decks under your Japanese deck")
+                    }
+                }
                 ConfigRow {
                     shown: Config.options.anki.enable && Translation.japaneseOn
                     uniform: true

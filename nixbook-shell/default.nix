@@ -22,6 +22,9 @@
   # Dark Reader's library (an npins pin of its npm tarball): web pages in
   # the shell's colours, in Zen.
   darkreaderSrc ? sources.darkreader,
+  # KANJIDIC2 and KRADFILE (npins pins): the Anki add-on's Kanji deck.
+  kanjidicSrc ? sources.kanjidic2-en,
+  kradfileSrc ? sources.kradfile,
   # Put the tailscale / netbird CLIs on the shell's PATH (VpnStatus widget).
   withTailscale ? true,
   withNetbird ? true,
@@ -33,6 +36,8 @@
       quickshellSrc
       gkeepapiSrc
       darkreaderSrc
+      kanjidicSrc
+      kradfileSrc
       withTailscale
       withNetbird
       ;

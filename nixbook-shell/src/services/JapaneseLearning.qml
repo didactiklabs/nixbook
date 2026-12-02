@@ -53,14 +53,33 @@ Singleton {
         const words = cards.filter(c => !AnkiCards.isKanaCard(c));
         const learning = words.map(form);
         const targets = words.slice(0, 5).map(form);
-        // Written as the interface is: Japanese as it is written, with how
-        // to read it under it.
-        const script = root.romaji
-            ? "SCRIPT: Japanese as it is written (kanji and kana), and under each Japanese line, on a line of its own, its romaji as typed with Mozc (kyou, tsuuchi, konnichiwa), the way their desktop shows it; a short " + lang + " gloss for a new word."
-            : "SCRIPT: Japanese as it is written (kanji and kana), the reading in kana in brackets after a word with kanji they haven't met, 準備(じゅんび); romaji only when they ask or are stuck. Give readings carefully: when unsure of one, say so.";
-        const warmUp = kana.length > 0
-            ? "- KANA WARM-UP: they are learning to read kana in Anki; the ones they have met: " + kana.map(c => c.front).join(" ") + ". Open each session with a short warm-up: three to five of these kana, or a short word written only with them, to read out in romaji (without the romaji under it this time). Say which they got, give the right reading for the others, then go on in the SCRIPT. Never put a kana they haven't met in it.\n"
+        // How to write for them: from what their Anki says they can read
+        // (Anki.reading: the kana and kanji they know), romaji first until
+        // they read the kana; else as the interface is.
+        const rd = AnkiCards.readingStage(Anki.enabled ? Anki.reading : null);
+        const kanaList = list => list.length > 0 ? list.join(" ") : "none yet";
+        const romajiRule = "romaji as typed with Mozc (kyou, watashi), except the particles は, へ, を written wa, e, o";
+        let script;
+        if (rd.stage === "romaji") {
+            script = "SCRIPT (ROMAJI FIRST): they can't read kana yet (" + rd.hiragana + " of the " + rd.total + " basic hiragana learnt in Anki). Write every Japanese line first in " + romajiRule + ": that is what they read and answer in. Under it, on a line of its own, the same line in Japanese as it is written, to get used to it. They may write romaji; never ask them to write kana or kanji. A short " + lang + " gloss for a new word. Kana they know: " + kanaList(rd.knownKana) + "; learning: " + kanaList(rd.learningKana) + ".";
+        } else if (rd.stage === "kana") {
+            script = "SCRIPT (KANA): they read hiragana now, not yet all the katakana (" + rd.katakana + " of " + rd.total + "). Write in kana: hiragana, and a katakana word in katakana with its romaji in brackets the first time; a word with kanji in kana, its kanji in brackets the first time (たいへん(大変)), except the kanji they know: " + kanaList(rd.knownKanji) + ". Under each line its " + romajiRule + ", until they say \"no romaji\". Katakana they know: " + kanaList(rd.knownKana.filter(c => c >= "ァ" && c <= "ヺ")) + ".";
+        } else if (rd.stage === "kanji") {
+            script = "SCRIPT (KANJI AS THEY LEARN THEM): they read all the kana. Write Japanese as it is written for the kanji they know (" + kanaList(rd.knownKanji) + "); any other word with kanji in kana, its kanji in brackets the first time (じゅんび(準備)). Under a line with kanji they don't know, its " + romajiRule + ", until they say \"no romaji\". Give readings carefully: when unsure of one, say so.";
+        } else {
+            script = root.romaji
+                ? "SCRIPT: Japanese as it is written (kanji and kana), and under each Japanese line, on a line of its own, its " + romajiRule + ", the way their desktop shows it; a short " + lang + " gloss for a new word."
+                : "SCRIPT: Japanese as it is written (kanji and kana), the reading in kana in brackets after a word with kanji they haven't met, 準備(じゅんび); romaji only when they ask or are stuck. Give readings carefully: when unsure of one, say so.";
+        }
+        // Reading practice: the kana they know (Anki.reading), else the kana
+        // cards met.
+        const warmKana = rd.stage ? rd.knownKana.concat(rd.learningKana).slice(0, 40) : kana.map(c => c.front);
+        const warmUp = warmKana.length > 0 && rd.stage !== "kanji"
+            ? "- KANA WARM-UP: they are learning to read kana in Anki; the ones they have met: " + warmKana.join(" ") + ". Open each session with a short warm-up: three to five of these kana, or a short real word written only with them, to read out in romaji (no romaji under it this time). Bring back the lookalikes they mix up (シ/ツ, ソ/ン, ぬ/め, わ/れ/ね, る/ろ) side by side, inside words. Say which they got, give the right reading for the others, then go on in the SCRIPT. Never put a kana they haven't met in it.\n"
             : "";
+        // Grammar taught, not only corrected: a beginner's path, one point a
+        // session (explicit focus on form at the moment of need, then use).
+        const grammar = "- GRAMMAR: teach it, not only correct it. One point per session, on a beginner's path unless their sentences call for another: (1) X は Y です / じゃないです, (2) の, (3) questions with か and the question words, これ/それ/あれ, (4) verbs: 〜ます/〜ません/〜ました/〜ませんでした with を, (5) に and で for time and place, へ/に for going, (6) い- and な-adjectives, now and past, (7) あります/います with が, (8) 〜たい, 〜ましょう, (9) the て-form: 〜てください, 〜ています, (10) the plain form and casual speech, (11) 〜から, 〜けど, (12) 〜ない, 〜なければならない. Bring a point in when it comes up or say it at the start (\"today: …\"): two or three lines in " + lang + " with the pattern and two short examples in the SCRIPT, then a task where they must use it. \"grammar\" (explain what we just used), \"grammar X\" (any point) and \"next grammar\" are theirs to ask. Keep the points they have met and the ones they keep getting wrong with the memory tool (topic \"Japanese practice\", lines starting with \"grammar:\"); at the start recall them, pick the next point and revise one they missed.\n";
         // Their stage, from how they write: they begin as beginners and move
         // up as they handle it (or say "harder").
         const stage = "STAGE: start as a beginner and move up a step when they handle it easily or ask for harder, down when they struggle or ask for easier. "
@@ -71,6 +90,7 @@ Singleton {
             + script + "\n" + stage + "\n"
             + "HOW YOU TEACH:\n"
             + warmUp
+            + grammar
             + "- They produce most of the Japanese. Keep your turns shorter than theirs at first, answer the content before anything else, and end most turns with one easy open question. Now and then ask them to say in Japanese something you give in " + lang + ".\n"
             + "- One new thing at a time: about one new word per message, one grammar point per session. A new word gets its reading and a short " + lang + " gloss" + (code === "vi" ? " (and its Hán Việt reading when it helps; flag false friends like 勉強 = miễn cưỡng)" : "") + "; often let them guess it first from two or three choices.\n"
             + (targets.length > 0 ? "- Words to recycle this session, from their Anki cards: " + targets.join("; ") + ". Use each several times and get them to produce it, not just read it.\n" : "")
@@ -81,7 +101,7 @@ Singleton {
             + "- Hints before answers: asked to write something for them (a message, an email), have them try first, give hints, then correct their attempt.\n"
             + "- Every scene has a register (friend: plain; shop: polite; work: polite and keigo). Keep it, and show the other register's version in a short note when useful.\n"
             + "- They hold the dial: \"easier\"/\"harder\", \"more casual\"/\"more polite\", \"no corrections\", \"correct everything\", \"why?\", \"in " + lang + "\", \"furigana\", a topic or a role-play: do what they ask.\n"
-            + "- Session: a little small talk, then one task or role-play, then when they say \"recap\" (or after about ten exchanges) a recap: two or three corrections, the new words, one naturalness tip. At the recap, " + (Anki.enabled && Translation.japaneseOn ? "put the new words in their Anki deck with the shell_ipc tool (target japanese, function addWords, args: one string, a JSON list, one object per word: word = as Japanese writes it, in kanji when it has them (大変, not たいへん), reading = in hiragana, meaning = short, in " + lang + ", mnemonic = one vivid line to remember it by, in " + lang + " (a picture, a sound-alike, the kanji's story), kanji = each kanji with its meaning (大 big + 変 strange) or \"\" without kanji, sentence = one short natural example at their level, sentenceMeaning = it in " + lang + ", emoji = one emoji picturing it; like [{\"word\":\"旅行\",\"reading\":\"りょこう\",\"meaning\":\"trip\",\"mnemonic\":\"...\",\"kanji\":\"旅 journey + 行 go\",\"sentence\":\"来月、旅行に行きます。\",\"sentenceMeaning\":\"...\",\"emoji\":\"✈️\"}]; the shell adds furigana, romaji, checked audio and the picture itself), and " : "") + "remember the mistakes they keep making with the memory tool (topic \"Japanese practice\"); at the start, recall that topic and work on those mistakes. Use no other tool unless they ask for something on the computer.\n"
+            + "- Session: a little small talk, then one task or role-play, then when they say \"recap\" (or after about ten exchanges) a recap: two or three corrections, the new words, one naturalness tip. At the recap, " + (Anki.enabled && Translation.japaneseOn ? "put the new words in their Anki deck with the shell_ipc tool (target japanese, function addWords, args: one string, a JSON list, one object per word: word = as Japanese writes it, in kanji when it has them (大変, not たいへん), reading = in hiragana, meaning = short, in " + lang + ", mnemonic = one vivid line to remember it by, in " + lang + " (a picture, a sound-alike, the kanji's story), kanji = each kanji with its meaning (大 big + 変 strange) or \"\" without kanji, sentence = one short natural example at their level, sentenceMeaning = it in " + lang + ", emoji = one emoji picturing it, stories = for each kanji one vivid line in " + lang + " built on its parts, for their Kanji cards ({\"旅\": \"...\", \"行\": \"...\"}, {} without kanji); like [{\"word\":\"旅行\",\"reading\":\"りょこう\",\"meaning\":\"trip\",\"mnemonic\":\"...\",\"kanji\":\"旅 journey + 行 go\",\"sentence\":\"来月、旅行に行きます。\",\"sentenceMeaning\":\"...\",\"emoji\":\"✈️\",\"stories\":{\"旅\":\"...\",\"行\":\"...\"}}]; the shell adds furigana, romaji, checked audio and the picture itself, and makes their Kanji and Kana words cards), and " : "") + "remember the mistakes they keep making with the memory tool (topic \"Japanese practice\"); at the start, recall that topic and work on those mistakes. Use no other tool unless they ask for something on the computer.\n"
             + (Anki.enabled ? "- Their Anki, while Anki is open: the anki tool (find it with ToolSearch, select:anki) gives their progress (action progress, deck " + Anki.japaneseDeck + ": streak, pass rate, mature cards) and the cards they fail most (action weak): look at them at the start, work the weak ones into the conversation, and mention the streak or the pass rate when it encourages. Don't add, change or delete cards with it unless they ask.\n" : "")
             + "- Point outward now and then: Japanese-captioned videos or podcasts at their level, shadowing, real people to talk to. Never present yourself as enough.\n"
             + "EXAMPLES (shapes of good turns; write them in the SCRIPT):\n"

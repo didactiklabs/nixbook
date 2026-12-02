@@ -19,13 +19,41 @@ let body = src.slice(start, end);
 body = body.replace(/^ {4}(?:readonly )?property \w+ (\w+):/gm, "root.$1 =");
 body = body.replace(/^ {4}function (\w+)\(/gm, "root.$1 = function(");
 
-function load({ lang = "en_US", romaji = true, cards = null } = {}) {
+// The real reading stages (anki_cards.js, its .pragma line left out).
+const cardsSrc = fs
+  .readFileSync(
+    path.join(__dirname, "../src/modules/common/functions/anki_cards.js"),
+    "utf8",
+  )
+  .replace(/^\.pragma library\s*$/m, "");
+const cardsLib = new Function(cardsSrc + "\nreturn { readingStage };")();
+
+function load({
+  lang = "en_US",
+  romaji = true,
+  cards = null,
+  reading = null,
+} = {}) {
   const root = { romaji };
   const Translation = { baseLanguageCode: lang, japaneseOn: true };
-  const Anki = cards
-    ? { enabled: true, practiceCards: cards, japaneseDeck: "Japanese" }
-    : { enabled: false, practiceCards: [], japaneseDeck: "Japanese" };
-  const AnkiCards = { isKanaCard: (c) => /^[぀-ヿ]$/.test(c.front) };
+  const Anki =
+    cards || reading
+      ? {
+          enabled: true,
+          practiceCards: cards ?? [],
+          japaneseDeck: "Japanese",
+          reading,
+        }
+      : {
+          enabled: false,
+          practiceCards: [],
+          japaneseDeck: "Japanese",
+          reading: null,
+        };
+  const AnkiCards = {
+    isKanaCard: (c) => /^[぀-ヿ]$/.test(c.front),
+    readingStage: cardsLib.readingStage,
+  };
   new Function("root", "Translation", "Anki", "AnkiCards", body)(
     root,
     Translation,
@@ -91,6 +119,51 @@ check(
     withCards.includes("猫 — cat") &&
     withCards.includes("anki tool"),
   withCards,
+);
+// What Anki says they can read decides how DAI writes.
+const H =
+  "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん";
+const K = [...H]
+  .map((c) => String.fromCharCode(c.charCodeAt(0) + 0x60))
+  .join("");
+const reading = (known, kanji = []) => ({
+  kana: { known: [...known], learning: ["き"], cards: 244 },
+  kanji: { known: kanji, learning: [], cards: kanji.length },
+});
+const beginner = prompt({ reading: reading("あいうえお") });
+check(
+  "few kana known: romaji first, the kana they know listed",
+  beginner.includes("ROMAJI FIRST") &&
+    beginner.includes("5 of the 46") &&
+    beginner.includes("KANA WARM-UP") &&
+    beginner.includes("wa, e, o"),
+  beginner,
+);
+const hira = prompt({ reading: reading(H, ["日"]) });
+check(
+  "hiragana known: kana, the kanji they know",
+  hira.includes("SCRIPT (KANA)") &&
+    hira.includes("日") &&
+    !hira.includes("ROMAJI FIRST"),
+  hira,
+);
+const both = prompt({ reading: reading(H + K, ["日", "本"]) });
+check(
+  "all kana known: kanji as they learn them, no kana warm-up",
+  both.includes("KANJI AS THEY LEARN THEM") &&
+    both.includes("日 本") &&
+    !both.includes("KANA WARM-UP"),
+  both,
+);
+check(
+  "grammar: a path, one point a session, asked for by name",
+  beginner.includes("GRAMMAR:") && beginner.includes("next grammar"),
+);
+check(
+  "the recap asks for a story per kanji",
+  prompt({ cards: [{ front: "猫", back: "cat" }] }).includes(
+    "stories = for each kanji",
+  ),
 );
 check(
   "baseLanguageName: the interface language by name",

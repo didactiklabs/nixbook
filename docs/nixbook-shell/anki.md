@@ -58,8 +58,14 @@ of Anki while the switch is off.
   lighter shade of its colour; back as it was in light mode. This works with
   or without the shell's colours. The editor shows the text as it is stored:
   nothing is changed in your notes.
+- **Learning to read Japanese**: on Kaishi's and DAI's word cards, romaji
+  over the kana you don't know yet and readings over the kanji you don't
+  know yet, fading as your kana and Kanji cards are learnt, and the
+  `Japanese::Kana words` and `Japanese::Kanji` decks made from your own
+  cards (`anki-addon/japanese.py`): see
+  [Learning to read](./japanese#learning-to-read).
 
-Both come from nixbook-shell's add-on (`nixbook-shell/anki-addon/theme.py`
+These come from nixbook-shell's add-on (`nixbook-shell/anki-addon/theme.py`
 and `web.js`), so they are there in an Anki with that add-on (the one
 `desktopApps` or `anki.installApp` installs).
 

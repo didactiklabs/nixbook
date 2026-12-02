@@ -1292,6 +1292,14 @@ Singleton {
                     // the kana deck and DAI's words go under it, and DAI's
                     // practice reads its cards.
                     property string ankiDeck: "Japanese"
+                    // Learning to read, in Anki (the shell's add-on,
+                    // anki-addon/japanese.py): on word cards, romaji over
+                    // the kana and furigana over the kanji you don't know
+                    // yet, fading as your kana and Kanji cards mature.
+                    property bool readingHelp: true
+                    // The Kana words and Kanji decks, made under ankiDeck
+                    // from your own word cards.
+                    property bool practiceDecks: true
                 }
                 property JsonObject translator: JsonObject {
                     property string targetLanguage: "auto" // Run `trans -list-all` for available languages

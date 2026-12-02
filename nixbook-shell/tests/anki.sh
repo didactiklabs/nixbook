@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # The shell's Anki pieces outside QML, with no Anki window: the add-on's
+# learning to read (anki-addon/japanese.py, the built add-on with its kanji
+# data: what you know from your kana and Kanji cards, the reading help on a
+# Kaishi-like card fading as you learn, the Kana words and Kanji decks made
+# from your words, a story kept, nothing made twice), its
 # deck import (anki-addon/__init__.py, nixbookImportPackage: Anki's own
 # library with a stand-in for Anki's window and AnkiConnect, importing an
 # .apkg made by Anki's exporter: notes, deck, sound, cards new, twice = no
@@ -13,6 +17,7 @@ repo="$(cd "$shell/.." && pwd)"
 
 fetch=$(nix-build --no-out-link "$shell" -A package.passthru.ankiFetch)
 reader=$(nix-build --no-out-link "$shell" -A package.passthru.ankiRead)
+addon=$(nix-build --no-out-link "$shell" -A package.passthru.ankiAddon)/share/anki/addons/nixbook-shell
 python=$(nix-build --no-out-link -E "let pkgs = import $repo/lib/pkgs.nix { }; py = pkgs.anki.python or pkgs.python3; in py.withPackages (ps: [ ps.decorator ps.distro ps.markdown ps.orjson ps.protobuf ps.requests ps.pysocks ps.typing-extensions ])")
 lib=$(nix-build --no-out-link -E "(import $repo/lib/pkgs.nix { }).anki.lib")
 site=$(echo "$lib"/lib/python3*/site-packages)
@@ -200,6 +205,109 @@ check("reader: progress (streak, the cards' states)", pr["streakDays"] == 1 and 
 rc = json.loads(os.environ["RECENT_OUT"])["result"]
 check("reader: the recent cards, cardsInfo's shape", len(rc) == 1 and "Front" in rc[0]["fields"], rc)
 check("reader: the user's collection untouched", os.environ["UNTOUCHED"] == "yes")
+col.close()
+sys.exit(1 if failed else 0)
+PY
+
+# Learning to read (japanese.py), on a collection of its own.
+JAPANESE="$addon" TMP="$tmp" PYTHONPATH=$site:$addon "$python/bin/python3" -P - <<'PY'
+import os, sys
+from anki.collection import Collection
+
+tmp = os.environ["TMP"]
+os.environ["XDG_CONFIG_HOME"] = os.path.join(tmp, "config")  # no config.json: the defaults
+import japanese as j
+
+failed = 0
+
+
+def check(name, ok, detail=None):
+    global failed
+    print(("ok   - " if ok else "FAIL - ") + name + ("" if ok else f"  {detail!r}"))
+    failed += not ok
+
+
+os.makedirs(os.path.join(tmp, "ja"))
+col = Collection(os.path.join(tmp, "ja", "collection.anki2"))
+
+
+def model(name, fields, front):
+    m = col.models.new(name)
+    for f in fields:
+        col.models.add_field(m, col.models.new_field(f))
+    t = col.models.new_template("Card 1")
+    t["qfmt"], t["afmt"] = front, "{{FrontSide}}"
+    col.models.add_template(m, t)
+    col.models.add(m)
+    return col.models.by_name(name)
+
+
+words = model("Kaishi 1.5k", ["Word", "Word Reading", "Word Meaning", "Word Furigana", "Word Audio", "Sentence",
+                              "Sentence Meaning", "Sentence Furigana"], '<div lang="ja">{{Word}}<div>{{Sentence}}</div></div>')
+did = col.decks.id("Kaishi 1.5k", create=True)
+
+
+def word(w, furigana, meaning, sentence="", sentence_furigana=""):
+    n = col.new_note(words)
+    n["Word"], n["Word Furigana"], n["Word Meaning"], n["Word Audio"] = w, furigana, meaning, f"[sound:{meaning}.mp3]"
+    n["Sentence"], n["Sentence Furigana"] = sentence, sentence_furigana
+    col.add_note(n, did)
+    return n
+
+
+yasumu = word("休む", "休[やす]む", "to rest", "<b>私</b>は家で休みます。", "<b>私[わたし]</b>は 家[いえ]で 休[やす]みます。")
+word("いい", "いい", "good")
+word("家", "家[いえ]", "house")
+word("なに", "なに", "what")
+plain = j.knowledge(col)
+q = yasumu.cards()[0].question()
+check("japanese: no kana deck, the cards as they are", j.question_help(q, dict(yasumu.items()), "Kaishi 1.5k", plain) == q)
+
+kana = model("nixbook Kana", ["Kana", "Romaji", "Note"], "{{Kana}}")
+kd = col.decks.id("Japanese::Kana", create=True)
+for k in "あいうえおやすむ":
+    n = col.new_note(kana)
+    n["Kana"], n["Romaji"] = k, j.romaji(k)
+    col.add_note(n, kd)
+# あいうえお learnt (an interval of 5 days); や す む met, a day.
+col.db.execute("update cards set type = 2, queue = 2, ivl = 5 where nid in (select id from notes where mid = ? and flds like '%' || ? || '%')", kana["id"], "")
+col.db.execute("update cards set ivl = 1 where nid in (select id from notes where mid = ? and substr(flds, 1, 1) in ('や', 'す', 'む'))", kana["id"])
+col.db.execute("update cards set type = 2, queue = 2, ivl = 2 where nid = ?", yasumu.id)
+know = j.knowledge(col)
+st = j.status(col)
+check("japanese: the kana known from their cards' intervals", st["kana"]["known"] == sorted("あいうえお") and st["kana"]["learning"] == sorted("すむや"), st)
+q = j.question_help(yasumu.cards()[0].question(), dict(yasumu.items()), "Kaishi 1.5k", know)
+check("japanese: a kanji not known gets its reading over it, in romaji while its kana aren't known",
+      "<ruby>休<rt>yasu</rt></ruby>" in q and "<ruby>家<rt>いえ</rt></ruby>" in q, q)
+check("japanese: a kana not known gets its romaji; the particle は said wa",
+      '<ruby class="nbk">み<rt>mi</rt></ruby>' in q and '<ruby class="nbk">は<rt>wa</rt></ruby>' in q, q)
+check("japanese: the sentence's bold kept", "<b><ruby>私<rt>watashi</rt></ruby></b>" in q, q)
+
+r = j.sync(col, {"休": "A person leaning on a tree: resting."})
+kw = {col.get_note(n)["Kana"]: col.get_note(n) for n in col.find_notes('"note:nixbook Kana word"')}
+check("japanese: Kana words, only the words written with kana you know", sorted(kw) == ["いい", "いえ"], sorted(kw))
+check("japanese: a kana word's romaji, meaning, word and audio", kw["いえ"]["Romaji"] == "ie" and kw["いえ"]["Word"] == "家"
+      and kw["いえ"]["Audio"] == "[sound:house.mp3]", dict(kw["いえ"].items()))
+kj = {col.get_note(n)["Kanji"]: col.get_note(n) for n in col.find_notes('"note:nixbook Kanji"')}
+check("japanese: Kanji cards for the words started only", sorted(kj) == ["休"], sorted(kj))
+k = kj.get("休")
+check("japanese: a kanji's keyword, parts, your word, story", k is not None and k["Keyword"] == "rest"
+      and k["Parts"] == "亻 person + 木 tree" and "休む やすむ (yasumu)" in k["Words"]
+      and k["Story"] == "A person leaning on a tree: resting.", dict(k.items()) if k else None)
+deck = col.decks.by_name("Japanese::Kanji")
+check("japanese: the made decks have their own new cards a day", deck and deck.get("newLimit") == j.KANJI_NEW_PER_DAY, deck)
+again = j.sync(col, {"休": "another story"})
+check("japanese: synced again, nothing made twice, the story kept", again == {"kanaWords": 0, "kanji": 0}
+      and col.get_note(k.id)["Story"] == "A person leaning on a tree: resting.", again)
+
+col.db.execute("update cards set type = 2, queue = 2, ivl = 9 where nid = ?", k.id)
+know = j.knowledge(col)
+q = j.question_help(yasumu.cards()[0].question(), dict(yasumu.items()), "Kaishi 1.5k", know)
+check("japanese: a kanji learnt loses its reading", "<rt>yasu</rt>" not in q and "休" in q, q)
+a = j.answer_help("<ruby><rb>休</rb><rt>やす</rt></ruby>む", "Kaishi 1.5k", know)
+check("japanese: on the answer, a reading with kana not known in romaji", "<rt>yasu</rt>" in a, a)
+check("japanese: romaji as typed (Mozc), long sounds and small tsu",
+      [j.romaji(w) for w in ("がっこう", "まっちゃ", "コーヒー", "ほんや", "きょう")] == ["gakkou", "matcha", "koohii", "hon'ya", "kyou"])
 col.close()
 sys.exit(1 if failed else 0)
 PY

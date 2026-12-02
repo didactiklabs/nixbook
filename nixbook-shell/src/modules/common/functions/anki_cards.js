@@ -150,10 +150,13 @@ function parseWords(text) {
                 var w = clip(o.word, 80);
                 if (!w || seenJ[w]) continue;
                 seenJ[w] = true;
-                outJ.push({
+                var entry = {
                     w: w, r: clip(o.reading, 80), m: clip(o.meaning, 200), mn: clip(o.mnemonic, 400),
                     k: clip(o.kanji, 400), s: clip(o.sentence, 200), sm: clip(o.sentenceMeaning, 300), e: clip(o.emoji, 16)
-                });
+                };
+                var st = kanjiStories(o.stories);
+                if (st) entry.st = st;
+                outJ.push(entry);
             }
             return outJ.slice(0, 50);
         }
@@ -187,6 +190,35 @@ function wordNote(word, base) {
     };
 }
 // The same word for nixbook-anki-words (its JSON input).
+// DAI's story for each kanji of a word ({"休": "a person leaning on a
+// tree"}): one kanji per key, a short line each; null when none.
+function kanjiStories(o) {
+    if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+    var out = {}, any = false;
+    for (var key in o) {
+        if (!Object.prototype.hasOwnProperty.call(o, key)) continue;
+        if (!/^[\u3400-\u9fff\uf900-\ufaff]$/.test(key)) continue;
+        var v = clip(o[key], 300);
+        if (!v) continue;
+        out[key] = v;
+        any = true;
+    }
+    return any ? out : null;
+}
+
+// The stories of a batch of words, for the Kanji deck (the add-on's
+// nixbookJapaneseSync).
+function storiesOf(words) {
+    var out = {};
+    for (var i = 0; i < (words || []).length; i++) {
+        var st = (words[i] || {}).st;
+        if (!st) continue;
+        for (var key in st)
+            if (Object.prototype.hasOwnProperty.call(st, key) && !out[key]) out[key] = st[key];
+    }
+    return out;
+}
+
 function wordEntry(word) {
     return {
         word: word.w, reading: word.r || "", meaning: word.m || "", mnemonic: word.mn || "", kanji: word.k || "",
@@ -281,4 +313,40 @@ function statsDecks(names, deck) {
 function lockCard(cards, now) {
     if (!cards || cards.length === 0) return null;
     return cards[Math.floor(now / 3600000) % cards.length];
+}
+
+
+// Where the learner is in reading, from what their Anki says they know
+// (Anki.reading, the add-on's nixbookJapaneseStatus):
+//   romaji: the basic hiragana aren't all known yet: DAI writes romaji
+//           first;
+//   kana:   hiragana known, not yet all the basic katakana;
+//   kanji:  both known: kanji they know written as kanji, the others in
+//           kana.
+// "" when Anki said nothing (no add-on, never open).
+var BASIC_HIRAGANA = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん";
+function toKatakanaChar(c) {
+    var code = c.charCodeAt(0);
+    return code >= 0x3041 && code <= 0x3096 ? String.fromCharCode(code + 0x60) : c;
+}
+function readingStage(reading) {
+    if (!reading || !reading.kana || !Array.isArray(reading.kana.known) || !(reading.kana.cards > 0))
+        return { stage: "", hiragana: 0, katakana: 0, knownKana: [], learningKana: [], knownKanji: [] };
+    var known = {};
+    for (var i = 0; i < reading.kana.known.length; i++) known[reading.kana.known[i]] = true;
+    var h = 0, k = 0;
+    for (var j = 0; j < BASIC_HIRAGANA.length; j++) {
+        var c = BASIC_HIRAGANA.charAt(j);
+        if (known[c]) h++;
+        if (known[toKatakanaChar(c)]) k++;
+    }
+    var total = BASIC_HIRAGANA.length;
+    var kanji = (reading.kanji && Array.isArray(reading.kanji.known)) ? reading.kanji.known : [];
+    return {
+        stage: h < total ? "romaji" : k < total ? "kana" : "kanji",
+        hiragana: h, katakana: k, total: total,
+        knownKana: reading.kana.known.slice(),
+        learningKana: Array.isArray(reading.kana.learning) ? reading.kana.learning.slice() : [],
+        knownKanji: kanji.slice()
+    };
 }

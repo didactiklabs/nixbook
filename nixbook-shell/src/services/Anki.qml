@@ -290,14 +290,37 @@ Singleton {
             if (done) done();
         });
     }
-    // DAI's practice cards (the Japanese deck), kept likewise.
+    // DAI's practice cards (the Japanese deck), kept likewise, and what you
+    // can read (the kana and kanji you know).
     function loadPractice(done) {
         root.loadCards(root.japaneseDeck, cards => {
             if (cards) {
                 root.practiceCards = cards;
                 root.saveCache();
             }
+            root.loadReading(() => { if (done) done(); });
+        });
+    }
+
+    // What you can read, from your reviews (the add-on's
+    // nixbookJapaneseStatus): { kana: {known: [..], learning: [..], cards},
+    // kanji: {known, learning, cards}, readingHelp, decks }; kept for when
+    // Anki is closed. null: never read (no add-on, Anki never open).
+    property var reading: null
+    function loadReading(done) {
+        root.call("nixbookJapaneseStatus", {}, (err, r) => {
+            if (!err && r && r.kana) {
+                root.reading = r;
+                root.saveCache();
+            }
             if (done) done();
+        });
+    }
+    // The decks made from your cards (Kana words, Kanji) up to date now;
+    // STORIES {kanji: story} fill the Kanji cards' empty stories.
+    function syncReadingDecks(stories) {
+        root.call("nixbookJapaneseSync", { stories: stories ?? {} }, (err) => {
+            if (!err) root.loadReading();
         });
     }
 
@@ -406,6 +429,9 @@ Singleton {
             const done = new Set(batch.map(w => w.w));
             root.pending = root.pending.filter(w => !done.has(w.w));
             root.saveCache();
+            // The Kana words and Kanji decks made with them (the add-on),
+            // DAI's kanji stories in.
+            root.syncReadingDecks(AnkiCards.storiesOf(batch));
             root.refresh();
         };
         const deck = AnkiCards.practiceDeck(root.japaneseDeck);
@@ -772,6 +798,7 @@ Singleton {
                 root.recentCards = Array.isArray(c.recent) ? c.recent : [];
                 root.recentAt = Number(c.recentAt) || 0;
                 root.practiceCards = Array.isArray(c.practice) ? c.practice : [];
+                if (c.reading && c.reading.kana) root.reading = c.reading;
                 root.pending = Array.isArray(c.pending) ? c.pending : [];
                 root.fetched = c.fetched && typeof c.fetched === "object" ? c.fetched : ({});
             } catch (e) {}
@@ -781,6 +808,6 @@ Singleton {
     }
     function saveCache() {
         Quickshell.execDetached(["bash", "-c", 'mkdir -p "${1%/*}" && printf "%s" "$2" >"$1.tmp" && mv -f "$1.tmp" "$1"',
-            "anki-cache", root.cachePath, JSON.stringify({ recent: root.recentCards, recentAt: root.recentAt, practice: root.practiceCards, pending: root.pending, fetched: root.fetched })]);
+            "anki-cache", root.cachePath, JSON.stringify({ recent: root.recentCards, recentAt: root.recentAt, practice: root.practiceCards, reading: root.reading, pending: root.pending, fetched: root.fetched })]);
     }
 }

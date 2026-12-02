@@ -6,6 +6,10 @@
   # Dark Reader's library (an npins pin of its npm tarball): web pages in
   # the shell's colours, in Zen (zen/pages-theme.js).
   darkreaderSrc,
+  # KANJIDIC2 and KRADFILE as JSON (npins pins of jmdict-simplified's
+  # release files): the Anki add-on's Kanji deck.
+  kanjidicSrc,
+  kradfileSrc,
   # The VPN CLIs behind the VpnStatus bar widget (services/VpnState.qml probes
   # them with `command -v`, so the widget only shows the ones it finds). Off
   # where they are on the PATH anyway or not used, to keep them out of the
@@ -138,10 +142,23 @@ let
   # AnkiWeb account (sign in with Anki's own window, status, sign out) and a
   # shared deck's import; installed with AnkiConnect by hm-module.nix
   # (anki.enable in Nix).
+  # The kanji the add-on's Kanji deck is made from (anki-addon/japanese.py):
+  # KANJIDIC2 and KRADFILE (EDRDG, CC BY-SA 4.0) as jmdict-simplified's JSON,
+  # npins pins, made compact by scripts/anki-kanji-data.py.
+  kanjiData = pkgs.runCommand "nixbook-anki-kanji-data" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+    tar -xzf ${kanjidicSrc}
+    tar -xzf ${kradfileSrc}
+    python3 -I ${./scripts/anki-kanji-data.py} kanjidic2-en-*.json kradfile-*.json $out
+  '';
   ankiAddon = pkgs.anki-utils.buildAnkiAddon {
     pname = "nixbook-shell";
-    version = "1.2";
-    src = ./anki-addon;
+    version = "1.3";
+    src = pkgs.runCommand "nixbook-shell-anki-addon-src" { } ''
+      cp -r ${./anki-addon} $out
+      chmod -R u+w $out
+      rm -rf $out/__pycache__
+      cp ${kanjiData} $out/kanji.json
+    '';
   };
 
   # The Anki collection read while Anki is closed (scripts/anki-read.py:

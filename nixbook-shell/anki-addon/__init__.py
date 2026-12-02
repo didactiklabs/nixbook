@@ -25,7 +25,17 @@ It adds three actions to AnkiConnect's server, so they answer on the same
                      AnkiConnect's importPackage uses the legacy importer,
                      which keeps a deck's saved progress and says nothing.
 
+  nixbookJapaneseStatus -> what you know to read Japanese, from your
+                     reviews: {kana: {known, learning, cards}, kanji: {...},
+                     readingHelp, decks} (japanese.py)
+  nixbookJapaneseSync(stories) -> the Kana words and Kanji decks made up to
+                     date now; STORIES {kanji: story} fill empty Story
+                     fields: {kanaWords, kanji} (new notes)
+
 AnkiConnect's own `sync` syncs without a window.
+
+Also (japanese.py): reading help on Japanese word cards that fades as you
+learn the kana and the kanji, and those two decks made from your cards.
 
 Also, without AnkiConnect (theme.py): Anki in the shell's colours while the
 shell renders them for it, and pasted colours readable in dark mode.
@@ -194,12 +204,58 @@ def nixbookSetDeckOptions(self, deck, preset=None, deckLimits=None, fsrs=None, o
     return deck_options(col, deck)
 
 
+@_api
+def nixbookJapaneseStatus(self):
+    from . import japanese
+
+    return japanese.status(aqt.mw.col)
+
+
+@_api
+def nixbookJapaneseSync(self, stories=None):
+    from . import japanese
+
+    report = japanese.sync(aqt.mw.col, stories if isinstance(stories, dict) else None)
+    japanese.cache.drop()
+    _refresh_decks()
+    return report
+
+
+def _refresh_decks():
+    QTimer.singleShot(0, lambda: aqt.mw.deckBrowser.refresh() if aqt.mw.state == "deckBrowser" else None)
+
+
+def _japanese_sync(*_):
+    """The made decks up to date, quietly (at the profile's opening, after a
+    review session)."""
+    try:
+        from . import japanese
+
+        if aqt.mw is None or aqt.mw.col is None:
+            return
+        report = japanese.sync(aqt.mw.col)
+        japanese.cache.drop()
+        if report.get("kanaWords") or report.get("kanji"):
+            _refresh_decks()
+    except Exception as error:  # never in the way of studying
+        print(f"nixbook-shell: Japanese decks not made: {error}", file=sys.stderr)
+
+
+def _install_japanese():
+    from . import japanese
+
+    gui_hooks.card_will_show.append(lambda text, card, kind: japanese.card_will_show(text, card, kind, aqt.mw.col))
+    gui_hooks.reviewer_did_answer_card.append(japanese.cache.drop)
+    gui_hooks.profile_did_open.append(lambda: QTimer.singleShot(1500, _japanese_sync))
+    gui_hooks.reviewer_will_end.append(_japanese_sync)
+
+
 def _install():
     cls = _ankiconnect()
     if cls is None or getattr(cls, "nixbookAccount", None) is not None:
         return
     for func in (nixbookAccount, nixbookSignIn, nixbookSignOut, nixbookImportPackage, nixbookDeckOptions,
-                 nixbookSetDeckOptions):
+                 nixbookSetDeckOptions, nixbookJapaneseStatus, nixbookJapaneseSync):
         setattr(cls, func.__name__, func)
 
 
@@ -207,6 +263,11 @@ def _install():
 _install()
 gui_hooks.main_window_did_init.append(_install)
 gui_hooks.profile_did_open.append(_install)
+
+try:
+    _install_japanese()
+except Exception as error:  # never keep Anki from starting
+    print(f"nixbook-shell: no reading help: {error}", file=sys.stderr)
 
 try:
     from . import theme
