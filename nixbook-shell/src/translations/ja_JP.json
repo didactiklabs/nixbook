@@ -2855,5 +2855,6 @@
     "Words you can already read in kana, and the kanji of the words you have started, made into decks under your Japanese deck": "もう読めるかなの単語と、始めた単語の漢字を、日本語のデッキの下にデッキとして作ります",
     "Saved in Pictures/DAI": "Pictures/DAIに保存",
     "Save in Pictures": "Picturesに保存",
-    "Picture not found: %1": "画像がありません：%1"
+    "Picture not found: %1": "画像がありません：%1",
+    "Numbers up to a trillion, counters (people, things, flat things…), time, dates and ages, with native audio; you type the answers (from AnkiWeb: press Download there)": "1兆までの数、助数詞（人、物、平たい物…）、時刻、日付、年齢。ネイティブ音声つき、答えは入力（AnkiWebから：そこでDownloadを押す）"
 }

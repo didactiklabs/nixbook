@@ -131,8 +131,17 @@ collection:
   downloads its author's latest GitHub release (about 110 MB) and imports
   it in one click.
 
+- **Numbers**: [Japanese numbers, counters, time, age, days and more +
+  AUDIO](https://ankiweb.net/shared/info/1074716649), the best rated
+  numbers deck on AnkiWeb and kept up to date (2026-11): numbers up to a
+  trillion, the common counters (people 人, things つ, flat things 枚, small
+  things 個…), time, minutes, days of the month, dates, years and ages, 605
+  notes with native audio. You type the answers, in hiragana by default
+  (its description says how to type romaji instead). On AnkiWeb only, like
+  the kana deck: **Add** opens its page.
+
 Any other shared deck: [Importing a shared deck](./anki#importing-a-shared-deck).
-`nixbook-shell ipc call anki addDeck kaishi|kanaAudio`, `anki offers`.
+`nixbook-shell ipc call anki addDeck kaishi|kanaAudio|numbers`, `anki offers`.
 
 Kaishi is words only: grammar comes from elsewhere (and DAI's practice).
 
