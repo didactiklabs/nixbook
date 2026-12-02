@@ -136,6 +136,65 @@ Any other shared deck: [Importing a shared deck](./anki#importing-a-shared-deck)
 
 Kaishi is words only: grammar comes from elsewhere (and DAI's practice).
 
+## Learning to read
+
+Kaishi's cards, and DAI's, show the word in kanji: unreadable before you
+know the kana. The shell's Anki add-on makes them readable from the first
+day, and takes the help away as you learn, from what your own reviews say
+(how it was chosen: [the research](./japanese-research#learning-to-read-kana-and-kanji)).
+It only works in Anki on the computer (the add-on), not on a phone.
+
+**What you know.** A kana counts as known once its card in a kana deck (the
+Tofugu deck above, the built-in one, any deck with `hiragana`/`katakana` or
+`Kana` fields) is due again in 3 days or more; a kanji once its card in the
+Kanji deck below is due in 7 days or more. `nixbook-shell ipc call japanese
+status` and AnkiConnect's `nixbookJapaneseStatus` list them.
+
+**Reading help** (`language.japanese.readingHelp`, on; Settings > General >
+Language > Reading help on Anki cards). On Kaishi's and DAI's word cards:
+
+| On the card              | You don't know it yet                                                                               | Once you know it |
+| ------------------------ | --------------------------------------------------------------------------------------------------- | ---------------- |
+| A kana                   | its romaji over it (ruby): <ruby>み<rt>mi</rt></ruby>                                               | the kana alone   |
+| A kanji word             | its reading over it, in kana when you know those kana, else in romaji: <ruby>休<rt>yasu</rt></ruby> | the kanji alone  |
+| The particles は, へ, を | over them wa, e, o (how they're said), not ha, he, wo                                               | the kana alone   |
+
+The question shows the word and its sentence that way (their readings from
+the note's furigana); the answer keeps the furigana and turns a reading
+into romaji while its kana aren't known. With no kana deck at all, nothing
+changes (someone who reads Japanese already).
+
+**Decks made from your cards** (`language.japanese.practiceDecks`, on;
+Settings > General > Language > Kana words and Kanji decks from my cards),
+under your Japanese deck, made when Anki opens, after each review session
+and after DAI's recap:
+
+- `Japanese::Kana words` (10 new a day): real words from your Kaishi and
+  DAI cards written only with kana you know (their reading: 家 is いえ),
+  with their audio, kana alone in front, romaji, meaning and the word in
+  kanji behind. Reading whole words, not isolated kana, as soon as you can;
+  a word with a lookalike (シ/ツ, ソ/ン, ぬ/め, わ/れ/ね, る/ろ) says how to
+  tell them apart.
+- `Japanese::Kanji` (5 new a day): one card per kanji of the words you've
+  started, after the word (vocabulary first: you meet a kanji in a word you
+  know). The kanji in front; behind, its keyword, other meanings, its parts
+  and what they picture (休 = 亻 person + 木 tree), a story, your words with
+  it and their readings (休む やすむ (yasumu)), its on/kun readings, the
+  Hán Việt reading when your interface is in Vietnamese, the stroke count.
+  The story is DAI's (each recap word comes with one per kanji) or yours:
+  edit it in Anki, it's never replaced. Data: KANJIDIC2 and KRADFILE
+  ([EDRDG](https://www.edrdg.org/), CC BY-SA 4.0).
+
+At most 30 new cards wait in each; more are made as you study them. Turn
+the switch off and nothing more is made (what's there stays, yours to keep
+or delete). AnkiConnect's `nixbookJapaneseSync` makes them at once.
+
+The kana deck's own pace matters most: the research gives one to two weeks
+for the hiragana, about 10 new kana a day, but Anki's Default preset gives
+a shared deck like the Tofugu one 3 (80 days for its 244 cards). Raise it in
+its options (**This deck** tab), or ask DAI ("set my kana deck to 10 new
+cards a day").
+
 ## Practise with DAI
 
 **Practise** on the Anki widget (while the interface is in Japanese), `/japanese` in DAI's chat, a right click on the
@@ -197,13 +256,32 @@ its accent agreeing with UniDic's it is right 98.2 % of the time, nearly
 all the others an accent Japanese also says (考える ⁽³⁾ or ⁽⁴⁾).
 VOICEVOX's voices ask to be credited: each card says `VOICEVOX:No.7`.
 
-- **Written like the interface**: Japanese as it is written, with each
-  line's romaji under it while **Romaji under the Japanese** is on (with it
-  off, kana readings in brackets after the kanji you haven't met).
+- **Written for what you can read**, from what your Anki says you know
+  ([Learning to read](#learning-to-read)):
+  - not all the basic hiragana yet: **romaji first**, each line in romaji
+    (what you read and answer in), the same line in Japanese under it to
+    get used to it; you never have to write kana;
+  - hiragana known: kana, a katakana word with its romaji the first time,
+    a kanji word in kana with its kanji in brackets (たいへん(大変)) unless
+    you know its kanji, romaji under each line until you say "no romaji";
+  - all the kana known: the kanji you know as kanji, the others in kana with
+    the kanji in brackets the first time, romaji under a line with kanji
+    you don't know yet.
+    Without Anki's add-on (or Anki never opened), as the interface is: each
+    line's romaji under it while **Romaji under the Japanese** is on (with it
+    off, kana readings in brackets after the kanji you haven't met).
 - **Where you are**: it starts as a beginner and moves up a step when you
   handle it easily or say "harder", down when you struggle or say "easier".
 - **A kana warm-up**: while you're learning kana in Anki, each session starts
-  with three to five of the kana you've met to read aloud.
+  with three to five of the kana you know, or a real word made of them, to
+  read aloud, the lookalikes you mix up side by side.
+- **Grammar, taught**: one point a session on a beginner's path (X は Y です,
+  の, questions, verbs in 〜ます, に/で, adjectives, あります/います, 〜たい,
+  the て-form, plain and casual forms, 〜から/けど, 〜ない…), two or three lines
+  in your language with two examples, then a task that needs it. Say
+  "grammar" (what we just used), "grammar X" or "next grammar". The points
+  you've met and keep missing are remembered (topic "Japanese practice") and
+  revised.
 - **Corrections you can fix**: one or two per turn. A new mistake is
   recast (its corrected form in **bold** in a natural reply); one you've met
   before is pointed at ("せんせい**を**…？") so you fix it yourself. "Wrong",

@@ -672,6 +672,8 @@
     "japanese": {
       "ankiDeck": "Japanese",
       "enable": false,
+      "practiceDecks": true,
+      "readingHelp": true,
       "romaji": true
     },
     "translator": {

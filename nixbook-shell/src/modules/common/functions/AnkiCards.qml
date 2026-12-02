@@ -16,6 +16,8 @@ Singleton {
     function deckQuery(deck) { return Cards.deckQuery(deck) }
     function kanaNotes(base) { return Cards.kanaNotes(base) }
     function parseWords(text) { return Cards.parseWords(text) }
+    function storiesOf(words) { return Cards.storiesOf(words) }
+    function readingStage(reading) { return Cards.readingStage(reading) }
     function wordNote(word, base) { return Cards.wordNote(word, base) }
     function wordEntry(word) { return Cards.wordEntry(word) }
     function wordFields() { return Cards.WORD_FIELDS }

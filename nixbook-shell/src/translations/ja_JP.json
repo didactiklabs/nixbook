@@ -2848,5 +2848,9 @@
     "Add the Anki desktop widget to see today's cards and study them. The shell talks to Anki through its AnkiConnect add-on (code 2055492159), which comes with nixbook's desktop apps. Learning Japanese uses it too.": "Ankiのデスクトップウィジェットで今日のカードを見て学習できます。シェルはAnkiConnectアドオン(コード 2055492159)でAnkiとやり取りします。nixbookのデスクトップアプリと一緒に入ります。日本語学習でも使います。",
     "Anki isn't open or is busy": "Ankiが閉じているか作業中",
     "%1-day streak": "%1日連続",
-    "%1 reviews today": "今日%1回復習"
+    "%1 reviews today": "今日%1回復習",
+    "Reading help on Anki cards": "Ankiカードの読み方ヘルプ",
+    "Romaji over the kana and readings over the kanji you don't know yet, on Kaishi's and DAI's cards; each goes once its kana or Kanji card is learnt": "KaishiとDAIのカードで、まだ知らないかなにローマ字、漢字に読みを表示。そのかなや漢字のカードを覚えると消えます",
+    "Kana words and Kanji decks from my cards": "自分のカードからかな単語と漢字のデッキ",
+    "Words you can already read in kana, and the kanji of the words you have started, made into decks under your Japanese deck": "もう読めるかなの単語と、始めた単語の漢字を、日本語のデッキの下にデッキとして作ります"
 }
