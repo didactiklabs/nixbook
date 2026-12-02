@@ -595,6 +595,10 @@ Singleton {
           what: Translation.tr("Hiragana and katakana, each with a male and a female voice, mnemonics and stroke order (from AnkiWeb: press Download there)") },
         { id: "kaishi", name: "Kaishi 1.5k", repo: "donkuri/kaishi", deck: /^Kaishi 1\.5k/,
           what: Translation.tr("The first 1,500 words, each with its audio and an example sentence with audio (about 110 MB)") },
+        // The best rated numbers deck on AnkiWeb, kept up to date (2026-11).
+        { id: "numbers", name: "Japanese numbers, counters, time, age, days and more + AUDIO", page: "https://ankiweb.net/shared/info/1074716649",
+          deck: /^Japanese numbers/i,
+          what: Translation.tr("Numbers up to a trillion, counters (people, things, flat things…), time, dates and ages, with native audio; you type the answers (from AnkiWeb: press Download there)") },
     ]
     // id → { decks: [names], tag }: what each offer added.
     property var fetched: ({})

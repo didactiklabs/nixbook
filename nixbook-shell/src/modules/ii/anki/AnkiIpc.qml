@@ -21,7 +21,7 @@ Scope {
             Anki.importPackage(path);
             return "importing";
         }
-        // An offered deck (Anki.offers: kaishi, kanaAudio) in a click.
+        // An offered deck (Anki.offers: kaishi, kanaAudio, numbers) in a click.
         function addDeck(id: string): string {
             if (!Anki.enabled) return "error: Anki is off (Settings > Apps & accounts > Anki)";
             if (!Anki.offers.some(o => o.id === id)) return "error: " + Anki.offers.map(o => o.id).join(", ");
