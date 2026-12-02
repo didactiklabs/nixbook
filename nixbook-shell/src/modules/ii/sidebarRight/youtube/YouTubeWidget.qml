@@ -421,7 +421,10 @@ Item {
         property bool lit: false
         // A count beside the label (0: none).
         property int count: 0
-        implicitHeight: 34
+        property int designHeight: 34
+        // Taller with the romaji under the label (beside it, the chips no
+        // longer fit their row).
+        implicitHeight: Translation.roomFor(chip.designHeight, chipRow.implicitHeight + chip.topPadding + chip.bottomPadding + 2)
         implicitWidth: chipRow.implicitWidth + 24
         buttonRadius: Appearance.rounding.full
         toggled: chip.lit
@@ -441,6 +444,8 @@ Item {
                     color: chip.lit ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer1
                 }
                 StyledText {
+                    // The label over its romaji, centred.
+                    horizontalAlignment: Translation.readingsOn ? Text.AlignHCenter : Text.AlignLeft
                     text: chip.label
                     font.pixelSize: Appearance.font.pixelSize.small
                     font.weight: chip.lit ? Font.DemiBold : Font.Normal
@@ -644,6 +649,8 @@ Item {
                 StyledText {
                     id: newText
                     anchors.centerIn: parent
+                    // The label over its romaji, centred.
+                    horizontalAlignment: Translation.readingsOn ? Text.AlignHCenter : Text.AlignLeft
                     text: Translation.tr("%1 new").arg(parent.count)
                     font.pixelSize: Appearance.font.pixelSize.smallest
                     font.weight: Font.DemiBold
@@ -1040,7 +1047,7 @@ Item {
                 model: root.channelTabs
                 delegate: Chip {
                     required property var modelData
-                    implicitHeight: 30
+                    designHeight: 30
                     label: modelData.label
                     lit: root.channel?.tab === modelData.id
                     onClicked: root.setChannelTab(modelData.id)
@@ -1048,32 +1055,35 @@ Item {
             }
         }
 
-        // Your pages.
+        // Your pages. The chips wrap when they don't fit (longer labels, the
+        // romaji): a row wider than the panel would widen the whole column,
+        // the list included, past its edge.
         RowLayout {
             Layout.fillWidth: true
             visible: !root.inSearch && root.channel === null
             spacing: 6
-            Chip {
-                symbol: "home"
-                label: Translation.tr("Home")
-                lit: root.feed === "home"
-                onClicked: root.feed = "home"
-            }
-            Chip {
-                symbol: "new_releases"
-                label: Translation.tr("New")
-                count: root.newItems.length
-                lit: root.feed === "new"
-                onClicked: root.feed = "new"
-            }
-            Chip {
-                symbol: "subscriptions"
-                label: Translation.tr("Subscriptions")
-                lit: root.feed === "subscriptions"
-                onClicked: root.feed = "subscriptions"
-            }
-            Item {
+            Flow {
                 Layout.fillWidth: true
+                spacing: 6
+                Chip {
+                    symbol: "home"
+                    label: Translation.tr("Home")
+                    lit: root.feed === "home"
+                    onClicked: root.feed = "home"
+                }
+                Chip {
+                    symbol: "new_releases"
+                    label: Translation.tr("New")
+                    count: root.newItems.length
+                    lit: root.feed === "new"
+                    onClicked: root.feed = "new"
+                }
+                Chip {
+                    symbol: "subscriptions"
+                    label: Translation.tr("Subscriptions")
+                    lit: root.feed === "subscriptions"
+                    onClicked: root.feed = "subscriptions"
+                }
             }
             IconButton {
                 visible: root.view === "new" && root.shown.length > 0
