@@ -111,7 +111,11 @@ Singleton {
             if (!deleteProc.running) deleteProc.startNext();
         }
         function startNext() {
-            const entries = deleteProc.queue;
+            // A copy: a list<string> property reads as a live reference, so
+            // clearing the queue next emptied `entries` too and cliphist got
+            // an empty line ("input not prefixed with id"): nothing was ever
+            // deleted.
+            const entries = [...deleteProc.queue];
             deleteProc.queue = [];
             deleteProc.exec(["bash", "-c", `printf '%s\\n' "$@" | ${root.cliphistBinary} delete`, "_", ...entries]);
         }
