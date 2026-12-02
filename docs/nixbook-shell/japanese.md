@@ -179,7 +179,8 @@ and after DAI's recap:
   started, after the word (vocabulary first: you meet a kanji in a word you
   know). The kanji in front; behind, its keyword, other meanings, its parts
   and what they picture (休 = 亻 person + 木 tree), a story, your words with
-  it and their readings (休む やすむ (yasumu)), its on/kun readings, the
+  it and their readings (休む やすむ (yasumu)), the first of them with its
+  audio (Kaishi's recording or the DAI card's, played on the back), its on/kun readings, the
   Hán Việt reading when your interface is in Vietnamese, the stroke count.
   The story is DAI's (each recap word comes with one per kanji) or yours:
   edit it in Anki, it's never replaced. Data: KANJIDIC2 and KRADFILE

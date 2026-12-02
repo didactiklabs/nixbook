@@ -24,7 +24,8 @@ the Japanese deck (language.japanese.ankiDeck):
   - Kanji: one card per kanji of the words you have started, after the word
     (vocabulary first): its keyword, its parts with what they picture, a
     story (DAI's, or yours: edit it), and its readings as your own words say
-    them. Data: KANJIDIC2 and KRADFILE (EDRDG, CC BY-SA 4.0), kanji.json.
+    them, the first of them with a sound carrying it. Data: KANJIDIC2 and
+    KRADFILE (EDRDG, CC BY-SA 4.0), kanji.json.
 Made at the profile's opening, after each review session and on
 AnkiConnect's nixbookJapaneseSync; a few new cards a day (the decks' own
 limits).
@@ -618,7 +619,12 @@ def sync_kana_words(col, base, know):
 
 
 def kanji_words(word_list, ch, limit=4):
-    lines = []
+    """Your words with CH, a line each (word, reading, romaji, meaning);
+    the first that has a sound (Kaishi's recording, a DAI card's checked
+    audio) carries it, so the back says the kanji in a word you know. In
+    this field, not one of its own: a field added to a note type that has
+    notes makes AnkiWeb's next sync a full upload."""
+    lines, plain, sounded = [], [], False
     for w in word_list:
         f, spec = w["fields"], w["spec"]
         word = _strip(f.get(spec["word"]) or "")
@@ -627,8 +633,16 @@ def kanji_words(word_list, ch, limit=4):
         reading = reading_of(f.get(spec["furigana"]) or "")
         meaning = _strip(f.get(spec["meaning"]) or "")
         line = word + (f" {reading} ({romaji(reading)})" if reading and reading != word else "") + (f" · {meaning}" if meaning else "")
-        if line not in lines:
-            lines.append(html.escape(line))
+        if line in plain:
+            continue
+        plain.append(line)
+        shown = html.escape(line)
+        if not sounded:
+            sound = re.search(r"\[sound:[^\]]+\]", f.get(spec["audio"]) or "")
+            if sound:
+                shown += " " + sound.group(0)
+                sounded = True
+        lines.append(shown)
         if len(lines) >= limit:
             break
     return "<br>".join(lines)
