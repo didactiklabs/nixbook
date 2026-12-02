@@ -171,10 +171,18 @@ Rectangle {
 
     function saveMessage() {
         if (!root.editing) return;
-        // Get all Loader children (each represents a segment)
+        // Each block's Loader (Repeater delegates, in order): its type, and
+        // the text as edited (segmentContent) or as it was (an image line).
+        // It read `child.segment`, which no block has: saving an edit
+        // emptied the message.
         const segments = messageContentColumnLayout.children
-            .map(child => child.segment)
-            .filter(segment => (segment));
+            .filter(child => child.block !== undefined)
+            .map(child => ({
+                type: child.block.type,
+                lang: child.item?.segmentLang ?? child.block.lang ?? "",
+                content: child.block.type === "image" ? child.block.content + "\n"
+                    : String(child.item?.segmentContent ?? child.block.content ?? ""),
+            }));
 
         // Reconstruct markdown
         const newContent = segments.map(segment => {
@@ -411,13 +419,18 @@ Rectangle {
             }
         }
 
+        // What they attached: a picture shown as one (MessageImageBlock),
+        // any other file as its card.
         Loader {
             Layout.fillWidth: true
-            active: (root.messageData?.localFilePath?.length ?? 0) > 0
-            sourceComponent: AttachedFileIndicator {
-                filePath: root.messageData?.localFilePath
+            readonly property string attached: root.messageData?.localFilePath ?? ""
+            active: attached.length > 0
+            sourceComponent: /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(attached) ? attachedImage : attachedFile
+            Component { id: attachedImage; MessageImageBlock { path: root.messageData?.localFilePath ?? "" } }
+            Component { id: attachedFile; AttachedFileIndicator {
+                filePath: root.messageData?.localFilePath ?? ""
                 canRemove: false
-            }
+            } }
         }
 
         ColumnLayout { // Message content
@@ -459,7 +472,13 @@ Rectangle {
                     required property int index
                     readonly property var block: root.messageBlocks[index] ?? ({ type: "text", content: "" })
                     Layout.fillWidth: true
-                    sourceComponent: block.type === "code" ? codeBlock : block.type === "think" ? thinkBlock : textBlock
+                    sourceComponent: block.type === "code" ? codeBlock : block.type === "think" ? thinkBlock
+                        : block.type === "image" ? imageBlock : textBlock
+
+                    Component { id: imageBlock; MessageImageBlock {
+                        path: blockLoader.block.path ?? ""
+                        alt: blockLoader.block.alt ?? ""
+                    } }
 
                     Component { id: codeBlock; MessageCodeBlock {
                         editing: root.editing

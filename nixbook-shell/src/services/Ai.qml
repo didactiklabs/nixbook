@@ -903,6 +903,9 @@ Singleton {
                 // to talk in: what DAI sees of the desktop is Japanese then.
                 : Translation.japaneseOn ? ` The user's desktop is in Japanese because they are learning it: they speak ${JapaneseLearning.baseLanguageName()}. Answer in ${JapaneseLearning.baseLanguageName()}, as you would otherwise, unless they write to you in Japanese or ask for Japanese.` : "")
             + (Config.options.ai.claudeCode.asComputer ? root.asComputerPrompt(desktop) : "")
+            // Pictures in the chat: a line ![alt](local path) of an answer is
+            // drawn as the picture (MessageImageBlock); make_image draws SVG.
+            + " Pictures: a line of your answer that is only ![short description](/a/local/file.png) (or ~/…) shows that picture in the chat (a screenshot you took, a file of the user's, one you drew); a picture on the web shows as a link only." + (desktop ? " To draw one (a diagram, a chart, an illustration, a kanji with its parts, a map sketch), write it as SVG with the desktop tool make_image (find it with ToolSearch, select:make_image) and put the line it gives on its own in your answer; you can't make photos or realistic paintings, say so. A picture the user attached is read with Read." : "")
             + (desktop ? " For anything about this machine beyond its summary above (how-tos, key bindings, Neovim keymaps, packages, modules), call machine_help; for a desktop tool's full guide, the tool with help: true (or tool_help)."
                 : " (machine_help isn't available now: the desktop tools are off; answer from the summary above and your own knowledge.)")
             + (desktop && root.desktopRules.length > 0 ? " " + root.desktopRules : "")

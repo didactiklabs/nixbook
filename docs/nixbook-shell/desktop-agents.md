@@ -445,6 +445,29 @@ The time words of the request become a range: today, yesterday, this morning, la
 
 poppler-utils (`pdftotext`, `pdftoppm`, `pdfinfo`) and `tesseract` are also on the PATH DAI's commands get, when its command line is on.
 
+## Pictures in the chat
+
+DAI's side-panel chat shows pictures, both ways:
+
+- **Yours**: attach one (the clip button, Ctrl+V of a copied image, or
+  `/attach PATH`); it shows in your message at the panel's width and DAI
+  looks at it (Claude Code's Read).
+- **DAI's**: a line of its answer that is only `![description](/a/local/file.png)`
+  (or `~/…`) is drawn as the picture: a screenshot it took, a file of yours,
+  or one it drew. To draw, it writes SVG and the desktop tool `make_image`
+  renders it on this computer with resvg (Japanese, Latin and emoji fonts
+  included) into `~/.local/share/nixbook-shell/ai-images/` (the last 400
+  kept, the SVG beside each). Diagrams, charts, timelines, a kanji large
+  with its parts labelled, a map sketch: yes; photos or realistic paintings:
+  no (there is no image model), and DAI says so.
+
+A click opens a picture; **Open**, **Copy** and **Save in Pictures**
+(`~/Pictures/DAI`) show over it on hover. A picture on the web stays a
+link, and an SVG that would load anything (a file, an address, a script,
+entities) is refused: nothing is downloaded or read through a picture.
+`make_image` answers while desktop control is paused (it doesn't touch the
+desktop).
+
 ## Code mode
 
 Every tool call of an agent is a round trip: the model reads its whole

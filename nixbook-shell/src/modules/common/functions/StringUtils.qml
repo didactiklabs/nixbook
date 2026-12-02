@@ -142,7 +142,34 @@ Singleton {
             }
         }
         // console.log(JSON.stringify(result, null, 2));
-        return result;
+        return root.splitImageLines(result);
+    }
+
+    // A line of a text block that is only a local picture, ![alt](/path.png)
+    // or ![alt](~/…), becomes an image block (MessageImageBlock: the picture
+    // at the panel's width): DAI's make_image drawings, a screenshot, a file.
+    // A picture on the web stays a link (MessageTextBlock.withoutRemoteImages).
+    function splitImageLines(blocks) {
+        const out = [];
+        for (const block of blocks) {
+            if (block.type !== "text" || block.content.indexOf("![") === -1) {
+                out.push(block);
+                continue;
+            }
+            // Here, not a property: a RegExp kept in a `var` property becomes
+            // a QRegularExpression (no .source, no exec).
+            const re = /^[ \t]*!\[([^\]\n]*)\]\(\s*<?((?:file:\/\/)?(?:\/|~\/)[^)<>\n]*?\.(?:png|jpe?g|webp|gif|bmp|svg))>?\s*\)[ \t]*$/gim;
+            let last = 0, m;
+            while ((m = re.exec(block.content)) !== null) {
+                const before = block.content.slice(last, m.index);
+                if (before.trim()) out.push({ type: "text", content: before });
+                out.push({ type: "image", alt: m[1].trim(), path: m[2].replace(/^file:\/\//, ""), content: m[0] });
+                last = re.lastIndex;
+            }
+            const rest = block.content.slice(last);
+            if (rest.trim()) out.push({ type: "text", content: rest });
+        }
+        return out;
     }
 
     /**

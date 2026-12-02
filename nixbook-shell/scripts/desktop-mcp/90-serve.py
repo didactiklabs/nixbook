@@ -118,8 +118,9 @@ def call_tool_now(ctx, name, args, session=None):
 
 
 # Tools that don't touch the desktop: they answer while it is paused
-# (read_document: a file the user asked about, as Claude Code's Read would).
-PAUSE_FREE = ("get_status", "system_info", "machine_help", "tool_help", "read_document")
+# (read_document: a file the user asked about, as Claude Code's Read would;
+# make_image: a picture drawn into its own folder).
+PAUSE_FREE = ("get_status", "system_info", "machine_help", "tool_help", "read_document", "make_image")
 
 
 def call_personal(ctx, t, name, args):
