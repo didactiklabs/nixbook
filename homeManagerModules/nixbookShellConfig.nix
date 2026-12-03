@@ -90,7 +90,12 @@ let
   # converts on the fly, 1080p 20 Mbps down to 320p) are given to the external
   # mpv in user-data/jellyfin-quality, and a choice comes back as the script
   # message "nixbook-jellyfin-quality <id>": the gear button and menu of
-  # mpv/quality.lua (mpvConfig.nix) work for Jellyfin as for YouTube.
+  # mpv/quality.lua (mpvConfig.nix) work for Jellyfin as for YouTube. The same
+  # for tracks: it adds an external subtitle to mpv only once it is picked
+  # (and a transcode has one audio track in mpv), so the item's audio and
+  # subtitle streams go to mpv in user-data/jellyfin-tracks and a pick comes
+  # back as "nixbook-jellyfin-track audio|sub <index>": mpv/tracks.lua's menu
+  # lists what the web page lists, external subtitles included.
   shim = pkgs.jellyfin-mpv-shim.overridePythonAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./nixbookShellConfig/jellyfin-mpv-shim-quality.patch ];
   });

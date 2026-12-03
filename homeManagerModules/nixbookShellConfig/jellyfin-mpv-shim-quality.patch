@@ -1,7 +1,7 @@
 diff -ru a/jellyfin_mpv_shim/player.py b/jellyfin_mpv_shim/player.py
 --- a/jellyfin_mpv_shim/player.py
 +++ b/jellyfin_mpv_shim/player.py
-@@ -2405,6 +2405,10 @@
+@@ -2405,6 +2405,16 @@
                  trickplay = self.trickplay
                  if trickplay is not None:
                      trickplay.request_at(float(args[1]))
@@ -9,10 +9,16 @@ diff -ru a/jellyfin_mpv_shim/player.py b/jellyfin_mpv_shim/player.py
 +                # nixbook: a choice in mpv/quality.lua's menu, the same path
 +                # as the HUD's gear menu ("none": direct play again).
 +                self.osc_bridge.handle_action(["set-quality", args[1]])
++            elif args[0] == "nixbook-jellyfin-track" and len(args) >= 3:
++                # nixbook: a choice in mpv/tracks.lua's track menu, the same
++                # path as the HUD's pickers (an external subtitle is loaded
++                # then; -1: no subtitles).
++                verb = "set-audio" if args[1] == "audio" else "set-sub"
++                self.osc_bridge.handle_action([verb, args[2]])
              elif args[0] == "jms-lua":
                  if self._lua_probe is not None:
                      self._lua_probe.set()
-@@ -3111,6 +3115,20 @@
+@@ -3111,6 +3121,21 @@
              )
          except Exception:
              log.debug("Could not set user-data/media-source/Path", exc_info=True)
@@ -30,6 +36,57 @@ diff -ru a/jellyfin_mpv_shim/player.py b/jellyfin_mpv_shim/player.py
 +            )
 +        except Exception:
 +            log.debug("Could not set user-data/jellyfin-quality", exc_info=True)
++        self._nixbook_publish_tracks(video)
          # Apply the persisted per-type volume BEFORE playback starts, so the
          # track never briefly blares at the default while mpv probes/loads
          # (duration isn't known yet, so use the item we're about to play).
+@@ -5075,10 +5100,49 @@
+             self.configure_streams()
+         # Remember the user's manual choice for subsequent episodes.
+         self._capture_track_memory(self._video)
++        self._nixbook_publish_tracks(self._video)
+         # (The HUD re-reads osc_bridge.build_state on its next repaint,
+         # so track changes show up there without a push.)
+         self.timeline_handle()
+ 
++    def _nixbook_publish_tracks(self, video):
++        """nixbook: the item's audio and subtitle streams, as JSON in
++        user-data/jellyfin-tracks, for the external mpv's track menu
++        (mpv/tracks.lua): an external subtitle is added to mpv only once it is
++        picked, and a transcode has one audio track in mpv, so mpv's own track
++        list misses them. It answers with "nixbook-jellyfin-track audio|sub
++        <index>". Best-effort only."""
++        if video is None or video.media_source is None or not self._mpv_alive:
++            return
++        try:
++            import json as _json
++
++            out = {"audio": [], "sub": []}
++            burn = getattr(video, "subtitle_enc", set()) or set()
++            urls = getattr(video, "subtitle_url", {}) or {}
++            for s in video.media_source.get("MediaStreams") or []:
++                kind = {"Audio": "audio", "Subtitle": "sub"}.get(s.get("Type"))
++                if kind is None:
++                    continue
++                index = s.get("Index")
++                out[kind].append({
++                    "id": index,
++                    "lang": s.get("Language") or "",
++                    "title": s.get("Title") or "",
++                    "codec": (s.get("Codec") or "").lower(),
++                    "channels": s.get("Channels"),
++                    "external": bool(s.get("IsExternal")) or index in urls,
++                    "forced": bool(s.get("IsForced")),
++                    "hi": bool(s.get("IsHearingImpaired")),
++                    "default": bool(s.get("IsDefault")),
++                    "burn": kind == "sub" and index in burn,
++                    "selected": index == (video.aid if kind == "audio" else video.sid),
++                })
++            out["subOff"] = video.sid is None or video.sid == -1
++            self._player.command("set", "user-data/jellyfin-tracks", _json.dumps(out))
++        except Exception:
++            log.debug("Could not set user-data/jellyfin-tracks", exc_info=True)
++
+     @synchronous("_lock")
+     def load_external_sub(self, sub_id: int):
+         if sub_id in self.external_subtitles:
