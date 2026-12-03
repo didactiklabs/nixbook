@@ -222,6 +222,14 @@ def t_shell_ipc(ctx, args):
     instead = IPC_IMAGE_PATH_FUNCTIONS.get((target, fn))
     if instead and (fn != "set" or (len(extra) > 1 and extra[1] == "path")):
         raise ToolError(f"refused: use the {instead} tool for a picture (it must be in a folder the user shares with agents)")
+    # qs reads its command line with CLI11, which takes an argument wrapped
+    # in [ ] as a list: the brackets go ("[{…}]" reaches the shell as "{…}")
+    # and "[{…},{…}]" becomes several arguments. A leading space keeps it as
+    # it is; the JSON functions trim it, any other function would get it.
+    if long_arg:
+        extra = [" " + a if a.lstrip().startswith("[") else a for a in extra]
+    elif any(a.startswith("[") and a.endswith("]") for a in extra):
+        raise ToolError("an argument in [ ] can't be passed to the shell as it is (its command line reads it as a list)")
     ctx.guard.check_rate()
     out = qs_ipc("call", "--", target, fn, *extra).stdout.strip()
     return [text(out or f"called {target}.{fn}")]

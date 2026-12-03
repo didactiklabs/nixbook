@@ -158,6 +158,12 @@ check(
   a.parseWords('[{"word":"休み","reading":"やすみ","meaning":"day off, rest"')
     .length === 0 && a.parseWords('{"word":"休み"').length === 0,
 );
+check(
+  "one word alone (a list whose brackets qs's command line took)",
+  a.parseWords(
+    '{"word":"休み","reading":"やすみ","meaning":"day off, rest"}',
+  )[0].m === "day off, rest",
+);
 const wn = a.wordNote({ w: "<b>猫</b>", r: "ねこ", m: "cat" }, "Japanese");
 check(
   "a word note: the practice deck, its text escaped",
