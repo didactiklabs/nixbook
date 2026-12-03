@@ -3419,6 +3419,11 @@ expect_contains "shell_ipc: an image widget's picture only through the widget to
   "$(call shell_ipc '{"target":"images","function":"add","args":["/home/x/private.png",""]}')" "refused: use the widget tool"
 expect_contains "shell_ipc: nor its path through images.set" \
   "$(call shell_ipc '{"target":"images","function":"set","args":["1","path","/home/x/private.png"]}')" "refused: use the widget tool"
+long_words=$(python3 -c 'import json; w=json.dumps([{"word":"休み","meaning":"day off "*60}]); print(json.dumps({"target":"japanese","function":"addWords","args":[w]}))')
+call shell_ipc "$long_words" >/dev/null
+expect_contains "shell_ipc: the recap's words as one long JSON argument" "$(last_call)" "ipc call -- japanese addWords [{"
+expect_contains "shell_ipc: never cut into pieces" \
+  "$(call shell_ipc '{"target":"japanese","function":"addWords","args":["[{\"word\":\"休み\"","}]"]}')" "one string"
 call shell_ipc '{"target":"images","function":"set","args":["1","zoom","2"]}' >/dev/null
 expect_eq "shell_ipc: images.set's other keys still work" "qs -c nixbook-shell ipc call -- images set 1 zoom 2" "$(last_call)"
 expect_contains "widget notes: the shell's errors" "$(call widget '{"widget":"notes","action":"remove","id":"nope"}')" 'no note "nope"'

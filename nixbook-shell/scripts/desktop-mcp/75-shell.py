@@ -65,6 +65,12 @@ NOTES_FILE_FUNCTIONS = {"addFromFile", "updateFromFile", "listToFile"}
 IPC_IMAGE_PATH_FUNCTIONS = {("wallpapers", "apply"): "set_wallpaper", ("images", "add"): "widget",
                             ("images", "set"): "widget"}
 
+# The shell's IPC functions whose one argument is a JSON list DAI writes (its
+# Japanese recap's words and grammar cards): longer than shell_ipc's 256
+# characters per argument, and cut into pieces it reached the shell broken
+# (only the first piece is read). One argument of up to this many characters.
+IPC_LONG_ARG = {("japanese", "addWords"): 24000, ("japanese", "addGrammar"): 12000}
+
 
 def notes_call(fn, *args):
     """A notes call, the text going through a private file: a large IPC

@@ -153,6 +153,11 @@ check(
     JSON.stringify(["猫", "犬", "鳥"]),
 );
 check("nothing", a.parseWords("  ").length === 0);
+check(
+  "a JSON list cut short: no card, never its pieces as words",
+  a.parseWords('[{"word":"休み","reading":"やすみ","meaning":"day off, rest"')
+    .length === 0 && a.parseWords('{"word":"休み"').length === 0,
+);
 const wn = a.wordNote({ w: "<b>猫</b>", r: "ねこ", m: "cat" }, "Japanese");
 check(
   "a word note: the practice deck, its text escaped",

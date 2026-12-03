@@ -213,7 +213,11 @@ def t_shell_ipc(ctx, args):
     if target == "notes" and fn in NOTES_FILE_FUNCTIONS:
         raise ToolError("refused: use the widget tool for notes")
     extra = args.get("args") or []
-    if not isinstance(extra, list) or len(extra) > 8 or not all(isinstance(a, str) and len(a) <= 256 for a in extra):
+    long_arg = IPC_LONG_ARG.get((target, fn))
+    if long_arg:
+        if not isinstance(extra, list) or len(extra) != 1 or not isinstance(extra[0], str) or len(extra[0]) > long_arg:
+            raise ToolError(f"`args` must be one string of at most {long_arg} characters (the whole JSON list, not cut into pieces)")
+    elif not isinstance(extra, list) or len(extra) > 8 or not all(isinstance(a, str) and len(a) <= 256 for a in extra):
         raise ToolError("`args` must be up to 8 strings of at most 256 characters")
     instead = IPC_IMAGE_PATH_FUNCTIONS.get((target, fn))
     if instead and (fn != "set" or (len(extra) > 1 and extra[1] == "path")):
