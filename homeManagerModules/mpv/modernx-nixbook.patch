@@ -37,35 +37,37 @@
      
      geo = { x = 25, y = refY - 132, an = 1, w = osc_geo.w - 50, h = 48 }
      lo = add_layout('title')
-@@ -1567,10 +1583,11 @@
+@@ -1567,10 +1583,12 @@
          end
          return msg
      end
-+    -- nixbook: a click opens the list to pick from; right click the next one
++    -- nixbook: a click opens the track menu (tracks.lua, with each
++    -- language's flag); right click the next one
      ne.eventresponder['mbtn_left_up'] =
 -        function () set_track('audio', 1) end
-+        function () mp.commandv('script-binding', 'select/select-aid') end
++        function () mp.commandv('script-message', 'tracks-menu', 'audio') end
      ne.eventresponder['mbtn_right_up'] =
 -        function () set_track('audio', -1) end
 +        function () set_track('audio', 1) end
      ne.eventresponder['shift+mbtn_left_down'] =
          function () show_message(get_tracklist('audio')) end
      ne.eventresponder['enter'] =
-@@ -1600,10 +1617,11 @@
+@@ -1600,10 +1618,12 @@
          end
          return msg
      end
-+    -- nixbook: a click opens the list to pick from; right click the next one
++    -- nixbook: a click opens the track menu (tracks.lua, with each
++    -- language's flag); right click the next one
      ne.eventresponder['mbtn_left_up'] =
 -        function () set_track('sub', 1) end
-+        function () mp.commandv('script-binding', 'select/select-sid') end
++        function () mp.commandv('script-message', 'tracks-menu', 'sub') end
      ne.eventresponder['mbtn_right_up'] =
 -        function () set_track('sub', -1) end
 +        function () set_track('sub', 1) end
      ne.eventresponder['shift+mbtn_left_down'] =
          function () show_message(get_tracklist('sub')) end
      ne.eventresponder['enter'] =
-@@ -1640,6 +1658,59 @@
+@@ -1640,6 +1660,59 @@
      ne.eventresponder['mbtn_left_up'] =
          function () mp.commandv('cycle', 'fullscreen') end
  
@@ -125,7 +127,28 @@
      --tog_info
      ne = new_element('tog_info', 'button')
      ne.content = icons.info
-@@ -2243,6 +2314,19 @@
+@@ -1906,7 +1979,9 @@
+ 
+ function pause_state(name, enabled)
+     state.paused = enabled
+-    mp.add_timeout(0.1, function() state.osd:update() end) 
++    -- nixbook: not while the bar is off (the track menu open): it put the
++    -- bar back over the menu
++    mp.add_timeout(0.1, function() if state.enabled then state.osd:update() end end)
+     if user_opts.showonpause then
+ 		if enabled then
+ 			state.lastvisibility = user_opts.visibility
+@@ -1969,6 +2044,9 @@
+ function render_wipe()
+     msg.trace('render_wipe()')
+     state.osd:remove()
++    -- nixbook: set_osd() skips a text it already sent: without this, a bar
++    -- wiped once (the track menu, a disabled OSC) never came back the same
++    state.osd.data = ''
+ end
+ 
+ function render()
+@@ -2243,6 +2321,19 @@
  }
  
  -- called by mpv on every frame
@@ -145,3 +168,39 @@
  function tick()
      if (not state.enabled) then return end
  
+@@ -2327,6 +2418,8 @@
+ end
+ 
+ function enable_osc(enable)
++    -- nixbook: not while the track menu (tracks.lua) is open
++    if enable and state.menu_open then return end
+     state.enabled = enable
+     if enable then
+         do_enable_keybindings()
+@@ -2377,6 +2470,26 @@
+     request_init()
+ end)
+ 
++-- nixbook: the track menu (tracks.lua) takes the mouse and the keyboard
++-- while it is open: the bar steps aside (its sections would come back on
++-- top of the menu's at each redraw), and comes back when it closes.
++mp.observe_property('user-data/nixbook/menu', 'bool', function(_, open)
++    open = open == true
++    if open == (state.menu_open == true) then return end
++    if open then
++        enable_osc(false)
++        mp.disable_key_bindings('input')
++        mp.disable_key_bindings('window-controls')
++        state.input_enabled = false
++        state.menu_open = true
++    else
++        state.menu_open = false
++        enable_osc(user_opts.visibility ~= 'never')
++        if user_opts.visibility == 'always' then always_on(true) end
++        request_tick()
++    end
++end)
++
+ mp.register_script_message('osc-message', show_message)
+ mp.register_script_message('osc-chapterlist', function(dur)
+     show_message(get_chapterlist(), dur)
