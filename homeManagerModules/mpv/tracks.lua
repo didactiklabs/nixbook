@@ -17,9 +17,12 @@
 -- tracks/sub). Left and right (or Tab) switch between audio and subtitles,
 -- up and down move, Enter or a click picks, Escape, a right click or a click
 -- beside it closes. While it is open, user-data/nixbook/menu is true and
--- modernx's bar steps aside (its patch).
+-- modernx's bar steps aside (its patch). In Jellyfin's player the list is
+-- the player's own (user-data/jellyfin-tracks, below): external subtitles
+-- are in it before they are loaded.
 
 local options = require("mp.options")
+local utils = require("mp.utils")
 local opts = {
     data = "",            -- the folder with languages.lua and flags/
     accent = "#8ab4f8",   -- the current track's mark
@@ -129,6 +132,8 @@ local CODECS = {
     subrip = "SRT", ass = "ASS", ssa = "SSA", hdmv_pgs_subtitle = "PGS", dvd_subtitle = "VobSub",
     dvb_subtitle = "DVB", webvtt = "WebVTT", mov_text = "Text", arib_caption = "ARIB",
     eia_608 = "CC", hdmv_text_subtitle = "Text",
+    -- Jellyfin's names
+    pgssub = "PGS", dvdsub = "VobSub", dvbsub = "DVB", srt = "SRT", vtt = "WebVTT",
 }
 local function codec_name(track)
     local codec = track.codec or ""
@@ -159,6 +164,8 @@ local function details(track, name)
     if track["visual-impaired"] then marks[#marks + 1] = "Audio description" end
     if track.default then marks[#marks + 1] = "Default" end
     if track.external then marks[#marks + 1] = "External" end
+    -- Jellyfin: a subtitle the server burns into the picture (a transcode).
+    if track.burn then marks[#marks + 1] = "Burned in" end
     local parts = {}
     local title = track.title
     local said = title == nil or title == "" or title == name or title == track.lang or file_title(track)
@@ -201,22 +208,63 @@ local function current_id(kind)
     return cur and cur.id or nil
 end
 
-local function items_of(kind)
-    local items = {}
+-- Jellyfin's player (jellyfin-mpv-shim, patched in nixbookShellConfig.nix)
+-- adds an external subtitle to mpv only once it is picked, and a transcoded
+-- file has a single audio track in mpv: its own list of the item's streams
+-- is the one to show. It publishes it as JSON in user-data/jellyfin-tracks
+-- ({audio, sub: [{id, lang, title, codec, channels, external, forced, hi,
+-- default, burn, selected}], subOff}) and takes a choice back as the script
+-- message "nixbook-jellyfin-track audio|sub <index>" (-1: no subtitles).
+local function jellyfin_tracks()
+    local state = mp.get_property_native("user-data/jellyfin-tracks")
+    if type(state) == "string" then state = utils.parse_json(state) end
+    if type(state) ~= "table" or type(state.audio) ~= "table" or type(state.sub) ~= "table" then return nil end
+    return state
+end
+
+-- The tracks of a kind, as mpv's track-list entries (Jellyfin's turned into
+-- the same shape), each with `selected`; and whether "Off" is selected.
+local function tracks_of(kind)
+    local jf = jellyfin_tracks()
+    local list = {}
+    if jf then
+        for _, s in ipairs(jf[kind]) do
+            list[#list + 1] = {
+                id = s.id, type = kind, lang = s.lang, title = s.title, codec = s.codec,
+                ["demux-channel-count"] = s.channels, forced = s.forced, ["hearing-impaired"] = s.hi,
+                default = s.default, external = s.external, burn = s.burn, selected = s.selected,
+            }
+        end
+        return list, kind == "sub" and jf.subOff == true, true
+    end
     local now = current_id(kind)
     for _, track in ipairs(mp.get_property_native("track-list") or {}) do
         if track.type == kind then
-            local d = describe(tag_of(track))
-            local name = d.name or (track.title ~= nil and track.title ~= "" and not file_title(track) and track.title)
-                or ("Track " .. track.id)
-            items[#items + 1] = {
-                id = track.id, flag = d.flag, badge = d.badge, name = name, native = d.native,
-                details = details(track, name), current = track.id == now,
-            }
+            track.selected = track.id == now
+            list[#list + 1] = track
         end
     end
-    local off = { id = "no", badge = "OFF", name = kind == "sub" and "No subtitles" or "No audio", details = "", current = now == nil }
-    if kind == "sub" then table.insert(items, 1, off) else items[#items + 1] = off end
+    return list, now == nil, false
+end
+
+local function items_of(kind)
+    local items = {}
+    local tracks, off_now, jellyfin = tracks_of(kind)
+    for _, track in ipairs(tracks) do
+        local d = describe(tag_of(track))
+        local name = d.name or (track.title ~= nil and track.title ~= "" and not file_title(track) and track.title)
+            or ("Track " .. track.id)
+        items[#items + 1] = {
+            id = track.id, flag = d.flag, badge = d.badge, name = name, native = d.native,
+            details = details(track, name), current = track.selected, jellyfin = jellyfin,
+        }
+    end
+    -- Jellyfin's player can't play without audio: no "No audio" there.
+    if kind == "sub" or not jellyfin then
+        local off = { id = jellyfin and -1 or "no", off = true, badge = "OFF", name = kind == "sub" and "No subtitles" or "No audio",
+            details = "", current = off_now, jellyfin = jellyfin }
+        if kind == "sub" then table.insert(items, 1, off) else items[#items + 1] = off end
+    end
     return items
 end
 
@@ -292,10 +340,7 @@ local function render()
     local tx = x0 + pad + fs * 0.3
     for _, kind in ipairs(KINDS) do
         local label = TITLES[kind]
-        local count = 0
-        for _, t in ipairs(mp.get_property_native("track-list") or {}) do
-            if t.type == kind then count = count + 1 end
-        end
+        local count = #(tracks_of(kind))
         local tw = math.floor(fs * 0.62 * (#label + 4)) -- an estimate: no text metrics here
         local active = kind == menu.kind
         text(ev, tx, y0 + headH * 0.48, math.floor(fs * 1.05), active and "FFFFFF" or "B0B0B0", active and "00" or "40", active, label .. "  " .. count, 4)
@@ -363,7 +408,13 @@ local close
 local function pick(i)
     local item = menu and menu.items[i]
     if not item then return end
-    mp.set_property(menu.kind == "sub" and "sid" or "aid", tostring(item.id))
+    if item.jellyfin then
+        -- Jellyfin's player picks it: it loads an external subtitle, or
+        -- restarts a transcode for a burned-in one or another audio track.
+        mp.commandv("script-message", "nixbook-jellyfin-track", menu.kind, tostring(item.id))
+    else
+        mp.set_property(menu.kind == "sub" and "sid" or "aid", tostring(item.id))
+    end
     close()
 end
 
@@ -495,16 +546,28 @@ mp.add_key_binding(nil, "sub", function() open("sub") end)
 mp.observe_property("track-list", "native", function()
     if menu then refresh(menu.kind) end
 end)
-for _, prop in ipairs({ "aid", "sid" }) do
-    mp.observe_property(prop, "native", function()
-        if not menu then return end
-        local now = current_id(menu.kind)
-        for _, item in ipairs(menu.items) do
-            item.current = (item.id == "no" and now == nil) or item.id == now
+-- Another track picked elsewhere (a key, Jellyfin's web page): the mark
+-- moves, the list and the cursor stay.
+local function mark_current()
+    if not menu then return end
+    local tracks, off_now = tracks_of(menu.kind)
+    local selected = {}
+    for _, track in ipairs(tracks) do selected[track.id] = track.selected end
+    for _, item in ipairs(menu.items) do
+        if item.off then
+            item.current = off_now
+        else
+            item.current = selected[item.id] == true
         end
-        render()
-    end)
+    end
+    render()
 end
+for _, prop in ipairs({ "aid", "sid" }) do
+    mp.observe_property(prop, "native", mark_current)
+end
+mp.observe_property("user-data/jellyfin-tracks", "native", function()
+    if menu then refresh(menu.kind) end
+end)
 mp.observe_property("osd-dimensions", "native", function() if menu then render() end end)
 mp.register_event("end-file", function() close() end)
 
