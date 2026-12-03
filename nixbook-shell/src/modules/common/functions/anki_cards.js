@@ -125,7 +125,7 @@ function parseGrammar(text) {
     } catch (e) {
         return [];
     }
-    if (list && !Array.isArray(list)) list = list.items;
+    if (list && !Array.isArray(list)) list = list.items || (list.kind ? [list] : null);
     if (!Array.isArray(list)) return [];
     var out = [], seen = {};
     for (var i = 0; i < list.length; i++) {
@@ -219,7 +219,9 @@ function parseWords(text) {
         } catch (e) {
             list = null;
         }
-        if (list && !Array.isArray(list)) list = list.words;
+        // One word alone ({"word": …}): a list's brackets lost on qs's
+        // command line, or a caller sending one word.
+        if (list && !Array.isArray(list)) list = list.words || (list.word ? [list] : null);
         if (Array.isArray(list)) {
             var outJ = [], seenJ = {};
             for (var j = 0; j < list.length; j++) {
