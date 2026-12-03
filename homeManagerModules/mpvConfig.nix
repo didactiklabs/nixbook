@@ -12,9 +12,10 @@ let
   # icon dimmed while nothing is on), a gear left of it opening
   # mpv/quality.lua's quality menu (right click: the default again; only
   # drawn for a video with several qualities), and the audio and subtitle buttons
-  # opening mpv's own track picker (select.lua; right click: the next one)
-  # instead of stepping through the tracks. Its source has Windows line
-  # endings: made plain before the patch.
+  # opening the track menu (mpv/tracks.lua; right click: the next one)
+  # instead of stepping through the tracks; the bar steps aside while that
+  # menu is open. Its source has Windows line endings: made plain before the
+  # patch.
   modernx = pkgs.mpvScripts.modernx.overrideAttrs (old: {
     prePatch = (old.prePatch or "") + ''
       sed -i 's/\r$//' modernx.lua
@@ -67,12 +68,51 @@ let
     src = ./mpv;
     scriptPath = "quality.lua";
   };
+  # The audio and subtitle menu with each track's flag (mpv/tracks.lua).
+  # libass (mpv's text) can't draw colour emoji, so the flags of flag-icons
+  # (MIT) become ASS vector drawings (mpv/flags-to-ass.py, after usvg), and
+  # the languages come from CLDR through babel (mpv/languages-to-lua.py):
+  # names, own names, the flag of each.
+  flagIcons = pkgs.fetchFromGitHub {
+    owner = "lipis";
+    repo = "flag-icons";
+    tag = "v7.6.0";
+    sha256 = "1dknys0z554cc352sp7390a312l201lymyvdcgk9495dcbidjwa5";
+  };
+  trackMenuData =
+    pkgs.runCommand "mpv-track-menu-data"
+      {
+        nativeBuildInputs = [
+          pkgs.resvg
+          (pkgs.python3.withPackages (ps: [
+            ps.shapely
+            ps.numpy
+            ps.babel
+          ]))
+        ];
+      }
+      ''
+        mkdir svg
+        for f in ${flagIcons}/flags/4x3/*.svg; do
+          # The flags have no text: no fonts needed.
+          usvg --skip-system-fonts "$f" "svg/$(basename "$f")"
+        done
+        python3 ${./mpv/flags-to-ass.py} svg $out/flags
+        python3 ${./mpv/languages-to-lua.py} $out/flags $out/languages.lua
+      '';
+  tracks = pkgs.mpvScripts.buildLua {
+    pname = "nixbook-tracks";
+    version = "1";
+    src = ./mpv;
+    scriptPath = "tracks.lua";
+  };
   mpvScripts = with pkgs.mpvScripts; [
     thumbfast
     mpris
     modernx
     upscale
     quality
+    tracks
   ];
 in
 {
@@ -99,6 +139,13 @@ in
           shaders = "${shaders}";
           base = "CfL_Prediction.glsl";
           quality = cfg.desktopApps.mpvUpscaleQuality;
+        };
+        scriptOpts.tracks.data = "${trackMenuData}";
+        # mpv's own track pickers (select.lua, plain text) → the menu with
+        # the flags; modernx's audio and subtitle buttons open it too.
+        bindings = {
+          "g-a" = "script-binding tracks/audio";
+          "g-s" = "script-binding tracks/sub";
         };
         # mpv's yt-dlp hook lists every format of a YouTube video as a track
         # (all_formats, on by default), even those yt-dlp gives no codec for:

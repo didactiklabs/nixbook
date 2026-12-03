@@ -384,12 +384,13 @@ description (terminfo), as bash does, so they work in any terminal.
 
 ## mpv (and the Jellyfin player)
 
-Source: `homeManagerModules/mpv/upscale.lua` (`desktopApps`). Picture modes,
-off until asked. modernx's control bar has the same as menus: the **HD**
-button (left of info) opens the picture menu (right click: upscaling off),
-and the **audio** and **subtitle** buttons open a list of the tracks to pick
-from (right click: the next track). On AZERTY, Ctrl and the digit-row key
-(`&` `é` `"` `'` `(` … `à`) work too.
+Source: `homeManagerModules/mpv/upscale.lua` and `tracks.lua`
+(`desktopApps`). Picture modes, off until asked. modernx's control bar has
+the same as menus: the **HD** button (left of info) opens the picture menu
+(right click: upscaling off), and the **audio** and **subtitle** buttons open
+the track menu, each track with its language's flag (right click: the next
+track). On AZERTY, Ctrl and the digit-row key (`&` `é` `"` `'` `(` … `à`)
+work too.
 
 | Keybind  | Action                                                      |
 | -------- | ----------------------------------------------------------- |
@@ -400,6 +401,17 @@ from (right click: the next track). On AZERTY, Ctrl and the digit-row key
 | `Ctrl+5` | Sharpen: a bit of bite for soft sources (adaptive-sharpen)  |
 | `Ctrl+0` | Upscaling off                                               |
 | `Ctrl+M` | Smooth motion on/off (frame interpolation, with any mode)   |
+| `g` `a`  | Track menu: audio                                           |
+| `g` `s`  | Track menu: subtitles                                       |
+
+In the track menu:
+
+| Keybind                 | Action                                |
+| ----------------------- | ------------------------------------- |
+| `↑` / `↓`, wheel        | Move (`PgUp` `PgDn` `Home` `End` too) |
+| `←` / `→`, `Tab`        | Switch between audio and subtitles    |
+| `Enter`, click          | Pick the track                        |
+| `Esc`, `q`, right click | Close (or a click beside the menu)    |
 
 ---
 
