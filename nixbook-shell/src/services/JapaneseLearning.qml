@@ -158,7 +158,7 @@ Singleton {
             if (!Anki.enabled) return "error: Anki is off (Settings > Apps & accounts > Anki)";
             if (!Translation.japaneseOn) return "error: Japanese learning is off (Settings > General > Language > Interface in Japanese)";
             const list = AnkiCards.parseWords(words);
-            if (list.length === 0) return "error: no words";
+            if (list.length === 0) return /^\s*[\[{]/.test(words) ? "error: not a valid JSON list (send the whole list as one string)" : "error: no words";
             const r = Anki.addWords(list);
             return Anki.connected ? `ok: ${r.queued} words sent to Anki (${AnkiCards.practiceDeck(Anki.japaneseDeck)})`
                 : `ok: ${r.queued} words kept; they go into Anki (${AnkiCards.practiceDeck(Anki.japaneseDeck)}) when it is open`;

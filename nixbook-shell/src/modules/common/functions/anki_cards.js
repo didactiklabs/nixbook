@@ -237,6 +237,9 @@ function parseWords(text) {
             }
             return outJ.slice(0, 50);
         }
+        // Text that starts like JSON but isn't (cut short, a piece of
+        // it): never read as words, or each "field":"value" becomes a card.
+        return [];
     }
     var parts = /[;\n|]/.test(s) ? s.split(/[;\n]+/) : s.split(/[\s,、]+/);
     var out = [], seen = {};
