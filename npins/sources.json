@@ -421,10 +421,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v1.2.1",
-      "revision": "d0f0399a5ff8cd1d81325a033f0b2d8864d665f6",
-      "url": "https://api.github.com/repos/rtk-ai/rtk/tarball/refs/tags/v1.2.1",
-      "hash": "sha256-sfx7rfoiXgnaqW0Gq5fiQqKY2NsSO7rwmxWxqTgkzbQ="
+      "version": "v1.3.0",
+      "revision": "b3693b49c56ce2bf8d6529600a8a586345a6f226",
+      "url": "https://api.github.com/repos/rtk-ai/rtk/tarball/refs/tags/v1.3.0",
+      "hash": "sha256-xLHs8+kw9hSGbenKBryCSpkLsYB5LseqBpLV/XCyAd0="
     },
     "rust-overlay": {
       "type": "Git",
