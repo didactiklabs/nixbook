@@ -362,10 +362,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v1.3.3",
-      "revision": "4b6b5351f9c67500a0b00cd4b981f1fe04653ae5",
-      "url": "https://api.github.com/repos/openchoreo/openchoreo/tarball/refs/tags/v1.3.3",
-      "hash": "sha256-PUnGDwcf2pDPGqBFSNa6LuhhjtY4Tc/oEP/Fl4SdVSo="
+      "version": "v1.3.4",
+      "revision": "718baf2481176b97bb54410af6a5bd34d5d4b668",
+      "url": "https://api.github.com/repos/openchoreo/openchoreo/tarball/refs/tags/v1.3.4",
+      "hash": "sha256-O2Ppi3cPK03Gt5iWdpfmtEOqHIRTg01pmnpVhe2OqJw="
     },
     "opencode-manager": {
       "type": "Git",
