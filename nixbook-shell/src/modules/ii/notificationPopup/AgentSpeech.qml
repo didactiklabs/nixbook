@@ -168,7 +168,24 @@ Scope {
     PanelWindow {
         id: window
         visible: (root.item !== null || Initiative.stacked.length > 0) && !GlobalStates.screenLocked
-        screen: Quickshell.screens.find(s => s.name === WM.focusedMonitor?.name) ?? null
+        // Something is being written in the field: text, or a word still
+        // being composed by the input method (Mozc, Lotus: not in `text` until
+        // committed). It holds the bubble, its keyboard and its screen; the
+        // composing part used to count for nothing, so the bubble faded away
+        // in the middle of a word and took the text with it.
+        readonly property bool writing: input.text.length > 0 || input.preeditText.length > 0
+            || input.inputMethodComposing
+        // On the focused monitor, but not moved while something is being
+        // written: moving a layer surface remaps it.
+        readonly property var focusedScreen: Quickshell.screens.find(s => s.name === WM.focusedMonitor?.name) ?? null
+        property var shownScreen: null
+        function followFocus() {
+            if (!window.writing || window.shownScreen === null) window.shownScreen = window.focusedScreen
+        }
+        onFocusedScreenChanged: window.followFocus()
+        onWritingChanged: window.followFocus()
+        Component.onCompleted: window.followFocus()
+        screen: window.shownScreen
 
         WlrLayershell.namespace: "quickshell:agentSpeech"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -182,7 +199,7 @@ Scope {
         // surface let go of it (a screenshot's region selector closing), its
         // field then counted as typing and it never faded.
         property bool grab: false
-        readonly property bool wantsKeys: hover.hovered || input.text.length > 0
+        readonly property bool wantsKeys: hover.hovered || window.writing
         WlrLayershell.keyboardFocus: MakeWay.active ? WlrKeyboardFocus.None
             : window.grab ? WlrKeyboardFocus.Exclusive : window.wantsKeys ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         // Only the card takes clicks; none while an agent works underneath.
@@ -204,10 +221,11 @@ Scope {
         }
         implicitWidth: 404
         implicitHeight: stackColumn.y + stackColumn.implicitHeight + 24
+        // Hidden (locked, put away): what was written stays, as a draft for
+        // when it shows again (it is cleared once sent).
         onVisibleChanged: if (!visible) {
             window.grab = false
             input.focus = false
-            input.text = ""
         }
 
         Connections {
@@ -246,7 +264,7 @@ Scope {
                 // Held: hovered, answering, something typed in it, or called up
                 // with the keys (Mod+C). A field merely focused doesn't hold it.
                 readonly property bool held: hover.hovered || root.responding || MakeWay.active
-                    || input.text.length > 0 || window.grab
+                    || window.writing || window.grab
                 onHeldChanged: if (held) card.stayOn()
                 function stayOn() {
                     if (!leave.running) return
@@ -768,13 +786,14 @@ Scope {
                                         : root.conversing || Initiative.isAsk(root.item) ? Translation.tr("Message DAI…")
                                         : Translation.tr("Answer DAI…")
                                     onActiveFocusChanged: {
-                                        Initiative.typing = activeFocus || text.length > 0
+                                        Initiative.typing = activeFocus || window.writing
                                         if (activeFocus) {
                                             Initiative.markRead()
                                             Initiative.prepare()
                                         }
                                     }
-                                    onTextChanged: Initiative.typing = activeFocus || text.length > 0
+                                    onTextChanged: Initiative.typing = activeFocus || window.writing
+                                    onPreeditTextChanged: Initiative.typing = activeFocus || window.writing
                                     Keys.onPressed: event => {
                                         if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) {
                                             event.accepted = true
