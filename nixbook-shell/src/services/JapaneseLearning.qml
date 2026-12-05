@@ -47,7 +47,9 @@ Singleton {
         const code = root.baseLanguageCode();
         const lang = root.baseLanguageName();
         // Their Anki cards (front — back), weakest first; the kana ones apart.
-        const cards = Anki.enabled ? Anki.practiceCards : [];
+        // Through the chat's privacy mask when it is on (Anki.promptCards):
+        // this goes to the model like a message.
+        const cards = Anki.enabled ? Anki.promptCards : [];
         const form = c => c.back ? `${c.front} — ${c.back}` : c.front;
         const kana = cards.filter(c => AnkiCards.isKanaCard(c)).slice(0, 24);
         const words = cards.filter(c => !AnkiCards.isKanaCard(c));

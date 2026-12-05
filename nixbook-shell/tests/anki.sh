@@ -75,6 +75,7 @@ counts_out=$(read_anki counts '{"deck":"Japanese"}')
 history_out=$(read_anki history '{"days":3}')
 progress_out=$(read_anki progress '{"deck":"Japanese","days":7}')
 recent_out=$(read_anki recent '{"deck":"Japanese"}')
+widget_out=$(read_anki widget '{"deck":"Japanese","days":3,"recent":"Japanese"}')
 after=$(stat -c %Y-%s "$tmp/Anki2/User 1/collection.anki2")
 
 # The fake GitHub.
@@ -94,7 +95,7 @@ fetch_out=$(NIXBOOK_ANKI_GITHUB_API="http://127.0.0.1:$gh_port" "$fetch/bin/nixb
 nodeck_out=$(NIXBOOK_ANKI_GITHUB_API="http://127.0.0.1:$gh_port" "$fetch/bin/nixbook-anki-fetch" someone/nodeck "$tmp/fetched/none.apkg" || true)
 bad_out=$("$fetch/bin/nixbook-anki-fetch" 'not a repo' "$tmp/fetched/x.apkg" || true)
 
-COUNTS_OUT="$counts_out" HISTORY_OUT="$history_out" PROGRESS_OUT="$progress_out" RECENT_OUT="$recent_out" \
+COUNTS_OUT="$counts_out" HISTORY_OUT="$history_out" PROGRESS_OUT="$progress_out" RECENT_OUT="$recent_out" WIDGET_OUT="$widget_out" \
   UNTOUCHED="$([ "$before" = "$after" ] && echo yes || echo no)" ADDON="$shell/anki-addon/__init__.py" TMP="$tmp" FETCH_OUT="$fetch_out" NODECK_OUT="$nodeck_out" BAD_OUT="$bad_out" \
   PYTHONPATH=$site "$python/bin/python3" -P - <<'PY'
 import importlib.util, json, os, sys, types
@@ -204,6 +205,13 @@ check("reader: progress (streak, the cards' states)", pr["streakDays"] == 1 and 
       and pr["cardsReviewed"] == 1, pr)
 rc = json.loads(os.environ["RECENT_OUT"])["result"]
 check("reader: the recent cards, cardsInfo's shape", len(rc) == 1 and "Front" in rc[0]["fields"], rc)
+w = json.loads(os.environ["WIDGET_OUT"])["result"]
+check("reader: the widget's refresh in one run: counts, decks, history, recent",
+      w["counts"] == r["counts"] and w["decks"] == r["decks"] and w["history"] == h and len(w["recent"]) == 1
+      and w["collection"].endswith("User 1/collection.anki2"), w)
+import datetime, time
+midnight = datetime.datetime.combine(datetime.date.today() + datetime.timedelta(days=1), datetime.time()).timestamp()
+check("reader: validUntil, by the next day at the latest", time.time() < w["validUntil"] <= midnight, w["validUntil"])
 check("reader: the user's collection untouched", os.environ["UNTOUCHED"] == "yes")
 col.close()
 sys.exit(1 if failed else 0)
@@ -315,6 +323,46 @@ check("japanese: the made decks have their own new cards a day", deck and deck.g
 again = j.sync(col, {"休": "another story"})
 check("japanese: synced again, nothing made twice, the story kept", again == {"kanaWords": 0, "kanji": 0}
       and col.get_note(k.id)["Story"] == "A person leaning on a tree: resting.", again)
+# Nothing changed since: skipped, the word notes not even read.
+real_word_notes = j.word_notes
+j.word_notes = lambda col: (_ for _ in ()).throw(AssertionError("read"))
+try:
+    skipped = j.sync(col)
+    check("japanese: the collection unchanged since the last sync: skipped", skipped == {"kanaWords": 0, "kanji": 0}, skipped)
+except AssertionError:
+    check("japanese: the collection unchanged since the last sync: skipped", False, "word notes read")
+finally:
+    j.word_notes = real_word_notes
+
+# The reviewer's cache: dropped only by an answer on a kana or Kanji card.
+j.cache.get(col)
+j.cache.answered(None, yasumu.cards()[0], 3)
+kept = j.cache.know is not None
+kana_card = col.get_card(col.find_cards('"note:nixbook Kana"')[0])
+j.cache.answered(None, kana_card, 3)
+check("japanese: a word card answered keeps what it knows, a kana card's answer reads it again",
+      kept and j.cache.know is None)
+
+# The settings: config.json read again only when it changed.
+os.makedirs(os.path.join(tmp, "config", "nixbook-shell"), exist_ok=True)
+cfg = os.path.join(tmp, "config", "nixbook-shell", "config.json")
+with open(cfg, "w") as f:
+    f.write('{"language": {"japanese": {"ankiDeck": "日本語"}}}')
+first = j.settings()["deck"]
+real_open = open
+opened = []
+import builtins
+builtins.open = lambda *a, **kw: (opened.append(a[0]), real_open(*a, **kw))[1]
+try:
+    j.settings()
+finally:
+    builtins.open = real_open
+with open(cfg, "w") as f:
+    f.write('{"language": {"japanese": {"ankiDeck": "Nihongo", "readingHelp": false}}}')
+second = j.settings()
+check("japanese: the settings cached until config.json changes", first == "日本語" and opened == []
+      and second["deck"] == "Nihongo" and second["readingHelp"] is False, (first, opened, second))
+os.remove(cfg)
 
 col.db.execute("update cards set type = 2, queue = 2, ivl = 9 where nid = ?", k.id)
 know = j.knowledge(col)

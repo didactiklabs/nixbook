@@ -95,7 +95,7 @@
 +    -- nothing is on
 +    ne = new_element('tog_upscale', 'button')
 +    ne.content = function ()
-+        local u = mp.get_property_native('user-data/upscale') or {}
++        local u = nixbook_upscale
 +        if (u.mode or 0) == 0 and not u.smooth then
 +            return '{\\alpha&H90&}' .. icons.upscale
 +        end
@@ -104,7 +104,7 @@
 +    ne.visible = (osc_param.playresx >= 650)
 +    ne.tooltip_style = osc_styles.Tooltip
 +    ne.tooltipF = function ()
-+        local u = mp.get_property_native('user-data/upscale') or {}
++        local u = nixbook_upscale
 +        local msg = 'Picture: ' .. ((u.mode or 0) == 0 and 'upscaling off' or u.name)
 +        if u.smooth then msg = msg .. ', smooth motion' end
 +        return msg .. ' (click: menu, right click: upscaling off)'
@@ -120,13 +120,13 @@
 +    -- qualities (YouTube…); not drawn for the others
 +    ne = new_element('tog_quality', 'button')
 +    ne.content = function ()
-+        local q = mp.get_property_native('user-data/quality') or {}
++        local q = nixbook_quality
 +        return q.available and icons.quality or ''
 +    end
 +    ne.visible = (osc_param.playresx >= 700)
 +    ne.tooltip_style = osc_styles.Tooltip
 +    ne.tooltipF = function ()
-+        local q = mp.get_property_native('user-data/quality') or {}
++        local q = nixbook_quality
 +        if not q.available then return '' end
 +        return 'Quality: ' .. (q.name or '') .. (q.default and ' (the default)' or '')
 +            .. ' (click: menu, right click: the default)'
@@ -197,7 +197,7 @@
      state.enabled = enable
      if enable then
          do_enable_keybindings()
-@@ -2377,6 +2472,37 @@
+@@ -2377,6 +2472,50 @@
      request_init()
  end)
  
@@ -211,6 +211,19 @@
 +    return #state[kind]
 +end
 +mp.observe_property('user-data/jellyfin-tracks', 'native', request_init)
++
++-- nixbook: the HD and gear buttons' state (upscale.lua, quality.lua), kept
++-- here as it changes: their content is read at each redraw of the bar
++-- (dozens a second while it shows), a property read each time.
++nixbook_upscale, nixbook_quality = {}, {}
++mp.observe_property('user-data/upscale', 'native', function(_, value)
++    nixbook_upscale = type(value) == 'table' and value or {}
++    request_tick()
++end)
++mp.observe_property('user-data/quality', 'native', function(_, value)
++    nixbook_quality = type(value) == 'table' and value or {}
++    request_tick()
++end)
 +
 +-- nixbook: the track menu (tracks.lua) takes the mouse and the keyboard
 +-- while it is open: the bar steps aside (its sections would come back on

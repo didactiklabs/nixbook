@@ -268,16 +268,15 @@ def t_youtube_music_player(ctx, args):
                      ("" if len(names) == 1 else ", ".join(names[:12]) + (f" and {len(names) - 12} more" if len(names) > 12 else "") + ". ")
                      + "YouTube Music can't bring a deleted playlist back.",
                      key="ytmusic:delete", label="Delete your YouTube Music playlists")
-        done, failed = [], {}
-        for pid in pids:
-            try:
-                ytmusic_call("delete", pid)
-                done.append(pid)
-                YTMP_PLAYLISTS.pop(pid, None)
-            except ToolError as e:
-                failed[pid] = str(e)
-        if failed and not done:
-            raise ToolError("; ".join(f"{p}: {e}" for p, e in failed.items())[:500])
+        # All in one nixbook-ytmusic run (it reads the library once to
+        # check them); none deleted is its error.
+        got = ytmusic_call("delete", *pids, timeout=60 + 6 * len(pids))
+        if len(pids) == 1:
+            done, failed = pids, {}
+        else:
+            done, failed = list(got.get("deleted") or []), dict(got.get("failed") or {})
+        for pid in done:
+            YTMP_PLAYLISTS.pop(pid, None)
         return [text({"ok": not failed, "deleted": done, **({"failed": failed} if failed else {})})]
     if action in ("remove", "rename"):
         pid = as_str(args, "playlist", max_len=64, pattern=YT_PLAYLIST)

@@ -68,22 +68,38 @@ DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kanji.json")
 # ---------------------------------------------------------------- settings
 
 
+# The last answer, read again only when config.json changed (its mtime and
+# size): asked for each card shown, and the file is the shell's whole
+# configuration (~35 KB of JSON).
+_settings = {"stamp": None, "value": None}
+
+
 def settings():
     """language.japanese.{ankiDeck, readingHelp, practiceDecks} and
     language.ui from the shell's config.json."""
     base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    path = os.path.join(base, "nixbook-shell", "config.json")
     try:
-        with open(os.path.join(base, "nixbook-shell", "config.json")) as f:
+        st = os.stat(path)
+        stamp = (path, st.st_mtime_ns, st.st_size)
+    except OSError:
+        stamp = (path, None, None)
+    if _settings["stamp"] == stamp and _settings["value"] is not None:
+        return _settings["value"]
+    try:
+        with open(path) as f:
             lang = (json.load(f) or {}).get("language") or {}
     except (OSError, ValueError):
         lang = {}
     ja = lang.get("japanese") or {}
-    return {
+    value = {
         "deck": (ja.get("ankiDeck") or "").strip() or "Japanese",
         "readingHelp": ja.get("readingHelp") is not False,
         "practiceDecks": ja.get("practiceDecks") is not False,
         "ui": lang.get("ui") or "",
     }
+    _settings["stamp"], _settings["value"] = stamp, value
+    return value
 
 
 # ---------------------------------------------------------------- kana
@@ -198,11 +214,14 @@ class Knowledge:
     interval in days} for cards studied; `cards` the kana with a card at
     all (known or not)."""
 
-    def __init__(self, kana=None, kanji=None, kana_cards=None, kanji_cards=None):
+    def __init__(self, kana=None, kanji=None, kana_cards=None, kanji_cards=None, mids=None):
         self.kana = kana or {}
         self.kanji = kanji or {}
         self.kana_cards = kana_cards if kana_cards is not None else set(self.kana)
         self.kanji_cards = kanji_cards if kanji_cards is not None else set(self.kanji)
+        # The note types it was read from (kana decks, Kanji): only an answer
+        # on one of their cards changes it.
+        self.mids = set(mids or ())
 
     @property
     def learning_kana(self):
@@ -379,7 +398,7 @@ def knowledge(col):
             kana_models[m["id"]] = ("one", names.index("kana"))
     mids = list(kana_models) + ([kanji_mid] if kanji_mid else [])
     if not mids:
-        return Knowledge()
+        return Knowledge(mids=())
     rows = col.db.all(
         "select c.ord, c.ivl, c.type, n.mid, n.flds from cards c join notes n on c.nid = n.id where n.mid in ("
         + ",".join(str(int(i)) for i in mids) + ")")
@@ -405,7 +424,7 @@ def knowledge(col):
         kana_cards.add(text)
         if ctype == 2:
             kana[text] = max(kana.get(text, 0), ivl)
-    return Knowledge(kana, kanji, kana_cards, kanji_cards)
+    return Knowledge(kana, kanji, kana_cards, kanji_cards, mids)
 
 
 def _strip(value):
@@ -553,7 +572,8 @@ def data():
 def word_notes(col):
     """Your word notes, the started ones first (in the order you first
     studied them), then the new ones in the order they come:
-    [{note id, model, fields: {name: value}, started}]"""
+    [{note id, model, fields: {name: value}, started}]. Read once per sync
+    (a revlog lookup per note), shared by both decks."""
     out = []
     for name, spec in WORD_MODELS.items():
         m = col.models.by_name(name)
@@ -588,8 +608,9 @@ def _audio(value):
     return " ".join(re.findall(r"\[sound:[^\]]+\]", value or ""))
 
 
-def sync_kana_words(col, base, know):
-    """New Kana words cards (→ how many)."""
+def sync_kana_words(col, base, know, words=None):
+    """New Kana words cards (→ how many). WORDS: word_notes(col), when
+    already read."""
     if not know.learning_kana:
         return 0
     m = ensure_model(col, KANA_WORD_MODEL, KANA_WORD_FIELDS, KANA_WORD_FRONT, KANA_WORD_BACK, "Read")
@@ -597,7 +618,7 @@ def sync_kana_words(col, base, know):
     have = _existing(col, KANA_WORD_MODEL, "Kana")
     room = PENDING - _pending(col, did)
     added = 0
-    for w in word_notes(col):
+    for w in (word_notes(col) if words is None else words):
         if room <= 0:
             break
         f, spec = w["fields"], w["spec"]
@@ -826,11 +847,12 @@ def kanji_fields(ch, word_list, ui):
     }
 
 
-def sync_kanji(col, base, ui, stories=None):
+def sync_kanji(col, base, ui, stories=None, words=None):
     """New Kanji cards for the kanji of the words you've started; the words
-    and stories of the existing ones brought up to date. → how many new."""
+    and stories of the existing ones brought up to date. → how many new.
+    WORDS: word_notes(col), when already read."""
     stories = {k: v for k, v in (stories or {}).items() if isinstance(k, str) and len(k) == 1 and isinstance(v, str)}
-    words = word_notes(col)
+    words = word_notes(col) if words is None else words
     started = [w for w in words if w["started"]]
     wanted = []
     for w in started:
@@ -877,13 +899,26 @@ def sync_kanji(col, base, ui, stories=None):
     return added
 
 
+# What the last sync saw: the collection (its path and modification time,
+# which every review, edit and note added moves) and the settings it used.
+# The same again with no stories to put in: nothing to make, and the sync
+# (on Anki's own thread, after each review session) is skipped.
+_last_sync = {"key": None}
+
+
 def sync(col, stories=None):
     s = settings()
     if not s["practiceDecks"]:
         return {"kanaWords": 0, "kanji": 0, "off": True}
+    key = (getattr(col, "path", ""), col.mod, s["deck"], s["ui"])
+    if not stories and _last_sync["key"] == key:
+        return {"kanaWords": 0, "kanji": 0}
     know = knowledge(col)
-    report = {"kanaWords": sync_kana_words(col, s["deck"], know),
-              "kanji": sync_kanji(col, s["deck"], s["ui"], stories)}
+    words = word_notes(col)
+    report = {"kanaWords": sync_kana_words(col, s["deck"], know, words),
+              "kanji": sync_kanji(col, s["deck"], s["ui"], stories, words)}
+    # Read after: the notes it added moved it.
+    _last_sync["key"] = (getattr(col, "path", ""), col.mod, s["deck"], s["ui"])
     return report
 
 
@@ -904,6 +939,21 @@ class Cache:
     def drop(self, *_):
         self.know = None
 
+    def answered(self, reviewer, card, ease=None):
+        """reviewer_did_answer_card: dropped only when the card answered is
+        a kana or Kanji card (what it is read from); a word card answered
+        changes nothing it knows."""
+        know = self.know
+        if know is None:
+            return
+        try:
+            mid = card.note().mid
+        except Exception:  # noqa: BLE001 - not sure: read it again
+            self.know = None
+            return
+        if mid in know.mids:
+            self.know = None
+
 
 cache = Cache()
 
@@ -912,12 +962,14 @@ def card_will_show(text, card, kind, col):
     """Anki's card_will_show: the help on word cards."""
     if not kind.startswith(("review", "preview", "clayout")):
         return text
-    if not settings()["readingHelp"]:
-        return text
     try:
+        # The note type first: most cards shown aren't word cards, and need
+        # nothing else read.
         note = card.note()
         model = note.note_type()["name"]
         if model not in HELP_MODELS:
+            return text
+        if not settings()["readingHelp"]:
             return text
         know = cache.get(col)
         if not know.learning_kana:

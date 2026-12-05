@@ -239,6 +239,21 @@ gfields_py=$("$py" -I "$shell/scripts/anki-words.py" model grammar | "$py" -c "i
 gfields_js=$("$py" -c "import re; s=open('$shell/src/modules/common/functions/anki_cards.js').read(); m=re.search(r'var GRAMMAR_FIELDS = \[(.*?)\];', s, re.S); print(','.join(re.findall(r'\"([^\"]+)\"', m.group(1))))")
 check "grammar: the same fields as the shell's (anki_cards.js)" "$gfields_py" "$gfields_js"
 
+# A clip that can't be made (ffmpeg failing): the word still added, without
+# audio, and the run ends well (a failed run is tried again, VOICEVOX and
+# all, so one bad clip used to keep the whole batch waiting).
+mkdir -p "$tmp/badbin"
+printf '#!/usr/bin/env bash\necho "ffmpeg broke" >&2\nexit 1\n' >"$tmp/badbin/ffmpeg"
+chmod +x "$tmp/badbin/ffmpeg"
+set +e
+broken=$(printf '%s' '{"deck": "Japanese::DAI practice", "words": [{"word": "猫", "reading": "ねこ", "meaning": "cat"}]}' |
+  PATH="$tmp/badbin:$PATH" "$py" -I "$shell/scripts/anki-words.py" add 2>/dev/null)
+code=$?
+set -e
+check "ffmpeg failing: exit 0, the word added without audio" "0 1 0 True" \
+  "$code $(printf '%s' "$broken" | "$py" -c "import json,sys; r=json.load(sys.stdin); print(r['added'], r['failed'], r['words'][0]['audio'].startswith('none: VOICEVOX'))")"
+check "  its card has no sound" "" "$(n "m['猫']['fields']['Word Audio']")"
+
 set +e
 closed=$(printf '%s' "$words" | NIXBOOK_ANKI_URL="http://127.0.0.1:1" "$py" -I "$shell/scripts/anki-words.py" add)
 code=$?

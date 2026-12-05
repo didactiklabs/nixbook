@@ -591,7 +591,7 @@ class ToolError(Exception):
     """A refusal or failure reported to the agent (isError: true)."""
 
 
-def run(argv, *, input=None, timeout=10, check=True, binary=False, env=None):
+def run(argv, *, input=None, timeout=10, check=True, binary=False, env=None, preexec_fn=None):
     exe = shutil.which(argv[0])
     if not exe:
         raise ToolError(f"`{argv[0]}` is not installed or not on PATH")
@@ -603,6 +603,7 @@ def run(argv, *, input=None, timeout=10, check=True, binary=False, env=None):
             timeout=timeout,
             text=not binary and not isinstance(input, bytes),
             env=env,
+            preexec_fn=preexec_fn,
         )
     except subprocess.TimeoutExpired:
         raise ToolError(f"`{argv[0]}` timed out")

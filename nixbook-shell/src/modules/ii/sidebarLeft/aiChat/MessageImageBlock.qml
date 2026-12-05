@@ -110,9 +110,11 @@ Item {
                 asynchronous: true
                 cache: false
                 fillMode: Image.PreserveAspectFit
-                // Decoded at most 1600 px wide (a big screenshot), never
+                // Decoded at most 1600 px wide and high (a big screenshot, a
+                // very tall picture: it is shown 480 high at most), never
                 // upscaled: a smaller picture keeps its size.
                 sourceSize.width: 1600
+                sourceSize.height: 1600
                 smooth: true
                 mipmap: true
             }

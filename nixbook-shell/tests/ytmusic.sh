@@ -321,6 +321,20 @@ remove PLmine song2222222/SETB
 rename PLmine Night City Drive
 delete PLtheirs
 delete PLmine" "$(cat "$tmp/ytm-edits.log")"
+# Several in one run (the library read once at the end, for those YouTube
+# Music answered without a status); one refused doesn't stop the others.
+: >"$tmp/ytm-edits.log"
+expect "delete: several in one run, each said" \
+  '{"ok": false, "deleted": ["PLmine", "PLother"], "failed": {"PLtheirs": "YouTube Music didn'"'"'t delete it (is the playlist yours?)"}}' \
+  "$(ya delete PLmine PLtheirs PLother PLmine)"
+expect "delete: several, each asked once" "delete PLmine
+delete PLtheirs
+delete PLother" "$(cat "$tmp/ytm-edits.log")"
+: >"$tmp/ytm-edits.log"
+expect "delete: Liked Music among several refused, nothing asked" "1 0" "$(
+  ya delete PLmine LM >/dev/null
+  echo $? "$(wc -l <"$tmp/ytm-edits.log")"
+)"
 # A session gone stale: renewed from the browser it came from (Zen, its
 # most recent login of the same account), then the add done.
 : >"$tmp/ytm-edits.log"
@@ -826,7 +840,7 @@ expect "watch under niri: the column is maximized instead of mpv's own request" 
 # the playback ping once it really played, the stretch heard since the last
 # ping, `final=1` (YouTube: the whole video watched) only past 90 %.
 cat >"$tmp/history-test.py" <<'PY'
-import importlib.util, sys, time, urllib.parse
+import importlib.util, os, sys, time, urllib.parse
 spec = importlib.util.spec_from_file_location("ytm", sys.argv[1])
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
@@ -836,9 +850,11 @@ TRACKING = {"videostatsPlaybackUrl": {"baseUrl": "https://s.youtube.com/api/stat
             "videostatsWatchtimeUrl": {"baseUrl": "https://s.youtube.com/api/stats/watchtime?docid={}"}}
 
 
+asked = []
+
+
 def player(vid, cookie):
-    if sys.argv[2] == "off":
-        raise SystemExit("asked YouTube with the history off")
+    asked.append(vid)
     return {"videoDetails": {"lengthSeconds": "200"},
             "playbackTracking": {k: {"baseUrl": v["baseUrl"].format(vid)} for k, v in TRACKING.items()}}
 
@@ -853,7 +869,9 @@ m.youtube_player, m.youtube_ping = player, ping
 h = m.WatchHistory(client="WEB")
 if sys.argv[2] == "off":
     h.begin("vidAAAAAAAA")
+    h.progress(30, final=True)
     time.sleep(0.5)
+    print("asked" if asked or sent else "never asked")
     sys.exit(0)
 for step in (lambda: h.begin("vidAAAAAAAA"),
              lambda: h.progress(3, final=True),     # too short: nothing
@@ -865,6 +883,29 @@ for step in (lambda: h.begin("vidAAAAAAAA"),
     step()
     time.sleep(0.3)
 print(" ".join(sent))
+# A song skipped before HISTORY_MIN: its player answer never asked. One that
+# played to its end without a ping: asked then, and watched.
+sent.clear()
+for step in (lambda: h.begin("vidCCCCCCCC"), lambda: h.progress(3, final=True),
+             lambda: h.begin("vidDDDDDDDD"), lambda: h.done()):
+    step()
+    time.sleep(0.3)
+print(" ".join(asked), "|", " ".join(sent))
+# Tracking links: the session goes only to YouTube's own hosts.
+print(" ".join(str(bool(m.youtube_link(u))) for u in (
+    "https://s.youtube.com/api/stats/playback?x=1", "https://music.youtube.com/api/stats/watchtime",
+    "https://youtube.com/api/stats/x", "https://s.youtube.com.evil.example/api", "http://s.youtube.com/api",
+    "https://evil.example/?u=https://s.youtube.com/", "https://notyoutube.com/api")))
+# Turned off while a video plays: nothing more is sent for it.
+sent.clear()
+h.begin("vidEEEEEEEE")
+h.progress(30, final=True)
+time.sleep(0.3)
+before = len(sent)
+os.environ["NIXBOOK_YTMUSIC_HISTORY"] = "0"
+h.progress(60, final=True)
+time.sleep(0.3)
+print(before, len(sent))
 m.save_position("vidAAAAAAAA", 90, 200)
 m.save_position("vidBBBBBBBB", 190, 200)
 m.save_position("vidCCCCCCCC", 4, 200)
@@ -875,10 +916,67 @@ history="$(NIXBOOK_YTMUSIC_HISTORY=1 "$py" -P "$tmp/history-test.py" "$script" o
 expect "history: played once heard, the stretch since the last ping, watched only near the end" \
   "playback:docid=vidAAAAAAAA watchtime:docid=vidAAAAAAAA,st=0.000,et=30.000 watchtime:docid=vidAAAAAAAA,st=30.000,et=90.000 playback:docid=vidBBBBBBBB watchtime:docid=vidBBBBBBBB,st=0.000,et=185.000,final=1" \
   "$(head -1 <<<"$history")"
+expect "history: the player answer asked only once something is sent; a song heard to its end without a ping, watched" \
+  "vidAAAAAAAA vidBBBBBBBB vidDDDDDDDD | playback:docid=vidDDDDDDDD watchtime:docid=vidDDDDDDDD,st=0.000,et=199.000,final=1" \
+  "$(sed -n 2p <<<"$history")"
+expect "history: tracking links kept only for YouTube's hosts (the session goes with them)" \
+  "True True True False False False False" "$(sed -n 3p <<<"$history")"
+expect "history: turned off while a video plays, nothing more sent" "2 2" "$(sed -n 4p <<<"$history")"
 expect "positions: resumed where left, not finished nor barely started ones" "90 0 0 0" "$(tail -1 <<<"$history")"
-off=0
-NIXBOOK_YTMUSIC_HISTORY=0 "$py" -P "$tmp/history-test.py" "$script" off 2>/dev/null || off=$?
-expect "history off: YouTube never asked" "0" "$off"
+expect "history off: YouTube never asked" "never asked" \
+  "$(NIXBOOK_YTMUSIC_HISTORY=0 "$py" -P "$tmp/history-test.py" "$script" off 2>/dev/null)"
+
+# watch's video followed (video_history): every request of a look sent at
+# once, only `path` and `pause` while it is paused, its position saved every
+# POSITION_EVERY s of playing, at once on a pause, and at the end.
+cat >"$tmp/video-history-test.py" <<'PY'
+import importlib.util, json, os, socket, sys, threading
+spec = importlib.util.spec_from_file_location("ytm", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+m.VIDEO_POLL = 0.02
+saves, asked = [], []
+m.save_position = lambda vid, pos, length: saves.append(f"{vid}@{pos:g}")
+# (paused, time-pos) per look; the connection closed after the last.
+frames = [(False, 10), (False, 30), (False, 75), (True, 80), (True, 80), (True, 80), (False, 85), (False, 100)]
+path = os.path.join(sys.argv[2], "mpv.sock")
+srv = socket.socket(socket.AF_UNIX)
+srv.bind(path)
+srv.listen(1)
+
+
+def serve():
+    conn, _ = srv.accept()
+    frame, buf = -1, b""
+    while True:
+        chunk = conn.recv(65536)
+        if not chunk:
+            return
+        buf += chunk
+        while b"\n" in buf:
+            line, buf = buf.split(b"\n", 1)
+            msg = json.loads(line)
+            prop = msg["command"][1]
+            if prop == "path":
+                frame += 1
+                if frame == len(frames):
+                    conn.close()
+                    return
+            asked.append(prop)
+            paused, pos = frames[frame]
+            data = {"path": "https://www.youtube.com/watch?v=vidAAAAAAAA", "pause": paused, "time-pos": pos,
+                    "duration": 200, "eof-reached": False}[prop]
+            conn.sendall(json.dumps({"request_id": msg["request_id"], "error": "success", "data": data}).encode() + b"\n")
+
+
+threading.Thread(target=serve, daemon=True).start()
+m.video_history("vidAAAAAAAA", path)
+print(" ".join(saves), "|", asked.count("time-pos"), asked.count("pause"))
+PY
+mkdir -p "$tmp/vh"
+expect "video_history: saved after a minute played, at a pause and at the end; only pause asked while paused" \
+  "vidAAAAAAAA@75 vidAAAAAAAA@80 vidAAAAAAAA@100 | 6 8" \
+  "$(NIXBOOK_YTMUSIC_HISTORY=0 "$py" -P "$tmp/video-history-test.py" "$script" "$tmp/vh" 2>&1)"
 
 # -- A pause while mpv was let go (idle) ----------------------------------------------
 # The YouTube tab pauses the music before a video plays; when the player's mpv

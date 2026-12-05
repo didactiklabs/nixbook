@@ -234,7 +234,27 @@ ROUTINE_EVENT_FIELDS = ("event", "app", "name", "percent", "ext", "at", "minutes
 
 def assistant_servers():
     """The side panel's MCP servers ({name: {command, args, env}}): what a
-    routine may use beside the desktop."""
+    routine or a script may use beside the desktop. The shell publishes them
+    as its chat starts them (Ai.qml's activeMcpServers, in
+    $XDG_RUNTIME_DIR/nixbook-shell/assistant-servers.json): those turned off
+    left out (Apps it can use, SparkyFitness's own switch) and each with the
+    environment its settings give (a Jellyfin or Seerr address, the phone's
+    reading switch). Without the shell: assistant-mcp.json, those turned off
+    left out."""
+    rt = os.environ.get("XDG_RUNTIME_DIR")
+    try:
+        if not rt:
+            raise OSError("no runtime dir")
+        shown = os.path.join(rt, "nixbook-shell", "assistant-servers.json")
+        if os.stat(shown).st_uid != os.getuid():  # the shell's, nobody else's
+            raise OSError("not ours")
+        with open(shown, encoding="utf-8") as f:
+            servers = json.load(f).get("mcpServers")
+        if isinstance(servers, dict):
+            servers.pop("desktop", None)
+            return {k: v for k, v in servers.items() if isinstance(v, dict) and v.get("command")}
+    except (OSError, ValueError, AttributeError):
+        pass
     path = os.path.join(xdg("XDG_CONFIG_HOME", "~/.config"), "nixbook-shell", "assistant-mcp.json")
     try:
         with open(path, encoding="utf-8") as f:
@@ -248,7 +268,19 @@ def assistant_servers():
             off = set(((json.load(f).get("ai") or {}).get("claudeCode") or {}).get("mcpServersOff") or [])
     except (OSError, ValueError, AttributeError):
         off = set()
+    # SparkyFitness only while turned on (as the chat).
+    if not shell_setting("sparkyFitness.enable", False):
+        off.add("sparkyfitness")
     return {k: v for k, v in servers.items() if isinstance(v, dict) and v.get("command") and k not in off}
+
+
+def server_env(server):
+    """The environment another MCP server starts with: this one's, without
+    what is this server's own (NIXBOOK_DESKTOP_MCP_*: the helper's token,
+    which unmasks every placeholder), and the server's own settings."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("NIXBOOK_DESKTOP_MCP_")}
+    env.update({k: str(v) for k, v in (server.get("env") or {}).items()})
+    return env
 
 
 def routine_when(when):
@@ -541,7 +573,7 @@ def routine_ask(r, why=""):
 def mcp_call(server, tool_name, args, timeout=60):
     """One tool call to a stdio MCP server, as a client: start it, initialize,
     call, stop. The result's text."""
-    env = dict(os.environ, **{k: str(v) for k, v in (server.get("env") or {}).items()})
+    env = server_env(server)
     try:
         proc = subprocess.Popen([server["command"], *[str(a) for a in server.get("args") or []]],
                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,

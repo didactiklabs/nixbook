@@ -780,6 +780,48 @@ Singleton {
         if (url.length > 0) env.SPARKYFITNESS_URL = url;
         return env;
     }
+    // The other MCP servers as the chat starts them: those turned off in
+    // Settings left out (ai.claudeCode.mcpServersOff; SparkyFitness without
+    // its own switch), each with the environment its settings give (the key
+    // itself each server reads from the keyring, so it never reaches a
+    // command line). Also published for the desktop server's code mode and
+    // routines (assistant-servers.json), so a script reaches exactly what the
+    // chat does, configured the same.
+    readonly property var activeMcpServers: {
+        const off = Config.options.ai.claudeCode.mcpServersOff ?? [];
+        // A loop: Qt's JavaScript engine has no Object.fromEntries.
+        const out = {};
+        for (const name of Object.keys(root.assistantMcpServers)) {
+            if (!off.includes(name)) out[name] = root.assistantMcpServers[name];
+        }
+        const withEnv = (name, env) => {
+            if (out[name]) out[name] = Object.assign({}, out[name], { env: Object.assign({}, out[name].env ?? {}, env) });
+        };
+        withEnv("immich", root.immichEnv);
+        withEnv("jellyfin", root.jellyfinEnv);
+        withEnv("seerr", root.seerrEnv);
+        // SparkyFitness only while turned on in Settings > Apps & accounts.
+        if (out.sparkyfitness && !(Config.options.sparkyFitness?.enable ?? false))
+            delete out.sparkyfitness;
+        withEnv("sparkyfitness", root.sparkyFitnessEnv);
+        // The phone's texts, notifications and contacts only with
+        // ai.phone.readMessages; sending needs no switch.
+        withEnv("phone", { KDECONNECT_MCP_READ: Config.options.ai.phone.readMessages ? "1" : "0" });
+        return out;
+    }
+    onActiveMcpServersChanged: publishServers.restart()
+    Timer {
+        id: publishServers
+        interval: 200
+        onTriggered: activeServersFile.setText(JSON.stringify({ mcpServers: root.activeMcpServers }))
+    }
+    FileView {
+        id: activeServersFile
+        path: `${Directories.runtimeTemp}/assistant-servers.json`
+        atomicWrites: true
+        blockLoading: false
+        printErrors: false
+    }
     FileView {
         id: assistantMcpFile
         path: `${Directories.shellConfig}/assistant-mcp.json`
@@ -872,34 +914,9 @@ Singleton {
         const desktop = root.currentTool !== "none" && root.desktopTools.length > 0;
         const connectors = root.claudeConnectorsSetting;
         const connectorsOff = connectors ? root.claudeConnectors.filter(c => root.connectorOff(c)) : [];
-        // Those turned off in Settings (ai.claudeCode.mcpServersOff) left out.
-        const off = Config.options.ai.claudeCode.mcpServersOff ?? [];
-        // A loop: Qt's JavaScript engine has no Object.fromEntries.
-        const extraServers = {};
-        if (root.currentTool !== "none") {
-            for (const name of Object.keys(root.assistantMcpServers)) {
-                if (!off.includes(name)) extraServers[name] = root.assistantMcpServers[name];
-            }
-        }
-        // Immich's server and key file are shell settings (ai.immich); the
-        // key itself the server reads from the keyring, so it never reaches
-        // this command line.
-        if (extraServers.immich) extraServers.immich = Object.assign({}, extraServers.immich, {
-            env: Object.assign({}, extraServers.immich.env ?? {}, root.immichEnv) });
-        if (extraServers.jellyfin) extraServers.jellyfin = Object.assign({}, extraServers.jellyfin, {
-            env: Object.assign({}, extraServers.jellyfin.env ?? {}, root.jellyfinEnv) });
-        if (extraServers.seerr) extraServers.seerr = Object.assign({}, extraServers.seerr, {
-            env: Object.assign({}, extraServers.seerr.env ?? {}, root.seerrEnv) });
-        // SparkyFitness only while turned on in Settings > Apps & accounts.
-        if (extraServers.sparkyfitness && !(Config.options.sparkyFitness?.enable ?? false))
-            delete extraServers.sparkyfitness;
-        if (extraServers.sparkyfitness) extraServers.sparkyfitness = Object.assign({}, extraServers.sparkyfitness, {
-            env: Object.assign({}, extraServers.sparkyfitness.env ?? {}, root.sparkyFitnessEnv) });
-        // The phone's texts, notifications and contacts only with
-        // ai.phone.readMessages; sending needs no switch.
-        if (extraServers.phone) extraServers.phone = Object.assign({}, extraServers.phone, {
-            env: Object.assign({}, extraServers.phone.env ?? {},
-                { KDECONNECT_MCP_READ: Config.options.ai.phone.readMessages ? "1" : "0" }) });
+        // The other MCP servers as the chat has them (activeMcpServers);
+        // none with the tools off.
+        const extraServers = root.currentTool !== "none" ? Object.assign({}, root.activeMcpServers) : {};
         const allowed = [...(desktop ? ["mcp__desktop"] : []),
             ...Object.keys(extraServers).map(name => `mcp__${name}`), ...configured,
             ...(attached.length > 0 ? [`Read(/${attached})`] : []), ...shellTools,
@@ -928,6 +945,9 @@ Singleton {
                 + " Do what you're asked the most direct way that needs no mouse or keyboard: a tool made for it (an MCP server's, the desktop tools that act without input: page_*, discord, slack, youtube_music, budget and budget_edit, ui_act, the window and shell tools"
                 + (shellTools.length > 0 ? ", or a command" : "")
                 + "); type, press keys or click only when none can, and the keyboard before the mouse."
+                // Code mode for everything: each tool call re-reads the whole
+                // conversation, a script's calls don't.
+                + " Code mode: any work of 3 tool calls or more, with any of your tools (the desktop's, and every other server's mcp__SERVER__TOOL as servers.SERVER.TOOL(...)), goes in ONE run_script; only what it prints comes back to you. Don't look tools up one by one before: inside the script, tools.catalog(), servers.list() and servers.SERVER.tools() say what there is and what it takes."
                 // Asked again by the server itself (a notification with Allow / No).
                 + " The discord tool's send and react, and a page_act that sends, pays or deletes (Send, Pay, Delete; Enter in Discord's or Slack's message box), act in the user's name: show exactly what and to whom first; the user is then asked to allow it in a notification (not for what they chose Always allow for there)." : "")
             // Its tools are all allowed (-p can't ask): what acts on the

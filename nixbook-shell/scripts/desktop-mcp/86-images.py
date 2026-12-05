@@ -11,6 +11,9 @@ AI_IMAGE_SVG_MAX = 400_000
 AI_IMAGE_WIDTH_DEFAULT = 900
 AI_IMAGE_WIDTH_MAX = 2400
 AI_IMAGE_KEEP = 400
+# The tallest picture drawn (4 widths at the widest), and what resvg may use.
+AI_IMAGE_HEIGHT_MAX = 4 * AI_IMAGE_WIDTH_MAX
+AI_IMAGE_MEMORY = 2 << 30
 # Fonts on a NixOS machine (resvg looks in the usual places only).
 AI_IMAGE_FONT_DIRS = ("/run/current-system/sw/share/X11/fonts", "~/.nix-profile/share/fonts",
                       "/etc/profiles/per-user/{user}/share/fonts", "~/.local/share/fonts")
@@ -40,6 +43,39 @@ def svg_refusal(svg):
     if re.search(r"@import", low):
         return "no @import in its styles"
     return ""
+
+
+def svg_aspect(svg):
+    """The root <svg>'s height over its width (viewBox, else width and
+    height), or None when it doesn't say."""
+    m = re.search(r"<svg\b[^>]*>", svg, re.I | re.S)
+    if not m:
+        return None
+    tag = m.group(0)
+
+    def attr(a):
+        v = re.search(rf"""\b{a}\s*=\s*["']([^"']*)""", tag, re.I)
+        return v.group(1) if v else None
+    box = attr("viewBox")
+    if box:
+        parts = re.split(r"[\s,]+", box.strip())
+        try:
+            w, h = float(parts[2]), float(parts[3])
+            return h / w if w > 0 and h > 0 else None
+        except (IndexError, ValueError):
+            pass
+    try:
+        w = float(re.match(r"[\d.]+", attr("width") or "").group())
+        h = float(re.match(r"[\d.]+", attr("height") or "").group())
+        return h / w if w > 0 and h > 0 else None
+    except (AttributeError, ValueError):
+        return None
+
+
+def resvg_limits():
+    import resource
+    with contextlib.suppress(ValueError, OSError):
+        resource.setrlimit(resource.RLIMIT_AS, (AI_IMAGE_MEMORY, AI_IMAGE_MEMORY))
 
 
 def ai_image_slug(name):
@@ -91,11 +127,24 @@ def t_make_image(ctx, args):
     width = args.get("width", AI_IMAGE_WIDTH_DEFAULT)
     if not isinstance(width, int) or isinstance(width, bool) or not 16 <= width <= AI_IMAGE_WIDTH_MAX:
         raise ToolError(f"`width` must be an integer from 16 to {AI_IMAGE_WIDTH_MAX}")
+    # A picture as tall as a scroll (viewBox 0 0 1 40 at 2400 wide: 96000
+    # px, resvg at 1.8 GB) isn't drawn.
+    aspect = svg_aspect(svg)
+    if aspect and width * aspect > AI_IMAGE_HEIGHT_MAX:
+        raise ToolError(f"it would be {round(width * aspect)} px tall; at most {AI_IMAGE_HEIGHT_MAX}: "
+                        "a smaller width or a wider viewBox")
     name = as_str(args, "name", max_len=120) if args.get("name") is not None else ""
     folder = ai_images_dir()
     os.makedirs(folder, mode=0o700, exist_ok=True)
     digest = hashlib.sha256((svg + str(width)).encode()).hexdigest()[:10]
-    base = os.path.join(folder, time.strftime("%Y%m%d-%H%M%S") + "-" + ai_image_slug(name) + "-" + digest)
+    # The file name without a person's name: `name` comes unmasked (the
+    # call's arguments get the real values back), and the path goes back
+    # to the model. The alt text keeps it: that is masked on its way back.
+    named = name
+    if named and privacy_on():
+        for start, end, _ in sorted(privacy_spans(named, privacy_vocab(), typed=True), reverse=True):
+            named = named[:start] + " " + named[end:]
+    base = os.path.join(folder, time.strftime("%Y%m%d-%H%M%S") + "-" + ai_image_slug(named) + "-" + digest)
     svg_path, png_path = base + ".svg", base + ".png"
     with open(svg_path, "w", encoding="utf-8") as f:
         f.write(svg)
@@ -108,7 +157,8 @@ def t_make_image(ctx, args):
             cmd += ["--use-fonts-dir", d]
     with tempfile.TemporaryDirectory() as empty:
         # Relative paths resolve in an empty folder: nothing to load.
-        r = run(cmd + ["--resources-dir", empty, svg_path, png_path], timeout=60, check=False)
+        r = run(cmd + ["--resources-dir", empty, svg_path, png_path], timeout=60, check=False,
+                preexec_fn=resvg_limits)
     if r.returncode != 0 or not os.path.isfile(png_path):
         with contextlib.suppress(OSError):
             os.unlink(svg_path)

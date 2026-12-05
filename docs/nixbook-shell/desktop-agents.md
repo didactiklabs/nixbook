@@ -483,12 +483,21 @@ a script. A two-call question still cost a third less.
 The script runs in a sandbox (bubblewrap): nothing of the machine but the Nix
 store, no network, no home, no session; its only way out is the desktop
 server, through `tools.<name>(…)` (the desktop tools) and
-`servers.<name>.<tool>(…)` (the side panel's other MCP servers: Jellyfin,
-Seerr…). Each of its calls is checked as DAI's own would be: the tool groups,
-the pause, the privacy mask, the audit log, the rate limit, the
+`servers.<name>.<tool>(…)` (every other MCP server DAI has: YouTube Music,
+Jellyfin, Seerr, SparkyFitness, the phone…, exactly as the chat has them:
+those you switched off in **Apps it can use** aren't there, and each gets the
+settings the chat gives it). It finds what there is by itself, without a
+round trip per tool: `tools.catalog()`, `servers.list()`,
+`servers.<name>.tools()` (each tool's arguments), `tools.tool_help(name=…)`.
+DAI is told to use a script for any work of 3 calls or more, with any of
+its tools. Each of its calls is checked as DAI's own would be: the tool
+groups, the pause, the privacy mask, the audit log, the rate limit, the
 [trust ladder](#trust-ladder) (each step asked, told or let go as you set it)
-and the tools' own asking before what sends, pays or deletes. At most 300
-calls and 15 minutes a script; pictures (screenshots) stay outside it.
+and the tools' own asking before what sends, pays or deletes; the other
+servers it starts get nothing of the desktop server's own (its key to the
+helper, which could undo the mask). At most 300 calls and 15 minutes a
+script, 64 MB in its `/tmp`, 1 GB of memory and a few dozen processes;
+pictures (screenshots) stay outside it.
 
 ## Guardrails
 

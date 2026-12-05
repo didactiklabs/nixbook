@@ -41,7 +41,7 @@ local function limit_of(value)
     return "best"
 end
 
-local function default_limit()
+local function read_default()
     if opts.default ~= "" then return limit_of(opts.default) end
     local file = io.open(settings_path(), "r")
     if not file then return "best" end
@@ -50,6 +50,14 @@ local function default_limit()
     local settings = utils.parse_json(text or "")
     local media = type(settings) == "table" and settings.media
     return limit_of(type(media) == "table" and media.videoQuality or "")
+end
+
+-- Read once per video (forgotten at start-file): publish() runs at each
+-- edition change and the shell's config.json is tens of kilobytes.
+local default_value = nil
+local function default_limit()
+    if default_value == nil then default_value = read_default() end
+    return default_value
 end
 
 -- The formats of the video: mpv's editions whose title is one of its yt-dlp
@@ -290,6 +298,7 @@ local function start()
     end
     publish()
 end
+mp.register_event("start-file", function() default_value = nil end)
 mp.register_event("file-loaded", start)
 mp.register_event("end-file", function(event)
     -- The same video opened again later starts at the wanted quality again;

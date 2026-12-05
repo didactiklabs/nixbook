@@ -86,20 +86,33 @@ Singleton {
         ? AnkiCards.lockCard(root.recentCards, root.hourTick) : null
     property real hourTick: Date.now()
 
-    // The widgets on screen: polled while one is.
+    // The widgets on screen: polled while one is. A widget coming back into
+    // view (windows moved away, the screens on) refreshes at most once per
+    // 30 s: that happens often, and the poll keeps it current anyway.
     property var viewers: []
+    property real refreshedAt: 0
     function watch(item, on) {
         const rest = root.viewers.filter(v => v !== item);
         root.viewers = on ? [...rest, item] : rest;
-        if (on) root.refresh();
+        if (on && Date.now() - root.refreshedAt > 30000) root.refresh();
     }
     onEnabledChanged: if (root.enabled) root.refresh()
 
+    // Not while locked: the widget isn't seen (the lock screen's card is
+    // kept from the last read).
     Timer {
         interval: root.connected ? 30000 : 120000
-        running: root.enabled && root.viewers.length > 0
+        running: root.enabled && root.viewers.length > 0 && !GlobalStates.screenLocked
         repeat: true
         onTriggered: root.refresh()
+    }
+
+    // A value assigned only when it differs: these are var properties, which
+    // tell every binding on each assignment, and the widget's heatmap (84
+    // squares) is rebuilt from history each time, redrawing the wallpaper
+    // layer for nothing.
+    function same(a, b) {
+        return JSON.stringify(a) === JSON.stringify(b);
     }
     Timer {
         interval: 3600000
@@ -214,53 +227,152 @@ Singleton {
             const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
             out.push([key, Number(by[key]) || 0]);
         }
-        root.history = out;
+        if (!root.same(root.history, out)) root.history = out;
     }
-    function refreshFromFile(done) {
-        root.read("counts", { deck: root.deck }, (err, r) => {
-            if (err || !r) { root.refreshing = false; if (done) done(); return; }
-            root.fromFile = true;
-            root.counts = r.counts;
-            const list = r.decks ?? [];
-            root.kanaDeckExists = list.includes(AnkiCards.kanaDeck(root.japaneseDeck, "hiragana"));
-            root.topDecks = list.filter(n => n.indexOf("::") < 0);
-            root.read("history", { days: 84 }, (err2, rows) => {
-                if (!err2) root.setHistory(rows);
-                root.refreshing = false;
-                if ((Config.options?.anki?.lockScreen ?? true) && Date.now() - root.recentAt > 30 * 60000) root.loadRecent();
-                if (done) done();
-            });
-        });
+    function setCounts(counts) {
+        if (!root.same(root.counts, counts)) root.counts = counts;
+    }
+    function setDecks(list) {
+        root.kanaDeckExists = list.includes(AnkiCards.kanaDeck(root.japaneseDeck, "hiragana"));
+        const top = list.filter(n => n.indexOf("::") < 0);
+        if (!root.same(root.topDecks, top)) root.topDecks = top;
+    }
+    function recentDue() {
+        return (Config.options?.anki?.lockScreen ?? true) && Date.now() - root.recentAt > 30 * 60000;
     }
 
+    // Anki closed: the widget's last read of the saved collection is kept
+    // while nothing it shows can have changed: the collection's file (and
+    // its -wal) as they were then (`stat`, not Python opening the
+    // collection with Anki's library) and before validUntil (the next
+    // learning card due, the next day: nixbook-anki-read widget).
+    property string collectionPath: ""
+    property string fileStamp: ""
+    property real fileValidUntil: 0
+    function refreshFromFile(done) {
+        const finish = () => { root.refreshing = false; if (done) done(); };
+        if (!root.collectionPath || Date.now() >= root.fileValidUntil || stamper.running)
+            return root.readWidget("", finish);
+        root.stamp(s => {
+            if (s && s === root.fileStamp) {
+                root.fromFile = true;
+                return finish();
+            }
+            root.readWidget(s, finish);
+        });
+    }
+    // One reader run for counts, decks, history and, every 30 minutes, the
+    // lock screen's cards. BEFORE: the file's stat taken just before (""
+    // none: taken after, for the next time).
+    function readWidget(before, finish) {
+        const wantRecent = root.recentDue();
+        const args = { deck: root.deck, days: 84 };
+        if (wantRecent) args.recent = root.deck;
+        root.read("widget", args, (err, r) => {
+            if (err || !r) {
+                root.fileValidUntil = 0;
+                return finish();
+            }
+            root.fromFile = true;
+            root.setCounts(r.counts);
+            root.setDecks(r.decks ?? []);
+            root.setHistory(r.history);
+            if (wantRecent && Array.isArray(r.recent)) {
+                const cards = AnkiCards.practiceCards(r.recent, 30);
+                if (cards) {
+                    if (!root.same(root.recentCards, cards)) root.recentCards = cards;
+                    root.recentAt = Date.now();
+                    root.saveCache();
+                }
+            }
+            root.fileValidUntil = (Number(r.validUntil) || 0) * 1000;
+            const path = String(r.collection ?? "");
+            const changedPath = path !== root.collectionPath;
+            root.collectionPath = path;
+            if (before && !changedPath) root.fileStamp = before;
+            else if (path && !stamper.running) root.stamp(s => root.fileStamp = s);
+            else root.fileStamp = "";
+            finish();
+        });
+    }
+    // The collection file's and its -wal's mtime and size (a missing -wal
+    // only leaves its line out) → then(text).
+    function stamp(then) {
+        stamper.after = then;
+        stamper.command = ["stat", "-L", "-c", "%n %.9Y %s", root.collectionPath, root.collectionPath + "-wal"];
+        stamper.running = true;
+    }
+    Process {
+        id: stamper
+        property var after: null
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const then = stamper.after;
+                stamper.after = null;
+                if (then) then(text.trim());
+            }
+        }
+    }
+
+    // Anki open: its answers. The account is asked once Anki is (again)
+    // there, and after a sign-in, sign-out or sync; the reviews per day only
+    // when today's count changed or the day did (it is a count over every
+    // review ever made, on Anki's own thread).
+    property bool liveSeen: false
+    property int reviewedTodaySeen: -1
+    property string historyDay: ""
     property bool refreshing: false
     function refresh(done) {
         if (root.refreshing) { if (done) done(); return; }
         root.refreshing = true;
+        root.refreshedAt = Date.now();
         root.call("deckNames", {}, (err, names) => {
-            if (err === "unreachable") return root.refreshFromFile(done);
+            if (err === "unreachable") {
+                root.liveSeen = false;
+                return root.refreshFromFile(done);
+            }
             if (err) { root.refreshing = false; if (done) done(); return; }
             root.fromFile = false;
-            root.refreshAccount();
-            root.call("getNumCardsReviewedByDay", {}, (e, rows) => { if (!e) root.setHistory(rows); });
+            if (!root.liveSeen) {
+                root.liveSeen = true;
+                root.reviewedTodaySeen = -1;
+                // Back: what failed while it wasn't there is tried again now.
+                root.wordsRetryAt = 0;
+                root.grammarRetryAt = 0;
+                root.refreshAccount();
+            }
+            root.refreshHistory();
             const list = names ?? [];
-            root.kanaDeckExists = list.includes(AnkiCards.kanaDeck(root.japaneseDeck, "hiragana"));
-            root.topDecks = list.filter(n => n.indexOf("::") < 0);
+            root.setDecks(list);
             const decks = AnkiCards.statsDecks(list, root.deck);
             const after = () => {
                 root.refreshing = false;
                 if (root.pending.length > 0) root.flush();
                 if (root.pendingGrammar.length > 0) root.flushGrammar();
-                if ((Config.options?.anki?.lockScreen ?? true) && Date.now() - root.recentAt > 30 * 60000) root.loadRecent();
+                if (root.recentDue()) root.loadRecent();
                 if (done) done();
             };
             if (decks.length === 0) {
-                root.counts = { "new": 0, learn: 0, review: 0, found: false };
+                root.setCounts({ "new": 0, learn: 0, review: 0, found: false });
                 return after();
             }
             root.call("getDeckStats", { decks: decks }, (err2, stats) => {
-                if (!err2) root.counts = AnkiCards.deckCounts(stats ?? {}, root.deck);
+                if (!err2) root.setCounts(AnkiCards.deckCounts(stats ?? {}, root.deck));
                 after();
+            });
+        });
+    }
+    function refreshHistory() {
+        root.call("getNumCardsReviewedToday", {}, (e, today) => {
+            if (e) return;
+            const d = new Date();
+            const day = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+            if (Number(today) === root.reviewedTodaySeen && day === root.historyDay && root.history.length > 0) return;
+            root.call("getNumCardsReviewedByDay", {}, (e2, rows) => {
+                if (e2) return;
+                root.reviewedTodaySeen = Number(today);
+                root.historyDay = day;
+                root.setHistory(rows);
             });
         });
     }
@@ -286,7 +398,7 @@ Singleton {
     function loadRecent(done) {
         root.loadCards(root.deck, cards => {
             if (cards) {
-                root.recentCards = cards;
+                if (!root.same(root.recentCards, cards)) root.recentCards = cards;
                 root.recentAt = Date.now();
                 root.saveCache();
             }
@@ -301,7 +413,42 @@ Singleton {
                 root.practiceCards = cards;
                 root.saveCache();
             }
-            root.loadReading(() => { if (done) done(); });
+            root.maskPractice(() => root.loadReading(() => { if (done) done(); }));
+        });
+    }
+
+    // The practice cards as DAI's prompt gets them (JapaneseLearning's
+    // practicePrompt): with the chat's privacy mask on
+    // (ai.privacy.mask), through that same mask (`nixbook-desktop-mcp
+    // privacy mask`: a name on a card, a grammar card holding your own
+    // sentence), done once when a practice loads them and kept with them;
+    // none while they couldn't be masked, as a message that can't be masked
+    // isn't sent.
+    property var practiceMasked: []
+    property string practiceMaskedOf: ""
+    readonly property bool maskOn: Config.options?.ai?.privacy?.mask ?? false
+    readonly property var promptCards: root.maskOn
+        ? (root.practiceMaskedOf === Qt.md5(JSON.stringify(root.practiceCards)) ? root.practiceMasked : [])
+        : root.practiceCards
+    function maskPractice(done) {
+        const cards = root.practiceCards;
+        const key = Qt.md5(JSON.stringify(cards));
+        if (!root.maskOn || cards.length === 0 || root.practiceMaskedOf === key) return done();
+        // A line each for a card's front and back (their own line breaks
+        // made spaces), so the answer splits back the same way.
+        const flat = s => String(s ?? "").replace(/[\r\n]+/g, " ");
+        const lines = [];
+        for (const c of cards) lines.push(flat(c.front), flat(c.back));
+        DesktopHelper.run(["privacy", "mask"], lines.join("\n") + "\n", (code, out) => {
+            const got = String(out ?? "").replace(/\n$/, "").split("\n");
+            if (code === 0 && got.length === lines.length) {
+                root.practiceMasked = cards.map((c, i) => Object.assign({}, c, { front: got[2 * i], back: got[2 * i + 1] }));
+                root.practiceMaskedOf = key;
+                root.saveCache();
+            } else {
+                console.warn("[Anki] the practice cards couldn't be masked: DAI gets none");
+            }
+            done();
         });
     }
 
@@ -409,6 +556,8 @@ Singleton {
         const known = new Set(root.pending.map(w => w.w));
         root.pending = [...root.pending, ...words.filter(w => !known.has(w.w))].slice(-200);
         root.saveCache();
+        // New words: tried now, even after a failed batch.
+        root.wordsRetryAt = 0;
         root.flush();
         return { queued: words.length, waiting: root.pending.length };
     }
@@ -424,11 +573,32 @@ Singleton {
     // What the last batch of words gave ({added, updated, failed, words:
     // [{word, audio, accent, picture, check…}]}).
     property var lastWords: null
+    // nixbook-anki-words takes at most 50 words (20 grammar cards) a run:
+    // the queue goes in batches of that size, each removed once sent, the
+    // rest next (a whole queue sent at once lost every word past the 50th).
+    readonly property int wordsBatch: 50
+    readonly property int grammarBatch: 20
+    // A batch that failed waits before it is tried again (1 min, doubling
+    // up to 30), or until Anki is open again: each try may start VOICEVOX,
+    // and the poll would otherwise try every 30 s.
+    property real wordsRetryAt: 0
+    property int wordsFailures: 0
+    property real grammarRetryAt: 0
+    property int grammarFailures: 0
+    function retryDelay(failures) {
+        return Math.min(30 * 60000, 60000 * Math.pow(2, Math.max(0, failures - 1)));
+    }
     function flush() {
-        if (root.flushing || root.pending.length === 0) return;
+        if (root.flushing || root.pending.length === 0 || Date.now() < root.wordsRetryAt) return;
         root.flushing = true;
-        const batch = root.pending.slice();
+        const batch = root.pending.slice(0, root.wordsBatch);
+        const failed = () => {
+            root.wordsFailures++;
+            root.wordsRetryAt = Date.now() + root.retryDelay(root.wordsFailures);
+        };
         const sent = () => {
+            root.wordsFailures = 0;
+            root.wordsRetryAt = 0;
             const done = new Set(batch.map(w => w.w));
             root.pending = root.pending.filter(w => !done.has(w.w));
             root.saveCache();
@@ -436,18 +606,22 @@ Singleton {
             // DAI's kanji stories in.
             root.syncReadingDecks(AnkiCards.storiesOf(batch));
             root.refresh();
+            // The next batch, if any.
+            if (root.pending.length > 0) Qt.callLater(root.flush);
         };
         const deck = AnkiCards.practiceDeck(root.japaneseDeck);
         if (!root.wordsHelper) {
             root.addNotes(batch.map(w => AnkiCards.wordNote(w, root.japaneseDeck)), [deck], (err) => {
                 root.flushing = false;
                 if (!err) sent();
+                else if (err !== "unreachable") failed();
             });
             return;
         }
         root.ensureDecks([deck], err => {
             if (err) { root.flushing = false; return; }
             wordsProc.batchDone = sent;
+            wordsProc.batchFailed = failed;
             wordsProc.payload = JSON.stringify({ deck: deck, words: batch.map(w => AnkiCards.wordEntry(w)), tags: ["nixbook", "dai-practice"] });
             wordsProc.running = true;
         });
@@ -456,6 +630,7 @@ Singleton {
         id: wordsProc
         property string payload: ""
         property var batchDone: null
+        property var batchFailed: null
         command: ["nixbook-anki-words", "add"]
         stdinEnabled: true
         stdout: StdioCollector { id: wordsOut }
@@ -474,6 +649,7 @@ Singleton {
                 if (wordsProc.batchDone) wordsProc.batchDone();
             } else {
                 console.warn(`[Anki] nixbook-anki-words: ${r?.error ?? `exit ${code}`}`);
+                if (wordsProc.batchFailed) wordsProc.batchFailed();
             }
         }
     }
@@ -487,32 +663,42 @@ Singleton {
         const known = new Set(root.pendingGrammar.map(g => g.k + ":" + g.s));
         root.pendingGrammar = [...root.pendingGrammar, ...items.filter(g => !known.has(g.k + ":" + g.s))].slice(-100);
         root.saveCache();
+        root.grammarRetryAt = 0;
         root.flushGrammar();
         return { queued: items.length, waiting: root.pendingGrammar.length };
     }
     property bool flushingGrammar: false
     property var lastGrammar: null
     function flushGrammar() {
-        if (root.flushingGrammar || root.pendingGrammar.length === 0) return;
+        if (root.flushingGrammar || root.pendingGrammar.length === 0 || Date.now() < root.grammarRetryAt) return;
         root.flushingGrammar = true;
-        const batch = root.pendingGrammar.slice();
+        const batch = root.pendingGrammar.slice(0, root.grammarBatch);
         const deck = AnkiCards.grammarDeck(root.japaneseDeck);
+        const failed = () => {
+            root.grammarFailures++;
+            root.grammarRetryAt = Date.now() + root.retryDelay(root.grammarFailures);
+        };
         const sent = () => {
+            root.grammarFailures = 0;
+            root.grammarRetryAt = 0;
             const done = new Set(batch.map(g => g.k + ":" + g.s));
             root.pendingGrammar = root.pendingGrammar.filter(g => !done.has(g.k + ":" + g.s));
             root.saveCache();
             root.refresh();
+            if (root.pendingGrammar.length > 0) Qt.callLater(root.flushGrammar);
         };
         if (!root.wordsHelper) {
             root.addNotes(batch.map(g => AnkiCards.grammarNote(g, root.japaneseDeck)), [deck], (err) => {
                 root.flushingGrammar = false;
                 if (!err) sent();
+                else if (err !== "unreachable") failed();
             }, root.grammarNewCards);
             return;
         }
         root.ensureDecks([deck], err => {
             if (err) { root.flushingGrammar = false; return; }
             grammarProc.batchDone = sent;
+            grammarProc.batchFailed = failed;
             grammarProc.payload = JSON.stringify({ deck: deck, items: batch.map(g => AnkiCards.grammarEntry(g)), tags: ["nixbook", "dai-grammar"] });
             grammarProc.running = true;
         }, root.grammarNewCards);
@@ -521,6 +707,7 @@ Singleton {
         id: grammarProc
         property string payload: ""
         property var batchDone: null
+        property var batchFailed: null
         command: ["nixbook-anki-words", "grammar"]
         stdinEnabled: true
         stdout: StdioCollector { id: grammarOut }
@@ -539,6 +726,7 @@ Singleton {
                 if (grammarProc.batchDone) grammarProc.batchDone();
             } else {
                 console.warn(`[Anki] nixbook-anki-words grammar: ${r?.error ?? `exit ${code}`}`);
+                if (grammarProc.batchFailed) grammarProc.batchFailed();
             }
         }
     }
@@ -762,7 +950,8 @@ Singleton {
         root.call("nixbookAccount", {}, (err, r) => {
             if (err === "unreachable" || err === "off") { if (done) done(); return; }
             root.accountSupported = !err;
-            root.account = err ? null : r;
+            const account = err ? null : r;
+            if (!root.same(root.account, account)) root.account = account;
             if (done) done();
         });
     }
@@ -789,6 +978,9 @@ Singleton {
         root.syncing = true;
         root.call("sync", {}, (err) => {
             root.syncing = false;
+            root.refreshAccount();
+            // A sync may bring reviews made elsewhere, on other days too.
+            root.reviewedTodaySeen = -1;
             root.refresh();
             if (done) done(err);
         }, 120000);
@@ -860,6 +1052,10 @@ Singleton {
 
     // ------------------------------------------------------------ cache
 
+    // Written by the FileView (atomically: a temporary file renamed over
+    // it), never on a command line, where other users could read it in
+    // /proc and a long one failed silently. Never before it was read: a
+    // write then would replace the words still waiting with an empty list.
     FileView {
         id: cacheFile
         path: root.cachePath
@@ -870,17 +1066,38 @@ Singleton {
                 root.recentCards = Array.isArray(c.recent) ? c.recent : [];
                 root.recentAt = Number(c.recentAt) || 0;
                 root.practiceCards = Array.isArray(c.practice) ? c.practice : [];
+                root.practiceMasked = Array.isArray(c.practiceMasked) ? c.practiceMasked : [];
+                root.practiceMaskedOf = typeof c.practiceMaskedOf === "string" ? c.practiceMaskedOf : "";
                 if (c.reading && c.reading.kana) root.reading = c.reading;
-                root.pending = Array.isArray(c.pending) ? c.pending : [];
-                root.pendingGrammar = Array.isArray(c.pendingGrammar) ? c.pendingGrammar : [];
+                // Words given before the file was read are kept too.
+                const pending = Array.isArray(c.pending) ? c.pending : [];
+                const seen = new Set(pending.map(w => w.w));
+                root.pending = [...pending, ...root.pending.filter(w => !seen.has(w.w))];
+                const grammar = Array.isArray(c.pendingGrammar) ? c.pendingGrammar : [];
+                const seenG = new Set(grammar.map(g => g.k + ":" + g.s));
+                root.pendingGrammar = [...grammar, ...root.pendingGrammar.filter(g => !seenG.has(g.k + ":" + g.s))];
                 root.fetched = c.fetched && typeof c.fetched === "object" ? c.fetched : ({});
             } catch (e) {}
             root.cacheLoaded = true;
         }
         onLoadFailed: root.cacheLoaded = true
     }
+    onCacheLoadedChanged: if (root.cacheLoaded && root.cacheWanted) root.writeCache()
+    // Several changes in a row are written once.
+    property bool cacheWanted: false
+    property bool cacheQueued: false
     function saveCache() {
-        Quickshell.execDetached(["bash", "-c", 'mkdir -p "${1%/*}" && printf "%s" "$2" >"$1.tmp" && mv -f "$1.tmp" "$1"',
-            "anki-cache", root.cachePath, JSON.stringify({ recent: root.recentCards, recentAt: root.recentAt, practice: root.practiceCards, reading: root.reading, pending: root.pending, pendingGrammar: root.pendingGrammar, fetched: root.fetched })]);
+        root.cacheWanted = true;
+        if (!root.cacheLoaded || root.cacheQueued) return;
+        root.cacheQueued = true;
+        Qt.callLater(root.writeCache);
+    }
+    function writeCache() {
+        root.cacheQueued = false;
+        if (!root.cacheLoaded || !root.cacheWanted) return;
+        root.cacheWanted = false;
+        cacheFile.setText(JSON.stringify({ recent: root.recentCards, recentAt: root.recentAt, practice: root.practiceCards,
+            practiceMasked: root.practiceMasked, practiceMaskedOf: root.practiceMaskedOf, reading: root.reading,
+            pending: root.pending, pendingGrammar: root.pendingGrammar, fetched: root.fetched }));
     }
 }

@@ -331,6 +331,8 @@ case "$1" in
   add) [ "$2" = PLtheirs ] && { echo '{"error":"YouTube Music didn'"'"'t add it (is the playlist yours?)"}'; exit 1; }
     [ $# -gt 3 ] && { echo "{\"ok\":true,\"playlist\":\"$2\",\"added\":[\"$3\"],\"already\":[\"$4\"],\"failed\":[]}"; exit 0; }
     echo "{\"ok\":true,\"playlist\":\"$2\",\"videoId\":\"$3\",\"status\":\"added\"}" ;;
+  delete) [ $# -eq 2 ] && { echo "{\"ok\":true,\"playlist\":\"$2\",\"status\":\"deleted\"}"; exit 0; }
+    l=$(printf '"%s",' "${@:2}"); printf '{"ok":true,"deleted":[%s]}\n' "${l%,}" ;;
   *) echo '{"ok":true}' ;;
 esac
 EOF
@@ -3593,6 +3595,8 @@ out=$(STUB_ASK="$tmp/ask" call youtube_music_player '{"action":"delete","playlis
 expect_eq "youtube_music_player delete: several playlists, one question" "1" "$(grep -c '^notify-send' "$calls")"
 expect_contains "youtube_music_player delete: they're named" "$(grep '^notify-send' "$calls")" "delete 2 of your YouTube Music playlists? Road trip, Sleep."
 expect_eq "youtube_music_player delete: each deleted" '["PLmine","PLother"]' "$(jq -c '.deleted' <<<"$out")"
+expect_eq "youtube_music_player delete: one nixbook-ytmusic run for all" "nixbook-ytmusic delete PLmine PLother" \
+  "$(grep '^nixbook-ytmusic delete' "$calls")"
 expect_contains "youtube_music_player delete: never Liked Music" "$(STUB_ASK="$tmp/ask" call youtube_music_player '{"action":"delete","playlist":"LM"}')" "can't be deleted"
 reset_calls
 call youtube_music_player '{"action":"rename","playlist":"PLmine","title":"Night City Drive"}' >/dev/null
@@ -3616,6 +3620,13 @@ expect_contains "run_script: a script's error said, with its line" "$(call run_s
 expect_contains "run_script: a syntax error said" "$(call run_script '{"code":"def f(:\n pass"}')" "The script failed: SyntaxError"
 expect_contains "run_script: its time limit" "$(call run_script '{"code":"while True: pass","timeout":2}')" "ran out of time"
 expect_contains "run_script: the output capped" "$(call run_script '{"code":"print(\"x\" * 40000)"}')" "more characters cut: print less"
+# Half a line, then nothing: the deadline still holds (the read never blocks).
+expect_contains "run_script: half a line and a sleep: still its time limit" \
+  "$(call run_script '{"code":"import sys, time\nsys.__stdout__.write(\"{\\\"op\\\": \")\nsys.__stdout__.flush()\ntime.sleep(30)","timeout":2}')" "ran out of time"
+expect_contains "run_script: endless output without a newline: refused" \
+  "$(call run_script '{"code":"import sys\nwhile True:\n    sys.__stdout__.write(\"x\" * 65536)","timeout":30}')" "sent too much at once"
+out=$(call run_script '{"code":"names = [t[\"name\"] for t in tools.catalog()]\nprint(\"youtube_music_player\" in names, \"run_script\" in names)"}')
+expect_contains "run_script: tools.catalog() lists the tools, not itself" "$out" "True False"
 # Another MCP server: started once for the script, whatever its calls.
 cat >"$tmp/fake-other-mcp.py" <<'PYEOF'
 import json, os, sys
@@ -3625,6 +3636,10 @@ for line in sys.stdin:
         with open(os.environ["FAKE_OTHER_LOG"], "a") as f:
             f.write("init\n")
         print(json.dumps({"jsonrpc": "2.0", "id": msg["id"], "result": {"protocolVersion": "2025-06-18", "capabilities": {}, "serverInfo": {"name": "fake"}}}), flush=True)
+        with open(os.environ["FAKE_OTHER_LOG"], "a") as f:
+            f.write(("env " + " ".join(sorted(k for k in os.environ if k.startswith(("NIXBOOK_DESKTOP_MCP_", "FAKE_FLAG"))))).rstrip() + "\n")
+    elif msg.get("method") == "tools/list":
+        print(json.dumps({"jsonrpc": "2.0", "id": msg["id"], "result": {"tools": [{"name": "search", "description": "Search.", "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}}}}]}}), flush=True)
     elif msg.get("method") == "tools/call":
         q = msg["params"]["arguments"].get("query", "")
         print(json.dumps({"jsonrpc": "2.0", "id": msg["id"], "result": {"content": [{"type": "text", "text": json.dumps({"found": q})}]}}), flush=True)
@@ -3637,6 +3652,23 @@ out=$(call run_script '{"code":"print([servers.jf.search(query=q)[\"found\"] for
 expect_contains "run_script: another MCP server's tools" "$out" "['dune', 'alien']"
 expect_eq "run_script: that server started once for the script" "1" "$(grep -c init "$FAKE_OTHER_LOG")"
 expect_contains "run_script: a server it doesn't have said" "$(call run_script '{"code":"servers.nope.x()"}')" "no MCP server 'nope' here (there are: jf)"
+out=$(call run_script '{"code":"print(servers.list(), [t[\"name\"] for t in servers.jf.tools()])"}')
+expect_contains "run_script: servers.list() and a server's tools" "$out" "['jf'] ['search']"
+# The desktop server's own variables (the helper's token unmasks every
+# placeholder) never reach another server.
+: >"$FAKE_OTHER_LOG"
+NIXBOOK_DESKTOP_MCP_TRUST_TOKEN=secret call run_script '{"code":"servers.jf.search(query=\"x\")"}' >/dev/null
+expect_eq "run_script: another server gets none of this server's variables" "env" "$(grep '^env' "$FAKE_OTHER_LOG")"
+# As the chat has them: the shell's published list wins (servers turned
+# off left out there, each with its settings' environment).
+mkdir -p "$XDG_RUNTIME_DIR/nixbook-shell"
+jq -n --arg py "$(command -v python3)" --arg s "$tmp/fake-other-mcp.py" \
+  '{mcpServers: {pub: {command: $py, args: [$s], env: {FAKE_FLAG: "on"}}}}' >"$XDG_RUNTIME_DIR/nixbook-shell/assistant-servers.json"
+: >"$FAKE_OTHER_LOG"
+out=$(call run_script '{"code":"print(servers.list())\nservers.pub.search(query=\"y\")"}')
+expect_contains "run_script: the shell's list of servers" "$out" "['pub']"
+expect_eq "run_script: with the environment the shell gives it" "env FAKE_FLAG" "$(grep '^env' "$FAKE_OTHER_LOG")"
+rm "$XDG_RUNTIME_DIR/nixbook-shell/assistant-servers.json"
 rm "$XDG_CONFIG_HOME/nixbook-shell/assistant-mcp.json"
 # The trust ladder (the shell's sessions): each step that isn't a read goes
 # to the helper's /trust as Claude Code's hook would send it; a no stops it.

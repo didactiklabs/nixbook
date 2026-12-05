@@ -40,26 +40,39 @@ Text {
     //   the text neither wraps nor is cut;
     // - on hover, in a pill over the text, where it sits in a strip that
     //   can't take a second line (the bar, the dock): the layout untouched.
-    // Decided once laid out (Translation.fitReading → placeReading).
-    readonly property string reading: Translation.readingsOn ? Translation.readingFor(root.text) : ""
+    // Decided once laid out (Translation.fitReading → placeReading), and
+    // remembered (readingMode): a text whose romaji comes and goes (a title
+    // changing) gets it back where it was, without being measured again.
+    // The room it takes (bottomPadding, side padding) is set by the reading
+    // item itself (Translation's reading components): a text without one
+    // carries nothing more than `readingAnswer`.
+    // Translation.readingFor: the romaji, "" for none, null while the
+    // reading helper hasn't answered (the line shown keeps its text then,
+    // instead of going and coming back).
+    readonly property var readingAnswer: Translation.readingsOn ? Translation.readingFor(root.text) : ""
+    property string reading: ""
+    onReadingAnswerChanged: if (root.readingAnswer !== null) root.reading = root.readingAnswer
     property Item readingItem: null
     // "under" | "beside" | "hover"
     property string readingMode: "under"
-    readonly property bool readingSide: root.readingMode === "beside"
     onReadingChanged: root.syncReading()
     function syncReading() {
         if (root.reading.length > 0 && !root.readingItem) {
-            root.readingMode = "under";
             root.readingChecks = 0;
             root._readingTries = 0;
             root._readingSizes = "";
-            root.readingItem = Translation.readingUnder.createObject(root);
-            Translation.fitReading(root);
+            root.readingItem = (root.readingMode === "hover" ? Translation.readingHover
+                : root.readingMode === "beside" ? Translation.readingBeside : Translation.readingUnder).createObject(root);
+            if (root.readingMode !== "hover") Translation.fitReading(root);
         } else if (root.reading.length === 0 && root.readingItem) {
-            root.readingItem.destroy();
-            root.readingItem = null;
-            root.readingMode = "under";
+            root.dropReading();
         }
+    }
+    // The item goes first (its padding Bindings let go), then is destroyed.
+    function dropReading() {
+        const it = root.readingItem;
+        root.readingItem = null;
+        it.destroy();
     }
     property int readingChecks: 0
     property int _readingTries: 0
@@ -113,7 +126,7 @@ Text {
         // untouched.
         const beside = root.readingMode === "under" && !strip
             && root.wrapMode === Text.NoWrap && root.elide === Text.ElideNone;
-        root.readingItem.destroy();
+        root.dropReading();
         root.readingChecks = 0;
         root._readingTries = 0;
         root._readingSizes = "";
@@ -121,22 +134,6 @@ Text {
         root.readingItem = (beside ? Translation.readingBeside : Translation.readingHover).createObject(root);
         if (beside) Translation.fitReading(root);
     }
-    onVisibleChanged: if (root.visible && root.readingItem && root.readingMode !== "hover") Translation.fitReading(root)
-    readonly property real readingGap: 6
-    readonly property real readingExtra: !root.readingItem || root.readingMode === "hover" ? 0
-        : root.readingSide ? root.readingItem.implicitWidth + root.readingGap
-        : root.wrapMode === Text.NoWrap && root.elide === Text.ElideNone ? Math.max(0, root.readingItem.implicitWidth - root.contentWidth) : 0
-    // The romaji line under the text, and 3 px under it: pinned to the
-    // label's bottom, its descenders touched the edge of a box without a
-    // margin of its own (a collapsed notification).
-    bottomPadding: root.readingItem && root.readingMode === "under" ? Math.ceil(root.readingItem.contentHeight) + 3 : 0
-    leftPadding: root.readingExtra === 0 || root.readingSide ? 0
-        : root.horizontalAlignment === Text.AlignHCenter ? root.readingExtra / 2
-        : root.horizontalAlignment === Text.AlignRight ? root.readingExtra : 0
-    rightPadding: root.readingExtra === 0 ? 0
-        : root.readingSide ? root.readingExtra
-        : root.horizontalAlignment === Text.AlignHCenter ? root.readingExtra / 2
-        : root.horizontalAlignment === Text.AlignRight ? 0 : root.readingExtra
 
     component Anim: NumberAnimation {
         target: root
@@ -148,6 +145,7 @@ Text {
     Component.onCompleted: {
         textAnimationBehavior.originalX = root.x;
         textAnimationBehavior.originalY = root.y;
+        if (root.readingAnswer !== null) root.reading = root.readingAnswer;
         root.syncReading();
     }
 

@@ -414,7 +414,7 @@ class Voice:
                 continue
             try:
                 q, said = self.query(text)
-            except OSError as e:
+            except (OSError, ValueError, KeyError) as e:
                 return None, f"VOICEVOX: {e}", None
             if sound_key(said) != want:
                 heard.append(said)
@@ -427,8 +427,14 @@ class Voice:
                     continue
             q["speedScale"] = SPEED
             q["outputSamplingRate"] = 24000
-            wav = self.post("/synthesis", {"speaker": SPEAKER}, q)
-            return to_mp3(wav), text, accent
+            # A clip that can't be made (VOICEVOX gone mid-run, ffmpeg
+            # failing) leaves the card without it, as an unchecked reading
+            # does: the word is still added.
+            try:
+                wav = self.post("/synthesis", {"speaker": SPEAKER}, q)
+                return to_mp3(wav), text, accent
+            except (OSError, subprocess.SubprocessError) as e:
+                return None, f"VOICEVOX: {e}", None
         if contradicted:
             return None, "VOICEVOX and UniDic disagree on the accent", None
         return None, f"VOICEVOX says {' / '.join(heard)}, not {expected}", None
@@ -646,6 +652,8 @@ def existing_note(deck, word, reading):
 def cmd_add():
     req = json.load(sys.stdin)
     deck = str(req.get("deck") or "Japanese::DAI practice")
+    # 50 a run at most: services/Anki.qml sends its queue in batches of
+    # that size (wordsBatch) and keeps the rest for the next run.
     words = [w for w in req.get("words") or [] if isinstance(w, dict) and str(w.get("word") or "").strip()][:50]
     tags = list(req.get("tags") or ["nixbook", "dai-practice"])
     try:
@@ -680,6 +688,13 @@ def cmd_add():
                     return 2
                 out["failed"] += 1
                 report = {"word": entry.get("word"), "error": str(e)}
+            except Exception as e:  # noqa: BLE001 - one word, never the batch
+                # Anything else (a reading MeCab chokes on, a picture) fails
+                # that word alone: a run ending in an error left the whole
+                # batch waiting, tried again every 30 s, VOICEVOX started each
+                # time.
+                out["failed"] += 1
+                report = {"word": entry.get("word"), "error": f"{type(e).__name__}: {e}"}
             out["words"].append(report)
     finally:
         voice.stop()
@@ -761,6 +776,7 @@ def cmd_grammar():
     card (kind + sentence) is updated, not doubled."""
     req = json.load(sys.stdin)
     deck = str(req.get("deck") or "Japanese::Grammar")
+    # 20 a run at most, as Anki.qml's grammarBatch.
     items = [i for i in req.get("items") or [] if isinstance(i, dict)][:20]
     tags = list(req.get("tags") or ["nixbook", "dai-grammar"])
     try:
@@ -796,6 +812,9 @@ def cmd_grammar():
                     return 2
                 out["failed"] += 1
                 report = {"sentence": item.get("sentence"), "error": str(e)}
+            except Exception as e:  # noqa: BLE001 - one card, never the batch (as cmd_add)
+                out["failed"] += 1
+                report = {"sentence": item.get("sentence"), "error": f"{type(e).__name__}: {e}"}
             out["items"].append(report)
     finally:
         voice.stop()
