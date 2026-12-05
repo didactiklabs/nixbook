@@ -51,7 +51,7 @@ Right-click the desktop → **Widgets**, or **Settings → Desktop widgets**:
   Water is added to the day's total, as SparkyFitness's own water logging
   does; to take some back, edit the day in SparkyFitness.
 
-Both are 2 columns of the [desktop's grid](./desktop-and-wallpapers#desktop-widgets) wide by default; drag their bottom-right corner to make them 3 or 4 (a column at a time), and they take as many rows as their content needs.
+Both are 2 columns of the [desktop's grid](./desktop-and-wallpapers#desktop-widgets) wide by default; drag their bottom-right corner to make them 3 or 4 (a column at a time), and they are 2 rows tall, or just what their content needs when more.
 
 They read SparkyFitness when they come on screen and every 5 minutes while
 they stay there (nothing while the screens are off). ↻ refreshes, ↗ opens

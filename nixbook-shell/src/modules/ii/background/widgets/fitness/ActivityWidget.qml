@@ -13,7 +13,7 @@ import qs.modules.ii.background.widgets
 // burned, the week, the streak, today's sessions, and the last 12 weeks as a
 // heatmap of the minutes trained (hover a day for its numbers). On the
 // desktop's grid: 2 columns wide (its corner drags it to 3 or 4, a column
-// at a time), as many rows tall as its content needs.
+// at a time), 2 rows tall, or what its content needs when more.
 AbstractBackgroundWidget {
     id: root
     configEntryName: "activity"
@@ -23,7 +23,7 @@ AbstractBackgroundWidget {
     property int columnsDragged: 0
     readonly property int shownColumns: root.columnsDragged || root.columns
     implicitWidth: DesktopWidgets.spanWidth(root.shownColumns)
-    implicitHeight: DesktopWidgets.fitHeight(content.implicitHeight + 32)
+    implicitHeight: DesktopWidgets.cardHeight(content.implicitHeight + 32)
 
     readonly property var activity: SparkyFitness.data?.activity ?? null
     readonly property var days: (SparkyFitness.data?.days ?? []).slice(-84)
@@ -118,7 +118,7 @@ AbstractBackgroundWidget {
                 }
             }
 
-            // What the card has beyond its content (its height is whole rows).
+            // The last block at the bottom when the card is taller than its content.
             Item {
                 Layout.fillHeight: true
             }

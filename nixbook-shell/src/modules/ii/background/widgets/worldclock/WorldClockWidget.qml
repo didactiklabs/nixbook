@@ -19,7 +19,10 @@ AbstractBackgroundWidget {
     readonly property real fourByOneWidth: root.clockCount * 132 + (root.clockCount - 1) * 12
 
     property real widgetWidth:  sizeMode === "2x2" ? 276 : root.fourByOneWidth
-    property real widgetHeight: sizeMode === "2x2" ? 252 : 120
+    // 2x2: 252 high, or what its content needs when more (the date's romaji
+    // in Japanese): the cities used to spill out of the card.
+    property real widgetHeight: sizeMode === "2x2"
+        ? DesktopWidgets.cardHeight(mainColumn.implicitHeight + 24) : 120
 
     readonly property real widthToggleFraction: 0.3
     readonly property real widthToggleDelta: (root.fourByOneWidth - 276) * root.widthToggleFraction
@@ -103,7 +106,9 @@ AbstractBackgroundWidget {
             ColumnLayout {
                 id: mainColumn
                 anchors { fill: parent; margins: 12 }
-                spacing: 10
+                // 6: the clock and four cities fit 2x2 (with 10 they were
+                // 5 px over).
+                spacing: 6
                 visible: sizeMode === "2x2" && !root.showingSettings
 
                 RowLayout {

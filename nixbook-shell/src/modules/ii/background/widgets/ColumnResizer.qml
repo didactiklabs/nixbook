@@ -5,7 +5,7 @@ import qs.modules.common.widgets
 
 // The corner handle of a card whose width is a number of grid columns
 // (DesktopWidgets.spanWidth) and whose height follows its content
-// (DesktopWidgets.fitHeight): dragging steps a whole column at a time, shown
+// (DesktopWidgets.cardHeight): dragging steps a whole column at a time, shown
 // live, then kept for this monitor as `columns`. The widget declares
 //   readonly property int columns: DesktopWidgets… (its saved value)
 //   property int columnsDragged: 0
