@@ -772,6 +772,14 @@ Singleton {
         if ((sr?.apiKeyFile ?? "").length > 0) env.SEERR_API_KEY_FILE = sr.apiKeyFile;
         return env;
     }
+    // The environment sparkyfitness-mcp gets (also used by
+    // services/SparkyFitness.qml); its API key it reads from the keyring.
+    readonly property var sparkyFitnessEnv: {
+        const env = {};
+        const url = Config.options.sparkyFitness?.url ?? "";
+        if (url.length > 0) env.SPARKYFITNESS_URL = url;
+        return env;
+    }
     FileView {
         id: assistantMcpFile
         path: `${Directories.shellConfig}/assistant-mcp.json`
@@ -882,6 +890,11 @@ Singleton {
             env: Object.assign({}, extraServers.jellyfin.env ?? {}, root.jellyfinEnv) });
         if (extraServers.seerr) extraServers.seerr = Object.assign({}, extraServers.seerr, {
             env: Object.assign({}, extraServers.seerr.env ?? {}, root.seerrEnv) });
+        // SparkyFitness only while turned on in Settings > Apps & accounts.
+        if (extraServers.sparkyfitness && !(Config.options.sparkyFitness?.enable ?? false))
+            delete extraServers.sparkyfitness;
+        if (extraServers.sparkyfitness) extraServers.sparkyfitness = Object.assign({}, extraServers.sparkyfitness, {
+            env: Object.assign({}, extraServers.sparkyfitness.env ?? {}, root.sparkyFitnessEnv) });
         // The phone's texts, notifications and contacts only with
         // ai.phone.readMessages; sending needs no switch.
         if (extraServers.phone) extraServers.phone = Object.assign({}, extraServers.phone, {
@@ -930,6 +943,9 @@ Singleton {
                 : "")
             + (extraServers.seerr
                 ? " The seerr tools are the user's Seerr: to get a film or series that isn't in their library yet, search it there and request it (a series' seasons; it goes out as them, against their quota); one already available is played from Jellyfin, never requested again."
+                : "")
+            + (extraServers.sparkyfitness
+                ? " The sparkyfitness tools are the user's own fitness tracker (food and macros, workouts, water, weight): log what they say they ate or trained, for today unless they name a day, a whole gym session in one log_workout call; what they eat and weigh is theirs, say it to them only."
                 : "")
             + (extraServers.jellyfin
                 ? " The jellyfin tools are the user's Jellyfin library and its players: to watch or listen to something from it, search then play (it plays fullscreen in mpv on this computer, the only player you can use: not Moonfin, a TV or a browser)."

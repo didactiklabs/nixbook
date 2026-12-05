@@ -72,6 +72,8 @@ ShellRoot {
         YouTubeMusic.load()
         // The Jellyfin player's streaming limit (ai.jellyfin.maxBitrateMbps).
         Jellyfin.load()
+        // SparkyFitness: its IPC target (status, refresh, open).
+        SparkyFitness.load()
     }
     
     PanelFamilyLoader {

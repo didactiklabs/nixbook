@@ -283,6 +283,13 @@
     "splitSide": "left",
     "wallpaperAnimation": "magic",
     "widgets": {
+      "activity": {
+        "enable": false,
+        "placementStrategy": "free",
+        "x": 440,
+        "y": 420,
+        "z": 0
+      },
       "anki": {
         "enable": false,
         "placementStrategy": "free",
@@ -403,6 +410,13 @@
         "placementStrategy": "free",
         "x": 400,
         "y": 100,
+        "z": 0
+      },
+      "nutrition": {
+        "enable": false,
+        "placementStrategy": "free",
+        "x": 780,
+        "y": 420,
         "z": 0
       },
       "notes": {
@@ -952,6 +966,10 @@
     "notificationFile": "",
     "pomodoro": false,
     "theme": "freedesktop"
+  },
+  "sparkyFitness": {
+    "enable": false,
+    "url": ""
   },
   "time": {
     "dateFormat": "ddd, dd/MM",

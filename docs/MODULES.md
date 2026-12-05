@@ -879,6 +879,13 @@ Whether to enable the desktop agent fixing nixbook itself on this machine (progr
 
 Alias of {option}`programs.nixbook-shell.settings`.
 
+### `customHomeManagerModules.nixbookShellConfig.sparkyFitnessMcp.enable`
+
+- **Type:** `boolean`
+- **Default:** `true`
+
+Whether to install `customPkgs.sparkyfitness-mcp` for nixbook-shell: the user's self-hosted [SparkyFitness](https://github.com/CodeWithCJ/SparkyFitness) (calories, macros, workouts, water, weight…) as the Activity and Nutrition desktop widgets and as tools for the AI chat (every tool of the server's own MCP endpoint, relayed with the API key kept in the keyring). Nothing is used until it is turned on in Settings > Apps & accounts > SparkyFitness (the shell setting `sparkyFitness.enable`), with the server's address and an API key (SparkyFitness: Settings > API keys).
+
 ### `customHomeManagerModules.nixbookShellConfig.zenAgent.enable`
 
 - **Type:** `boolean`

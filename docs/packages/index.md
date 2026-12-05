@@ -207,6 +207,15 @@ customHomeManagerModules.nixbookShellConfig.settings.ai.seerr = {
 
 The credential comes from `SEERR_SESSION` or `SEERR_API_KEY`, else `SEERR_API_KEY_FILE` (`~/` is your home), else the keyring (`service=seerr-mcp`); it is never printed, logged, put in a tool result or on a command line. The package's install check runs every tool against a fake Seerr, and the browser login against fake Firefox and Chrome cookie files.
 
+## sparkyfitness-mcp
+
+An MCP server and widget helper (0.1.0, stdlib Python, source in `customPkgs/sparkyfitness-mcp/`) for your self-hosted [SparkyFitness](https://github.com/CodeWithCJ/SparkyFitness), installed by `nixbookShellConfig` (`sparkyFitnessMcp.enable`, on by default) for the shell's [Activity and Nutrition widgets and DAI](../nixbook-shell/sparkyfitness), not on the PATH; nothing is used until **Settings → Apps & accounts → SparkyFitness** is turned on.
+
+- **The MCP server** relays SparkyFitness's own MCP endpoint (`/mcp`, SparkyFitness 1.13+; about 60 tools: food and meals, exercises and workouts, goals, water, weight and check-ins, sleep, fasting, reports, coaching): the tool list and the calls go through as they are, so they follow the server's version and the key's scope (a read-only key gets the read tools). What it adds is the key kept in the keyring instead of a client's configuration. Unreachable, it offers the tools it had last time plus `sparkyfitness_status`, which says what is wrong.
+- **The CLI** nixbook-shell uses: `configured`, `credentials status|save URL|test URL|forget` (the key on stdin, checked against `/api/daily-summary` and `/mcp` first), `summary [DATE] [--days N]` (the day's calories, protein, carbs, fat and water against the goals, today's sessions, and the last 84 days of minutes trained and calories eaten, from `/api/daily-summary`, `/api/daily-summary/range` and `/api/v2/exercise-entries/history`), `call TOOL [JSON]`.
+
+The server is `SPARKYFITNESS_URL`, else the address `credentials save` kept (`$XDG_STATE_HOME/sparkyfitness-mcp/login.json`); the key `SPARKYFITNESS_API_KEY`, else the file `SPARKYFITNESS_API_KEY_FILE` names, else the keyring (`service=sparkyfitness-mcp`), sent as a bearer token and never printed, logged or put in a tool result. The package's install check runs the relay, the credentials and the summary against a fake SparkyFitness.
+
 ## moonfin
 
 [Moonfin](https://github.com/Moonfin-Client/Moonfin-Core), a Jellyfin & Emby media client, packaged from its release AppImage (installed on every profile, kept opaque in niri and sway).
