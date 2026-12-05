@@ -253,6 +253,16 @@ ContentPage {
                     stopIndicatorValues: [0.75]
                     onValueChanged: Config.options.background.widgets.cardOpacity = value
                 }
+                ConfigSwitch {
+                    configKey: "background.widgets.rounded";
+                    enabled: !nixManaged;
+                    buttonIcon: "rounded_corner"
+                    text: Translation.tr("Rounded widget corners")
+                    checked: Config.options.background.widgets.rounded
+                    onCheckedChanged: {
+                        Config.options.background.widgets.rounded = checked;
+                    }
+                }
             }
         }
 

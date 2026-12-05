@@ -34,7 +34,7 @@ AbstractBackgroundWidget {
 
         implicitWidth: root.cardWidth
         implicitHeight: root.cardHeight
-        radius: Appearance.rounding?.verylarge ?? 30
+        radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
         color: statCard.bgColor
 
         StyledRectangularShadow {

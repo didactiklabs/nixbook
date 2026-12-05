@@ -17,8 +17,13 @@ AbstractBackgroundWidget {
     configEntryName: "contacts"
     hoverEnabled: true
 
-    implicitWidth: 300
-    implicitHeight: Math.max(200, column.implicitHeight + 32)
+    // On the desktop's grid: 2 columns wide (its corner drags it to 3 or 4),
+    // as many rows tall as its list needs.
+    readonly property int columns: root.screenValue("columns", 2)
+    property int columnsDragged: 0
+    readonly property int shownColumns: root.columnsDragged || root.columns
+    implicitWidth: DesktopWidgets.spanWidth(root.shownColumns)
+    implicitHeight: DesktopWidgets.fitHeight(Math.max(200, column.implicitHeight + 32))
 
     Component.onCompleted: Contacts.load()
 
@@ -47,7 +52,7 @@ AbstractBackgroundWidget {
         id: card
         anchors.fill: parent
         color: Appearance.colors.colWidgetCard
-        radius: Appearance.rounding?.verylarge ?? 30
+        radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
 
         FastBlurred {
             anchors.fill: parent
@@ -119,7 +124,7 @@ AbstractBackgroundWidget {
                     required property var modelData
                     Layout.fillWidth: true
                     implicitHeight: 48
-                    radius: Appearance.rounding.normal
+                    radius: DesktopWidgets.radius(Appearance.rounding.normal)
                     color: birthdayMouse.containsMouse ? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.4)
                         : ColorUtils.transparentize(Appearance.colors.colLayer0, 0.65)
                     MouseArea {
@@ -239,5 +244,9 @@ AbstractBackgroundWidget {
                 opacity: 0.8
             }
         }
+    }
+
+    ColumnResizer {
+        widget: root
     }
 }

@@ -504,9 +504,21 @@ let
   # the shell's clipboard history (Mod+Q) is permanently empty. If either
   # watcher dies, exit non-zero so the unit's Restart=on-failure brings both
   # back (systemd kills the surviving one with the rest of the cgroup).
+  # Images go through scripts/cliphist-store-image.sh: cliphist drops anything
+  # over 5 MB, a full-screen screenshot included, which is kept as a JPEG.
+  cliphistStoreImage = pkgs.writeShellScript "nixbook-shell-cliphist-store-image" ''
+    export PATH="${
+      lib.makeBinPath [
+        pkgs.cliphist
+        pkgs.imagemagick
+        pkgs.coreutils
+      ]
+    }:$PATH"
+    exec ${pkgs.bash}/bin/bash ${./scripts/cliphist-store-image.sh}
+  '';
   cliphistWatch = pkgs.writeShellScript "nixbook-shell-cliphist-watch" ''
     ${pkgs.wl-clipboard}/bin/wl-paste --type text --watch ${pkgs.cliphist}/bin/cliphist store &
-    ${pkgs.wl-clipboard}/bin/wl-paste --type image --watch ${pkgs.cliphist}/bin/cliphist store &
+    ${pkgs.wl-clipboard}/bin/wl-paste --type image --watch ${cliphistStoreImage} &
     wait -n
     exit 1
   '';

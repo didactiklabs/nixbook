@@ -86,7 +86,7 @@ AbstractBackgroundWidget {
             id: contentRect
             anchors.fill: parent
             color: sizeMode === "4x1" ? "transparent" : Appearance.colors.colWidgetCard
-            radius: Appearance.rounding?.verylarge ?? 30
+            radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
 
             FastBlurred {
                 anchors.fill: parent
@@ -180,7 +180,7 @@ AbstractBackgroundWidget {
                             required property var modelData
                             required property int index
                             Layout.preferredWidth: 120; Layout.preferredHeight: 54
-                            radius: Appearance.rounding.normal
+                            radius: DesktopWidgets.radius(Appearance.rounding.normal)
                             color: modelData.isDay
                                 ? Appearance.colors.colPrimary
                                 : ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
@@ -353,7 +353,7 @@ AbstractBackgroundWidget {
                             anchors.fill: parent
                             visible: Config.options.background.widgets.blurWidgets
                             blurSource: root.wallpaperItem
-                            cardRadius: Appearance.rounding?.verylarge ?? 30
+                            cardRadius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
                             tint: (clockWrapper.cityData?.isDay ?? true)
                                 ? Appearance.colors.colPrimary
                                 : Appearance.colors.colLayer1
@@ -365,7 +365,7 @@ AbstractBackgroundWidget {
                         AndroidClock {
                             id: androidClock
                             anchors.fill: parent
-                            radius: Appearance.rounding?.verylarge ?? 30
+                            radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
 
                             backgroundColor: Config.options.background.widgets.blurWidgets
                                 ? "transparent"

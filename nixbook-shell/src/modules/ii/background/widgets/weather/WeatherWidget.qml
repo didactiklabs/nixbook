@@ -70,7 +70,7 @@ AbstractBackgroundWidget {
         id: card
         implicitWidth: root.widgetWidth
         implicitHeight: root.widgetHeight
-        radius: Appearance.rounding?.verylarge ?? 30
+        radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
         color: Appearance.colors.colWidgetCard
 
         WidgetShadow {
@@ -159,7 +159,7 @@ AbstractBackgroundWidget {
                     Layout.topMargin: 10
                     Layout.bottomMargin: 10
                     Layout.leftMargin: 10
-                    radius: (Appearance.rounding?.verylarge ?? 30) - 6
+                    radius: DesktopWidgets.radius((Appearance.rounding?.verylarge ?? 30) - 6)
                     color: ColorUtils.transparentize(Appearance.colors.colLayer0, 0.75)
 
                     ColumnLayout {
@@ -228,7 +228,7 @@ AbstractBackgroundWidget {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 34
-                            radius: Appearance.rounding?.large ?? 14
+                            radius: DesktopWidgets.radius(Appearance.rounding?.large ?? 14)
                             color: Appearance.colors.colSurfaceVariant ?? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
 
                             RowLayout {
@@ -251,7 +251,7 @@ AbstractBackgroundWidget {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 34
-                            radius: Appearance.rounding?.large ?? 14
+                            radius: DesktopWidgets.radius(Appearance.rounding?.large ?? 14)
                             color: Appearance.colors.colSurfaceVariant ?? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
 
                             RowLayout {
@@ -358,7 +358,7 @@ AbstractBackgroundWidget {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: Appearance.rounding?.large ?? 14
+                        radius: DesktopWidgets.radius(Appearance.rounding?.large ?? 14)
                         color: Appearance.colors.colSurfaceVariant ?? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
 
                         RowLayout {
@@ -393,7 +393,7 @@ AbstractBackgroundWidget {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: Appearance.rounding?.large ?? 14
+                        radius: DesktopWidgets.radius(Appearance.rounding?.large ?? 14)
                         color: Appearance.colors.colSurfaceVariant ?? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
 
                         RowLayout {
@@ -429,7 +429,7 @@ AbstractBackgroundWidget {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: Appearance.rounding?.large ?? 14
+                        radius: DesktopWidgets.radius(Appearance.rounding?.large ?? 14)
                         color: Appearance.colors.colSurfaceVariant ?? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
 
                         RowLayout {
@@ -464,7 +464,7 @@ AbstractBackgroundWidget {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: Appearance.rounding?.large ?? 14
+                        radius: DesktopWidgets.radius(Appearance.rounding?.large ?? 14)
                         color: Appearance.colors.colSurfaceVariant ?? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
 
                         RowLayout {
@@ -572,7 +572,7 @@ AbstractBackgroundWidget {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: Appearance.rounding?.large ?? 14
+                        radius: DesktopWidgets.radius(Appearance.rounding?.large ?? 14)
                         color: Appearance.colors.colSurfaceVariant ?? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
 
                         RowLayout {
@@ -595,7 +595,7 @@ AbstractBackgroundWidget {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: Appearance.rounding?.large ?? 14
+                        radius: DesktopWidgets.radius(Appearance.rounding?.large ?? 14)
                         color: Appearance.colors.colSurfaceVariant ?? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
 
                         RowLayout {
@@ -618,7 +618,7 @@ AbstractBackgroundWidget {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: Appearance.rounding?.large ?? 14
+                        radius: DesktopWidgets.radius(Appearance.rounding?.large ?? 14)
                         color: Appearance.colors.colSurfaceVariant ?? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
 
                         RowLayout {
@@ -641,7 +641,7 @@ AbstractBackgroundWidget {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: Appearance.rounding?.large ?? 14
+                        radius: DesktopWidgets.radius(Appearance.rounding?.large ?? 14)
                         color: Appearance.colors.colSurfaceVariant ?? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
 
                         RowLayout {
@@ -763,7 +763,7 @@ AbstractBackgroundWidget {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: Appearance.rounding?.large ?? 18
+                        radius: DesktopWidgets.radius(Appearance.rounding?.large ?? 18)
                         color: Appearance.colors.colSurfaceVariant ?? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
 
                         RowLayout {
@@ -799,7 +799,7 @@ AbstractBackgroundWidget {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: Appearance.rounding?.large ?? 18
+                        radius: DesktopWidgets.radius(Appearance.rounding?.large ?? 18)
                         color: Appearance.colors.colSurfaceVariant ?? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
 
                         RowLayout {
@@ -835,7 +835,7 @@ AbstractBackgroundWidget {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: Appearance.rounding?.large ?? 18
+                        radius: DesktopWidgets.radius(Appearance.rounding?.large ?? 18)
                         color: Appearance.colors.colSurfaceVariant ?? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
 
                         RowLayout {
@@ -871,7 +871,7 @@ AbstractBackgroundWidget {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: Appearance.rounding?.large ?? 18
+                        radius: DesktopWidgets.radius(Appearance.rounding?.large ?? 18)
                         color: Appearance.colors.colSurfaceVariant ?? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
 
                         RowLayout {
@@ -907,7 +907,7 @@ AbstractBackgroundWidget {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: Appearance.rounding?.large ?? 18
+                        radius: DesktopWidgets.radius(Appearance.rounding?.large ?? 18)
                         color: Appearance.colors.colSurfaceVariant ?? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
 
                         RowLayout {
@@ -943,7 +943,7 @@ AbstractBackgroundWidget {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: Appearance.rounding?.large ?? 18
+                        radius: DesktopWidgets.radius(Appearance.rounding?.large ?? 18)
                         color: Appearance.colors.colSurfaceVariant ?? ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
 
                         RowLayout {

@@ -13,14 +13,19 @@ import qs.modules.ii.background.widgets
 // today's calories against the day's goal (a ring, what is left, what
 // training burned), protein, carbs, fat and water against theirs, and water
 // to add (+250 ml, +500 ml or an amount typed in; SparkyFitness's own
-// log_water, added to the day's total).
+// log_water, added to the day's total). On the desktop's grid: 2 columns
+// wide (its corner drags it to 3 or 4, a column at a time), as many rows
+// tall as its content needs.
 AbstractBackgroundWidget {
     id: root
     configEntryName: "nutrition"
     hoverEnabled: true
 
-    implicitWidth: 330
-    implicitHeight: Math.max(250, content.implicitHeight + 32)
+    readonly property int columns: root.screenValue("columns", 2)
+    property int columnsDragged: 0
+    readonly property int shownColumns: root.columnsDragged || root.columns
+    implicitWidth: DesktopWidgets.spanWidth(root.shownColumns)
+    implicitHeight: DesktopWidgets.fitHeight(content.implicitHeight + 32)
 
     readonly property var nutrition: SparkyFitness.data?.nutrition ?? null
     readonly property bool known: SparkyFitness.ready && root.nutrition !== null
@@ -65,7 +70,7 @@ AbstractBackgroundWidget {
         id: card
         anchors.fill: parent
         color: Appearance.colors.colWidgetCard
-        radius: Appearance.rounding?.verylarge ?? 30
+        radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
 
         FastBlurred {
             anchors.fill: parent
@@ -80,8 +85,8 @@ AbstractBackgroundWidget {
 
         ColumnLayout {
             id: content
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
-            spacing: 10
+            anchors { fill: parent; margins: 16 }
+            spacing: 8
 
             FitnessHeader {
                 Layout.fillWidth: true
@@ -152,6 +157,11 @@ AbstractBackgroundWidget {
                 text: Translation.tr("%1 of %2 kcal eaten · %3 burned").arg(root.calories.eaten).arg(root.calories.goal).arg(root.calories.burned)
             }
 
+            // What the card has beyond its content (its height is whole rows).
+            Item {
+                Layout.fillHeight: true
+            }
+
             // Water drunk: added to today's total.
             RowLayout {
                 Layout.fillWidth: true
@@ -179,7 +189,8 @@ AbstractBackgroundWidget {
                         contentItem: StyledText {
                             id: quickText
                             anchors.centerIn: parent
-                            text: `+${quick.modelData} ml`
+                            // "ml" only where there is room (3 columns and more).
+                            text: root.shownColumns > 2 ? `+${quick.modelData} ml` : `+${quick.modelData}`
                             font.pixelSize: Appearance.font.pixelSize.smaller
                             font.weight: Font.DemiBold
                             color: Appearance.colors.colOnLayer2
@@ -287,5 +298,9 @@ AbstractBackgroundWidget {
                 color: bar.over ? Appearance.colors.colError : bar.tone
             }
         }
+    }
+
+    ColumnResizer {
+        widget: root
     }
 }

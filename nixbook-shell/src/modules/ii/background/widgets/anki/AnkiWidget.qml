@@ -20,10 +20,14 @@ AbstractBackgroundWidget {
     configEntryName: "anki"
     hoverEnabled: true
 
-    implicitWidth: 300
-    // Taller by what its text needs while Japanese has its romaji
-    // (Translation.roomFor); 220 otherwise.
-    implicitHeight: Translation.roomFor(root.known ? 290 : 220, widgetContent.implicitHeight + 32)
+    // On the desktop's grid: 2 columns wide (its corner drags it to 3 or 4),
+    // whole rows tall: the rows that hold 290 (220 without its cards), or
+    // what its text needs while Japanese has its romaji (Translation.roomFor).
+    readonly property int columns: root.screenValue("columns", 2)
+    property int columnsDragged: 0
+    readonly property int shownColumns: root.columnsDragged || root.columns
+    implicitWidth: DesktopWidgets.spanWidth(root.shownColumns)
+    implicitHeight: DesktopWidgets.fitHeight(Translation.roomFor(root.known ? 290 : 220, widgetContent.implicitHeight + 32))
 
     readonly property var counts: Anki.counts
     readonly property int total: root.counts["new"] + root.counts.learn + root.counts.review
@@ -62,7 +66,7 @@ AbstractBackgroundWidget {
         id: card
         anchors.fill: parent
         color: Appearance.colors.colWidgetCard
-        radius: Appearance.rounding?.verylarge ?? 30
+        radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
 
         FastBlurred {
             anchors.fill: parent
@@ -320,5 +324,9 @@ AbstractBackgroundWidget {
                 color: wb.primary ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
             }
         }
+    }
+
+    ColumnResizer {
+        widget: root
     }
 }

@@ -48,7 +48,7 @@ AbstractBackgroundWidget {
         id: card
         anchors.fill: parent
         color: Appearance.colors.colWidgetCard
-        radius: Appearance.rounding?.verylarge ?? 30
+        radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
 
         FastBlurred {
             anchors.fill: parent
@@ -90,7 +90,7 @@ AbstractBackgroundWidget {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: nextColumn.implicitHeight + 20
-                radius: Appearance.rounding.normal
+                radius: DesktopWidgets.radius(Appearance.rounding.normal)
                 color: ColorUtils.transparentize(Appearance.colors.colLayer0, 0.6)
                 visible: root.next !== null
 

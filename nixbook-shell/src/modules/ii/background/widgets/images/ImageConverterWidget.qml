@@ -157,7 +157,7 @@ AbstractBackgroundWidget {
     Rectangle {
         id: contentItem
         color: Appearance.colors.colWidgetCard
-        radius: Appearance.rounding?.verylarge ?? 30
+        radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
         implicitWidth: 276
         implicitHeight: 252
 
@@ -195,7 +195,7 @@ AbstractBackgroundWidget {
                 id: dropZone
                 Layout.fillWidth: true
                 implicitHeight: 144
-                radius: Appearance.rounding.large
+                radius: DesktopWidgets.radius(Appearance.rounding.large)
                 color: {
                     switch (root.dropStatus) {
                         case "hover":      return Appearance.colors.colPrimaryContainer

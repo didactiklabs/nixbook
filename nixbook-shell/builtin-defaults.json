@@ -434,6 +434,7 @@
         "y": 100,
         "z": 0
       },
+      "rounded": true,
       "shadow": true,
       "sticker": {
         "enable": false,

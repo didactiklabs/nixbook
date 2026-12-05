@@ -178,7 +178,7 @@ AbstractBackgroundWidget {
         implicitHeight: root.sizeMode === "1x1" ? root.cardHeight
                       : root.sizeMode === "1x2" ? root.cardHeight
                       : root.cardHeight * 2 + root.cardSpacing
-        radius: Appearance.rounding?.verylarge ?? 30
+        radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
         color: Appearance.colors.colWidgetCard
 
         FastBlurred {
@@ -216,7 +216,7 @@ AbstractBackgroundWidget {
             id: oneByOneContent
             Rectangle {
                 anchors.fill: parent
-                radius: Appearance.rounding?.verylarge ?? 30
+                radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
                 color: "transparent"
 
                 ColumnLayout {
@@ -428,7 +428,7 @@ AbstractBackgroundWidget {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     color: ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
-                    radius: (Appearance.rounding?.verylarge ?? 30) - 8
+                    radius: DesktopWidgets.radius((Appearance.rounding?.verylarge ?? 30) - 8)
 
                     ColumnLayout {
                         anchors.centerIn: parent
@@ -516,7 +516,7 @@ AbstractBackgroundWidget {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     color: ColorUtils.transparentize(Appearance.colors.colLayer0, 0.8)
-                    radius: (Appearance.rounding?.verylarge ?? 30) - 8
+                    radius: DesktopWidgets.radius((Appearance.rounding?.verylarge ?? 30) - 8)
 
                     ColumnLayout {
                         anchors { fill: parent; margins: 10 }

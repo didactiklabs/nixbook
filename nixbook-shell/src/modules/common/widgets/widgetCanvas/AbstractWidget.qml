@@ -181,7 +181,7 @@ MouseArea {
         color: "transparent"
         border.width: 2
         border.color: Appearance.colors.colPrimary
-        radius: Appearance.rounding?.verylarge ?? 30
+        radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
         z: 9999
     }
 
