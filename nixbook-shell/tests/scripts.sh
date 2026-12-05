@@ -1079,6 +1079,37 @@ out="$(au_run --force)"
 expect_eq "anthropic-usage: a good answer after the wait" "ok 5 0" "$(au_get STATUS "$out") $(au_get FIVE_HOUR_UTIL "$out") $(au_get RETRY_AT "$out")"
 expect_eq "anthropic-usage: a good answer ends the backoff" "" "$(au_backoff)"
 
+# -- cliphist-store-image.sh: images over cliphist's 5 MB --------------------------
+# A fake cliphist keeps what it is given; a fake magick writes a "JPEG" whose
+# size depends on the quality asked (so the script has to step down).
+ci="$tmp/cliphist-image"
+mkdir -p "$ci/bin"
+cat >"$ci/bin/cliphist" <<EOF
+#!/usr/bin/env bash
+cat >"$ci/stored"
+echo "\$* \${CLIPBOARD_STATE:-}" >"$ci/args"
+EOF
+cat >"$ci/bin/magick" <<EOF
+#!/usr/bin/env bash
+q=\$3; out=\${4#jpg:}
+head -c \$((q * 10)) /dev/zero >"\$out"
+echo "\$q" >>"$ci/qualities"
+EOF
+chmod +x "$ci/bin/cliphist" "$ci/bin/magick"
+ci_run() { # SIZE [STATE]
+  rm -f "$ci/stored" "$ci/qualities"
+  head -c "$1" /dev/urandom | PATH="$ci/bin:$PATH" XDG_RUNTIME_DIR="$ci" NIXBOOK_CLIPHIST_LIMIT=800 \
+    CLIPBOARD_STATE="${2:-data}" bash "$scripts/cliphist-store-image.sh"
+}
+ci_run 500
+expect_eq "cliphist image: a small one is stored as it came" "500 store data" "$(stat -c %s "$ci/stored") $(cat "$ci/args")"
+ci_run 2000
+expect_eq "cliphist image: a big one as a JPEG that fits (92 and 85 too big)" "750 92,85,75" \
+  "$(stat -c %s "$ci/stored") $(paste -sd, "$ci/qualities")"
+ci_run 2000 sensitive
+expect_eq "cliphist image: a sensitive one goes to cliphist untouched" "2000 store sensitive" "$(stat -c %s "$ci/stored") $(cat "$ci/args")"
+expect_eq "cliphist image: no temporary file left" "" "$(find "$ci" -maxdepth 1 -name 'cliphist-image.*')"
+
 if [ "$failures" -ne 0 ]; then
   echo "$failures nixbook-shell test(s) failed" >&2
   exit 1

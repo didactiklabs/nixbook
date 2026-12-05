@@ -11,14 +11,19 @@ import qs.modules.ii.background.widgets
 // SparkyFitness's activity on the desktop (services/SparkyFitness.qml), as
 // logged there (a watch's sync, the app): today's time trained and calories
 // burned, the week, the streak, today's sessions, and the last 12 weeks as a
-// heatmap of the minutes trained (hover a day for its numbers).
+// heatmap of the minutes trained (hover a day for its numbers). On the
+// desktop's grid: 2 columns wide (its corner drags it to 3 or 4, a column
+// at a time), as many rows tall as its content needs.
 AbstractBackgroundWidget {
     id: root
     configEntryName: "activity"
     hoverEnabled: true
 
-    implicitWidth: 330
-    implicitHeight: Math.max(250, content.implicitHeight + 32)
+    readonly property int columns: root.screenValue("columns", 2)
+    property int columnsDragged: 0
+    readonly property int shownColumns: root.columnsDragged || root.columns
+    implicitWidth: DesktopWidgets.spanWidth(root.shownColumns)
+    implicitHeight: DesktopWidgets.fitHeight(content.implicitHeight + 32)
 
     readonly property var activity: SparkyFitness.data?.activity ?? null
     readonly property var days: (SparkyFitness.data?.days ?? []).slice(-84)
@@ -41,7 +46,7 @@ AbstractBackgroundWidget {
         id: card
         anchors.fill: parent
         color: Appearance.colors.colWidgetCard
-        radius: Appearance.rounding?.verylarge ?? 30
+        radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
 
         FastBlurred {
             anchors.fill: parent
@@ -56,8 +61,8 @@ AbstractBackgroundWidget {
 
         ColumnLayout {
             id: content
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
-            spacing: 10
+            anchors { fill: parent; margins: 16 }
+            spacing: 8
 
             FitnessHeader {
                 Layout.fillWidth: true
@@ -80,7 +85,7 @@ AbstractBackgroundWidget {
                 visible: root.known
                 spacing: 2
                 Repeater {
-                    model: (root.activity?.today.sessions ?? []).slice(0, 3)
+                    model: (root.activity?.today.sessions ?? []).slice(0, 2)
                     delegate: RowLayout {
                         id: sessionRow
                         required property var modelData
@@ -113,6 +118,11 @@ AbstractBackgroundWidget {
                 }
             }
 
+            // What the card has beyond its content (its height is whole rows).
+            Item {
+                Layout.fillHeight: true
+            }
+
             // The last 12 weeks, the streak and the week.
             RowLayout {
                 Layout.fillWidth: true
@@ -120,6 +130,7 @@ AbstractBackgroundWidget {
                 spacing: 12
                 FitnessHeatmap {
                     id: heatmap
+                    cell: 8
                     days: root.days
                     colorFor: day => day.minutes > 0 || day.sessions > 0
                         ? ColorUtils.mix(Appearance.colors.colPrimary, Appearance.colors.colLayer1, 0.35 + 0.65 * Math.min(1, day.minutes / root.busiest))
@@ -132,6 +143,7 @@ AbstractBackgroundWidget {
                     Layout.alignment: Qt.AlignTop
                     spacing: 2
                     RowLayout {
+                        Layout.fillWidth: true
                         spacing: 4
                         MaterialSymbol {
                             text: "local_fire_department"
@@ -140,6 +152,10 @@ AbstractBackgroundWidget {
                             color: (root.activity?.streak ?? 0) > 0 ? "#ff9800" : Appearance.colors.colSubtext
                         }
                         StyledText {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
                             text: Translation.tr("%1-day streak").arg(root.activity?.streak ?? 0)
                             font.weight: Font.Medium
                             color: Appearance.colors.colOnPrimaryContainer
@@ -167,5 +183,9 @@ AbstractBackgroundWidget {
                 visible: !root.known
             }
         }
+    }
+
+    ColumnResizer {
+        widget: root
     }
 }

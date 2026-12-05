@@ -53,7 +53,7 @@ AbstractBackgroundWidget {
             id: contentRect
             anchors.fill: parent
             color: Appearance.colors.colWidgetCard
-            radius: Appearance.rounding?.verylarge ?? 30
+            radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
 
             FastBlurred {
                 anchors.fill: parent
@@ -168,7 +168,7 @@ AbstractBackgroundWidget {
                         onClicked: if (swipe.position === 0) GlobalStates.openNotesApp(noteCard.modelData.id)
 
                         contentItem: Rectangle {
-                            radius: Appearance.rounding.normal
+                            radius: DesktopWidgets.radius(Appearance.rounding.normal)
                             color: noteCard.bg
                             width: parent.width - Math.abs(noteCard.swipe.position) * 6
 
@@ -215,7 +215,7 @@ AbstractBackgroundWidget {
                             width: 64
                             anchors.right: parent.right
                             height: parent.height
-                            radius: Appearance.rounding.normal
+                            radius: DesktopWidgets.radius(Appearance.rounding.normal)
                             color: Appearance.colors.colError
 
                             MaterialSymbol {

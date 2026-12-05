@@ -144,7 +144,7 @@ AbstractBackgroundWidget {
         id: card
         implicitWidth: root.widgetWidth
         implicitHeight: root.widgetHeight
-        radius: Appearance.rounding?.verylarge ?? 30
+        radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
         color: "transparent"
 
         StyledRectangularShadow {
@@ -176,7 +176,7 @@ AbstractBackgroundWidget {
                     maskSource: Rectangle {
                         width: avatarSingleWrap.width
                         height: avatarSingleWrap.height
-                        radius: Appearance.rounding?.verylarge ?? 30
+                        radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
                     }
                 }
 
@@ -205,7 +205,7 @@ AbstractBackgroundWidget {
             id: oneByTwoContent
             Rectangle {
                 anchors.fill: parent
-                radius: Appearance.rounding?.verylarge ?? 30
+                radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
                 color: Appearance.colors.colWidgetCard
 
                 FastBlurred {
@@ -232,7 +232,7 @@ AbstractBackgroundWidget {
                             maskSource: Rectangle {
                                 width: avatarWideWrap.width
                                 height: avatarWideWrap.height
-                                radius: (Appearance.rounding?.verylarge ?? 30) - 6
+                                radius: DesktopWidgets.radius((Appearance.rounding?.verylarge ?? 30) - 6)
                             }
                         }
 
@@ -368,7 +368,7 @@ AbstractBackgroundWidget {
                         maskSource: Rectangle {
                             width: outerRect.width
                             height: outerRect.height
-                            radius: Appearance.rounding?.verylarge ?? 30
+                            radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
                         }
                     }
                 }
@@ -376,7 +376,7 @@ AbstractBackgroundWidget {
                 FastBlurred {
                     anchors.fill: parent
                     blurSource: root.wallpaperItem
-                    cardRadius: Appearance.rounding?.verylarge ?? 30
+                    cardRadius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
                     tint: Appearance.colors.colLayer1
                     tintOpacity: 0.55
                     trackX: root.x  
@@ -386,7 +386,7 @@ AbstractBackgroundWidget {
 
                 Rectangle {
                     anchors.fill: blurredBg
-                    radius: Appearance.rounding?.verylarge ?? 30
+                    radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
                     color: Appearance.colors.colScrim
                     opacity: 0.1
                 }
@@ -397,7 +397,7 @@ AbstractBackgroundWidget {
                     y: root.avatarSize / 2 + root.blurMargin + 30
                     width: 240
                     color: Appearance.colors.colPrimaryContainer
-                    radius: Appearance.rounding.large
+                    radius: DesktopWidgets.radius(Appearance.rounding.large)
                     implicitHeight: contentColumn.implicitHeight + 30
 
                     ColumnLayout {
@@ -599,7 +599,7 @@ AbstractBackgroundWidget {
                 Rectangle {
                     id: cardBg
                     anchors.fill: parent
-                    radius: Appearance.rounding?.verylarge ?? 30
+                    radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
                     color: Appearance.colors.colWidgetCard
                     clip: true
 

@@ -20,13 +20,17 @@ AbstractBackgroundWidget {
     configEntryName: "todo"
     hoverEnabled: true
 
-    readonly property real minWidth: 260
-    readonly property real minHeight: 220
+    // Whole cells of the desktop's grid (DesktopWidgets): 2 x 2 at least,
+    // 2 x 3 by default; a size saved before the grid is read as the nearest.
+    readonly property int minColumns: 2
+    readonly property int minRows: 2
     // While the corner is dragged; then saved for this monitor.
     property real widthOverride: -1
     property real heightOverride: -1
-    readonly property real cardWidth: root.widthOverride > 0 ? root.widthOverride : root.screenValue("width", 340)
-    readonly property real cardHeight: root.heightOverride > 0 ? root.heightOverride : root.screenValue("height", 380)
+    readonly property real cardWidth: root.widthOverride > 0 ? root.widthOverride
+        : DesktopWidgets.spanWidth(DesktopWidgets.columnsFor(root.screenValue("width", 276), root.minColumns, 6))
+    readonly property real cardHeight: root.heightOverride > 0 ? root.heightOverride
+        : DesktopWidgets.spanHeight(DesktopWidgets.rowsFor(root.screenValue("height", 384), root.minRows, 8))
     // Bigger widget, bigger text.
     readonly property real textScale: Math.min(1.4, Math.max(1, Math.min(root.cardWidth / 340, root.cardHeight / 380)))
 
@@ -113,7 +117,7 @@ AbstractBackgroundWidget {
             id: contentRect
             anchors.fill: parent
             color: Appearance.colors.colWidgetCard
-            radius: Appearance.rounding?.verylarge ?? 30
+            radius: DesktopWidgets.radius(Appearance.rounding?.verylarge ?? 30)
 
             FastBlurred {
                 anchors.fill: parent
@@ -140,6 +144,10 @@ AbstractBackgroundWidget {
                     // Title and summary: opens the tasks panel.
                     Item {
                         Layout.fillWidth: true
+                        // Whatever is left beside the buttons (2 columns of
+                        // the grid at least: the buttons stay inside).
+                        Layout.minimumWidth: 0
+                        Layout.preferredWidth: 0
                         Layout.leftMargin: 8
                         implicitHeight: titleColumn.implicitHeight
                         ColumnLayout {
@@ -249,7 +257,7 @@ AbstractBackgroundWidget {
                         onClicked: if (swipe.position === 0) GlobalStates.openTasksPanel(modelData.id ?? "")
 
                         contentItem: Rectangle {
-                            radius: Appearance.rounding.normal
+                            radius: DesktopWidgets.radius(Appearance.rounding.normal)
                             color: taskCard.bg
                             width: parent.width - Math.abs(taskCard.swipe.position) * 6
                             opacity: taskCard.modelData.done ? 0.55 : 1
@@ -334,7 +342,7 @@ AbstractBackgroundWidget {
                             width: 64
                             anchors.right: parent.right
                             height: parent.height
-                            radius: Appearance.rounding.normal
+                            radius: DesktopWidgets.radius(Appearance.rounding.normal)
                             color: Appearance.colors.colError
 
                             MaterialSymbol {
@@ -350,8 +358,10 @@ AbstractBackgroundWidget {
                 }
 
                 StyledText {
-                    Layout.alignment: Qt.AlignHCenter
+                    Layout.fillWidth: true
                     Layout.bottomMargin: 8
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
                     visible: root.rows.length === 0
                     text: Translation.tr("Nothing to do. Press + to add a task")
                     font.pixelSize: Appearance.font.pixelSize.small * root.textScale
@@ -417,7 +427,7 @@ AbstractBackgroundWidget {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: editTitle.implicitHeight + 12
-                    radius: Appearance.rounding.normal
+                    radius: DesktopWidgets.radius(Appearance.rounding.normal)
                     color: Appearance.colors.colSurfaceContainerLow
 
                     TextField {
@@ -492,8 +502,8 @@ AbstractBackgroundWidget {
         property real startHeight: 0
         onResizedXY: (dx, dy, startWidth) => {
             if (root.heightOverride < 0) startHeight = root.cardHeight
-            root.widthOverride = Math.round(Math.min(Math.max(startWidth + dx, root.minWidth), 900))
-            root.heightOverride = Math.round(Math.min(Math.max(startHeight + dy, root.minHeight), 1100))
+            root.widthOverride = DesktopWidgets.spanWidth(DesktopWidgets.columnsFor(startWidth + dx, root.minColumns, 6))
+            root.heightOverride = DesktopWidgets.spanHeight(DesktopWidgets.rowsFor(startHeight + dy, root.minRows, 8))
         }
         onResizeFinished: {
             if (root.widthOverride > 0)

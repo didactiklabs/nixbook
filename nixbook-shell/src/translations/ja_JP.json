@@ -2888,5 +2888,6 @@
     "Added %1 ml of water": "水分%1 mlを追加",
     "ml": "ml",
     "Add water": "水分を追加",
-    "The address is your SparkyFitness web app's; make an API key there in Settings > API keys (a read-only one shows the widgets but can't add water). Then add the Activity and Nutrition desktop widgets, and ask DAI about your food and workouts (Settings > Assistant > Apps it can use).": "アドレスはSparkyFitnessのウェブアプリのものです。そこで設定 > APIキーからキーを作成してください（読み取り専用キーではウィジェットは見られますが水分は追加できません）。それから活動と栄養のデスクトップウィジェットを追加し、食事や運動についてDAIに聞けます（設定 > アシスタント > 使えるアプリ）。"
+    "The address is your SparkyFitness web app's; make an API key there in Settings > API keys (a read-only one shows the widgets but can't add water). Then add the Activity and Nutrition desktop widgets, and ask DAI about your food and workouts (Settings > Assistant > Apps it can use).": "アドレスはSparkyFitnessのウェブアプリのものです。そこで設定 > APIキーからキーを作成してください（読み取り専用キーではウィジェットは見られますが水分は追加できません）。それから活動と栄養のデスクトップウィジェットを追加し、食事や運動についてDAIに聞けます（設定 > アシスタント > 使えるアプリ）。",
+    "Rounded widget corners": "ウィジェットの角丸"
 }

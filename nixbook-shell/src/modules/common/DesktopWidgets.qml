@@ -23,6 +23,40 @@ Singleton {
 
     function load() {}
 
+    // The desktop's widget grid: cards are whole cells (132 x 120) with 12 px
+    // between them (2 x 2 = 276 x 252, as Notes, Next Event, World Clock),
+    // and widgets are dragged on a 12 px grid, so cards of any size line up.
+    // A resizable card steps a whole cell at a time; a card whose height
+    // follows its content takes the smallest number of rows that holds it.
+    readonly property int cellWidth: 132
+    readonly property int cellHeight: 120
+    readonly property int cellGap: 12
+    function spanWidth(columns) {
+        return columns * root.cellWidth + (columns - 1) * root.cellGap;
+    }
+    function spanHeight(rows) {
+        return rows * root.cellHeight + (rows - 1) * root.cellGap;
+    }
+    // The nearest whole number of columns (rows) to `width` (`height`).
+    function columnsFor(width, min, max) {
+        const n = Math.round((width + root.cellGap) / (root.cellWidth + root.cellGap));
+        return Math.max(min ?? 1, Math.min(max ?? 12, n));
+    }
+    function rowsFor(height, min, max) {
+        const n = Math.round((height + root.cellGap) / (root.cellHeight + root.cellGap));
+        return Math.max(min ?? 1, Math.min(max ?? 12, n));
+    }
+    // A card's (or a tile's in it) corner radius: `r`, or square with
+    // background.widgets.rounded off.
+    readonly property bool rounded: Config.options?.background?.widgets?.rounded ?? true
+    function radius(r) {
+        return root.rounded ? r : 0;
+    }
+    // The smallest row span that holds `height`.
+    function fitHeight(height) {
+        return root.spanHeight(Math.max(1, Math.ceil((height + root.cellGap) / (root.cellHeight + root.cellGap))));
+    }
+
     // Widgets that can be added more than once, with the settings a new one
     // starts from (Config.qml's defaults for that widget).
     readonly property var multiInstance: ({

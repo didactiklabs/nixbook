@@ -848,6 +848,10 @@ Singleton {
                     property bool shadow: true
                     // Opacity of the desktop widgets' card backgrounds (1 = solid).
                     property real cardOpacity: 0.75
+                    // Rounded corners on the widget cards and the tiles in
+                    // them (DesktopWidgets.radius); off: square. Buttons and
+                    // pills keep their shape.
+                    property bool rounded: true
                     // Per-monitor overrides: "<widget>@<output>" -> { x, y, z,
                     // sizeMode, ringSize, height, fontSize, enable, ... }; see
                     // DesktopWidgets.qml. `screenPositions` is the older,

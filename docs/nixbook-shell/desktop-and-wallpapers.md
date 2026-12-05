@@ -4,26 +4,31 @@
 
 Widgets live on the desktop, behind your windows, and never take a click there; [peek](#peek-over-the-windows) to see them over the windows. Toggle and arrange them from the desktop's **right-click menu → Widgets** or **Settings → Desktop widgets**:
 
-| Widget      | What                                                                   |
-| ----------- | ---------------------------------------------------------------------- |
-| Clock       | Digital, or the Material "cookie" clock with a second hand             |
-| World clock | Up to four cities                                                      |
-| Weather     | Current conditions and forecast                                        |
-| Calendar    | Month view with event dots ([Calendar](./calendar))                    |
-| Next event  | The next meeting with a _Join_ button                                  |
-| To-do       | Your task list                                                         |
-| Notes       | Sticky notes                                                           |
-| Timers      | Pomodoro, stopwatch, countdown and alarms (once or daily, with snooze) |
-| Media       | Now playing                                                            |
-| Visualizer  | Audio spectrum ring or bars                                            |
-| Resources   | CPU, memory…                                                           |
-| User card   | Your account picture and greeting                                      |
-| Custom text | Any text                                                               |
-| Images      | Your pictures, framed and styled                                       |
+| Widget      | What                                                                     |
+| ----------- | ------------------------------------------------------------------------ |
+| Clock       | Digital, or the Material "cookie" clock with a second hand               |
+| World clock | Up to four cities                                                        |
+| Weather     | Current conditions and forecast                                          |
+| Calendar    | Month view with event dots ([Calendar](./calendar))                      |
+| Next event  | The next meeting with a _Join_ button                                    |
+| To-do       | Your task list                                                           |
+| Notes       | Sticky notes                                                             |
+| Timers      | Pomodoro, stopwatch, countdown and alarms (once or daily, with snooze)   |
+| Media       | Now playing                                                              |
+| Visualizer  | Audio spectrum ring or bars                                              |
+| Resources   | CPU, memory…                                                             |
+| User card   | Your account picture and greeting                                        |
+| Custom text | Any text                                                                 |
+| Images      | Your pictures, framed and styled                                         |
+| Anki        | Today's cards ([Anki](./anki))                                           |
+| Contacts    | Birthdays coming up and starred contacts                                 |
+| Activity    | Time trained, streak, 12-week heatmap ([SparkyFitness](./sparkyfitness)) |
+| Nutrition   | Calories, macros, water ([SparkyFitness](./sparkyfitness))               |
 
 - **Drag** to move and resize; widgets can be placed **per monitor** — each monitor has its own position, size and on/off switch (the menu's switches apply to the monitor it was opened on).
 - Widgets can follow the wallpaper's **calm areas** so they don't cover the busy parts.
-- **Card opacity** (Background → Widgets → Canvas, 0.75 by default) makes cards translucent.
+- **One grid**: cards are whole cells of 132 × 120 px with 12 px between them (2 × 2 = 276 × 252: Notes, Next event, World clock), and dragging snaps to 12 px, so cards placed side by side or one under another line up. Resizing steps a whole cell at a time, live: the To-do list any number of columns and rows (2 × 2 at least), Activity, Nutrition, Anki and Contacts 2 to 4 columns (their height is the fewest rows their content needs); the others switch between their sizes (1 × 1, 2 × 2…). A size saved before the grid is read as the nearest.
+- **Card opacity** (Background → Widgets → Canvas, 0.75 by default) makes cards translucent; **Rounded widget corners** (same place, on by default) off makes the cards and the tiles in them square (buttons keep their shape; the whole shell's corners are **Appearance → Corners**).
 - After login, widgets fade in one at a time once the shell has loaded.
 - The visualizer **pauses behind windows** (and cava stops), which matters a lot for GPU load. It follows what plays on this computer: music on your phone, which KDE Connect only relays, doesn't start it. cava is started again by itself when it ends on its own (the audio output changed, PipeWire or EasyEffects restarted). If a visualizer stays flat, `nixbook-shell ipc call mediaControls visualizerStatus` says what feeds it: the player, whether it plays, whether a visualizer can be seen, and whether cava runs.
 
