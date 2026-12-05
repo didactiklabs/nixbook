@@ -6,8 +6,8 @@
 # server's own MCP endpoint (/mcp, SparkyFitness 1.13+: food, exercises and
 # workouts, goals, water, check-ins, reports…) with the API key from the
 # keyring (service=sparkyfitness-mcp), so it never sits in a client's
-# configuration; the CLI gives the widgets the day, 84 days of activity and
-# calories, and logs a workout or water. Given to the nixbook-shell side
+# configuration; the CLI gives the widgets the day and 84 days of activity,
+# and adds the water drunk. Given to the nixbook-shell side
 # panel's DAI (assistant.mcpServers), not installed on the PATH.
 pkgs.stdenvNoCC.mkDerivation {
   pname = "sparkyfitness-mcp";

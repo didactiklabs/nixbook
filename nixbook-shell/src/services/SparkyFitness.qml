@@ -12,9 +12,10 @@ import QtQuick
  * (https://github.com/CodeWithCJ/SparkyFitness), through the helper nixbook
  * installs (`sparkyfitness-mcp`, also DAI's tools for it). No AI here: the
  * Activity and Nutrition desktop widgets read `summary` (today's food,
- * macros, water and workouts, and 84 days of time trained and calories for
- * their heatmaps) every 5 minutes while one is on screen; they log nothing
- * (workouts come from the watch's sync, food from the app). Turned on, with the server's address and an API key, in
+ * macros, water and workouts, and 84 days of time trained for the activity
+ * heatmap) every 5 minutes while one is on screen. The only thing logged
+ * from here is water (addWater); workouts come from the watch's sync, food
+ * from the app. Turned on, with the server's address and an API key, in
  * Settings > Apps & accounts > SparkyFitness (sparkyFitness.enable/url; the
  * key goes to the keyring, never config.json).
  */
@@ -36,8 +37,7 @@ Singleton {
     // goal}, meals}, activity: {today {minutes, calories, sessions: [{id,
     // kind, name, minutes, calories, exercises, sets}]}, week {minutes,
     // calories, sessions, days}, streak, burned}, days: [{date, minutes,
-    // calories, sessions, eaten, goal}] (84, oldest first), loggedDays,
-    // onTargetDays}.
+    // calories, sessions}] (84, oldest first)}.
     property var data: null
     property real dataAt: 0
     property bool loading: false
@@ -114,6 +114,19 @@ Singleton {
                 root.dataAt = Date.now();
                 root.error = "";
             } else root.error = answer?.error ?? "";
+        });
+    }
+
+    // Water drunk today, added to the day's total (the Nutrition widget's
+    // buttons and field); then(ok, error). The day is read again after it.
+    property bool addingWater: false
+    function addWater(ml, then) {
+        if (root.addingWater) return;
+        root.addingWater = true;
+        root.run(["water", String(ml)], "", (ok, answer) => {
+            root.addingWater = false;
+            if (ok) root.refresh(true);
+            if (then) then(ok, ok ? "" : (answer?.error ?? ""));
         });
     }
 

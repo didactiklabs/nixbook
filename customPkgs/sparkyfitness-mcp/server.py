@@ -11,8 +11,10 @@ for MCP clients and nixbook-shell's desktop widgets. Stdlib only.
                                      keyring and the URL in its state file
   sparkyfitness-mcp summary [DATE] [--days N]
                                      the day (food, macros, water, workouts) and
-                                     the last N days (84) of activity and
-                                     calories, as JSON for the widgets
+                                     the last N days (84) of activity, as
+                                     JSON for the widgets
+  sparkyfitness-mcp water ML [--date D]
+                                     adds water drunk (the server's log_water)
   sparkyfitness-mcp call TOOL [JSON] one of the server's tools
 
 The MCP server relays SparkyFitness's own MCP endpoint (`/mcp`, which every
@@ -337,15 +339,10 @@ def exercise_history(sp, start):
 
 def summary(sp, date, days):
     first = (datetime.date.fromisoformat(date) - datetime.timedelta(days=days - 1)).isoformat()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         today_f = pool.submit(sp.get, "/daily-summary", date=date)
-        range_f = pool.submit(sp.get, "/daily-summary/range", startDate=first, endDate=date)
         history_f = pool.submit(exercise_history, sp, first)
         today = today_f.result() or {}
-        try:
-            balance_days = (range_f.result() or {}).get("days") or []
-        except HttpError:
-            balance_days = []  # an older server: no calorie history
         sessions = history_f.result()
 
     goals = today.get("adjustedGoals") or today.get("goals") or {}
@@ -384,13 +381,10 @@ def summary(sp, date, days):
     today_sessions = [session_view(s) for s in today.get("exerciseSessions") or [] if is_workout(s)]
     per_day[date] = {"minutes": sum(s["minutes"] for s in today_sessions),
                      "calories": sum(s["calories"] for s in today_sessions), "sessions": len(today_sessions)}
-    eaten_by_day = {b.get("date"): b for b in balance_days}
     timeline = []
     for i in range(days):
         d = (datetime.date.fromisoformat(first) + datetime.timedelta(days=i)).isoformat()
-        act = per_day.get(d, {"minutes": 0, "calories": 0, "sessions": 0})
-        b = eaten_by_day.get(d) or {}
-        timeline.append({"date": d, **act, "eaten": rounded(b.get("eaten")), "goal": rounded(b.get("goal"))})
+        timeline.append({"date": d, **per_day.get(d, {"minutes": 0, "calories": 0, "sessions": 0})})
     week = timeline[-7:]
     activity = {
         "today": {"minutes": per_day[date]["minutes"], "calories": per_day[date]["calories"],
@@ -400,10 +394,7 @@ def summary(sp, date, days):
         "streak": streak_of(timeline),
         "burned": rounded(balance.get("burned")),
     }
-    logged = [d for d in timeline if d["eaten"] > 0]
-    on_target = [d for d in logged if d["goal"] > 0 and 0.9 <= d["eaten"] / d["goal"] <= 1.1]
-    return {"ok": True, "date": date, "url": sp.url, "nutrition": nutrition, "activity": activity,
-            "days": timeline, "loggedDays": len(logged), "onTargetDays": len(on_target)}
+    return {"ok": True, "date": date, "url": sp.url, "nutrition": nutrition, "activity": activity, "days": timeline}
 
 
 # --------------------------------------------------------------------------
@@ -643,6 +634,16 @@ def main():
             days = int(option(rest, "--days", "84"))
             date = a_date(rest[0]) if rest else datetime.date.today().isoformat()
             out(summary(sp, date, max(7, min(days, 366))))
+        if cmd == "water" and len(rest) >= 1:
+            date = a_date(option(rest, "--date", datetime.date.today().isoformat()))
+            ml = num(rest[0])
+            if not 0 < ml <= 5000:
+                out({"ok": False, "error": "the amount of water must be 1 to 5000 ml"}, 1)
+            result = sp.call("sparky_manage_food", {"action": "log_water", "amount_ml": ml, "entry_date": date})
+            said = "\n".join(c.get("text", "") for c in result.get("content") or [] if c.get("type") == "text").strip()
+            if result.get("isError"):
+                out({"ok": False, "error": said or "SparkyFitness didn't log the water"}, 1)
+            out({"ok": True, "ml": ml, "date": date, "message": said})
         if cmd == "call" and len(rest) in (1, 2):
             try:
                 arguments = json.loads(rest[1]) if len(rest) == 2 else {}
@@ -653,7 +654,7 @@ def main():
     except SparkyError as exc:
         fail(sp, exc)
     sys.stderr.write("usage: sparkyfitness-mcp [serve] | configured | credentials … | summary [DATE] [--days N] | "
-                     "call TOOL [JSON]\n")
+                     "water ML [--date D] | call TOOL [JSON]\n")
     sys.exit(2)
 
 

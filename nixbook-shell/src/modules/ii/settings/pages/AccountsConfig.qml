@@ -439,7 +439,7 @@ ContentPage {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: Appearance.colors.colSubtext
-                    text: Translation.tr("The address is your SparkyFitness web app's; make an API key there in Settings > API keys (a read-only one is enough for the widgets). Then add the Activity and Nutrition desktop widgets, and ask DAI about your food and workouts (Settings > Assistant > Apps it can use).")
+                    text: Translation.tr("The address is your SparkyFitness web app's; make an API key there in Settings > API keys (a read-only one shows the widgets but can't add water). Then add the Activity and Nutrition desktop widgets, and ask DAI about your food and workouts (Settings > Assistant > Apps it can use).")
                 }
             }
         }

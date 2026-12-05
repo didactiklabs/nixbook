@@ -934,8 +934,7 @@ Singleton {
                         property real z: 0
                     }
                     // SparkyFitness: today's calories, protein, carbs, fat
-                    // and water against the goals, and a 12-week heatmap of
-                    // the days on target.
+                    // and water against the goals, and water to add.
                     property JsonObject nutrition: JsonObject {
                         property bool enable: false
                         property string placementStrategy: "free"
