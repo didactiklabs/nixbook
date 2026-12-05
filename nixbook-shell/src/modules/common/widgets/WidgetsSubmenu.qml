@@ -24,6 +24,8 @@ Item {
         { key: "calendar",    icon: "calendar_month",     name: Translation.tr("Calendar") },
         { key: "nextEvent",   icon: "event_upcoming",     name: Translation.tr("Next Event") },
         { key: "anki",         icon: "style",             name: "Anki" },
+        { key: "activity",    icon: "fitness_center",     name: Translation.tr("Activity") },
+        { key: "nutrition",   icon: "nutrition",          name: Translation.tr("Nutrition") },
         { key: "contacts",    icon: "contacts",           name: Translation.tr("Contacts") },
         { key: "worldClock",  icon: "public",             name: Translation.tr("World Clock") },
         { key: "userCard",    icon: "person",             name: Translation.tr("User Card") },

@@ -74,6 +74,13 @@ let
     # (ai.seerr).
     // lib.optionalAttrs seerrOn {
       seerr.command = lib.getExe pkgs.customPkgs.seerr-mcp;
+    }
+    # SparkyFitness (sparkyFitnessMcp.enable): the chat's tools and the
+    # desktop widgets' helper, both used only while the shell setting
+    # sparkyFitness.enable is on (Settings > Apps & accounts > SparkyFitness:
+    # its address and an API key).
+    // lib.optionalAttrs cfg.sparkyFitnessMcp.enable {
+      sparkyfitness.command = lib.getExe pkgs.customPkgs.sparkyfitness-mcp;
     };
 
   # The Jellyfin player of this computer: jellyfin-mpv-shim, a cast target
@@ -345,6 +352,22 @@ in
       until you turn it on in Settings > Assistant > Apps it can use.
       LinkedIn's terms forbid automated access and it may restrict accounts
       using it. Pulls in Chromium: `false` leaves it out entirely.
+    '';
+  };
+
+  options.customHomeManagerModules.nixbookShellConfig.sparkyFitnessMcp.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = ''
+      Whether to install `customPkgs.sparkyfitness-mcp` for nixbook-shell:
+      the user's self-hosted [SparkyFitness](https://github.com/CodeWithCJ/SparkyFitness)
+      (calories, macros, workouts, water, weight…) as the Activity and
+      Nutrition desktop widgets and as tools for the AI chat (every tool of
+      the server's own MCP endpoint, relayed with the API key kept in the
+      keyring). Nothing is used until it is turned on in Settings > Apps &
+      accounts > SparkyFitness (the shell setting `sparkyFitness.enable`),
+      with the server's address and an API key (SparkyFitness: Settings >
+      API keys).
     '';
   };
 

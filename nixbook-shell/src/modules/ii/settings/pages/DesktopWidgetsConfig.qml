@@ -112,6 +112,18 @@ ContentPage {
                             enabled: Config.options.background.widgets.anki.enable
                         },
                         {
+                            icon: "fitness_center",
+                            name: Translation.tr("Activity"),
+                            key: "activity",
+                            enabled: Config.options.background.widgets.activity.enable
+                        },
+                        {
+                            icon: "nutrition",
+                            name: Translation.tr("Nutrition"),
+                            key: "nutrition",
+                            enabled: Config.options.background.widgets.nutrition.enable
+                        },
+                        {
                             icon: "contacts",
                             name: Translation.tr("Contacts"),
                             key: "contacts",

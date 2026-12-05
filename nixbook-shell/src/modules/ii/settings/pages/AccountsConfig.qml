@@ -295,6 +295,155 @@ ContentPage {
             }
         }
 
+        // SparkyFitness (services/SparkyFitness.qml): the user's self-hosted
+        // fitness tracker, for the Activity and Nutrition desktop widgets and
+        // DAI's tools. Its address is a setting (sparkyFitness.url); the API
+        // key goes to the keyring (`sparkyfitness-mcp credentials save`, on
+        // stdin), checked on the server first.
+        ContentSection {
+            id: sparky
+            icon: "fitness_center"
+            shape: MaterialShape.Shape.Cookie4Sided
+            title: Translation.tr("SparkyFitness")
+            shown: SparkyFitness.available
+
+            // {has_key, key_source: env|file|keyring|null, url}
+            property var conn: ({})
+            property string status: ""
+            property bool busy: false
+            readonly property string url: sparkyUrl.value.trim().replace(/\/+$/, "")
+            readonly property bool canCheck: !sparky.busy && sparky.url !== "" && (sparkyKey.text !== "" || sparky.conn.has_key === true)
+
+            function readStatus() {
+                SparkyFitness.credentialsStatus((ok, answer) => sparky.conn = ok ? answer : {});
+            }
+            function said(ok, answer, verb) {
+                sparky.busy = false;
+                sparkyKey.text = "";
+                if (!ok) {
+                    sparky.status = answer?.error ?? Translation.tr("Couldn't run the SparkyFitness helper");
+                    return;
+                }
+                sparky.readStatus();
+                sparky.status = answer.readOnly
+                    ? Translation.tr("%1: connected, %2 tools, read-only key (DAI can read but not log)").arg(answer.server).arg(answer.tools)
+                    : Translation.tr("%1: connected, %2 tools").arg(answer.server).arg(answer.tools);
+            }
+            Component.onCompleted: sparky.readStatus()
+
+            GroupedList {
+                ConfigSwitch {
+                    configKey: "sparkyFitness.enable";
+                    enabled: !nixManaged;
+                    buttonIcon: "fitness_center"
+                    text: Translation.tr("Use SparkyFitness")
+                    checked: Config.options.sparkyFitness.enable
+                    onCheckedChanged: {
+                        Config.options.sparkyFitness.enable = checked;
+                    }
+                }
+                ConfigTextArea {
+                    id: sparkyUrl
+                    configKey: "sparkyFitness.url";
+                    shown: Config.options.sparkyFitness.enable
+                    enabled: !nixManaged;
+                    Layout.fillWidth: true
+                    fieldWidth: 320
+                    buttonIcon: "dns"
+                    text: Translation.tr("SparkyFitness address")
+                    placeholderText: Translation.tr("e.g. https://fitness.example.org")
+                    value: Config.options.sparkyFitness.url
+                    Connections {
+                        target: sparkyUrl.textArea
+                        function onEditingFinished() {
+                            if (!sparkyUrl.nixManaged) Config.options.sparkyFitness.url = sparky.url
+                        }
+                    }
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: Config.options.sparkyFitness.enable
+                spacing: 6
+
+                StyledText {
+                    Layout.fillWidth: true
+                    visible: ["env", "file"].includes(sparky.conn.key_source ?? "")
+                    wrapMode: Text.WordWrap
+                    color: Appearance.colors.colSubtext
+                    text: Translation.tr("API key: set outside the shell (SPARKYFITNESS_API_KEY or its file).")
+                }
+                MaterialTextField {
+                    id: sparkyKey
+                    Layout.fillWidth: true
+                    visible: !["env", "file"].includes(sparky.conn.key_source ?? "")
+                    placeholderText: sparky.conn.has_key
+                        ? Translation.tr("API key (saved: leave empty to keep it)")
+                        : Translation.tr("API key")
+                    echoMode: TextInput.Password
+                    onAccepted: if (sparky.canCheck) sparkySave.clicked()
+                }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    RippleButtonWithIcon {
+                        id: sparkySave
+                        buttonRadius: Appearance.rounding.small
+                        enabled: sparky.canCheck
+                        materialIcon: "link"
+                        mainText: sparky.busy ? Translation.tr("Checking…") : Translation.tr("Save and check")
+                        onClicked: {
+                            sparky.busy = true;
+                            sparky.status = "";
+                            SparkyFitness.saveCredentials(sparky.url, sparkyKey.text, (ok, answer) => sparky.said(ok, answer));
+                        }
+                    }
+                    RippleButtonWithIcon {
+                        buttonRadius: Appearance.rounding.small
+                        visible: sparky.conn.has_key === true
+                        enabled: !sparky.busy && SparkyFitness.url !== ""
+                        materialIcon: "network_check"
+                        mainText: Translation.tr("Test")
+                        onClicked: {
+                            sparky.busy = true;
+                            SparkyFitness.testCredentials((ok, answer) => sparky.said(ok, answer));
+                        }
+                    }
+                    RippleButtonWithIcon {
+                        buttonRadius: Appearance.rounding.small
+                        visible: SparkyFitness.url !== ""
+                        materialIcon: "open_in_new"
+                        mainText: Translation.tr("Open SparkyFitness")
+                        onClicked: SparkyFitness.open("")
+                    }
+                    RippleButtonWithIcon {
+                        buttonRadius: Appearance.rounding.small
+                        visible: sparky.conn.key_source === "keyring"
+                        enabled: !sparky.busy
+                        materialIcon: "key_off"
+                        mainText: Translation.tr("Forget the key")
+                        onClicked: SparkyFitness.forget((ok, answer) => {
+                            sparky.readStatus();
+                            sparky.status = ok ? Translation.tr("Forgotten.") : (answer?.error ?? "");
+                        })
+                    }
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    visible: sparky.status.length > 0
+                    wrapMode: Text.WordWrap
+                    text: sparky.status
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: Appearance.colors.colSubtext
+                    text: Translation.tr("The address is your SparkyFitness web app's; make an API key there in Settings > API keys (a read-only one is enough for the widgets). Then add the Activity and Nutrition desktop widgets, and ask DAI about your food and workouts (Settings > Assistant > Apps it can use).")
+                }
+            }
+        }
+
         // YouTube Music in the background (services/YouTubeMusic.qml): no AI,
         // signed in with a browser's YouTube session; Last.fm scrobbling.
         ContentSection {

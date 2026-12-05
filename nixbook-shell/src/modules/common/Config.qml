@@ -923,6 +923,26 @@ Singleton {
                         property real y: 380
                         property real z: 0
                     }
+                    // SparkyFitness (services/SparkyFitness.qml, with
+                    // sparkyFitness.enable): today's workouts, the week and
+                    // a 12-week heatmap of the time trained.
+                    property JsonObject activity: JsonObject {
+                        property bool enable: false
+                        property string placementStrategy: "free"
+                        property real x: 440
+                        property real y: 420
+                        property real z: 0
+                    }
+                    // SparkyFitness: today's calories, protein, carbs, fat
+                    // and water against the goals, and a 12-week heatmap of
+                    // the days on target.
+                    property JsonObject nutrition: JsonObject {
+                        property bool enable: false
+                        property string placementStrategy: "free"
+                        property real x: 780
+                        property real y: 420
+                        property real z: 0
+                    }
                     // The next calendar events (the accounts' calendars).
                     property JsonObject nextEvent: JsonObject {
                         property bool enable: false
@@ -1247,6 +1267,17 @@ Singleton {
                 property string deck: ""
                 // One of your recent cards on the lock screen.
                 property bool lockScreen: true
+            }
+
+            // SparkyFitness, the user's self-hosted fitness tracker
+            // (services/SparkyFitness.qml, through sparkyfitness-mcp): the
+            // Activity and Nutrition desktop widgets and DAI's tools for it.
+            // The API key is in the keyring (Settings > Apps & accounts >
+            // SparkyFitness), never here.
+            property JsonObject sparkyFitness: JsonObject {
+                property bool enable: false
+                // The web app's address (it serves /api and /mcp).
+                property string url: ""
             }
 
             property JsonObject keep: JsonObject {

@@ -9,7 +9,8 @@
 #                                      its CalDAV/CardDAV provider against Radicale,
 #                                      the Google Keep sync of the notes,
 #                                      nixbook-improve against a local repository,
-#                                      jellyfin-mcp against a fake Jellyfin)
+#                                      jellyfin-mcp against a fake Jellyfin,
+#                                      sparkyfitness-mcp against a fake SparkyFitness)
 #   tests/run.sh iso                   the installer ISO evaluates
 #   tests/run.sh docs                  docs/MODULES.md lists the modules' current options
 #   tests/run.sh darwin [NAME...]      the macOS machines (darwin.nix) evaluate, on Linux
@@ -166,6 +167,8 @@ cmd_shell() {
   bash nixbook-shell/tests/app-adapters.sh || failed=1
   section "jellyfin-mcp (customPkgs) against a fake Jellyfin"
   bash customPkgs/jellyfin-mcp/tests/test.sh || failed=1
+  section "sparkyfitness-mcp (customPkgs) against a fake SparkyFitness"
+  bash customPkgs/sparkyfitness-mcp/tests/test.sh || failed=1
   section "nixbook-shell accounts backend (nixbook-accounts)"
   local accounts
   accounts=$(nix-build --no-out-link -E '(import ./nixbook-shell { }).package.passthru.accounts' 2> >(annotate >&2)) &&
