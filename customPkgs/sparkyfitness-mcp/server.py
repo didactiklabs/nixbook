@@ -35,10 +35,12 @@ printed, logged, put in a tool result or on a command line.
 
 import concurrent.futures
 import datetime
+import hashlib
 import json
 import os
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -56,6 +58,14 @@ NOT_SET_UP = ("SparkyFitness isn't set up: turn it on and enter its address and 
 REFUSED = ("SparkyFitness refused the API key (HTTP {code}): check it in Settings > Apps & accounts > "
            "SparkyFitness (SparkyFitness: Settings > API keys)")
 STATUS_TOOL = "sparkyfitness_status"
+# The tool list is fetched once an hour at most (cache_path): Claude Code
+# starts this server for every message of the shell's chat, and each start
+# used to fetch ~60 tools' schemas before the first word.
+TOOLS_FRESH = 3600
+# The widgets' activity: the whole history read once an hour (and when the
+# day or the account changes), the newest sessions in between.
+HISTORY_FULL_EVERY = 3600
+HISTORY_RECENT = 30
 
 
 class SparkyError(Exception):
@@ -76,6 +86,18 @@ class HttpError(SparkyError):
 def state_path():
     base = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
     return os.path.join(base, "sparkyfitness-mcp", "login.json")
+
+
+def runtime_path(name):
+    """A file in $XDG_RUNTIME_DIR/sparkyfitness-mcp (memory, the user's
+    only, gone at logout): what is cached of the user's own data."""
+    base = os.environ.get("XDG_RUNTIME_DIR") or os.path.join(os.path.expanduser("~"), ".cache")
+    return os.path.join(base, "sparkyfitness-mcp", name)
+
+
+def fingerprint(sp):
+    """Which server and key a cache belongs to (never the key itself)."""
+    return hashlib.sha256(f"{sp.url}\n{sp.key}".encode()).hexdigest()[:16]
 
 
 def cache_path():
@@ -337,13 +359,58 @@ def exercise_history(sp, start):
     return sessions
 
 
+def day_totals(sessions, start):
+    """Workouts per day: {date: {minutes, calories, sessions}}."""
+    per_day = {}
+    for s in sessions:
+        if not is_workout(s):
+            continue
+        v = session_view(s)
+        if v["date"] < start:
+            continue
+        d = per_day.setdefault(v["date"], {"minutes": 0, "calories": 0, "sessions": 0})
+        d["minutes"] += v["minutes"]
+        d["calories"] += v["calories"]
+        d["sessions"] += 1
+    return per_day
+
+
+def activity_days(sp, start):
+    """Workouts per day from `start` on. The whole history is read once an
+    hour, and when the day (`start`) or the server or key changes; in
+    between only the newest sessions, which replace the days they cover
+    whole (every day after the page's oldest), so a session synced from a
+    watch, an edit or a deletion there shows at the next refresh. Kept in
+    the runtime dir: totals only (minutes, calories, sessions a day)."""
+    path = runtime_path("history.json")
+    who = fingerprint(sp)
+    cached = read_json(path)
+    if not (isinstance(cached, dict) and cached.get("who") == who and cached.get("start") == start
+            and time.time() - num(cached.get("full")) < HISTORY_FULL_EVERY):
+        per_day = day_totals(exercise_history(sp, start), start)
+        write_private(path, {"who": who, "start": start, "full": time.time(), "days": per_day})
+        return per_day
+    answer = sp.get("/v2/exercise-entries/history", page=1, pageSize=HISTORY_RECENT) or {}
+    rows = answer.get("sessions") or []
+    per_day = dict(cached.get("days") or {})
+    # The page holds every session of the days after its oldest one (all of
+    # them when there is no next page): those days are the page's.
+    whole = not (answer.get("pagination") or {}).get("hasMore")
+    oldest = "" if whole or not rows else day_of(rows[-1].get("entry_date"))
+    for d in [d for d in per_day if d > oldest]:
+        del per_day[d]
+    per_day.update({d: v for d, v in day_totals(rows, start).items() if d > oldest})
+    write_private(path, {**cached, "days": per_day})
+    return per_day
+
+
 def summary(sp, date, days):
     first = (datetime.date.fromisoformat(date) - datetime.timedelta(days=days - 1)).isoformat()
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         today_f = pool.submit(sp.get, "/daily-summary", date=date)
-        history_f = pool.submit(exercise_history, sp, first)
+        history_f = pool.submit(activity_days, sp, first)
         today = today_f.result() or {}
-        sessions = history_f.result()
+        per_day = history_f.result()
 
     goals = today.get("adjustedGoals") or today.get("goals") or {}
     base = today.get("goals") or {}
@@ -369,15 +436,6 @@ def summary(sp, date, days):
         "entries": len(today.get("foodEntries") or []),
     }
 
-    per_day = {}
-    for s in sessions:
-        if not is_workout(s):
-            continue
-        v = session_view(s)
-        d = per_day.setdefault(v["date"], {"minutes": 0, "calories": 0, "sessions": 0})
-        d["minutes"] += v["minutes"]
-        d["calories"] += v["calories"]
-        d["sessions"] += 1
     today_sessions = [session_view(s) for s in today.get("exerciseSessions") or [] if is_workout(s)]
     per_day[date] = {"minutes": sum(s["minutes"] for s in today_sessions),
                      "calories": sum(s["calories"] for s in today_sessions), "sessions": len(today_sessions)}
@@ -445,17 +503,24 @@ class Server:
     def list_tools(self):
         if self.tool_list is not None:
             return self.tool_list
+        sp = self.client()
+        cached = read_json(cache_path())
+        mine = isinstance(cached, dict) and sp.key and cached.get("who") == fingerprint(sp)
+        # Fetched within the hour, for this server and key: as it was.
+        if mine and time.time() - num(cached.get("at")) < TOOLS_FRESH and cached.get("tools"):
+            self.tool_list = cached["tools"]
+            return self.tool_list
         try:
-            self.tool_list = self.client().tools()
-            write_private(cache_path(), {"url": self.sp.url, "tools": self.tool_list})
+            self.tool_list = sp.tools()
+            write_private(cache_path(), {"url": sp.url, "who": fingerprint(sp), "at": time.time(),
+                                         "tools": self.tool_list})
             self.problem = ""
             return self.tool_list
         except SparkyError as exc:
-            self.problem = self.client().hide(exc)
+            self.problem = sp.hide(exc)
         # Unreachable for now: the tools it had last time, so the agent can
         # still try them (each call then says what is wrong).
-        cached = read_json(cache_path())
-        if isinstance(cached, dict) and cached.get("url") == self.client().url and self.client().key:
+        if mine:
             return (cached.get("tools") or []) + [STATUS_SPEC]
         return [STATUS_SPEC]
 

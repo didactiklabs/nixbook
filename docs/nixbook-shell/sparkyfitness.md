@@ -70,6 +70,18 @@ The tools come through `sparkyfitness-mcp` ([packages](../packages/#sparkyfitnes
 which relays the server's tool list and calls as they are, so they are always
 your server's version's (SparkyFitness 1.13 or newer).
 
+## Privacy
+
+- **The API key** is in your keyring only (`service=sparkyfitness-mcp`), sent to your server as a bearer token, never printed, logged, put in a tool result or in a configuration file.
+- **DAI's privacy mask** covers SparkyFitness's tools like the other apps': what they answer reaches Claude with known people's names as stand-ins (a family member's, say), and their arguments get the real names back on their way to your server.
+- **Desktop agents** see your food and workouts only through those tools, which you can switch off for the chat (Settings → Assistant → Apps it can use): the widgets' own data (`ipc call sparkyFitness status`) is refused to them.
+- **On this computer**: the day's data stays in the shell's memory; the workout history's totals per day (minutes, calories, sessions: no food, no names) are kept in `$XDG_RUNTIME_DIR` (memory, yours only, gone at logout) so a refresh doesn't read 12 weeks again; the tool list (no data of yours) in `~/.cache/sparkyfitness-mcp`.
+- **On screen**: the widgets are on the desktop like the others, so a screenshot of the desktop or a screen share showing it shows them.
+
+## Cost
+
+The widgets read SparkyFitness only while one is on screen (not behind windows, not with the screens off), every 5 minutes: today's summary and the newest 30 workouts (the whole 12 weeks once an hour, or when the day changes). DAI's tool list is fetched once an hour at most, not at every message. Nothing animates.
+
 ## From the command line
 
 ```sh

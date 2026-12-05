@@ -173,7 +173,9 @@ AbstractBackgroundWidget {
                         wrapMode: Text.Wrap
                         font.pixelSize: Appearance.font.pixelSize.smaller
                         color: Appearance.colors.colOnPrimaryContainer
-                        text: heatmap.hovered
+                        // The day hovered, else today: the line is always
+                        // there (the card doesn't grow on hover).
+                        text: heatmap.hovered || (root.days.length > 0 ? heatmap.describe(root.days[root.days.length - 1]) : "")
                     }
                 }
             }
