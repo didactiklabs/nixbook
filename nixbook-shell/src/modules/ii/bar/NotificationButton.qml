@@ -48,12 +48,14 @@ RippleButton {
         anchors.centerIn: parent
     }
 
+    // Its texts are filled only while it shows (SystemIcons' IconHint).
     StyledPopup {
+        id: bellHint
         hoverTarget: root
         ColumnLayout {
             spacing: 2
             StyledText {
-                text: Notifications.silent ? Translation.tr("Do not disturb")
+                text: !bellHint.active ? "" : Notifications.silent ? Translation.tr("Do not disturb")
                     : Notifications.unread > 0 ? Translation.tr("%1 unread notification(s)").arg(Notifications.unread)
                     : Translation.tr("Notifications")
                 font.weight: Font.DemiBold

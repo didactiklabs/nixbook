@@ -118,6 +118,7 @@ Singleton {
     function hasJapanese(t) {
         return /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/.test(t);
     }
+    // null: asked, not answered yet (StyledText keeps what it shows).
     function readingFor(shown) {
         if (!root.readingsOn || !shown) return "";
         let t = String(shown);
@@ -125,11 +126,12 @@ Singleton {
         if (t.indexOf("<") >= 0) t = t.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
         const known = root.tableReadings[t];
         if (known !== undefined) return known;
-        root.readingRevision;
         const live = root._live[t];
         if (live !== undefined) return live;
+        // Only a text still waiting depends on the answers coming in.
+        root.readingRevision;
         root.askReading(t);
-        return "";
+        return null;
     }
     // The helper's answers and what was asked, plain objects changed in place
     // (readingFor runs inside bindings: a notifying property set there would
@@ -147,10 +149,27 @@ Singleton {
         root._queue.push(t);
         Qt.callLater(root._sendReadings);
     }
+    // The helper (MeCab and its dictionary, a few hundred MB) runs only
+    // while there is something to ask: started by a text that needs it,
+    // stopped 5 minutes after its last answer and while the screens are off
+    // (what was asked and not answered then is asked again at its start).
+    // Kept through a peek: the readings come back at once after it.
+    property bool _readingWanted: false
     function _sendReadings() {
+        if (root._queue.length > 0) {
+            root._readingWanted = true;
+            readingIdle.restart();
+        }
         if (!readingProc.running || !readingProc.started) return;
         while (root._queue.length > 0)
             readingProc.write(JSON.stringify(root._queue.shift()) + "\n");
+    }
+    readonly property bool _readingsSet: root.japaneseOn && (Config?.options.language.japanese?.romaji ?? true)
+    on_ReadingsSetChanged: if (!root._readingsSet) root._readingWanted = false
+    Timer {
+        id: readingIdle
+        interval: 5 * 60 * 1000
+        onTriggered: root._readingWanted = false
     }
     Process {
         running: root.readingsOn && root.readingHelper === null
@@ -160,10 +179,15 @@ Singleton {
     Process {
         id: readingProc
         property bool started: false
-        running: root.readingsOn && root.readingHelper === true
+        running: root._readingsSet && root._readingWanted && root.readingHelper === true && !Idle.screensOff
         command: ["nixbook-ja-reading"]
         stdinEnabled: true
-        onStarted: { started = true; root._sendReadings(); }
+        onStarted: {
+            started = true;
+            root._sendReadings();
+            // Texts left waiting by the last stop ask again.
+            readingBump.restart();
+        }
         onRunningChanged: if (!running) {
             started = false;
             // What was asked and not answered is asked again next time.
@@ -174,9 +198,17 @@ Singleton {
             onRead: (line) => {
                 try {
                     const a = JSON.parse(line);
-                    if (root._liveCount > 5000) { root._live = ({}); root._liveCount = 0; }
+                    // At most 5000 answers kept: all forgotten together
+                    // (and what was asked with them, or nothing would be
+                    // asked again: every live reading went blank).
+                    if (root._liveCount > 5000) {
+                        root._live = ({});
+                        root._asked = ({});
+                        root._liveCount = 0;
+                    }
                     root._live[a.t] = a.r ?? "";
                     root._liveCount++;
+                    readingIdle.restart();
                     readingBump.restart();
                 } catch (e) {}
             }
@@ -207,29 +239,83 @@ Singleton {
         color: label.color
         opacity: 0.65
     }
+    // The room a reading takes in its text, set by the reading item while
+    // it is the text's (a text without one has no binding for it at all).
+    component ReadingRoom: QtObject {
+        id: room
+        required property Item line
+        // The extra width; `side`: all of it on the right (beside).
+        property real extra: 0
+        property bool side: false
+        property real bottom: 0
+        readonly property Item label: room.line.label
+        readonly property bool mine: room.label?.readingItem === room.line
+        readonly property int align: room.label?.horizontalAlignment ?? Text.AlignLeft
+        property Binding bottomBinding: Binding {
+            target: room.label; property: "bottomPadding"; value: room.bottom
+            when: room.mine; restoreMode: Binding.RestoreBindingOrValue
+        }
+        property Binding leftBinding: Binding {
+            target: room.label; property: "leftPadding"
+            value: room.extra === 0 || room.side ? 0 : room.align === Text.AlignHCenter ? room.extra / 2
+                : room.align === Text.AlignRight ? room.extra : 0
+            when: room.mine; restoreMode: Binding.RestoreBindingOrValue
+        }
+        property Binding rightBinding: Binding {
+            target: room.label; property: "rightPadding"
+            value: room.extra === 0 ? 0 : room.side ? room.extra : room.align === Text.AlignHCenter ? room.extra / 2
+                : room.align === Text.AlignRight ? 0 : room.extra
+            when: room.mine; restoreMode: Binding.RestoreBindingOrValue
+        }
+        // Shown again: looked at again (its place may have changed).
+        property Connections shownAgain: Connections {
+            target: room.label
+            function onVisibleChanged() {
+                if (room.label.visible && room.mine) root.fitReading(room.label);
+            }
+        }
+    }
+    readonly property real readingGap: 6
     readonly property Component readingUnder: Component {
         ReadingLine {
+            id: underLine
             // The label's whole width: its side padding is the room made for
             // this line when it is the wider one.
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 3 // the room StyledText's bottomPadding leaves under it
+            anchors.bottomMargin: 3 // the room the label's bottomPadding leaves under it
             horizontalAlignment: label.horizontalAlignment
             wrapMode: label.wrapMode === Text.NoWrap ? Text.NoWrap : Text.Wrap
             elide: label.elide
             maximumLineCount: label.maximumLineCount
+            // The romaji line under the text, and 3 px under it: pinned to
+            // the label's bottom, its descenders touched the edge of a box
+            // without a margin of its own (a collapsed notification).
+            ReadingRoom {
+                line: underLine
+                bottom: Math.ceil(underLine.contentHeight) + 3
+                // Wider than a text that neither wraps nor is cut: as wide.
+                extra: underLine.label.wrapMode === Text.NoWrap && underLine.label.elide === Text.ElideNone
+                    ? Math.max(0, underLine.implicitWidth - underLine.label.contentWidth) : 0
+            }
         }
     }
     readonly property Component readingBeside: Component {
         ReadingLine {
+            id: besideLine
             // Right after the text, wherever it is aligned.
             readonly property real room: label.width - label.leftPadding - label.rightPadding
             readonly property real shown: Math.min(label.contentWidth, room)
-            x: label.leftPadding + shown + label.readingGap
+            x: label.leftPadding + shown + root.readingGap
                 + (label.horizontalAlignment === Text.AlignHCenter ? (room - shown) / 2
                     : label.horizontalAlignment === Text.AlignRight ? room - shown : 0)
             anchors.verticalCenter: parent.verticalCenter
+            ReadingRoom {
+                line: besideLine
+                side: true
+                extra: besideLine.implicitWidth + root.readingGap
+            }
         }
     }
     // On hover, where a strip has no room for it (the bar): a pill over the

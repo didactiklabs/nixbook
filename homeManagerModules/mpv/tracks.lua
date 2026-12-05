@@ -197,7 +197,7 @@ end
 
 local overlay = mp.create_osd_overlay("ass-events")
 overlay.z = 2000
-local menu = nil -- {kind, items, cursor, top, layout}
+local menu = nil -- {kind, items, counts, cursor, top, layout}
 local hide_cursor = nil
 
 local KINDS = { "audio", "sub" }
@@ -340,7 +340,7 @@ local function render()
     local tx = x0 + pad + fs * 0.3
     for _, kind in ipairs(KINDS) do
         local label = TITLES[kind]
-        local count = #(tracks_of(kind))
+        local count = menu.counts[kind] or 0
         local tw = math.floor(fs * 0.62 * (#label + 4)) -- an estimate: no text metrics here
         local active = kind == menu.kind
         text(ev, tx, y0 + headH * 0.48, math.floor(fs * 1.05), active and "FFFFFF" or "B0B0B0", active and "00" or "40", active, label .. "  " .. count, 4)
@@ -424,7 +424,11 @@ local function refresh(kind)
     for i, item in ipairs(items) do
         if item.current then cursor = i end
     end
-    menu.kind, menu.items, menu.cursor, menu.top = kind, items, cursor, cursor
+    -- The tabs' counts, once here: a render comes with each row the mouse
+    -- crosses, and each count reads the track list (and parses Jellyfin's).
+    local counts = {}
+    for _, k in ipairs(KINDS) do counts[k] = #(tracks_of(k)) end
+    menu.kind, menu.items, menu.cursor, menu.top, menu.counts = kind, items, cursor, cursor, counts
     render()
 end
 

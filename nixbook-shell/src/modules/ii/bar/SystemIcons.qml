@@ -30,7 +30,10 @@ Item {
     // (NotificationButton), which opens the panel.
     readonly property bool ownHoverFeedback: true
 
-    // Hover popup for one icon: what it shows, and what a click does.
+    // Hover popup for one icon: what it shows, and what a click does. Its
+    // texts are filled only while it shows: built with the bar, they
+    // otherwise followed every volume step and signal change unseen (and,
+    // learning Japanese, had each new value read for its romaji).
     component IconHint: StyledPopup {
         id: hint
         hoverTint: false // the icon's own pill lights up already
@@ -40,19 +43,19 @@ Item {
         ColumnLayout {
             spacing: 2
             StyledText {
-                text: hint.title
+                text: hint.active ? hint.title : ""
                 font.weight: Font.DemiBold
                 color: Appearance.colors.colOnSurface
             }
             StyledText {
                 visible: hint.detail !== ""
-                text: hint.detail
+                text: hint.active ? hint.detail : ""
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 color: Appearance.colors.colSubtext
             }
             StyledText {
                 visible: hint.action !== ""
-                text: hint.action
+                text: hint.active ? hint.action : ""
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 font.italic: true
                 color: Appearance.colors.colSubtext

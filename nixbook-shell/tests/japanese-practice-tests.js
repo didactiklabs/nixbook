@@ -33,6 +33,7 @@ function load({
   romaji = true,
   cards = null,
   reading = null,
+  masked = null,
 } = {}) {
   const root = { romaji };
   const Translation = { baseLanguageCode: lang, japaneseOn: true };
@@ -41,12 +42,16 @@ function load({
       ? {
           enabled: true,
           practiceCards: cards ?? [],
+          // What the prompt gets: the cards through the privacy mask when
+          // it is on (Anki.qml's promptCards).
+          promptCards: masked ?? cards ?? [],
           japaneseDeck: "Japanese",
           reading,
         }
       : {
           enabled: false,
           practiceCards: [],
+          promptCards: [],
           japaneseDeck: "Japanese",
           reading: null,
         };
@@ -119,6 +124,17 @@ check(
     withCards.includes("猫 — cat") &&
     withCards.includes("anki tool"),
   withCards,
+);
+const maskedPrompt = prompt({
+  cards: [{ front: "直してください: 田中さんを会います。", back: "fix" }],
+  masked: [
+    { front: "直してください: ⟦Person 1⟧さんを会います。", back: "fix" },
+  ],
+});
+check(
+  "privacy mask on: the masked cards in the prompt, never the raw ones",
+  maskedPrompt.includes("⟦Person 1⟧さん") && !maskedPrompt.includes("田中"),
+  maskedPrompt.slice(-300),
 );
 // What Anki says they can read decides how DAI writes.
 const H =

@@ -55,6 +55,11 @@ print("ink" if len(set(raw[1:])) > 3 else "blank")
 PY
 )
 expect_contains "the text is drawn (the fonts found)" "$dark" "ink"
+# A picture as tall as a scroll isn't drawn (resvg took 1.8 GB for this one).
+out=$(draw '{"width":2400,"svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 40\"><rect width=\"1\" height=\"40\"/></svg>"}')
+expect_contains "a picture taller than 4 widths at the widest: refused" "$out" "96000 px tall"
+out=$(draw '{"width":200,"svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"30\"><rect width=\"10\" height=\"30\"/></svg>"}')
+expect_contains "a tall one within the bound: drawn" "$out" "Drawn:"
 for bad in \
   '<svg xmlns=\"http://www.w3.org/2000/svg\"><image href=\"file:///etc/passwd\"/></svg>|refer to its own elements' \
   '<svg xmlns=\"http://www.w3.org/2000/svg\"><image xlink:href=\"https://e.com/x.png\"/></svg>|refer to its own elements' \

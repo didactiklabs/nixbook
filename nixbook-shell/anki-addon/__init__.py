@@ -245,7 +245,7 @@ def _install_japanese():
     from . import japanese
 
     gui_hooks.card_will_show.append(lambda text, card, kind: japanese.card_will_show(text, card, kind, aqt.mw.col))
-    gui_hooks.reviewer_did_answer_card.append(japanese.cache.drop)
+    gui_hooks.reviewer_did_answer_card.append(japanese.cache.answered)
     gui_hooks.profile_did_open.append(lambda: QTimer.singleShot(1500, _japanese_sync))
     gui_hooks.reviewer_will_end.append(_japanese_sync)
 

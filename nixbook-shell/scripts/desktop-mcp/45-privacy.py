@@ -710,24 +710,26 @@ def unmask_text(value, tokens=None):
     return value
 
 
-def mask_obj(obj, vocab=None, pmap=None):
+def mask_obj(obj, vocab=None, pmap=None, learn=True):
     """Every string in a JSON value masked (an image's data left as it is):
-    the placeholder table opened once for the whole value, not per string."""
+    the placeholder table opened once for the whole value, not per string.
+    learn=False: masked as it is known, without counting what it meets (a
+    value already masked once, as a script's output made of tool replies)."""
     if vocab is None:
         if not privacy_on():
             return obj
         vocab = privacy_vocab()
     if isinstance(obj, str):
-        return mask_text(obj, vocab, pmap=pmap)
+        return mask_text(obj, vocab, learn=learn, pmap=pmap)
     if pmap is None and isinstance(obj, (list, dict)):
         with PrivacyMap() as m:
-            return mask_obj(obj, vocab, m)
+            return mask_obj(obj, vocab, m, learn)
     if isinstance(obj, list):
-        return [mask_obj(v, vocab, pmap) for v in obj]
+        return [mask_obj(v, vocab, pmap, learn) for v in obj]
     if isinstance(obj, dict):
         if obj.get("type") == "image":
             return obj
-        return {k: mask_obj(v, vocab, pmap) for k, v in obj.items()}
+        return {k: mask_obj(v, vocab, pmap, learn) for k, v in obj.items()}
     return obj
 
 

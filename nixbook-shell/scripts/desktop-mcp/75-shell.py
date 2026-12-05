@@ -197,13 +197,30 @@ def t_set_wallpaper(ctx, args):
 
 
 
+_SHELL_CONFIG = {"stamp": None, "value": None}
+
+
+def shell_config():
+    """The shell's settings (config.json), parsed again only when the file
+    changed (a script's steps read it several times each)."""
+    path = os.path.join(xdg("XDG_CONFIG_HOME", "~/.config"), "nixbook-shell", "config.json")
+    st = os.stat(path)
+    stamp = (st.st_mtime_ns, st.st_size, st.st_ino)
+    if _SHELL_CONFIG["stamp"] != stamp:
+        with open(path, encoding="utf-8") as f:
+            _SHELL_CONFIG["value"] = json.load(f)
+        _SHELL_CONFIG["stamp"] = stamp
+    return _SHELL_CONFIG["value"]
+
+
 def shell_setting(path, default):
     """A value of the shell's settings (config.json), by dotted path."""
     try:
-        with open(os.path.join(xdg("XDG_CONFIG_HOME", "~/.config"), "nixbook-shell", "config.json"), encoding="utf-8") as f:
-            value = json.load(f)
+        value = shell_config()
         for key in path.split("."):
             value = value[key]
+        if isinstance(value, (dict, list)):
+            value = json.loads(json.dumps(value))  # a copy: the parsed file is kept
         return value if value not in (None, "") else default
     except (OSError, ValueError, KeyError, TypeError):
         return default

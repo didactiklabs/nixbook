@@ -9,7 +9,10 @@ Actions (the same answers as the `anki` tool's): status, decks, counts
 {deck}, find {query, limit}, progress {deck, days}, weak {deck, limit},
 recent {deck} (cardsInfo-like: the lock screen's and DAI's cards), history
 {days} (reviews per day), options {deck} (its options preset, the decks
-sharing it, its own limits, FSRS: as the add-on's nixbookDeckOptions).
+sharing it, its own limits, FSRS: as the add-on's nixbookDeckOptions),
+widget {deck, days, recent} (the Anki widget's whole refresh from one
+opening of the collection: counts' answer, history, recent's when asked,
+the collection's path and validUntil).
 
 Never the user's file: a snapshot of it (SQLite's backup, read-only, so a
 consistent copy even mid-write) in $XDG_RUNTIME_DIR/nixbook-anki/, made
@@ -27,6 +30,7 @@ import os
 import re
 import sqlite3
 import sys
+import time
 
 MAX_CARDS = 200
 
@@ -51,9 +55,9 @@ def collection_path():
     return max(found)[1]
 
 
-def snapshot():
+def snapshot(src=None):
     """A consistent copy of the collection, made again when it changed."""
-    src = collection_path()
+    src = src or collection_path()
     run = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
     d = os.path.join(run, "nixbook-anki")
     os.makedirs(d, mode=0o700, exist_ok=True)
@@ -113,7 +117,8 @@ def deck_query(deck):
 class Reader:
     def __init__(self):
         from anki.collection import Collection
-        self.col = Collection(snapshot())
+        self.source = collection_path()
+        self.col = Collection(snapshot(self.source))
 
     def close(self):
         self.col.close(downgrade=False)
@@ -250,6 +255,37 @@ class Reader:
         return {"deck": self.col.decks.name(did), "preset": conf, "sharedWith": shared,
                 "deckLimits": {k: d.get(k) for k in ("desiredRetention", "newLimit", "reviewLimit")},
                 "fsrs": bool(self.col.get_config("fsrs", False))}
+
+    # When what the widget shows may change while the collection doesn't:
+    # the next learning card coming due (Anki counts it once it is within
+    # the learn-ahead limit), the next day of Anki's (its cutoff) and the
+    # next calendar day (the history's dates), in epoch seconds. Until then
+    # the shell needn't read the collection again if its file is unchanged.
+    def valid_until(self):
+        now = time.time()
+        tomorrow = datetime.date.today() + datetime.timedelta(days=1)
+        ends = [self.col.sched.day_cutoff, datetime.datetime.combine(tomorrow, datetime.time()).timestamp()]
+        try:
+            ahead = int(self.col.get_preferences().scheduling.learn_ahead_secs)
+        except Exception:  # noqa: BLE001 - an older library: Anki's default
+            ahead = 1200
+        # Queues 1 (learning) and 4 (preview): due in epoch seconds.
+        nxt = self.col.db.scalar("select min(due) from cards where queue in (1, 4) and due > ?", int(now) + ahead)
+        if nxt:
+            ends.append(nxt - ahead)
+        return int(min(ends))
+
+    # The Anki widget's refresh (services/Anki.qml, Anki closed): what
+    # counts, history and (with `recent`, a deck name) recent answer, from
+    # one opening of the collection instead of a process each.
+    def a_widget(self, args):
+        out = self.a_counts(args)
+        out["history"] = self.a_history({"days": args.get("days") or 84})
+        if args.get("recent") is not None:
+            out["recent"] = self.a_recent({"deck": args.get("recent")})
+        out["collection"] = self.source
+        out["validUntil"] = self.valid_until()
+        return out
 
     # What the lock screen and DAI's practice show: cardsInfo's shape.
     def a_recent(self, args):
