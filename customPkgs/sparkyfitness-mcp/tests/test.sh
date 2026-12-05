@@ -130,6 +130,27 @@ expect_eq "10 days ago is in, 120 days ago isn't" "$(jq -r '[.days[] | select(.m
 expect_eq "no calorie history asked for" "$(grep -c daily-summary/range "$log" || true)" "0"
 expect_eq "summary of another day" "$("${sf[@]}" summary 2026-01-31 | jq -r '.days[-1].date')" "2026-01-31"
 
+# The history is read whole once an hour, the newest sessions in between,
+# with the same totals.
+first=$("${sf[@]}" summary | jq -c '[.activity.week, .activity.streak, ([.days[] | select(.minutes > 0)] | length)]')
+before=$(grep -c '"pageSize": "100"' "$log" || true)
+again=$("${sf[@]}" summary | jq -c '[.activity.week, .activity.streak, ([.days[] | select(.minutes > 0)] | length)]')
+expect_eq "summary again: the same totals" "$again" "$first"
+expect_eq "summary again: no whole history read" "$(grep -c '"pageSize": "100"' "$log" || true)" "$before"
+expect_eq "summary again: the newest sessions read" "$(grep '/v2/exercise-entries/history' "$log" | tail -1 | jq -r '.query.pageSize')" "30"
+expect_eq "the cache holds totals, nothing more" "$(jq -c '.days | [.[] | keys] | unique' "$XDG_RUNTIME_DIR/sparkyfitness-mcp/history.json")" '[["calories","minutes","sessions"]]'
+expect_eq "the cache is the user's only" "$(stat -c %a "$XDG_RUNTIME_DIR/sparkyfitness-mcp/history.json")" "600"
+jq '.full = 0' "$XDG_RUNTIME_DIR/sparkyfitness-mcp/history.json" >"$tmp/h.json" && mv "$tmp/h.json" "$XDG_RUNTIME_DIR/sparkyfitness-mcp/history.json"
+"${sf[@]}" summary >/dev/null
+expect_eq "an hour later: the whole history again" "$(grep -c '"pageSize": "100"' "$log")" "$((before + 1))"
+
+# The tool list: fetched once, then from the cache for the hour.
+lists=$(grep -c '"method": "tools/list"' "$log")
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | "${sf[@]}" >/dev/null
+expect_eq "tool list within the hour: no request" "$(grep -c '"method": "tools/list"' "$log")" "$lists"
+out=$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | SPARKYFITNESS_API_KEY="$rokey" "${sf[@]}")
+expect_eq "another key: its own list" "$(jq -r '[.result.tools[].name] | join(",")' <<<"$out")" "sparky_get_day_status"
+
 # -- water, from the Nutrition widget ---------------------------------------------
 out=$("${sf[@]}" water 250)
 expect_eq "water: added" "$(jq -c '[.ok, .ml]' <<<"$out")" "[true,250.0]"
