@@ -127,8 +127,23 @@ expect_eq "this week" "$(jq -c '.activity.week | [.minutes, .sessions, .days]' <
 expect_eq "the streak" "$(jq -r .activity.streak <<<"$out")" "3"
 expect_eq "84 days for the heatmaps" "$(jq -r '.days | length' <<<"$out")" "84"
 expect_eq "10 days ago is in, 120 days ago isn't" "$(jq -r '[.days[] | select(.minutes > 0)] | length' <<<"$out")" "4"
-expect_eq "days logged and on target" "$(jq -c '[.loggedDays, .onTargetDays]' <<<"$out")" "[2,1]"
+expect_eq "no calorie history asked for" "$(grep -c daily-summary/range "$log" || true)" "0"
 expect_eq "summary of another day" "$("${sf[@]}" summary 2026-01-31 | jq -r '.days[-1].date')" "2026-01-31"
+
+# -- water, from the Nutrition widget ---------------------------------------------
+out=$("${sf[@]}" water 250)
+expect_eq "water: added" "$(jq -c '[.ok, .ml]' <<<"$out")" "[true,250.0]"
+expect_eq "water: through the server's log_water, for today" \
+  "$(grep log_water "$log" | tail -1 | jq -c '.body.params.arguments | [.amount_ml, .entry_date]')" "[250.0,\"$(date +%F)\"]"
+"${sf[@]}" water 500 --date 2026-12-01 >/dev/null
+expect_eq "water: another day" "$(grep log_water "$log" | tail -1 | jq -r '.body.params.arguments.entry_date')" "2026-12-01"
+out=$("${sf[@]}" water 0 || true)
+expect_match "water: 0 refused" "1 to 5000 ml" "$(jq -r .error <<<"$out")"
+before=$(grep -c log_water "$log")
+"${sf[@]}" water 9000 >/dev/null || true
+expect_eq "water: too much refused, nothing sent" "$(grep -c log_water "$log")" "$before"
+out=$(SPARKYFITNESS_API_KEY="$rokey" "${sf[@]}" water 250 || true)
+expect_match "water: a read-only key's refusal is said" "READ_ONLY_API_KEY" "$(jq -r .error <<<"$out")"
 
 # -- one of the server's tools from the command line ------------------------
 out=$("${sf[@]}" call sparky_manage_food '{"action":"log_water","amount_ml":250,"entry_date":"2026-12-01"}')

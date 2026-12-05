@@ -5,7 +5,7 @@ Your self-hosted [SparkyFitness](https://github.com/CodeWithCJ/SparkyFitness)
 desktop and in DAI: two desktop widgets, **Activity** and **Nutrition**, and
 SparkyFitness's own tools for the assistant. Workouts and food are logged
 where they already are (a watch's sync, the SparkyFitness app); the widgets
-only show them.
+show them, and take the water you drink.
 
 ## Turning it on
 
@@ -15,8 +15,9 @@ only show them.
 2. **SparkyFitness address**: the address of its web app, e.g.
    `https://fitness.example.org` (it serves both `/api` and `/mcp`; a trailing
    `/api` is dropped).
-3. **API key**: make one in SparkyFitness under **Settings → API keys**. A
-   read-only key is enough for the widgets; DAI then reads but can't log.
+3. **API key**: make one in SparkyFitness under **Settings → API keys**. With
+   a read-only key the widgets show everything but can't add water, and DAI
+   reads but can't log.
 4. **Save and check**: the key is tried on the server, then kept in your
    keyring (`service=sparkyfitness-mcp`), never in `config.json`.
 
@@ -45,10 +46,10 @@ Right-click the desktop → **Widgets**, or **Settings → Desktop widgets**:
   own ("Active Calories") don't count as a workout.
 - **Nutrition**: a ring of the calories eaten against the day's goal (what is
   left, or how much over), protein, carbs, fat and water against their
-  goals, what training burned, and a 12-week **heatmap** of the calories
-  eaten against the goal: full colour within 10 % of it, lighter under it,
-  the error colour over it, empty when nothing was logged; with the days on
-  target and the days logged.
+  goals, what training burned, and **water to add**: **+250 ml**, **+500 ml**,
+  or an amount typed in the field (1 to 5000 ml; Enter or **+** adds it).
+  Water is added to the day's total, as SparkyFitness's own water logging
+  does; to take some back, edit the day in SparkyFitness.
 
 They read SparkyFitness when they come on screen and every 5 minutes while
 they stay there (nothing while the screens are off). ↻ refreshes, ↗ opens

@@ -2856,8 +2856,6 @@
     "Save in Pictures": "Picturesに保存",
     "Picture not found: %1": "画像がありません：%1",
     "Numbers up to a trillion, counters (people, things, flat things…), time, dates and ages, with native audio; you type the answers (from AnkiWeb: press Download there)": "1兆までの数、助数詞（人、物、平たい物…）、時刻、日付、年齢。ネイティブ音声つき、答えは入力（AnkiWebから：そこでDownloadを押す）",
-    "%1 days logged in 12 weeks": "12週間で%1日記録",
-    "%1 days on target": "目標達成%1日",
     "%1 of %2 kcal eaten · %3 burned": "%1/%2 kcal摂取・%3消費",
     "%1: connected, %2 tools": "%1：接続済み、ツール%2個",
     "%1: connected, %2 tools, read-only key (DAI can read but not log)": "%1：接続済み、ツール%2個、読み取り専用キー（DAIは読めますが記録できません）",
@@ -2876,7 +2874,6 @@
     "SparkyFitness address": "SparkyFitnessのアドレス",
     "SparkyFitness isn't installed on this computer": "SparkyFitnessはこのコンピューターにありません",
     "SparkyFitness: food, macros, workouts, water": "SparkyFitness：食事、栄養素、運動、水分",
-    "The address is your SparkyFitness web app's; make an API key there in Settings > API keys (a read-only one is enough for the widgets). Then add the Activity and Nutrition desktop widgets, and ask DAI about your food and workouts (Settings > Assistant > Apps it can use).": "アドレスはSparkyFitnessのウェブアプリのものです。そこで設定 > APIキーからキーを作成してください（ウィジェットには読み取り専用で十分です）。それから活動と栄養のデスクトップウィジェットを追加し、食事や運動についてDAIに聞けます（設定 > アシスタント > 使えるアプリ）。",
     "Turn on SparkyFitness in Settings > Apps & accounts": "設定 > アプリとアカウントでSparkyFitnessをオン",
     "Use SparkyFitness": "SparkyFitnessを使う",
     "Water": "水分",
@@ -2886,5 +2883,10 @@
     "kcal over": "超過kcal",
     "min today": "今日の分",
     "min in 7 days": "7日間の分",
-    "%1 of the last 7 days": "直近7日中%1日"
+    "%1 of the last 7 days": "直近7日中%1日",
+    "Water: 1 to 5000 ml": "水分：1〜5000 ml",
+    "Added %1 ml of water": "水分%1 mlを追加",
+    "ml": "ml",
+    "Add water": "水分を追加",
+    "The address is your SparkyFitness web app's; make an API key there in Settings > API keys (a read-only one shows the widgets but can't add water). Then add the Activity and Nutrition desktop widgets, and ask DAI about your food and workouts (Settings > Assistant > Apps it can use).": "アドレスはSparkyFitnessのウェブアプリのものです。そこで設定 > APIキーからキーを作成してください（読み取り専用キーではウィジェットは見られますが水分は追加できません）。それから活動と栄養のデスクトップウィジェットを追加し、食事や運動についてDAIに聞けます（設定 > アシスタント > 使えるアプリ）。"
 }
