@@ -18,12 +18,12 @@ AbstractBackgroundWidget {
     hoverEnabled: true
 
     // On the desktop's grid: 2 columns wide (its corner drags it to 3 or 4),
-    // as many rows tall as its list needs.
+    // 2 rows tall, or what its list needs when more.
     readonly property int columns: root.screenValue("columns", 2)
     property int columnsDragged: 0
     readonly property int shownColumns: root.columnsDragged || root.columns
     implicitWidth: DesktopWidgets.spanWidth(root.shownColumns)
-    implicitHeight: DesktopWidgets.fitHeight(Math.max(200, column.implicitHeight + 32))
+    implicitHeight: DesktopWidgets.cardHeight(column.implicitHeight + 32)
 
     Component.onCompleted: Contacts.load()
 

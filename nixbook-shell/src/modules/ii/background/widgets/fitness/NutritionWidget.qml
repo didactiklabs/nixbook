@@ -14,8 +14,8 @@ import qs.modules.ii.background.widgets
 // training burned), protein, carbs, fat and water against theirs, and water
 // to add (+250 ml, +500 ml or an amount typed in; SparkyFitness's own
 // log_water, added to the day's total). On the desktop's grid: 2 columns
-// wide (its corner drags it to 3 or 4, a column at a time), as many rows
-// tall as its content needs.
+// wide (its corner drags it to 3 or 4, a column at a time), 2 rows tall,
+// or what its content needs when more.
 AbstractBackgroundWidget {
     id: root
     configEntryName: "nutrition"
@@ -25,7 +25,7 @@ AbstractBackgroundWidget {
     property int columnsDragged: 0
     readonly property int shownColumns: root.columnsDragged || root.columns
     implicitWidth: DesktopWidgets.spanWidth(root.shownColumns)
-    implicitHeight: DesktopWidgets.fitHeight(content.implicitHeight + 32)
+    implicitHeight: DesktopWidgets.cardHeight(content.implicitHeight + 32)
 
     readonly property var nutrition: SparkyFitness.data?.nutrition ?? null
     readonly property bool known: SparkyFitness.ready && root.nutrition !== null
@@ -157,7 +157,7 @@ AbstractBackgroundWidget {
                 text: Translation.tr("%1 of %2 kcal eaten · %3 burned").arg(root.calories.eaten).arg(root.calories.goal).arg(root.calories.burned)
             }
 
-            // What the card has beyond its content (its height is whole rows).
+            // The last block at the bottom when the card is taller than its content.
             Item {
                 Layout.fillHeight: true
             }

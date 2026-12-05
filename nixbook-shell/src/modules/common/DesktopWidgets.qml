@@ -52,9 +52,12 @@ Singleton {
     function radius(r) {
         return root.rounded ? r : 0;
     }
-    // The smallest row span that holds `height`.
-    function fitHeight(height) {
-        return root.spanHeight(Math.max(1, Math.ceil((height + root.cellGap) / (root.cellHeight + root.cellGap))));
+    // A card whose height follows its content: `rows` of the grid (2 by
+    // default) while the content fits, else just what the content needs —
+    // never rounded up to a row more (no empty band), so a card only leaves
+    // the grid when its text needs room (the romaji under Japanese).
+    function cardHeight(contentHeight, rows) {
+        return Math.max(root.spanHeight(rows ?? 2), Math.ceil(contentHeight));
     }
 
     // Widgets that can be added more than once, with the settings a new one
