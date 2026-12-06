@@ -18,6 +18,8 @@ totoro also blacklists the `ucsi_acpi` kernel module (USB-C status reporting): i
 
 On totoro the keyboard is lit while the disk's password is asked at boot: its driver (`asus_nb_wmi`) is in the initrd and a udev rule there turns the backlight on (level 2 of 3). After the unlock the level your last session ended with comes back.
 
+totoro's touchpad has a **NumberPad**: number keys drawn on it, which Linux doesn't drive by itself. [asus-numberpad-driver](https://github.com/asus-linux-drivers/asus-numberpad-driver) (pinned with npins, its own NixOS module, layout `up5401ea`) runs as a user service in the graphical session. Hold the top-right icon of the touchpad for a second (or slide a finger from that corner) to light the keys and type numbers; do it again to go back to the touchpad, which also comes back by itself after a minute without a key. Holding the top-left icon changes the keys' brightness; a slide from that corner sends the Calculator key, which nothing is bound to here. Its settings are in `~/.config/asus-numberpad-driver/numberpad_dev`, written at the first start.
+
 Hardware quirks come from [nixos-hardware](https://github.com/NixOS/nixos-hardware), imported by each profile (e.g. `framework/13-inch/amd-ai-300-series`).
 
 ## Bluetooth audio auto-connect
