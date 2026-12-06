@@ -21,6 +21,7 @@
 - [netbird-tools](#netbird-tools)
 - [niri](#niri)
 - [printTools](#printtools)
+- [rgbLighting](#rgblighting)
 - [simracing](#simracing)
 - [sunshine](#sunshine)
 - [sway](#sway)
@@ -383,6 +384,24 @@ Whether to build niri with niri-xray-opaque.patch: a window with xray blur says 
 - **Default:** `false`
 
 Whether to enable printing and scanning support. Configures a full CUPS + SANE stack for local and network printers/scanners: - CUPS printing daemon (services.printing) - ipp-usb: IPP-over-USB daemon for driverless USB printer/scanner access - Avahi mDNS/DNS-SD (with nssmdns4) for auto-discovery of network printers - SANE scanner framework with the airscan backend for WiFi/IPP scanners - simple-scan: GTK scanning GUI cups-browsed is explicitly disabled: modern CUPS does driverless / IPP-Everywhere discovery natively via Avahi/DNS-SD, and browsed's legacy "implicitclass://" auto-queues silently drop jobs when they can't resolve a destination host. Add discovered driverless printers directly through the CUPS web UI (http://localhost:631) instead. Enable on machines that have a physical printer or scanner attached, or that need to discover network printers via mDNS.
+
+---
+
+## rgbLighting
+
+### `customNixOSModules.rgbLighting.devices`
+
+- **Type:** `attribute set of (submodule)`
+- **Default:** `{}`
+
+Lighting per device, keyed by the name `openrgb --list-devices` prints (or 3+ characters of it). Devices not listed are left as they are.
+
+### `customNixOSModules.rgbLighting.enable`
+
+- **Type:** `boolean`
+- **Default:** `false`
+
+Whether to enable RGB lighting control through OpenRGB: its server (so the `openrgb` window can change the lights live) and the settings of `devices`, applied at boot and at each switch. What the window changes lasts until the next boot or switch. The lights' state lives in the hardware: under another OS on the same machine (Windows) they keep what this set until that OS's own tool changes them.
 
 ---
 
