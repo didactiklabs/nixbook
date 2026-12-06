@@ -35,6 +35,19 @@
       "url": "https://api.github.com/repos/ryantm/agenix/tarball/refs/tags/0.18.0",
       "hash": "sha256-/FjF9A8HVLVftjdmz1MPA2G0wSYWRaC628NTAsCqeyI="
     },
+    "asus-numberpad-driver": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "asus-linux-drivers",
+        "repo": "asus-numberpad-driver"
+      },
+      "branch": "master",
+      "submodules": false,
+      "revision": "1f4d7c131c2fca17cba149dceaad2d832acde108",
+      "url": "https://github.com/asus-linux-drivers/asus-numberpad-driver/archive/1f4d7c131c2fca17cba149dceaad2d832acde108.tar.gz",
+      "hash": "sha256-4PhZGz54u08gZ6S1Uz4KAjXqtcI7dfD6oM+B6j37FKk="
+    },
     "cerbos": {
       "type": "Url",
       "url": "https://github.com/cerbos/cerbos/releases/download/v0.56.0/cerbos_0.56.0_Linux_x86_64.tar.gz",

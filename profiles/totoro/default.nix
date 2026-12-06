@@ -78,6 +78,21 @@ in
   boot.initrd.services.udev.rules = ''
     ACTION=="add", SUBSYSTEM=="leds", KERNEL=="asus::kbd_backlight", ATTR{brightness}="2"
   '';
+  # The NumberPad: the number keys drawn on the touchpad (ASUE140D,
+  # 04F3:31B9), lit and turned on by touching its top-right corner, the
+  # top-left one changing their brightness. Linux has no driver for it; this
+  # one reads the touchpad and types through uinput. Its own install reports
+  # give up5401ea for the UM5302TA and for this touchpad.
+  hardware.asus-numberpad-driver = {
+    enable = true;
+    package = pkgs.callPackage "${sources.asus-numberpad-driver}/nix/default.nix" { };
+    layout = "up5401ea";
+    wayland = true;
+    # niri's socket is wayland-1: the user manager has it from the session.
+    ignoreWaylandDisplayEnv = true;
+  };
+  # The pad's light is switched over I2C.
+  users.users.khoa.extraGroups = [ "i2c" ];
   customNixOSModules = {
     # Panel Self Refresh back on for the OLED (idle battery), minus Selective
     # Update. If the amdgpu freezes return, set "off" (see core.amdgpuPsr).
@@ -125,6 +140,7 @@ in
     ./hosts.nix
     "${sources.nixos-hardware}/asus/zenbook/um6702"
     "${sources.nixos-hardware}/common/gpu/nvidia/disable.nix"
+    "${sources.asus-numberpad-driver}/nix/module.nix"
     (userConfig.mkUser {
       username = "khoa";
       userImports = [ ./khoa ];
