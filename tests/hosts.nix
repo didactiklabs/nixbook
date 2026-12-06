@@ -37,6 +37,7 @@ let
           "lanzaboote"
           "netbird-tools"
           "printTools"
+          "rgbLighting"
           "simracing"
           "sunshine"
           "sway"

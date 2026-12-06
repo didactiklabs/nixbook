@@ -54,6 +54,31 @@ BlueZ is also told to retry after a lost link. The adapter must be powered at bo
 - Steam controllers and Valve HID devices with the [gaming module](./gaming-and-streaming#gaming).
 - Sim-racing wheelbases and pedals with the [sim racing module](./gaming-and-streaming#sim-racing).
 
+## RGB lighting
+
+`customNixOSModules.rgbLighting` sets a desktop's RGB lights (graphics card, motherboard, RAM…) with [OpenRGB](https://openrgb.org): its server runs at boot, and the settings of `devices` are applied once it has found the hardware, again at each switch.
+
+```nix
+customNixOSModules.rgbLighting = {
+  enable = true;
+  devices = {
+    "ASUS TUF Radeon RX 6800 XT Gaming OC".mode = "off";
+    "MSI B450 TOMAHAWK MAX II (MS-7C02)" = {
+      mode = "direct";
+      colors = [ "200010" ]; # a dim purple
+    };
+  };
+};
+```
+
+- A device is named as `openrgb --list-devices` prints it; `openrgb --list-detailed` gives its modes and zones. Devices not listed keep their lights.
+- Per device: `mode` (default `off`), `colors` (`RRGGBB`, several for several LEDs), `brightness` and `speed` (percent, when the mode has them), `zone`.
+- `off` works everywhere: a device without an Off mode (MSI's B450 boards have only Direct) is set to black.
+- To try colours live, open the **OpenRGB** window (`openrgb`): it talks to the running server. What you change there lasts until the next boot or switch; put what you keep in Nix.
+- The lights keep their state in the hardware, so on a dual-boot machine Windows starts with what Linux last set, until its own tool (Armoury Crate, MSI Center) changes them.
+
+Used on anya: both lights off. `systemctl status rgb-lighting` (or `journalctl -u rgb-lighting`) shows what was applied.
+
 ## Displays
 
 - Per-user monitor layout in the compositor configuration (Niri `outputs`, Sway `output`).

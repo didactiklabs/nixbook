@@ -113,6 +113,16 @@ in
       musicRadioDir = "/data/Steam/steamapps/common/Cyberpunk 2077/bin/x64/plugins/cyber_engine_tweaks/mods/MusicRadio/data";
     };
     sway.enable = true;
+    # The GPU's and motherboard's lights (too bright): off. Change a mode or
+    # colour here, or live in the `openrgb` window (until the next boot).
+    # Names and modes: `openrgb --list-detailed`.
+    rgbLighting = {
+      enable = true;
+      devices = {
+        "ASUS TUF Radeon RX 6800 XT Gaming OC".mode = "off";
+        "MSI B450 TOMAHAWK MAX II (MS-7C02)".mode = "off";
+      };
+    };
     tailscale.enable = false;
     netbird-tools.enable = false;
     caCertificates = {

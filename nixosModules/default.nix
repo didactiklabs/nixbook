@@ -16,6 +16,7 @@
     ./niri.nix
     ./ownedUnits.nix
     ./printTools.nix
+    ./rgbLighting.nix
     ./simracing.nix
     ./sunshine.nix
     ./sway.nix
