@@ -518,10 +518,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v0.3.4",
-      "revision": "05e8b8a8a794e01871af3822cd36a7e3b20fe66a",
-      "url": "https://api.github.com/repos/pranshuparmar/witr/tarball/refs/tags/v0.3.4",
-      "hash": "sha256-UA2EO2ve8JAHzY02iH2svpOCTzlyI12DsMizxd/4hbY="
+      "version": "v0.4.0",
+      "revision": "8ea79ac233112d239292eb231542f8e3b46d9c9a",
+      "url": "https://api.github.com/repos/pranshuparmar/witr/tarball/refs/tags/v0.4.0",
+      "hash": "sha256-wgpALeRzG58jiLsAokvNNoG/m7lnefqcLuTZBe2wZmc="
     },
     "ytui": {
       "type": "Git",
