@@ -360,9 +360,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "7d41d2cb455a3f1426e36339832b032731ef7d8b",
-      "url": "https://github.com/nix-community/nixvim/archive/7d41d2cb455a3f1426e36339832b032731ef7d8b.tar.gz",
-      "hash": "sha256-4gPWTIkBtpaCcMT4cdCvWtgMEJ0x4HTLpZMoA9AnIoA="
+      "revision": "070b345db450ac19f7da2c2782c4af59740d5872",
+      "url": "https://github.com/nix-community/nixvim/archive/070b345db450ac19f7da2c2782c4af59740d5872.tar.gz",
+      "hash": "sha256-TqEYVphr9p7RNjDvKvQvd3O+Us1c2eGW1eFLfx7zp/0="
     },
     "openchoreo": {
       "type": "GitRelease",
