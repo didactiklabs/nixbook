@@ -1,13 +1,42 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
   cfg = config.customHomeManagerModules;
+  # The touchpad's NumberPad on or off (hardware.asus-numberpad-driver in
+  # profiles/totoro/default.nix): the driver watches its config file and
+  # follows its `enabled` line.
+  numberpadToggle = pkgs.writeShellScriptBin "asus-numberpad-toggle" ''
+    f="''${XDG_CONFIG_HOME:-$HOME/.config}/asus-numberpad-driver/numberpad_dev"
+    if [ ! -f "$f" ]; then
+      echo "asus-numberpad-toggle: no $f (is asus-numberpad-driver running?)" >&2
+      exit 1
+    fi
+    case "''${1:-toggle}" in
+      on) new=1 ;;
+      off) new=0 ;;
+      toggle)
+        if ${pkgs.gnugrep}/bin/grep -q '^enabled *= *1' "$f"; then new=0; else new=1; fi
+        ;;
+      *)
+        echo "usage: asus-numberpad-toggle [on|off|toggle]" >&2
+        exit 2
+        ;;
+    esac
+    ${pkgs.gnused}/bin/sed -i "s/^enabled *=.*/enabled = $new/" "$f"
+  '';
 in
 {
   config = lib.mkIf cfg.niriConfig.enable {
+    home.packages = [ numberpadToggle ];
+    programs.niri.settings.binds."Mod+Alt+N" = {
+      hotkey-overlay.title = "Touchpad NumberPad on/off";
+      action.spawn = [ "${numberpadToggle}/bin/asus-numberpad-toggle" ];
+    };
+
     programs.niri.settings.outputs = lib.mkForce {
       "*" = {
         scale = 1.0;
