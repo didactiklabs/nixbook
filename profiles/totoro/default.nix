@@ -79,10 +79,12 @@ in
     ACTION=="add", SUBSYSTEM=="leds", KERNEL=="asus::kbd_backlight", ATTR{brightness}="2"
   '';
   # The NumberPad: the number keys drawn on the touchpad (ASUE140D,
-  # 04F3:31B9), lit and turned on by touching its top-right corner, the
-  # top-left one changing their brightness. Linux has no driver for it; this
-  # one reads the touchpad and types through uinput. Its own install reports
-  # give up5401ea for the UM5302TA and for this touchpad.
+  # 04F3:31B9). Linux has no driver for it; this one reads the touchpad and
+  # types through uinput. Its own install reports give up5401ea for the
+  # UM5302TA and for this touchpad. Turned on and off only by Mod+Alt+N
+  # (asus-numberpad-toggle, profiles/totoro/khoa/niriConfig.nix), never by
+  # the touchpad's corners; holding the top-left corner still changes the
+  # light while it is on.
   hardware.asus-numberpad-driver = {
     enable = true;
     package = pkgs.callPackage "${sources.asus-numberpad-driver}/nix/default.nix" { };
@@ -91,6 +93,41 @@ in
     # niri's socket is wayland-1: the user manager has it from the session.
     ignoreWaylandDisplayEnv = true;
   };
+  # The driver keeps its settings in ~/.config/asus-numberpad-driver/numberpad_dev
+  # and writes it back itself (state, brightness), so these are put back
+  # before each start rather than given as defaults, which it reads only once.
+  systemd.user.services.asus-numberpad-driver.serviceConfig.ExecStartPre =
+    let
+      settings = {
+        # Off at login: a pad left on would type digits from the first touch.
+        enabled = 0;
+        # The top-right corner: no hold (seconds) and no slide (touchpad
+        # units, the pad is ~3000 wide) is ever long enough.
+        activation_time = 1000000;
+        top_right_icon_slide_func_activation_radius = 1000000;
+        # The slide from the top-left corner (calculator key, pad on): off.
+        top_left_icon_slide_func_disabled = 1;
+        # NumLock and the pad apart: niri starts with NumLock on, which would
+        # turn the pad on, and turning the pad off would turn NumLock off for
+        # an external keyboard too.
+        sys_numlock_enables_numpad = 0;
+        numpad_disables_sys_numlock = 0;
+      };
+      apply = pkgs.writeShellScript "asus-numberpad-settings" ''
+        f=$1
+        ${pkgs.gnugrep}/bin/grep -q '^\[main\]' "$f" || echo '[main]' >>"$f"
+        ${lib.concatStrings (
+          lib.mapAttrsToList (key: value: ''
+            if ${pkgs.gnugrep}/bin/grep -q '^${key} *=' "$f"; then
+              ${pkgs.gnused}/bin/sed -i 's/^${key} *=.*/${key} = ${toString value}/' "$f"
+            else
+              ${pkgs.gnused}/bin/sed -i '/^\[main\]/a ${key} = ${toString value}' "$f"
+            fi
+          '') settings
+        )}
+      '';
+    in
+    lib.mkAfter [ "${apply} %E/asus-numberpad-driver/numberpad_dev" ];
   # The pad's light is switched over I2C.
   users.users.khoa.extraGroups = [ "i2c" ];
   customNixOSModules = {

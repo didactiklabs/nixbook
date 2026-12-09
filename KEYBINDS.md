@@ -53,6 +53,7 @@ Niri is column/scroll based; it has no numbered workspaces (workspaces stack ver
 | `Mod+C`            | Ask DAI in its speech bubble (again: put it away); without nixbook-shell: center column |
 | `Mod+K`            | Kiroshi scan: a brief of what's going on, tasks to hand off                             |
 | `Mod+Alt+V`        | Smart clipboard: run the first action offered for a copy                                |
+| `Mod+Alt+N`        | totoro: the touchpad's NumberPad on/off (number keys drawn on the touchpad)             |
 | `Ctrl+Space`       | Toggle fcitx5 input method (when `fcitx5Config` enabled)                                |
 
 All but `Mod+Return` and `Ctrl+Space` exist only with nixbook-shell; they spawn `nixbook-shell ipc call <target> <function>`.
