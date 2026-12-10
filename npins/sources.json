@@ -545,9 +545,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "de14ed464de4f887db6b6679db3d3efa295deb41",
-      "url": "https://github.com/0xc000022070/zen-browser-flake/archive/de14ed464de4f887db6b6679db3d3efa295deb41.tar.gz",
-      "hash": "sha256-HJQuYdmG6HpYdDmbUQjkPBdJLsnGzzohZmCywgIcszI="
+      "revision": "5e165c380af6a936a47946555dfd82f8f8f67594",
+      "url": "https://github.com/0xc000022070/zen-browser-flake/archive/5e165c380af6a936a47946555dfd82f8f8f67594.tar.gz",
+      "hash": "sha256-xyGf7ADbT79K0z7s+0+kNwpZ25MVudMAMkECjmmnw98="
     }
   },
   "version": 8
