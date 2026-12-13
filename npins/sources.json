@@ -503,9 +503,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "2cb86ec704362b44bac4e3659af05f0b7c875217",
-      "url": "https://github.com/danth/stylix/archive/2cb86ec704362b44bac4e3659af05f0b7c875217.tar.gz",
-      "hash": "sha256-EL5vU9eD5SHjqjgd7XnTiAUGw2YQWBXVftq3Q709tFw="
+      "revision": "e58bc9045048a20e8e69198b698924c3eac045e5",
+      "url": "https://github.com/danth/stylix/archive/e58bc9045048a20e8e69198b698924c3eac045e5.tar.gz",
+      "hash": "sha256-36R2EmHGmBeV716Au00MlA5Jwnf3nPrmLb2u4BNghdQ="
     },
     "witr": {
       "type": "GitRelease",
