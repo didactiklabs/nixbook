@@ -308,9 +308,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "47d60cdb05938286ffaa99a5a8bdb88fff23b983",
-      "url": "https://github.com/nix-darwin/nix-darwin/archive/47d60cdb05938286ffaa99a5a8bdb88fff23b983.tar.gz",
-      "hash": "sha256-IZQXVfDEH3uBVS77qbAltNd0Fjx832dkcCbbWFV4M3w="
+      "revision": "0f13334274c6c670d300fbe7d1fef7d806e43465",
+      "url": "https://github.com/nix-darwin/nix-darwin/archive/0f13334274c6c670d300fbe7d1fef7d806e43465.tar.gz",
+      "hash": "sha256-amLPYDVKrfowdE02xQ+YUFSn2QRn4NUXAwZWQIaOyL4="
     },
     "nix-proton-cachyos": {
       "type": "Git",
