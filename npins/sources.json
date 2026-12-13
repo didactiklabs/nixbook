@@ -448,9 +448,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "3634862b2b099c01fad1fad1be7896458f22a279",
-      "url": "https://github.com/oxalica/rust-overlay/archive/3634862b2b099c01fad1fad1be7896458f22a279.tar.gz",
-      "hash": "sha256-6bXEjVZ9ZLtXiCQEyTBYIllCpCq3DokJT1bHLCYoWbw="
+      "revision": "4e81a34ecf6f8bb19dd28a404b2682af0ae7f6f3",
+      "url": "https://github.com/oxalica/rust-overlay/archive/4e81a34ecf6f8bb19dd28a404b2682af0ae7f6f3.tar.gz",
+      "hash": "sha256-qGbmxE1eJOYSeCiJwKjpc6Szh4Fn/G4E13Gd55hGqew="
     },
     "schnelle-umlaute": {
       "type": "Git",
