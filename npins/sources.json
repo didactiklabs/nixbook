@@ -321,9 +321,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "f423210d85be8865a83f611753e2e8676a7d692c",
-      "url": "https://github.com/Shochraos/nix-proton-cachyos/archive/f423210d85be8865a83f611753e2e8676a7d692c.tar.gz",
-      "hash": "sha256-hMwB1dbmCrR3stXu/UItFz9a7TfheNudgny2kEG6caI="
+      "revision": "4eb7ec5b9221e83b6e5cc627d5667facf7878b80",
+      "url": "https://github.com/Shochraos/nix-proton-cachyos/archive/4eb7ec5b9221e83b6e5cc627d5667facf7878b80.tar.gz",
+      "hash": "sha256-AAeHxS+XVQ7+NSyGB2nLeszjfAB6JO/7HvyDlNL+z6o="
     },
     "nixos-hardware": {
       "type": "Git",
