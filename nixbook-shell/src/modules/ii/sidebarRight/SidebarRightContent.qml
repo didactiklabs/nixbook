@@ -16,6 +16,7 @@ import qs.modules.ii.sidebarRight.quickToggles
 import qs.modules.ii.sidebarRight.quickToggles.classicStyle
 import qs.modules.ii.sidebarRight.bluetoothDevices
 import qs.modules.ii.sidebarRight.nightLight
+import qs.modules.ii.sidebarRight.notifications
 import qs.modules.ii.sidebarRight.volumeMixer
 import qs.modules.ii.sidebarRight.wifiNetworks
 import qs.modules.ii.sidebarRight.iconPicker
@@ -28,6 +29,7 @@ Item {
     property bool showAudioInputDialog: false
     property bool showBluetoothDialog: false
     property bool showNightLightDialog: false
+    property bool showDndDialog: false
     property bool showWifiDialog: false
     property bool editMode: false
     property bool showIconPickerDialog: false
@@ -49,6 +51,7 @@ Item {
                 root.showBluetoothDialog = false;
                 root.showAudioOutputDialog = false;
                 root.showAudioInputDialog = false;
+                root.showDndDialog = false;
             }
         }
         function onSidebarRightDialogChanged() { root.applyRequestedDialog() }
@@ -62,13 +65,15 @@ Item {
         root.showBluetoothDialog = name === "bluetooth" && BluetoothStatus.available;
         root.showAudioOutputDialog = name === "audioOutput";
         root.showAudioInputDialog = name === "audioInput";
+        root.showDndDialog = name === "dnd";
     }
     Component.onCompleted: root.applyRequestedDialog()
     Binding {
         target: GlobalStates
         property: "sidebarRightDialogShown"
         value: root.showWifiDialog ? "wifi" : root.showBluetoothDialog ? "bluetooth"
-            : root.showAudioOutputDialog ? "audioOutput" : root.showAudioInputDialog ? "audioInput" : ""
+            : root.showAudioOutputDialog ? "audioOutput" : root.showAudioInputDialog ? "audioInput"
+            : root.showDndDialog ? "dnd" : ""
     }
 
     Process {
@@ -246,6 +251,11 @@ Item {
     }
 
     ToggleDialog {
+        shownPropertyString: "showDndDialog"
+        dialog: DndDialog {}
+    }
+
+    ToggleDialog {
         shownPropertyString: "showWifiDialog"
         dialog: WifiDialog {}
         onShownChanged: {
@@ -302,6 +312,7 @@ Item {
             function onOpenBluetoothDialog() { root.showBluetoothDialog = true; }
             function onOpenNightLightDialog() { root.showNightLightDialog = true; }
             function onOpenWifiDialog() { root.showWifiDialog = true; }
+            function onOpenDndDialog() { root.showDndDialog = true; }
         }
     }
 

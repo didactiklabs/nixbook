@@ -63,4 +63,8 @@ AI coding workspaces can read it with the [`notification-history` ocm module](/u
 
 ## Do Not Disturb
 
-Do Not Disturb (a quick toggle) silences popups and sounds, including calendar reminders.
+Do Not Disturb silences popups and sounds, including calendar reminders. Notifications still reach the notification centre.
+
+- **For a while**: right click the bell in the bar, the Notifications quick toggle (or its arrow when it is wide), or click the notification centre's Do Not Disturb button: a dialog offers 30 minutes, 1, 2 or 4 hours, until tomorrow morning (8:00) or until you turn it off. A timed one ends by itself, shows when (the quick toggle says _Silent until 17:06_, the bell's card too) and lasts through a shell restart; one with no end doesn't.
+- **On and off**: a click on the quick toggle turns it on with no end, or off.
+- **From a script**: `nixbook-shell ipc call notifications dndFor 60` (minutes, `0` for no end), `dnd on|off|status`, `dndMenu` (the dialog).
