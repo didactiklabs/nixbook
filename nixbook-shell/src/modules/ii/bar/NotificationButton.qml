@@ -6,8 +6,8 @@ import qs.modules.common
 import qs.modules.common.widgets
 
 // The bell: opens the right panel on its notifications (again: closes it;
-// a pinned panel just shows them), right click turns Do not disturb on or
-// off. The unread count on it (bar.indicators.notifications.showUnreadCount).
+// a pinned panel just shows them), right click: Do not disturb off, or on
+// for how long (the panel's DndDialog). The unread count on it (bar.indicators.notifications.showUnreadCount).
 RippleButton {
     id: root
     property bool vertical: Config.options.bar.vertical
@@ -41,7 +41,8 @@ RippleButton {
         GlobalStates.sidebarRightOpen = true;
     }
     altAction: () => {
-        Notifications.silent = !Notifications.silent;
+        if (Notifications.silent) Notifications.silent = false;
+        else GlobalStates.toggleSidebarRightDialog("dnd");
     }
 
     NotificationUnreadCount {
@@ -55,7 +56,9 @@ RippleButton {
         ColumnLayout {
             spacing: 2
             StyledText {
-                text: !bellHint.active ? "" : Notifications.silent ? Translation.tr("Do not disturb")
+                text: !bellHint.active ? "" : Notifications.silent
+                    ? (Notifications.silentUntil > 0 ? Translation.tr("Do not disturb until %1").arg(Notifications.silentEndText())
+                        : Translation.tr("Do not disturb"))
                     : Notifications.unread > 0 ? Translation.tr("%1 unread notification(s)").arg(Notifications.unread)
                     : Translation.tr("Notifications")
                 font.weight: Font.DemiBold
@@ -64,7 +67,7 @@ RippleButton {
             StyledText {
                 text: Notifications.silent
                     ? Translation.tr("Click: the right panel · right click: Do not disturb off")
-                    : Translation.tr("Click: the right panel · right click: Do not disturb")
+                    : Translation.tr("Click: the right panel · right click: Do not disturb for…")
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 font.italic: true
                 color: Appearance.colors.colSubtext

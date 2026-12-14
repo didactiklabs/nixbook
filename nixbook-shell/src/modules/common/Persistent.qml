@@ -151,6 +151,13 @@ Singleton {
                 property bool inhibit: false
             }
 
+            property JsonObject notifications: JsonObject {
+                // Do not disturb chosen for a while (Notifications.silentFor):
+                // when it ends, ms since the epoch (0: none). One with no end
+                // isn't kept, as before.
+                property real dndUntil: 0
+            }
+
             property JsonObject record: JsonObject {
                 property bool enable: false
             }

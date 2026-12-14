@@ -1,3 +1,4 @@
+import qs
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.services
@@ -97,11 +98,18 @@ Item {
             Layout.fillWidth: false
             buttonIcon: "notifications_paused"
             toggled: Notifications.silent
+            // Off: for how long (DndDialog); on: off.
             onClicked: () => {
-                Notifications.silent = !Notifications.silent;
+                if (Notifications.silent) Notifications.silent = false;
+                else GlobalStates.sidebarRightDialog = "dnd";
+            }
+            altAction: () => {
+                GlobalStates.sidebarRightDialog = "dnd";
             }
             StyledToolTip {
-                text: Translation.tr("Do Not Disturb")
+                text: Notifications.silentUntil > 0
+                    ? Translation.tr("Do Not Disturb until %1").arg(Notifications.silentEndText())
+                    : Translation.tr("Do Not Disturb")
             }
         }
         NotificationStatusButton {

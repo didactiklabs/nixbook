@@ -2889,5 +2889,20 @@
     "ml": "ml",
     "Add water": "水分を追加",
     "The address is your SparkyFitness web app's; make an API key there in Settings > API keys (a read-only one shows the widgets but can't add water). Then add the Activity and Nutrition desktop widgets, and ask DAI about your food and workouts (Settings > Assistant > Apps it can use).": "アドレスはSparkyFitnessのウェブアプリのものです。そこで設定 > APIキーからキーを作成してください（読み取り専用キーではウィジェットは見られますが水分は追加できません）。それから活動と栄養のデスクトップウィジェットを追加し、食事や運動についてDAIに聞けます（設定 > アシスタント > 使えるアプリ）。",
-    "Rounded widget corners": "ウィジェットの角丸"
+    "Rounded widget corners": "ウィジェットの角丸",
+    "For 30 minutes": "30分間",
+    "For 1 hour": "1時間",
+    "For 2 hours": "2時間",
+    "For 4 hours": "4時間",
+    "Until tomorrow morning": "明日の朝まで",
+    "Until I turn it off": "オフにするまで",
+    "Notifications pop up as usual. Silence them for:": "通知はいつも通り表示されます。止める時間:",
+    "On until %1.": "%1までオン。",
+    "On until you turn it off.": "オフにするまでオン。",
+    "Turn off": "オフにする",
+    "Silent until %1": "%1までサイレント",
+    "Show notifications | Right-click: Do not disturb for a while": "通知を表示 | 右クリック: しばらくおやすみモード",
+    "Do Not Disturb until %1": "%1までおやすみモード",
+    "Do not disturb until %1": "%1までおやすみモード",
+    "Click: the right panel · right click: Do not disturb for…": "クリック: 右パネル · 右クリック: おやすみモードの時間…"
 }

@@ -22,6 +22,7 @@ DelegateChooser {
     signal openBluetoothDialog()
     signal openNightLightDialog()
     signal openWifiDialog()
+    signal openDndDialog()
 
     role: "type"
 
@@ -237,6 +238,7 @@ DelegateChooser {
         cellSize: modelData.size
         dropIndicatorRef: root.dropIndicatorRef
         isUnused: root.isUnused
+        onOpenMenu: root.openDndDialog()
     } }
 
     DelegateChoice { roleValue: "onScreenKeyboard"; AndroidOnScreenKeyboardToggle {

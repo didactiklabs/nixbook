@@ -119,6 +119,64 @@ Singleton {
     }
 
     property bool silent: false
+    // Do not disturb for a while (the DND dialog, `silentFor`): when it ends,
+    // ms since the epoch; 0 = until turned off. Turning it off any other way
+    // forgets the end. A timed one is kept in Persistent.states, so a shell
+    // restart (a switch, an update) doesn't end it.
+    property real silentUntil: 0
+    onSilentChanged: if (!silent) silentUntil = 0
+    onSilentUntilChanged: root.keepSilentUntil()
+    // minutes > 0: for that long; 0: until turned off.
+    function silentFor(minutes) {
+        root.silentUntilTime(minutes > 0 ? Date.now() + minutes * 60000 : 0);
+    }
+    function silentUntilTime(ms) {
+        root.silentUntil = ms > Date.now() ? ms : 0;
+        root.silent = true;
+    }
+    // The next 8:00 (this morning's while it is before 4:00).
+    function nextMorning() {
+        const d = new Date();
+        if (d.getHours() >= 4) d.setDate(d.getDate() + 1);
+        d.setHours(8, 0, 0, 0);
+        return d.getTime();
+    }
+    // "15:30", or "Tue 08:00" when it isn't today.
+    function silentEndText() {
+        if (!root.silent || root.silentUntil <= 0) return "";
+        const end = new Date(root.silentUntil);
+        const time = end.toLocaleTimeString(Translation.locale, Locale.ShortFormat);
+        return end.toDateString() === new Date().toDateString()
+            ? time : `${end.toLocaleDateString(Translation.locale, "ddd")} ${time}`;
+    }
+    function keepSilentUntil() {
+        if (Persistent.ready && Persistent.states.notifications.dndUntil !== root.silentUntil)
+            Persistent.states.notifications.dndUntil = root.silentUntil;
+    }
+    function restoreSilentUntil() {
+        if (!Persistent.ready) return;
+        const until = Persistent.states.notifications.dndUntil;
+        if (until > Date.now()) root.silentUntilTime(until);
+        else root.keepSilentUntil();
+    }
+    Connections {
+        target: Persistent
+        function onReadyChanged() { root.restoreSilentUntil() }
+    }
+    // The wall clock, read again every 15 s: a timer's own interval doesn't
+    // count the time the laptop slept.
+    Timer {
+        id: silentTimer
+        running: root.silent && root.silentUntil > 0
+        repeat: true
+        interval: 15000
+        triggeredOnStart: true
+        onTriggered: {
+            const left = root.silentUntil - Date.now();
+            if (left <= 0) root.silent = false;
+            else interval = Math.max(1000, Math.min(15000, left));
+        }
+    }
     property int unread: 0
     property var filePath: Directories.notificationsPath
     property list<Notif> list: []
@@ -758,6 +816,7 @@ Singleton {
 
     Component.onCompleted: {
         refresh()
+        root.restoreSilentUntil()
     }
 
     FileView {
@@ -809,16 +868,28 @@ Singleton {
     }
 
     // Do Not Disturb for projects (desktop-mcp's project tool and
-    // `nixbook-desktop-mcp project`): on, off, or status; {silent}.
+    // `nixbook-desktop-mcp project`): on, off, or status; {silent, until}.
+    // `dndFor MINUTES`: on for that long (0: until turned off); `dndMenu`:
+    // the dialog choosing how long.
     IpcHandler {
         target: "notifications"
 
         function dnd(state: string): string {
-            if (state === "on" || state === "off")
-                root.silent = state === "on";
+            if (state === "on") root.silentFor(0);
+            else if (state === "off") root.silent = false;
             else if (state !== "status")
                 return "error: on, off or status";
-            return JSON.stringify({ silent: root.silent });
+            return JSON.stringify({ silent: root.silent, until: root.silentUntil });
+        }
+        // The right panel's Do not disturb dialog (for how long).
+        function dndMenu(): void {
+            GlobalStates.toggleSidebarRightDialog("dnd");
+        }
+        function dndFor(minutes: string): string {
+            const m = Number(minutes);
+            if (!isFinite(m) || m < 0) return "error: minutes, 0 for no end";
+            root.silentFor(m);
+            return JSON.stringify({ silent: root.silent, until: root.silentUntil });
         }
     }
 }
