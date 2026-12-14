@@ -32,6 +32,8 @@ Rectangle {
         dialogBackgroundHeightAnimation.easing.bezierCurve = (show ? Appearance.animationCurves.emphasizedDecel : Appearance.animationCurves.emphasizedAccel)
         dialogBackground.implicitHeight = show ? backgroundHeight : 0
     }
+    // A height bound to the content follows it while shown.
+    onBackgroundHeightChanged: if (show) dialogBackground.implicitHeight = backgroundHeight
 
     radius: Appearance.rounding.screenRounding - Appearance.sizes.gapsOut + 1
 

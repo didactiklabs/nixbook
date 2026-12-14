@@ -134,6 +134,16 @@ Singleton {
         root.silentUntil = ms > Date.now() ? ms : 0;
         root.silent = true;
     }
+    // A row of DndChoices: minutes, 0 = until turned off, -1 = until morning.
+    function silentChoice(minutes) {
+        if (minutes < 0) root.silentUntilTime(root.nextMorning());
+        else root.silentFor(minutes);
+    }
+    function dndStatusText() {
+        return !root.silent ? Translation.tr("Notifications pop up as usual. Silence them for:")
+            : root.silentUntil > 0 ? Translation.tr("On until %1.").arg(root.silentEndText())
+            : Translation.tr("On until you turn it off.");
+    }
     // The next 8:00 (this morning's while it is before 4:00).
     function nextMorning() {
         const d = new Date();

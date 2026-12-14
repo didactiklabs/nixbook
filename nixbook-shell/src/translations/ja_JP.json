@@ -2904,5 +2904,6 @@
     "Show notifications | Right-click: Do not disturb for a while": "通知を表示 | 右クリック: しばらくおやすみモード",
     "Do Not Disturb until %1": "%1までおやすみモード",
     "Do not disturb until %1": "%1までおやすみモード",
-    "Click: the right panel · right click: Do not disturb for…": "クリック: 右パネル · 右クリック: おやすみモードの時間…"
+    "Click: the right panel · right click: Do not disturb for…": "クリック: 右パネル · 右クリック: おやすみモードの時間…",
+    "Click: the right panel · right click: Do not disturb off or for…": "クリック: 右パネル · 右クリック: おやすみモードの解除・時間…"
 }
