@@ -6,8 +6,8 @@ import qs.modules.common
 import qs.modules.common.widgets
 
 // The bell: opens the right panel on its notifications (again: closes it;
-// a pinned panel just shows them), right click: Do not disturb off, or on
-// for how long (the panel's DndDialog). The unread count on it (bar.indicators.notifications.showUnreadCount).
+// a pinned panel just shows them), right click: the Do not disturb menu
+// under it (for how long, or off). The unread count on it (bar.indicators.notifications.showUnreadCount).
 RippleButton {
     id: root
     property bool vertical: Config.options.bar.vertical
@@ -41,8 +41,59 @@ RippleButton {
         GlobalStates.sidebarRightOpen = true;
     }
     altAction: () => {
-        if (Notifications.silent) Notifications.silent = false;
-        else GlobalStates.toggleSidebarRightDialog("dnd");
+        root.dndMenuOpen = !root.dndMenuOpen;
+    }
+
+    // The Do not disturb menu: stays while the pointer is on the bell or on
+    // it, closes a moment after it left, or once a choice was made.
+    property bool dndMenuOpen: false
+    readonly property bool cursorNear: root.containsMouse || dndMenu.hovered
+    onCursorNearChanged: {
+        if (cursorNear) dndMenuCloseTimer.stop();
+        else if (dndMenuOpen) dndMenuCloseTimer.restart();
+    }
+    Timer {
+        id: dndMenuCloseTimer
+        interval: 700
+        onTriggered: if (!root.cursorNear) root.dndMenuOpen = false
+    }
+
+    StyledPopup {
+        id: dndMenu
+        hoverTarget: root
+        hoverMargin: 10
+        hoverCue: false
+        active: root.dndMenuOpen
+        ColumnLayout {
+            spacing: 8
+            StyledText {
+                text: Translation.tr("Do not disturb")
+                font.weight: Font.DemiBold
+                color: Appearance.colors.colOnSurface
+            }
+            StyledText {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 250
+                text: Notifications.dndStatusText()
+                wrapMode: Text.Wrap
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: Appearance.colors.colSubtext
+            }
+            DndChoices {
+                Layout.fillWidth: true
+                onChosen: root.dndMenuOpen = false
+            }
+            RippleButtonWithIcon {
+                Layout.fillWidth: true
+                visible: Notifications.silent
+                materialIcon: "notifications_active"
+                mainText: Translation.tr("Turn off")
+                onClicked: {
+                    Notifications.silent = false;
+                    root.dndMenuOpen = false;
+                }
+            }
+        }
     }
 
     NotificationUnreadCount {
@@ -53,6 +104,7 @@ RippleButton {
     StyledPopup {
         id: bellHint
         hoverTarget: root
+        active: root.containsMouse && !root.dndMenuOpen && Config.options.bar.tooltips.enable
         ColumnLayout {
             spacing: 2
             StyledText {
@@ -66,7 +118,7 @@ RippleButton {
             }
             StyledText {
                 text: Notifications.silent
-                    ? Translation.tr("Click: the right panel · right click: Do not disturb off")
+                    ? Translation.tr("Click: the right panel · right click: Do not disturb off or for…")
                     : Translation.tr("Click: the right panel · right click: Do not disturb for…")
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 font.italic: true
