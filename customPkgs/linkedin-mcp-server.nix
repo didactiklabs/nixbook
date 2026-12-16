@@ -6,14 +6,14 @@
 # gives it to its own AI chat only, behind a switch that starts off.
 #
 # 4.25.1 is the last release on fastmcp 3 / mcp 1 (4.26 moved to fastmcp 4,
-# which nixpkgs doesn't have, and mcp 2). nixpkgs has moved to mcp 2, which
-# marks its fastmcp 3 broken, so this builds in lib/mcp1Python.nix's scope.
+# which nixpkgs doesn't have, and mcp 2). nixpkgs' fastmcp 3 needs mcp 1, so
+# this builds with nixpkgs' mcp_1 as mcp (as nixpkgs' own mcp-nixos does).
 # It drives nixpkgs' Chromium (CHROME_PATH: the server then never downloads a browser of its own, which
 # wouldn't run on NixOS) through patchright (below), and doesn't poll PyPI
 # for updates. The session lives in ~/.linkedin-mcp/profile
 # (`mcp-server-linkedin --login` signs in, `--logout` forgets it).
 let
-  py = import ../lib/mcp1Python.nix { inherit pkgs; } pkgs.python313Packages;
+  py = pkgs.python313Packages.overrideScope (final: _: { mcp = final.mcp_1; });
   # nixpkgs' patchright is a placeholder (marked broken: the real package
   # is built from patched Playwright and its patched Node driver). This is
   # PyPI's wheel, its bundled Node (which wouldn't run on NixOS) swapped for

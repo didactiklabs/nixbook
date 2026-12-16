@@ -288,9 +288,9 @@ cmd_host() {
   # Explicit `|| return 1`s: cmd_all calls this under `||`, which disables set -e.
   result=$(colmena eval -E "import $repo/tests/hosts.nix { host = \"$host\"; allModules = $all; }" \
     2> >(annotate >&2) | tail -n 1) || {
-    echo "FAIL - host $host does not evaluate" >&2
-    return 1
-  }
+      echo "FAIL - host $host does not evaluate" >&2
+      return 1
+    }
   jq -e '.toplevel | type == "string" and length > 0' <<<"$result" >/dev/null 2>&1 || {
     echo "FAIL - host $host: colmena eval returned no toplevel: $result" >&2
     return 1

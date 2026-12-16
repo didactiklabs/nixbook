@@ -10,48 +10,18 @@ in
     nix-fast-build
     ;
 
-  # nixpkgs' mcp 2 marks its fastmcp 3 broken; built on mcp 1 instead.
-  mcp-nixos = prev.mcp-nixos.override {
-    python3Packages = import ./mcp1Python.nix { pkgs = prev; } prev.python3Packages;
-  };
+  # Upstream moved the v0.5 tag (2026-12-13) after nixpkgs pinned it, so
+  # nixpkgs' hash no longer matches. Drop once nixpkgs updates the hash.
+  wifi-qr = prev.wifi-qr.overrideAttrs (old: {
+    src = old.src.overrideAttrs {
+      outputHash = "sha256-CdWTcijTJ8J/mnbExx2+YZFAeqfefiIpavYsNQRUUFQ=";
+    };
+  });
 
-  # nixos-unstable's hash for opencode 2.2.5's node_modules is wrong on Linux
-  # (fixed on master by NixOS/nixpkgs@c399e1b7fb). Only applies while that hash
-  # is there, so it stops by itself when the pin catches up: then delete this.
-  opencode =
-    if
-      prev.stdenv.hostPlatform.isLinux
-      && prev.opencode.node_modules.outputHash == "sha256-xfOVcw1+waLVNhFDwzOtzxrUSQEogvn88YomydOlhwc="
-    then
-      prev.opencode.overrideAttrs (oldAttrs: {
-        node_modules = oldAttrs.node_modules.overrideAttrs {
-          outputHash = "sha256-prx9dX7kUvs/E3zopkaPk5LXh3xJAy5sZeum/W8L7cA=";
-        };
-      })
-    else
-      prev.opencode;
-
-  # viddy 1.3.1's libsqlite3-sys links the system sqlite on this nixpkgs
-  # ("cannot find -lsqlite3"), and its package gives it none. Only while it
-  # has no buildInputs: drop this once nixpkgs adds sqlite itself.
-  viddy =
-    if prev.viddy.buildInputs or [ ] == [ ] then
-      prev.viddy.overrideAttrs (oldAttrs: {
-        nativeBuildInputs = (oldAttrs.nativeBuildInputs or [ ]) ++ [ prev.pkg-config ];
-        buildInputs = [ prev.sqlite ];
-      })
-    else
-      prev.viddy;
-
-  # Fix upstream hash mismatch: the GitHub-generated patch for PR #23326
-  # changed content, breaking the pinned hash in nixpkgs.
-  openapi-generator-cli = prev.openapi-generator-cli.overrideAttrs (oldAttrs: {
-    patches = [
-      (prev.fetchpatch {
-        url = "https://github.com/OpenAPITools/openapi-generator/pull/23326.patch";
-        hash = "sha256-E1VgtaIW1V+8ch2RpW850fVNl5Iqitjog+0b8DKFgZw=";
-      })
-    ];
+  # swayfx 0.6.1 builds with -Werror and doesn't handle libinput's new
+  # LIBINPUT_CONFIG_SCROLL_CIRCULAR in a switch. Drop once swayfx catches up.
+  swayfx-unwrapped = prev.swayfx-unwrapped.overrideAttrs (old: {
+    mesonFlags = (old.mesonFlags or [ ]) ++ [ "-Dwerror=false" ];
   });
 
   # Foxblat — Moza Racing config tool, fork of boxflat with extra protocols/devices.
