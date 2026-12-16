@@ -484,7 +484,7 @@ npins/ → dependency sources
 
 - `nixpkgs` - Branch: nixos-unstable
 - `home-manager` - Branch: master
-- `nix-darwin` - Branch: master (matches nixpkgs unstable; darwin.nix, the macOS machines)
+- `nix-darwin` - Branch: nix-darwin-26.11 (darwin.nix, the macOS machines). It must be the release nixpkgs is on: nix-darwin asserts its release equals nixpkgs' (master moved to 27.05 while nixpkgs was still 26.11 and talia stopped evaluating); move it back to `master` once nixpkgs reports 27.05
 - `agenix` (v0.15.0) - Age-based secrets management
 - `disko` (v1.13.0) - Declarative disk partitioning
 - `stylix` - Declarative theming system

@@ -306,11 +306,11 @@
         "owner": "nix-darwin",
         "repo": "nix-darwin"
       },
-      "branch": "master",
+      "branch": "nix-darwin-26.11",
       "submodules": false,
-      "revision": "0f13334274c6c670d300fbe7d1fef7d806e43465",
-      "url": "https://github.com/nix-darwin/nix-darwin/archive/0f13334274c6c670d300fbe7d1fef7d806e43465.tar.gz",
-      "hash": "sha256-amLPYDVKrfowdE02xQ+YUFSn2QRn4NUXAwZWQIaOyL4="
+      "revision": "4748a9b01d0df23ea74e42fe300c51a1900a5c20",
+      "url": "https://github.com/nix-darwin/nix-darwin/archive/4748a9b01d0df23ea74e42fe300c51a1900a5c20.tar.gz",
+      "hash": "sha256-Kk6j555cr76dbVRIRdRYcKkTnH5orhqD5E0QyCmSTmA="
     },
     "nix-proton-cachyos": {
       "type": "Git",
