@@ -3135,7 +3135,7 @@ FAKE_ANSWER=$(jq -nc --arg id "$japan" '{structured_output: {save: [
   {id: $id, topic: "japan", kind: "topic", text: "Trip 2027-04 with Mai: Kyoto, Hakone, Osaka; flight booked, landing 2027-04-03. JLPT N4 goal."},
   {topic: "chess", kind: "topic", text: "Plays chess at a club on Tuesdays (started 2026)"},
   {topic: "guitar", kind: "topic", text: "Gave up guitar"}], forget: ["abcdef"]}}') \
-out=$(python3 "$mcp" personal learn --claude "$fake_claude" --model haiku --delete "$transcript")
+  out=$(python3 "$mcp" personal learn --claude "$fake_claude" --model haiku --delete "$transcript")
 expect_eq "memory pass: saves and updates by id" '["japan","chess"]' "$(jq -c .saved <<<"$out")"
 expect_contains "memory pass: the update merged" "$(jq -r --arg id "$japan" '.entries[] | select(.id==$id) | .text' "$pmem")" "landing 2027-04-03"
 expect_eq "memory pass: by the memory pass" "memory pass" "$(jq -r '.entries[] | select(.topic=="chess") | .client' "$pmem")"

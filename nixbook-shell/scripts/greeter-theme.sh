@@ -127,7 +127,7 @@ if [ "${NB_COPY_BACKGROUND:-0}" = 1 ]; then
   avatar=$(get .avatar)
   avatar="${avatar#file://}"
   if [ -n "$avatar" ] && [ -f "$avatar" ] && [ -r "$avatar" ] &&
-    case "${avatar,,}" in *.png | *.jpg | *.jpeg | *.webp | *.svg) true ;; *) false ;; esac then
+    case "${avatar,,}" in *.png | *.jpg | *.jpeg | *.webp | *.svg) true ;; *) false ;; esac; then
     cp -- "$avatar" "$NB_OUT/.avatar.tmp" && chmod 0644 "$NB_OUT/.avatar.tmp" && mv -f "$NB_OUT/.avatar.tmp" "$NB_OUT/avatar"
   else
     rm -f "$NB_OUT/avatar"
