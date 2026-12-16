@@ -1,0 +1,175 @@
+diff -ru a/src/wayland/wlr_layershell/surface.cpp b/src/wayland/wlr_layershell/surface.cpp
+--- a/src/wayland/wlr_layershell/surface.cpp
++++ b/src/wayland/wlr_layershell/surface.cpp
+@@ -206,7 +206,17 @@
+ 	}
+ }
+ 
+-void LayerSurface::zwlr_layer_surface_v1_closed() { this->window()->window()->close(); }
++void LayerSurface::zwlr_layer_surface_v1_closed() {
++	if (this->bridge != nullptr && this->bridge->surface == this && this->bridge->onCompositorClosed)
++	{
++		// Hides the window, which deletes this surface: nothing may touch it afterwards.
++		auto callback = this->bridge->onCompositorClosed;
++		callback();
++		return;
++	}
++
++	this->window()->window()->close();
++}
+ 
+ bool LayerSurface::isExposed() const { return this->configured; }
+ 
+diff -ru a/src/wayland/wlr_layershell/surface.hpp b/src/wayland/wlr_layershell/surface.hpp
+--- a/src/wayland/wlr_layershell/surface.hpp
++++ b/src/wayland/wlr_layershell/surface.hpp
+@@ -1,5 +1,7 @@
+ #pragma once
+ 
++#include <functional>
++
+ #include <private/qwaylandshellsurface_p.h>
+ #include <private/qwaylandwindow_p.h>
+ #include <qobject.h>
+@@ -37,6 +39,10 @@
+ public:
+ 	LayerSurfaceState state;
+ 
++	// Set by the WlrLayershell owning the window: called instead of closing the window when
++	// the compositor closes the surface (e.g. its output was unplugged).
++	std::function<void()> onCompositorClosed;
++
+ 	void commitState();
+ 
+ 	// Returns a bridge if attached, otherwise nullptr.
+diff -ru a/src/wayland/wlr_layershell/wlr_layershell.cpp b/src/wayland/wlr_layershell/wlr_layershell.cpp
+--- a/src/wayland/wlr_layershell/wlr_layershell.cpp
++++ b/src/wayland/wlr_layershell/wlr_layershell.cpp
+@@ -1,4 +1,5 @@
+ #include "wlr_layershell.hpp"
++#include <qpointer.h>
+ 
+ #include <qlogging.h>
+ #include <qnamespace.h>
+@@ -94,12 +95,17 @@
+ void WlrLayershell::connectBridge(LayerSurfaceBridge* bridge) {
+ 	if (this->bridge) {
+ 		QObject::disconnect(this->bridge, nullptr, this, nullptr);
++		this->bridge->onCompositorClosed = nullptr;
+ 	}
+ 
+ 	this->bridge = bridge;
+ 
+ 	if (bridge) {
+ 		QObject::connect(this->bridge, &QObject::destroyed, this, &WlrLayershell::onBridgeDestroyed);
++		auto self = QPointer<WlrLayershell>(this);
++		bridge->onCompositorClosed = [self]() {
++			if (self) self->onCompositorClosed();
++		};
+ 	}
+ }
+ 
+diff -ru a/src/window/proxywindow.cpp b/src/window/proxywindow.cpp
+--- a/src/window/proxywindow.cpp
++++ b/src/window/proxywindow.cpp
+@@ -19,6 +19,7 @@
+ #include <qquickwindow.h>
+ #include <qregion.h>
+ #include <qsurfaceformat.h>
++#include <qtimer.h>
+ #include <qtenvironmentvariables.h>
+ #include <qtmetamacros.h>
+ #include <qtypes.h>
+@@ -269,6 +270,9 @@
+ }
+ 
+ void ProxyWindowBase::onVisibleChanged() {
++	// Hidden by onCompositorClosed: still visible as far as QML is concerned.
++	if (this->mCompositorClosed) return;
++
+ 	if (this->mVisible && !this->window->isVisible()) {
+ 		this->mVisible = false;
+ 		this->setVisibleDirect(false);
+@@ -284,7 +288,7 @@
+ QQuickItem* ProxyWindowBase::contentItem() const { return this->mContentItem; }
+ 
+ bool ProxyWindowBase::isVisible() const {
+-	if (this->window == nullptr) return this->mVisible;
++	if (this->window == nullptr || this->mCompositorClosed) return this->mVisible;
+ 	else return this->isVisibleDirect();
+ }
+ 
+@@ -294,8 +298,42 @@
+ }
+ 
+ void ProxyWindowBase::setVisible(bool visible) {
++	auto wasCompositorClosed = this->mCompositorClosed;
++	if (wasCompositorClosed) {
++		// Whatever QML wants now replaces the pending remap.
++		this->mCompositorClosed = false;
++		this->mCompositorRemapGeneration++;
++	}
++
+ 	this->mVisible = visible;
+ 	if (this->reloadComplete) this->setVisibleDirect(visible);
++
++	// The window was already hidden, so hiding it again emits nothing.
++	if (wasCompositorClosed && !visible) emit this->visibleChanged();
++}
++
++void ProxyWindowBase::onCompositorClosed() {
++	if (this->window == nullptr || !this->window->isVisible()) return;
++
++	this->mCompositorClosed = true;
++	auto generation = ++this->mCompositorRemapGeneration;
++	this->setVisibleDirect(false);
++
++	// Give Qt time to move the window off the output that went away.
++	QTimer::singleShot(1000, this, [this, generation]() { this->onCompositorRemap(generation); });
++}
++
++void ProxyWindowBase::onCompositorRemap(quint32 generation) {
++	if (!this->mCompositorClosed || generation != this->mCompositorRemapGeneration) return;
++	this->mCompositorClosed = false;
++
++	if (!this->mVisible) {
++		emit this->visibleChanged();
++		return;
++	}
++
++	// Closed again (no output to show it on yet): onCompositorClosed retries.
++	this->setVisibleDirect(true);
+ }
+ 
+ void ProxyWindowBase::setVisibleDirect(bool visible) {
+diff -ru a/src/window/proxywindow.hpp b/src/window/proxywindow.hpp
+--- a/src/window/proxywindow.hpp
++++ b/src/window/proxywindow.hpp
+@@ -188,6 +188,10 @@
+ 	void onExposed();
+ 
+ protected:
++	// The compositor closed the window's surface (its output went away). The window is hidden
++	// without changing `visible`, and shown again a moment later on a remaining output.
++	void onCompositorClosed();
++
+ 	bool mVisible = true;
+ 	QScreen* mScreen = nullptr;
+ 	QColor mColor = Qt::white;
+@@ -197,6 +201,8 @@
+ 	bool reloadComplete = false;
+ 	bool ranLints = false;
+ 	bool mUpdatesEnabled = true;
++	bool mCompositorClosed = false;
++	quint32 mCompositorRemapGeneration = 0;
+ 	QsSurfaceFormat qsSurfaceFormat;
+ 	QSurfaceFormat mSurfaceFormat;
+ 
+@@ -230,6 +236,7 @@
+ private:
+ 	void polishItems();
+ 	void updateMask();
++	void onCompositorRemap(quint32 generation);
+ };
+ 
+ class ProxyWindowAttached: public QsWindowAttached {
