@@ -1,7 +1,10 @@
-{ pkgs, quickshellSrc }:
+{
+  pkgs,
+  quickshellSrc,
+}:
 # Quickshell for nixbook-shell: `quickshellSrc` (a quickshell checkout: the npins
 # pin, see default.nix) plus two crash fixes, one for how animations are
-# paced and two for memory.
+# paced, two for memory and one for windows lost when a screen goes.
 #
 # patches/quickshell-screencopy-raw-wl-output.patch: the wlr-screencopy
 # output-transform query bound a Qt-wrapped wl_output, which niri's
@@ -52,6 +55,17 @@
 # allocates again, and most of the shell's ~140 threads rarely do), thread
 # caches up to 4 KiB instead of 32. About 45 MB less after start. Not
 # MALLOC_CONF in the launcher: every program the shell starts would get it.
+#
+# patches/quickshell-layer-remap-on-closed.patch: niri sends
+# zwlr_layer_surface_v1.closed to a layer surface whose output goes (a screen
+# unplugged, sometimes a monitor waking). Quickshell answered by closing the
+# QWindow, which set the window's `visible` to false behind the QML binding's
+# back: the binding still read true and was never evaluated again, so every
+# kept-mapped window (the launcher, the sidebars, the power menu, the OSD, the
+# notification popups...) stayed unmapped until the shell restarted, its keys
+# and bar buttons doing nothing. Now a closed event only unmaps the surface,
+# keeps `visible` as QML set it, and maps it again a second later on whatever
+# screen it is assigned to (a QML `visible = false` meanwhile cancels that).
 let
   quickshellOverlay = (import "${quickshellSrc}/overlay.nix") {
     rev = quickshellSrc.revision;
@@ -64,6 +78,7 @@ let
       ./patches/quickshell-frame-synced-animations.patch
       ./patches/quickshell-surface-no-depth-stencil.patch
       ./patches/quickshell-malloc-conf.patch
+      ./patches/quickshell-layer-remap-on-closed.patch
     ];
   });
 in
