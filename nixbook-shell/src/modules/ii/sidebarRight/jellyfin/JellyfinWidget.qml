@@ -378,21 +378,26 @@ Item {
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 color: Appearance.colors.colSubtext
             }
-            // Posters, three a row.
+            // Posters, three a row, each a column wide at 2:3. The column's
+            // width comes from the panel (the grid's own width followed its
+            // posters' and settled at two thirds of it), and the button has no
+            // padding, so the picture is the column wide.
             GridLayout {
                 id: grid
                 Layout.fillWidth: true
                 columns: 3
                 rowSpacing: 8
                 columnSpacing: 8
-                readonly property real cell: (grid.width - 2 * grid.columnSpacing) / 3
+                readonly property real cell: Math.max(0, Math.floor((column.width - 2 * grid.columnSpacing) / 3))
                 Repeater {
                     model: root.recent
                     delegate: RippleButton {
                         id: poster
                         required property var modelData
                         Layout.preferredWidth: grid.cell
-                        implicitHeight: grid.cell * 1.5 + 40
+                        Layout.maximumWidth: grid.cell
+                        padding: 0
+                        implicitHeight: contentItem.implicitHeight + 4
                         buttonRadius: Appearance.rounding.small
                         colBackground: ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
                         // A series: its episodes to pick from; else it plays.
