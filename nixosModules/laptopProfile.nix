@@ -205,6 +205,11 @@ in
     };
   };
   config = lib.mkIf cfg.enable {
+    # The NMI watchdog (hard-lockup detector) keeps a perf counter on every
+    # core firing periodically; a laptop is better off without the wake-ups
+    # (powertop's advice). Soft lockups are still reported.
+    boot.kernel.sysctl."kernel.nmi_watchdog" = lib.mkDefault 0;
+
     services = {
       logind.settings.Login = {
         HandleLidSwitch = "suspend";

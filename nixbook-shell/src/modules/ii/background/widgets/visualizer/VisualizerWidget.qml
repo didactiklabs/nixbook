@@ -24,8 +24,14 @@ AbstractBackgroundWidget {
     // (AbstractBackgroundWidget.desktopVisible). Behind windows it would only
     // show blurred through them, while redrawing the wallpaper layer every
     // frame and forcing niri to re-blur the windows above it — measured ~50%
-    // of the GPU. It fades out/in instead of freezing.
-    readonly property bool animate: !(configEntry.pauseBehindWindows ?? true) || root.desktopVisible
+    // of the GPU. It fades out/in instead of freezing. While saving power
+    // (the power-saver profile, a low battery, a charger that can't keep up:
+    // Wallpapers.savingPower, which also holds a live wallpaper still) it
+    // rests too, wherever it is: on a visible desktop it kept the shell and
+    // niri drawing the whole screen 60 times a second (~370 ms/s of CPU on
+    // totoro, plus the GPU).
+    readonly property bool animate: !Wallpapers.savingPower
+        && (!(configEntry.pauseBehindWindows ?? true) || root.desktopVisible)
     // Counted for cava: it only runs while some visualizer can be seen
     // (GlobalStates.reportDesktopVisualizer reads `animate`, `visible`, `gone`).
     property bool gone: false
