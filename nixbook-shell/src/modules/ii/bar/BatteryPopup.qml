@@ -29,16 +29,25 @@ StyledPopup {
         return choices;
     }
 
+    // Battery's estimate is good to a few percent: past an hour, to the
+    // nearest 5 minutes (minutes would only flicker).
     function formatTime(seconds) {
-        var h = Math.floor(seconds / 3600)
-        var m = Math.floor((seconds % 3600) / 60)
+        var minutes = Math.max(1, Math.round(seconds / 60))
+        if (minutes >= 60) minutes = Math.round(minutes / 5) * 5
+        var h = Math.floor(minutes / 60)
+        var m = minutes % 60
         if (h > 0) return `${h}h, ${m}m`
         return `${m}m`
     }
 
-    readonly property bool showTime: !(Battery.chargeState == 4
-        || (Battery.isCharging ? Battery.timeToFull : Battery.timeToEmpty) <= 0
-        || Battery.energyRate <= 0.01)
+    readonly property real shownTime: Battery.isCharging ? Battery.timeToFull : Battery.timeToEmpty
+    readonly property bool showTime: Battery.chargeState != 4 && root.shownTime > 0
+    readonly property string timeText: Battery.estimating
+        ? Translation.tr("Estimating…")
+        : (root.showTime ? root.formatTime(root.shownTime) : "")
+    // The averaged draw once known, UPower's reading meanwhile.
+    readonly property real shownPower: Battery.averagePower > 0 && !Battery.estimating
+        ? Battery.averagePower : Math.abs(Battery.energyRate)
 
     ColumnLayout {
         spacing: 10
@@ -80,8 +89,8 @@ StyledPopup {
                         if (Battery.heldAtLimit)
                             return Translation.tr("Plugged in · held at %1%").arg(Battery.chargeLimit)
                         if (Battery.isCharging)
-                            return Translation.tr("Charging") + (root.showTime ? " · " + formatTime(Battery.timeToFull) : "")
-                        return Translation.tr("Time to empty") + (root.showTime ? " · " + formatTime(Battery.timeToEmpty) : "")
+                            return Translation.tr("Charging") + (root.timeText ? " · " + root.timeText : "")
+                        return Translation.tr("Time to empty") + (root.timeText ? " · " + root.timeText : "")
                     }
                 }
             }
@@ -119,10 +128,10 @@ StyledPopup {
                     : Translation.tr("Draw")
                 iconText: "bolt"
                 iconShape: MaterialShape.Shape.Pentagon
-                value: Math.min(Battery.energyRate / 60, 1.0)
+                value: Math.min(root.shownPower / 60, 1.0)
                 sublabel: Battery.chargeState == 4
                     ? Translation.tr("Full")
-                    : `${Battery.energyRate.toFixed(2)}W`
+                    : `${root.shownPower.toFixed(1)}W`
                 sublabelColor: Appearance.colors.colOnSurfaceVariant
                 cardWidth: (root.panelWidth - 6) / 2
             }

@@ -57,6 +57,7 @@ Singleton {
     }
     onPercentageChanged: root._checkAc()
     Component.onCompleted: {
+        root._sample();
         root._checkAc();
         root.refreshChargeLimit();
     }
@@ -142,9 +143,110 @@ Singleton {
         }
     }
 
+    // UPower's own draw: one reading of the battery's current every 30 s,
+    // which swings ±30 % from one second to the next.
     property real energyRate: UPower.displayDevice.changeRate
-    property real timeToEmpty: UPower.displayDevice.timeToEmpty
-    property real timeToFull: UPower.displayDevice.timeToFull
+
+    // Remaining time, estimated here rather than taken from UPower: its
+    // time is the energy left divided by that single reading, so it jumped
+    // between 3 and 4.6 h every 30 s, and time to full went to 100 % even
+    // with a charge limit. Two measures of the draw, from the moment the
+    // battery last started charging or discharging:
+    // - the readings, averaged over time (`avgTau` s; a plain mean until
+    //   then), which follows a change of load within minutes;
+    // - the energy between the battery's own level steps (its firmware may
+    //   report the charge in steps, 1 % on totoro: about every 4 min), over
+    //   the last `slopeWindowMs`, once they span `slopeMinMs`: the true drain.
+    // `averagePower` is their mean (the first alone until the second is
+    // known, or when they differ by more than `slopeAgree`: the load
+    // changed, and the steps are measured again from the latest). A gap
+    // without readings (sleep) starts again; so does a change of direction.
+    // `estimating` for the first minute.
+    readonly property real avgTau: 300
+    readonly property real slopeWindowMs: 30 * 60 * 1000
+    readonly property real slopeMinMs: 12 * 60 * 1000
+    readonly property real gapMs: 150 * 1000
+    readonly property real slopeAgree: 0.2
+    property real averagePower: 0
+    property bool estimating: true
+    // -1 discharging, 1 charging, 0 neither (full, held at the limit).
+    readonly property int powerDirection: isCharging ? 1
+        : (chargeState == UPowerDeviceState.Discharging ? -1 : 0)
+    // The level the computer stops at: automatic suspend, else empty.
+    readonly property real emptyLevel: available && allowAutomaticSuspend
+        ? Config.options.battery.suspend / 100 : 0
+    // The level charging stops at.
+    readonly property real fullLevel: chargeLimit > 0 && chargeLimit < 100 ? chargeLimit / 100 : 1
+    readonly property real _capacity: UPower.displayDevice?.energyCapacity ?? 0
+    // Seconds, 0 when unknown.
+    readonly property real timeToEmpty: powerDirection < 0 && averagePower > 0.1
+        ? Math.max(0, (percentage - emptyLevel) * _capacity / averagePower * 3600) : 0
+    readonly property real timeToFull: powerDirection > 0 && averagePower > 0.1
+        ? Math.max(0, (fullLevel - percentage) * _capacity / averagePower * 3600) : 0
+
+    // Not properties: changed at every reading, read only through averagePower.
+    property var _est: ({ dir: 0, t: 0, rate: 0, avg: 0, weight: 0, energy: -1, edges: [] })
+
+    function _sample() {
+        const est = root._est;
+        const now = Date.now();
+        const dir = root.available ? root.powerDirection : 0;
+        const rate = Math.abs(UPower.displayDevice?.changeRate ?? 0);
+        const energy = UPower.displayDevice?.energy ?? 0;
+        if (dir !== est.dir || dir === 0 || now - est.t > root.gapMs) {
+            est.dir = dir;
+            est.avg = rate;
+            est.weight = 0;
+            est.edges = [];
+            est.energy = energy; // the level may have held a while: not a step
+        } else {
+            const dt = (now - est.t) / 1000;
+            est.weight += dt;
+            // The previous reading held until now.
+            const a = Math.max(1 - Math.exp(-dt / root.avgTau), est.weight > 0 ? dt / est.weight : 1);
+            est.avg += a * (est.rate - est.avg);
+            if (energy !== est.energy) {
+                est.edges.push({ t: now, e: energy });
+                est.energy = energy;
+                while (est.edges.length > 2 && now - est.edges[0].t > root.slopeWindowMs)
+                    est.edges.shift();
+            }
+        }
+        est.t = now;
+        est.rate = rate;
+
+        let power = est.avg;
+        const edges = est.edges;
+        if (edges.length >= 2) {
+            const first = edges[0], last = edges[edges.length - 1];
+            const span = last.t - first.t;
+            if (span >= root.slopeMinMs) {
+                const slope = Math.abs(last.e - first.e) / (span / 3600000);
+                // Far from the readings: the load changed within the window
+                // (a game started): measure the steps again from here.
+                if (Math.abs(slope - power) > root.slopeAgree * power)
+                    est.edges = [last];
+                else
+                    power = (power + slope) / 2;
+            }
+        }
+        root.averagePower = dir === 0 ? 0 : power;
+        root.estimating = dir !== 0 && est.weight < 60;
+    }
+    Connections {
+        target: UPower.displayDevice
+        function onChangeRateChanged() { root._sample(); }
+        function onEnergyChanged() { root._sample(); }
+    }
+    onPowerDirectionChanged: root._sample()
+    // UPower reads the battery every 30 s, but a reading equal to the last
+    // sends nothing: keep the average moving meanwhile.
+    Timer {
+        interval: 60 * 1000
+        repeat: true
+        running: root.available && root.powerDirection !== 0
+        onTriggered: root._sample()
+    }
 
     property real health: (function() {
         const devList = UPower.devices.values;
