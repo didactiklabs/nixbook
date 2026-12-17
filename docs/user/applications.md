@@ -16,7 +16,7 @@
 | Files              | **Dolphin** with plugins, Ark, kio-admin, thumbnails, GParted (`dolphinConfig`)                                                                |
 | Video              | **mpv** with thumbfast, MPRIS and modernx; yt-dlp, [ytui](/packages/#ytui) (YouTube) and [jtui](/packages/#jtui) (Jellyfin) TUIs (`mpvConfig`) |
 
-**mpv** plays at its high-quality profile (sharper upscaling, debanding, chroma from luma for cleaner colour edges) with a deep network cache for direct play. modernx's control bar has menus: the **audio** and **subtitle** buttons open the track menu (right click: the next track), and the **HD** button opens the picture menu, everything off until asked:
+**mpv** plays at its high-quality profile (sharper upscaling, debanding, chroma from luma for cleaner colour edges) with a deep network cache for direct play. **On battery** it uses mpv's default scaler (spline36) without the chroma shader, as long as no picture mode below is chosen: on a Radeon 680M, a 1080p film filling a 2880×1800 screen draws 4 W less (20 → 16 W, a fifth more battery). Back on the charger the high-quality settings return within 30 s. modernx's control bar has menus: the **audio** and **subtitle** buttons open the track menu (right click: the next track), and the **HD** button opens the picture menu, everything off until asked:
 
 - **Anime A, B, C** (Anime4K, drawn art): restore then upscale (blurry or compressed sources), a softer restore (sharp ones), or denoise and upscale (grainy ones).
 - **Film** (FSRCNNX): a clean upscale for live action, without Anime4K's painted look.

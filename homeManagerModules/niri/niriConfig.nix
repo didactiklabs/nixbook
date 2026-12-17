@@ -468,8 +468,13 @@ in
             matches = [ { app-id = "^qemu$"; } ];
             opacity = 1.0;
           }
+          # Video stays opaque: mpv, and jellyfin-mpv-shim's mpv (its own
+          # app id), whose films showed the desktop through them.
           {
-            matches = [ { app-id = "^mpv$"; } ];
+            matches = [
+              { app-id = "^mpv$"; }
+              { app-id = "^com\\.github\\.iwalton3\\.jellyfin-mpv-shim$"; }
+            ];
             opacity = 1.0;
           }
           {
