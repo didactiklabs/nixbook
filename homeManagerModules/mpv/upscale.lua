@@ -13,11 +13,20 @@
 --
 -- Always under them: the `base` shaders (chroma from luma: cleaner colour
 -- edges). script-opts/upscale.conf: shaders (one folder of every shader,
--- from Nix), base (file names, comma-separated), quality fast|hq.
+-- from Nix), base (file names, comma-separated), quality fast|hq,
+-- battery_scale.
+--
+-- On battery (a mains supply in /sys/class/power_supply, none online;
+-- looked at every 30 s), without a picture mode chosen: no base shaders,
+-- and `battery_scale` (spline36, mpv's default) instead of the configured
+-- scaler (high-quality's ewa_lanczossharp). Measured on a Radeon 680M, a
+-- 1080p film filling a 2880x1800 screen: 4 W less of 20 (the scaler 3, the
+-- base shader 1). Back on the charger, both come back. A mode chosen from
+-- the menu or the keys is kept whatever the power.
 
 local options = require("mp.options")
 local input = require("mp.input")
-local opts = { shaders = "", base = "", quality = "fast" }
+local opts = { shaders = "", base = "", quality = "fast", battery_scale = "spline36" }
 options.read_options(opts, "upscale")
 
 local hq = opts.quality == "hq"
@@ -48,6 +57,8 @@ local base = {}
 for name in opts.base:gmatch("[^,%s]+") do base[#base + 1] = name end
 
 local current, smooth = 0, false
+-- On battery: the scaler the configuration gave, while ours replaces it.
+local saving, configured_scale = false, nil
 
 local function publish()
     local m = modes[current]
@@ -57,13 +68,16 @@ local function publish()
         about = m and m.about or "",
         smooth = smooth,
         quality = opts.quality,
+        saving = saving,
     })
 end
 
 local function apply()
     local paths = {}
     if opts.shaders ~= "" then
-        for _, s in ipairs(base) do paths[#paths + 1] = opts.shaders .. "/" .. s end
+        if not saving then
+            for _, s in ipairs(base) do paths[#paths + 1] = opts.shaders .. "/" .. s end
+        end
         for _, s in ipairs(modes[current] and modes[current].shaders or {}) do
             paths[#paths + 1] = opts.shaders .. "/" .. s
         end
@@ -72,6 +86,8 @@ local function apply()
     publish()
 end
 
+local check_power -- below: the battery settings follow the mode
+
 local function set(n)
     if opts.shaders == "" then
         mp.osd_message("Picture modes: no shaders (script-opts/upscale.conf)")
@@ -79,6 +95,8 @@ local function set(n)
     end
     current = (n >= 1 and n <= #modes) and n or 0
     apply()
+    -- A mode chosen leaves the battery settings: its shaders were asked for.
+    check_power()
     local m = modes[current]
     mp.osd_message(m and (m.name .. ": " .. m.about) or "Upscaling off")
 end
@@ -132,6 +150,46 @@ end
 mp.add_key_binding("ctrl+0", "upscale-off", function() set(0) end)
 mp.add_key_binding("ctrl+à", "upscale-off-azerty", function() set(0) end)
 mp.add_key_binding("ctrl+m", "smooth-motion", function() set_smooth(not smooth) end)
+
+local utils = require("mp.utils")
+local function on_battery()
+    local dir = "/sys/class/power_supply"
+    local mains, online = false, false
+    for _, name in ipairs(utils.readdir(dir) or {}) do
+        local f = io.open(dir .. "/" .. name .. "/type")
+        local kind = f and f:read("*l")
+        if f then f:close() end
+        if kind == "Mains" then
+            mains = true
+            local o = io.open(dir .. "/" .. name .. "/online")
+            if o then
+                if o:read("*l") == "1" then online = true end
+                o:close()
+            end
+        end
+    end
+    return mains and not online
+end
+
+check_power = function()
+    local want = current == 0 and on_battery()
+    if want == saving then return end
+    saving = want
+    if saving then
+        configured_scale = mp.get_property("scale")
+        mp.set_property("scale", opts.battery_scale)
+    else
+        -- Unless changed since (a key, the console).
+        if configured_scale and mp.get_property("scale") == opts.battery_scale then
+            mp.set_property("scale", configured_scale)
+        end
+        configured_scale = nil
+    end
+    apply()
+end
+
+check_power()
+mp.add_periodic_timer(30, check_power)
 
 -- The base shaders from the first file on.
 apply()
