@@ -44,7 +44,7 @@ The `pages` tools work **in the page itself**, never through the compositor:
 no pointer, no keys, no focus taken, the window in the background or on
 another workspace, while you keep working. `page_list` lists what they reach,
 each with its target: `zen:<tab>` for Zen's tabs, and an app's name for its
-window (`discord`, `slack`, `youtube-music`, `actual`; `discord:2` for another
+window (`discord`, `youtube-music`, `actual`, `gmail`; `discord:2` for another
 of its windows). `page_read` gives a page's text and its elements, numbered
 (`[ref] role 'name' = value`; an element keeps its number while it stays on
 the page); `page_act` clicks, types, picks, checks, submits, presses a key
@@ -76,7 +76,7 @@ own Zen and apps.
   Limits: what a browser keeps for a real person (choosing a file to upload,
   some clipboard actions, anti-bot checks) and canvas editors (Google Docs).
 - **Electron apps**: the apps of `nixbookShellConfig.electronBridge.apps`
-  (Vesktop, Slack, YouTube Music, Actual Budget, Meru; on by default) start through
+  (Vesktop, YouTube Music, Actual Budget, Meru; on by default) start through
   `nixbook-electron-app`: the app runs with Chromium's DevTools protocol on a
   **private pipe** (`--remote-debugging-pipe`, no network port: no other
   program can connect to it; pages are not told the app is automated, which
@@ -151,17 +151,11 @@ youtube-music`, `-t discord`…), and when the app quits on its own the
   credentials, billing or connections. Editing, deleting, a file, friends,
   voice and a non-GET `api` call are asked first too. Messages are logged with
   their length only (`~/.local/state/nixbook-shell/electron-bridge.log`).
-- **Slack**: the `slack` tool, through Slack's own Web API with the Slack
-  app's session (no token is read out or returned), in any of your
-  workspaces (`team`): `channels`, `users`, `find` (channels and people),
-  `read`, `thread`, `search` (Slack's syntax: `in:#x from:@y`), `pins`;
-  `send` (to a channel or a person's DM, in a thread), `schedule`, `edit`,
-  `delete`, `react` / `unreact`, `mark_read`, `pin` / `unpin`, `upload` (a
-  file in your home, at most 8 MB), `profile_status`, `presence`, `dnd` /
-  `dnd_end`, `channel_create`, `invite`, `join` / `leave` / `archive`,
-  `topic`, `remind`, and `api`: any other Web API method, never `auth.*`,
-  `oauth.*`, `admin.*` or `apps.*`. What speaks, deletes, uploads, invites or
-  archives in your name is asked first; a reading `api` method isn't.
+- **Slack** isn't bridged: since Slack 4.53 the app refuses to start with a
+  remote-debugging flag on its own profile (its guard against other programs
+  reading your session), so the `slack` tool can't reach it. Agents still
+  read and use Slack's window through its accessibility tree (`ui_read`,
+  `ui_act`).
 - **Actual Budget** (money questions and changes): the `budget` tool reads
   your budget and `budget_edit` changes it, both through the client Actual's
   own page exposes (its `$send` / `$query`, the same handlers as its public

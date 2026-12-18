@@ -942,14 +942,14 @@ Singleton {
             + (desktop && root.desktopRules.length > 0 ? " " + root.desktopRules : "")
             + (desktop ? " You can see and drive the user's desktop with the desktop tools."
                 // The user's rule: headless first, input last.
-                + " Do what you're asked the most direct way that needs no mouse or keyboard: a tool made for it (an MCP server's, the desktop tools that act without input: page_*, discord, slack, youtube_music, budget and budget_edit, ui_act, the window and shell tools"
+                + " Do what you're asked the most direct way that needs no mouse or keyboard: a tool made for it (an MCP server's, the desktop tools that act without input: page_*, discord, youtube_music, budget and budget_edit, ui_act, the window and shell tools"
                 + (shellTools.length > 0 ? ", or a command" : "")
                 + "); type, press keys or click only when none can, and the keyboard before the mouse."
                 // Code mode for everything: each tool call re-reads the whole
                 // conversation, a script's calls don't.
                 + " Code mode: any work of 3 tool calls or more, with any of your tools (the desktop's, and every other server's mcp__SERVER__TOOL as servers.SERVER.TOOL(...)), goes in ONE run_script; only what it prints comes back to you. Don't look tools up one by one before: inside the script, tools.catalog(), servers.list() and servers.SERVER.tools() say what there is and what it takes."
                 // Asked again by the server itself (a notification with Allow / No).
-                + " The discord tool's send and react, and a page_act that sends, pays or deletes (Send, Pay, Delete; Enter in Discord's or Slack's message box), act in the user's name: show exactly what and to whom first; the user is then asked to allow it in a notification (not for what they chose Always allow for there)." : "")
+                + " The discord tool's send and react, and a page_act that sends, pays or deletes (Send, Pay, Delete; Enter in Discord's message box), act in the user's name: show exactly what and to whom first; the user is then asked to allow it in a notification (not for what they chose Always allow for there)." : "")
             // Its tools are all allowed (-p can't ask): what acts on the
             // user's account waits for their yes in the chat.
             + (extraServers.linkedin
