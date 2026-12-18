@@ -302,8 +302,8 @@ in
       default = true;
       description = ''
         Whether the Electron apps of `apps` that nixbook wraps (Vesktop with
-        desktopApps; the profiles' own, e.g. Slack, YouTube Music and Actual
-        Budget) start through nixbook-shell's bridge (`nixbook-electron-app`,
+        desktopApps; the profiles' own, e.g. YouTube Music, Actual Budget
+        and Meru) start through nixbook-shell's bridge (`nixbook-electron-app`,
         lib/electronA11y.nix): the app's DevTools protocol on a private pipe
         only the launcher holds, behind a socket only you can reach, so the
         desktop agents read and use its pages like Zen's tabs (desktop-mcp's
@@ -324,7 +324,6 @@ in
       type = lib.types.attrsOf (lib.types.strMatching "[a-z0-9][a-z0-9-]{0,31}");
       default = {
         vesktop = "discord";
-        slack = "slack";
         pear-desktop = "youtube-music";
         actual-budget = "actual";
         meru = "gmail";
@@ -333,7 +332,9 @@ in
         The apps bridged, by the name of the binary nixbook wraps → the
         name agents know the app by (its target in `page_list`; `discord`
         has its own operations). Only the ones a machine installs through
-        lib/electronA11y.nix are started so.
+        lib/electronA11y.nix are started so. Not Slack: since 4.53 it refuses
+        to start with a remote-debugging flag on its own profile (its
+        protection against programs reading your session).
       '';
     };
   };

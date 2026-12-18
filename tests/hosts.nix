@@ -174,6 +174,12 @@ let
       )
       -> lib.any (a: a.app == "gmail") hm.programs.nixbook-shell.electronBridge.apps
     ) (lib.attrNames hmUsers);
+    # Slack ≥ 4.53 exits at once ("Refusing to launch: --remote-debugging-pipe
+    # requires --user-data-dir pointing outside the default profile") when the
+    # bridge starts it.
+    "Slack is never bridged" = lib.all (
+      u: lib.all (a: a.app != "slack") (hmUsers.${u}.programs.nixbook-shell.electronBridge.apps or [ ])
+    ) (lib.attrNames hmUsers);
   };
   failed = lib.attrNames (lib.filterAttrs (_: ok: !ok) checks);
 
