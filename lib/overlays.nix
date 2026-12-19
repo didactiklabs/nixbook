@@ -18,6 +18,22 @@ in
     };
   });
 
+  # Vesktop 1.7.2 ran its startup check on Chromium's error page too: started
+  # before the network was up (discord.com unresolvable, Vesktop retrying),
+  # Vencord read localStorage on that opaque-origin page and the "Vesktop
+  # failed to start … Repair" dialog came up although the next retry loaded
+  # Discord. Upstream's fix (Vesktop#1432). Drop once nixpkgs has a release
+  # with it (> 1.7.2).
+  vesktop = prev.vesktop.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [
+      (prev.fetchpatch {
+        name = "vesktop-startup-check-https-only.patch";
+        url = "https://github.com/Vencord/Vesktop/commit/5a88ee7b80ca64991079f53bc0ded5ef23093180.patch";
+        hash = "sha256-kiUjTkvXq8tMlRpn70YJVDp2I7utL1K0LWpyacjDbLk=";
+      })
+    ];
+  });
+
   # swayfx 0.6.1 builds with -Werror and doesn't handle libinput's new
   # LIBINPUT_CONFIG_SCROLL_CIRCULAR in a switch. Drop once swayfx catches up.
   swayfx-unwrapped = prev.swayfx-unwrapped.overrideAttrs (old: {
