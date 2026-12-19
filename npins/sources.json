@@ -253,10 +253,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v0.19.3",
-      "revision": "a7a6cbaf8e77467fde86d9559749f903013af7e8",
-      "url": "https://api.github.com/repos/syntasso/kratix-cli/tarball/refs/tags/v0.19.3",
-      "hash": "sha256-mh7U+U4Ab6pXdoABUj24NylzXH+FdFg4+LpbyDmNpIA="
+      "version": "v0.19.4",
+      "revision": "8bb8a8c5522b2623cd56356d8796453791c529b9",
+      "url": "https://api.github.com/repos/syntasso/kratix-cli/tarball/refs/tags/v0.19.4",
+      "hash": "sha256-9QstPTDNXtnSf1aPvPXoKW4VhsVWLlnTHsO5IngcQOU="
     },
     "lanzaboote": {
       "type": "GitRelease",
