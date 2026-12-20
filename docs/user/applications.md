@@ -29,21 +29,22 @@ The **track menu** shows each audio and subtitle track with its language's **fla
 
 The keys: **Ctrl+1…5** for the modes, **Ctrl+0** off, **Ctrl+M** smooth motion ([keybindings](/desktop/keybindings)). `desktopApps.mpvUpscaleQuality` picks the networks: `fast` (default, for integrated GPUs) or `hq` (for a dedicated GPU). The Jellyfin player uses the same mpv, controls and menus.
 
-## Cast to a TV
+## Cast to a TV or phone
 
-Smart TVs (LG webOS, Samsung, Sony…: DLNA) and Chromecasts on the same network can play what plays here, with apps that already do it (`desktopApps`, Linux):
+Smart TVs (LG webOS, Samsung, Sony…: DLNA), Chromecasts and your phone (KDE Connect) on the same network can play what plays here, with apps that already do it (`desktopApps`, Linux):
 
-- **In mpv, the cast button** (left of HD in the control bar) **or `C`** (Shift+C): the file or link playing goes to the TV, from where you were, with the external subtitle shown; mpv pauses. Hovering the button names the TV; a right click lists the TVs found to pick another one (remembered). The YouTube tab's videos, links, local files and the Jellyfin player all work.
-- **`cast-to-tv FILE|LINK`** does the same from a terminal (`--start SECONDS`, `--sub FILE`, `--tv NAME`). `cast-to-tv list` (`--json`) shows the TVs found (`*` the chosen one), `cast-to-tv use NAME` picks another, `cast-to-tv stop` stops a DLNA TV.
+- **In mpv, the cast button** (left of HD in the control bar) **or `C`** (Shift+C): the file or link playing goes to the TV or phone, from where you were, with the external subtitle shown (TVs); mpv pauses. Hovering the button names where it goes; a right click lists the TVs and phones found to pick another one (remembered). The YouTube tab's videos, links, local files and the Jellyfin player all work.
+- **`cast-to-tv FILE|LINK`** does the same from a terminal (`--start SECONDS`, `--sub FILE`, `--tv NAME`). `cast-to-tv list` (`--json`) shows the TVs and phones found (`*` the chosen one), `cast-to-tv use NAME` picks another, `cast-to-tv stop` stops a DLNA TV.
 - **Go2TV** (launcher): pick a file and a TV in its window, with a playlist, internet radio and an experimental desktop cast.
 - **The screen**: **GNOME Network Displays** (launcher) mirrors it over Miracast (on an LG TV, open the **Screen Share** app first so the TV can be found) or to a Chromecast.
 
 How `cast-to-tv` sends each thing:
 
 - **YouTube links** play in the **TV's own YouTube app**, at full quality, once linked: on the TV, YouTube → Settings → **Link with TV code**, then `cast-to-tv pair CODE` (`cast-to-tv unpair` forgets it). Until then they go through go2tv at the best quality YouTube offers in one stream (often 360p).
-- **Files and other links** go through [go2tv](https://github.com/alexballas/go2tv), in a terminal that is its remote: **p** pause, **←/→** back 10 s / forward 30 s, **PgUp/PgDn** volume, **Esc** stop. A format the TV can't play is converted on the fly (ffmpeg); a web page is resolved with yt-dlp first.
+- **To a phone** (paired and reachable in KDE Connect), the phone gets something to open: a **YouTube** link at the same moment (its YouTube app opens there), a **Jellyfin** item's page on your server (the app or web page offers to resume where the player stopped; the stream link, which holds a key, is never sent), other links as they are. A **local file** is streamed from this computer: the phone gets a private address (a random token, that file only, seekable) and plays it in its browser from the same moment; the address stops working once nothing asked for it for 20 minutes. Whether the phone opens a link at once or shows a notification to tap depends on Android.
+- **Files and other links** to a TV go through [go2tv](https://github.com/alexballas/go2tv), in a terminal that is its remote: **p** pause, **←/→** back 10 s / forward 30 s, **PgUp/PgDn** volume, **Esc** stop. A format the TV can't play is converted on the fly (ffmpeg); a web page is resolved with yt-dlp first.
 
-The first time, an LG TV asks whether to allow this computer: accept on the TV. The chosen TV is remembered in `~/.local/state/cast-to-tv/`. A machine with the [firewall](/system/security) on must let the TV reach go2tv's port (3500).
+The first time, an LG TV asks whether to allow this computer: accept on the TV. The chosen TV or phone is remembered in `~/.local/state/cast-to-tv/`. A machine with the [firewall](/system/security) on must let the TV reach go2tv's port (3500), and the phone the file's (a random port).
 
 Default applications (MIME): PDF → zathura, images → imv, video → mpv, folders → Dolphin, text → VS Code when installed, else NixVim in kitty.
 
