@@ -13,7 +13,7 @@ Routes each thing to an app that already knows how to cast it:
 
 Usage:
   cast-to-tv [--tv NAME] [--start SECONDS] [--sub FILE] FILE|URL
-  cast-to-tv list            the TVs found on the network (* = the chosen one)
+  cast-to-tv list [--json]   the TVs found on the network (* = the chosen one)
   cast-to-tv use NAME        cast to that TV from now on (part of its name)
   cast-to-tv pair CODE       link with the TV's YouTube app
   cast-to-tv unpair          forget that link
@@ -368,7 +368,13 @@ def main(argv):
     cmd = argv[0]
     if cmd == "list":
         saved = read_json(DEVICE_FILE) or {}
-        for d in ssdp_search():
+        found = ssdp_search()
+        if argv[1:] == ["--json"]:
+            for d in found:
+                d["chosen"] = d["url"] == saved.get("url")
+            print(json.dumps(found))
+            return
+        for d in found:
             mark = "*" if d["url"] == saved.get("url") else " "
             print(f"{mark} {d['name']}  ({d['kind']}, {d['url']})")
         return

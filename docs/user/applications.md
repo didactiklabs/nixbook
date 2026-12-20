@@ -33,8 +33,8 @@ The keys: **Ctrl+1…5** for the modes, **Ctrl+0** off, **Ctrl+M** smooth motion
 
 Smart TVs (LG webOS, Samsung, Sony…: DLNA) and Chromecasts on the same network can play what plays here, with apps that already do it (`desktopApps`, Linux):
 
-- **In mpv, press `C`** (Shift+C): the file or link playing goes to the TV, from where you were, with the external subtitle shown; mpv pauses. The YouTube tab's videos, links, local files and the Jellyfin player all work.
-- **`cast-to-tv FILE|LINK`** does the same from a terminal (`--start SECONDS`, `--sub FILE`, `--tv NAME`). `cast-to-tv list` shows the TVs found (`*` the chosen one), `cast-to-tv use NAME` picks another, `cast-to-tv stop` stops a DLNA TV.
+- **In mpv, the cast button** (left of HD in the control bar) **or `C`** (Shift+C): the file or link playing goes to the TV, from where you were, with the external subtitle shown; mpv pauses. Hovering the button names the TV; a right click lists the TVs found to pick another one (remembered). The YouTube tab's videos, links, local files and the Jellyfin player all work.
+- **`cast-to-tv FILE|LINK`** does the same from a terminal (`--start SECONDS`, `--sub FILE`, `--tv NAME`). `cast-to-tv list` (`--json`) shows the TVs found (`*` the chosen one), `cast-to-tv use NAME` picks another, `cast-to-tv stop` stops a DLNA TV.
 - **Go2TV** (launcher): pick a file and a TV in its window, with a playlist, internet radio and an experimental desktop cast.
 - **The screen**: **GNOME Network Displays** (launcher) mirrors it over Miracast (on an LG TV, open the **Screen Share** app first so the TV can be found) or to a Chromecast.
 

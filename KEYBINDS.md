@@ -390,7 +390,8 @@ Source: `homeManagerModules/mpv/upscale.lua`, `tracks.lua` and `cast.lua`
 the same as menus: the **HD** button (left of info) opens the picture menu
 (right click: upscaling off), and the **audio** and **subtitle** buttons open
 the track menu, each track with its language's flag (right click: the next
-track). On AZERTY, Ctrl and the digit-row key (`&` `é` `"` `'` `(` … `à`)
+track), and the **cast** button (left of HD) sends the video to the TV
+(right click: pick another TV). On AZERTY, Ctrl and the digit-row key (`&` `é` `"` `'` `(` … `à`)
 work too.
 
 | Keybind  | Action                                                      |

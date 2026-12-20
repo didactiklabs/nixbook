@@ -1,24 +1,38 @@
 --- a/modernx.lua
 +++ b/modernx.lua
-@@ -81,6 +81,8 @@
+@@ -81,6 +81,9 @@
    minimize = '\239\133\172',
    fullscreen = '\239\133\173',  
    info = '',
 +  upscale = '\239\143\157', -- HD (zmdi-hd, nixbook)
 +  quality = '\239\135\134', -- a gear (zmdi-settings, nixbook)
++  cast = '\239\132\175', -- a screen with waves (zmdi-cast, nixbook)
  }
  
  -- Localization
-@@ -248,6 +250,8 @@
+@@ -248,6 +251,9 @@
      end
      table.insert(bottom_button_line, 'skipfrwd')
      table.insert(bottom_button_line, 'pl_next')
 +    table.insert(bottom_button_line, 'tog_quality')
++    table.insert(bottom_button_line, 'tog_cast')
 +    table.insert(bottom_button_line, 'tog_upscale')
      table.insert(bottom_button_line, 'tog_info')
      table.insert(bottom_button_line, 'tog_fs')
  
-@@ -1340,6 +1344,18 @@
+@@ -900,6 +906,11 @@
+ 						ty = element.hitbox.y2
+ 						an = 7
+ 					end
++                    -- nixbook: on the right half, the tooltip grows to the
++                    -- left (it ran off the screen for the buttons there)
++                    if tx > osc_param.playresx / 2 then
++                        an = an + 2
++                    end
+ 
+                     -- tooltip label
+                     if type(element.tooltipF) == 'function' then
+@@ -1340,6 +1351,25 @@
      lo.geometry = {x = osc_geo.w - 87, y = refY - 40, an = 5, w = 24, h = 24}
      lo.style = osc_styles.Ctrl3
      lo.visible = (osc_param.playresx >= 600)
@@ -29,15 +43,22 @@
 +    lo.style = osc_styles.Ctrl3
 +    lo.visible = (osc_param.playresx >= 650)
 +
-+    -- nixbook: video quality (quality.lua)
-+    lo = add_layout('tog_quality')
++    -- nixbook: cast to the TV (cast.lua); before the gear, which is drawn
++    -- only for some videos
++    lo = add_layout('tog_cast')
 +    lo.geometry = {x = osc_geo.w - 187, y = refY - 40, an = 5, w = 24, h = 24}
 +    lo.style = osc_styles.Ctrl3
 +    lo.visible = (osc_param.playresx >= 700)
++
++    -- nixbook: video quality (quality.lua)
++    lo = add_layout('tog_quality')
++    lo.geometry = {x = osc_geo.w - 237, y = refY - 40, an = 5, w = 24, h = 24}
++    lo.style = osc_styles.Ctrl3
++    lo.visible = (osc_param.playresx >= 750)
      
      geo = { x = 25, y = refY - 132, an = 1, w = osc_geo.w - 50, h = 48 }
      lo = add_layout('title')
-@@ -1545,7 +1561,7 @@
+@@ -1545,7 +1575,7 @@
      
      --cy_audio
      ne = new_element('cy_audio', 'button')
@@ -46,7 +67,7 @@
      ne.off = (get_track('audio') == 0)
      ne.visible = (osc_param.playresx >= 540)
      ne.content = icons.audio
-@@ -1567,10 +1583,12 @@
+@@ -1567,10 +1597,12 @@
          end
          return msg
      end
@@ -61,7 +82,7 @@
      ne.eventresponder['shift+mbtn_left_down'] =
          function () show_message(get_tracklist('audio')) end
      ne.eventresponder['enter'] =
-@@ -1578,7 +1596,9 @@
+@@ -1578,7 +1610,9 @@
                  
      --cy_sub
      ne = new_element('cy_sub', 'button')
@@ -72,7 +93,7 @@
      ne.off = (get_track('sub') == 0)
      ne.visible = (osc_param.playresx >= 600)
      ne.content = icons.sub
-@@ -1600,10 +1620,12 @@
+@@ -1600,10 +1634,12 @@
          end
          return msg
      end
@@ -87,7 +108,7 @@
      ne.eventresponder['shift+mbtn_left_down'] =
          function () show_message(get_tracklist('sub')) end
      ne.eventresponder['enter'] =
-@@ -1640,6 +1662,59 @@
+@@ -1640,6 +1676,76 @@
      ne.eventresponder['mbtn_left_up'] =
          function () mp.commandv('cycle', 'fullscreen') end
  
@@ -123,7 +144,7 @@
 +        local q = nixbook_quality
 +        return q.available and icons.quality or ''
 +    end
-+    ne.visible = (osc_param.playresx >= 700)
++    ne.visible = (osc_param.playresx >= 750)
 +    ne.tooltip_style = osc_styles.Tooltip
 +    ne.tooltipF = function ()
 +        local q = nixbook_quality
@@ -144,10 +165,27 @@
 +        if q.available then mp.commandv('script-message', 'quality-menu') end
 +    end
 +
++    -- tog_cast (nixbook): cast.lua sends what plays to the TV (click), or
++    -- lists the TVs found to pick one (right click)
++    ne = new_element('tog_cast', 'button')
++    ne.content = icons.cast
++    ne.visible = (osc_param.playresx >= 700)
++    ne.tooltip_style = osc_styles.Tooltip
++    ne.tooltipF = function ()
++        local c = mp.get_property_native('user-data/cast') or {}
++        return 'Cast to ' .. (c.tv or 'the TV') .. ' (click; right click: pick a TV)'
++    end
++    ne.eventresponder['mbtn_left_up'] =
++        function () mp.commandv('script-message', 'cast-to-tv') end
++    ne.eventresponder['mbtn_right_up'] =
++        function () mp.commandv('script-message', 'cast-menu') end
++    ne.eventresponder['enter'] =
++        function () mp.commandv('script-message', 'cast-to-tv') end
++
      --tog_info
      ne = new_element('tog_info', 'button')
      ne.content = icons.info
-@@ -1906,7 +1981,9 @@
+@@ -1906,7 +2012,9 @@
  
  function pause_state(name, enabled)
      state.paused = enabled
@@ -158,7 +196,7 @@
      if user_opts.showonpause then
  		if enabled then
  			state.lastvisibility = user_opts.visibility
-@@ -1969,6 +2046,9 @@
+@@ -1969,6 +2077,9 @@
  function render_wipe()
      msg.trace('render_wipe()')
      state.osd:remove()
@@ -168,7 +206,7 @@
  end
  
  function render()
-@@ -2243,6 +2323,19 @@
+@@ -2243,6 +2354,19 @@
  }
  
  -- called by mpv on every frame
@@ -188,7 +226,7 @@
  function tick()
      if (not state.enabled) then return end
  
-@@ -2327,6 +2420,8 @@
+@@ -2327,6 +2451,8 @@
  end
  
  function enable_osc(enable)
@@ -197,7 +235,7 @@
      state.enabled = enable
      if enable then
          do_enable_keybindings()
-@@ -2377,6 +2472,50 @@
+@@ -2377,6 +2503,50 @@
      request_init()
  end)
  
