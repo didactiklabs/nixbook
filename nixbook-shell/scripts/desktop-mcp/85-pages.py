@@ -34,7 +34,10 @@ class Context:
 
 
 def offered_tools(cfg):
-    """The tools/list: the enabled tools but the hidden ones (steps only)."""
+    """The tools/list: the enabled tools but the hidden ones (steps only);
+    in code mode, run_script with the whole API (87-script.py)."""
+    if code_mode():
+        return code_mode_tools(cfg)
     return [t["spec"] for t in enabled_tools(cfg).values() if not t.get("hidden")]
 
 

@@ -13,6 +13,7 @@
     "claudeCode": {
       "allowedTools": ["WebSearch", "WebFetch"],
       "asComputer": true,
+      "codeMode": true,
       "command": "",
       "commandLine": false,
       "commandLineFolders": true,

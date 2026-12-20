@@ -68,6 +68,13 @@ class _Tools:
     def catalog(self):
         """[{name, description}]: this server's tools the script may call."""
         return _ask({"op": "catalog"})
+    def describe(self, *names):
+        """This server's tools' signatures and descriptions as text."""
+        return _ask({"op": "describe", "server": "", "names": list(names)})
+
+def search(words):
+    """The tools (this server's and the other servers') about these words, as signatures."""
+    return _ask({"op": "search", "query": str(words)})
 
 class _Server:
     def __init__(self, server):
@@ -81,6 +88,9 @@ class _Server:
     def tools(self):
         """[{name, description, arguments}]: the server's tools and what they take."""
         return _ask({"op": "tools", "server": self._server})
+    def describe(self, *names):
+        """Its tools' signatures and descriptions as text (all without names)."""
+        return _ask({"op": "describe", "server": self._server, "names": list(names)})
 
 class _Servers:
     def __getattr__(self, server):
@@ -98,7 +108,7 @@ _code = json.loads(_rpc_in.readline())["code"]
 _error = None
 try:
     exec(compile(_code, "<script>", "exec"), {"__name__": "__script__", "tools": tools, "servers": servers,
-                                              "ToolError": ToolError})
+                                              "search": search, "ToolError": ToolError})
 except SystemExit:
     pass
 except BaseException as e:
@@ -380,6 +390,34 @@ def script_step(ctx, msg, others):
                 if n not in SCRIPT_REFUSED and not t.get("hidden")], None
     if op == "servers":
         return sorted(others.servers), None
+    if op == "search":
+        return code_search(ctx, msg.get("query") or "", others), None
+    if op == "describe":
+        server = str(msg.get("server") or "")
+        names = [str(n) for n in msg.get("names") or [] if isinstance(n, str)][:20]
+        if not server:
+            enabled = enabled_tools(ctx.cfg)
+            picked = names or sorted(n for n, t in enabled.items() if not t.get("hidden") and n not in SCRIPT_REFUSED)
+            out = []
+            for n in picked:
+                if n not in enabled:
+                    out.append(f"tools.{n}: no such tool")
+                    continue
+                desc, schema = enabled[n]["guide"] or (enabled[n]["spec"]["description"], enabled[n]["spec"]["inputSchema"])
+                out.append(code_describe("tools.", n, schema, desc))
+            return "\n\n".join(out), None
+        if not re.fullmatch(r"[\w.-]{1,64}", server):
+            return None, "servers.NAME.describe(): a server's name"
+        try:
+            found = others.tools(server)
+        except ToolError as e:
+            return None, mask_text(str(e)) if privacy_on() else str(e)
+        keep_server_tools(server, others.servers[server], found)
+        by = {t.get("name"): t for t in found if isinstance(t, dict)}
+        out = [code_describe(server_ref(server) + ".", n, by[n].get("arguments"), by[n].get("description"))
+               if n in by else f"{server_ref(server)}.{n}: no such tool" for n in (names or list(by))]
+        text_ = "\n\n".join(out)
+        return (mask_text(text_) if privacy_on() else text_), None
     if op == "tools":
         server = str(msg.get("server") or "")
         if not re.fullmatch(r"[\w.-]{1,64}", server):
@@ -388,6 +426,7 @@ def script_step(ctx, msg, others):
             found = others.tools(server)
         except ToolError as e:
             return None, mask_text(str(e)) if privacy_on() else str(e)
+        keep_server_tools(server, others.servers[server], found)
         return (mask_obj(found, privacy_vocab(), learn=False) if privacy_on() else found), None
     if op == "mcp":
         server, tool_name = str(msg.get("server") or ""), str(msg.get("tool") or "")
@@ -561,3 +600,251 @@ def t_run_script(ctx, args):
     if error:
         parts.append(text(f"The script failed: {error}"))
     return parts
+
+
+# --------------------------------------------------------------------------
+# Code mode as the only way in (NIXBOOK_DESKTOP_MCP_CODE_MODE=1: the shell's
+# DAI with ai.claudeCode.codeMode), after Cloudflare's Code Mode: the model
+# is given one tool, run_script, whose description is the whole API as
+# Python signatures, this server's tools and every other MCP server's (the
+# chat's, reached only from scripts: Claude Code isn't given them). Nothing
+# to look up (no ToolSearch round trip, no deferred names), intermediate
+# answers stay in the script. Measured on 84 tools: the index ~16k
+# characters against ~18k for the 20 tools loaded up front before, plus the
+# deferred names and every other server's. The tools that answer with a
+# picture stay direct (a script gets no pictures).
+# --------------------------------------------------------------------------
+
+CODE_MODE_DIRECT = ("screenshot", "page_screenshot")
+# Other servers' tool lists, kept a day per server (command, arguments and
+# environment): asking each at every message would start them all.
+SERVER_TOOLS_TTL = 86400
+SERVER_TOOLS_WAIT = 10
+CODE_SUMMARY_MAX = 110
+# Optional arguments shown per tool (the rest: "…", in its guide).
+CODE_OPTIONAL_MAX = 8
+
+
+def code_mode():
+    return os.environ.get("NIXBOOK_DESKTOP_MCP_CODE_MODE") == "1"
+
+
+def code_summary(description):
+    """A tool's description cut to its first sentence."""
+    d = re.sub(r"\s+", " ", str(description or "")).strip()
+    m = re.match(r"(.{12,%d}?[.;:!?])(\s|$)" % CODE_SUMMARY_MAX, d)
+    s = m.group(1) if m else (d if len(d) <= CODE_SUMMARY_MAX else d[:CODE_SUMMARY_MAX - 1].rstrip() + "…")
+    return s.rstrip(".;:")
+
+
+def code_type(p):
+    """A JSON schema property as a short Python-ish type."""
+    if not isinstance(p, dict):
+        return "Any"
+    if p.get("enum"):
+        vals = [json.dumps(e, ensure_ascii=False) for e in p["enum"]]
+        return "|".join(vals[:12]) + ("|…" if len(vals) > 12 else "")
+    t = p.get("type") or ("dict" if p.get("properties") else "Any")
+    names = {"string": "str", "integer": "int", "number": "float", "boolean": "bool", "array": "list",
+             "object": "dict", "null": "None"}
+    if isinstance(t, list):
+        return "|".join(names.get(x, str(x)) for x in t)
+    if t == "array" and isinstance(p.get("items"), dict) and p["items"].get("type") in ("string", "integer", "number"):
+        return f"list[{names[p['items']['type']]}]"
+    return names.get(t, str(t))
+
+
+def code_signature(prefix, name, schema, description):
+    schema = schema if isinstance(schema, dict) else {}
+    req = set(schema.get("required") or [])
+    args, optional, more = [], 0, False
+    for k, p in (schema.get("properties") or {}).items():
+        if k in ("help", "screenshot_after", "wait_ms"):
+            continue
+        if k not in req:
+            optional += 1
+            if optional > CODE_OPTIONAL_MAX:
+                more = True
+                continue
+        args.append(f"{k}{'' if k in req else '?'}: {code_type(p)}")
+    if more:
+        args.append("…")
+    summary = code_summary(description)
+    return f"{prefix}{name}({', '.join(args)})" + (f"  # {summary}" if summary else "")
+
+
+def server_key(server):
+    return hashlib.sha256(json.dumps([server.get("command"), server.get("args") or [], server.get("env") or {}],
+                                     sort_keys=True).encode()).hexdigest()[:24]
+
+
+def server_tools_path():
+    base = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+    return os.path.join(base, "nixbook-desktop-mcp", "server-tools.json")
+
+
+def read_server_tools():
+    try:
+        with open(server_tools_path(), encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def keep_server_tools(name, server, found):
+    """Remembers a server's tools (its tools() in a script, the index)."""
+    path = server_tools_path()
+    try:
+        os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+        with open(path + ".lock", "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            data = read_server_tools()
+            data[server_key(server)] = {"name": name, "at": int(time.time()), "tools": found}
+            # Only what still exists: a server whose settings changed has a new key.
+            now = time.time()
+            data = {k: v for k, v in data.items() if isinstance(v, dict) and now - v.get("at", 0) < 7 * SERVER_TOOLS_TTL}
+            tmp = path + f".{os.getpid()}"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False)
+            os.replace(tmp, path)
+    except OSError as e:
+        log(f"code mode: server tools: {e!r}")
+
+
+def other_servers_tools(servers):
+    """{name: [tools] or None}: each server's tools from the day's copy, the
+    missing ones asked together (SERVER_TOOLS_WAIT at most; one that doesn't
+    answer is listed without them, its copy kept if any)."""
+    kept, out, ask = read_server_tools(), {}, []
+    now = time.time()
+    for name, server in servers.items():
+        entry = kept.get(server_key(server))
+        if isinstance(entry, dict) and isinstance(entry.get("tools"), list):
+            out[name] = entry["tools"]
+            if now - entry.get("at", 0) < SERVER_TOOLS_TTL:
+                continue
+        else:
+            out[name] = None
+        ask.append(name)
+
+    def fetch(name):
+        others = ScriptServers()
+        others._servers = servers
+        try:
+            found = others.tools(name, timeout=SERVER_TOOLS_WAIT)
+            out[name] = found
+            keep_server_tools(name, servers[name], found)
+        except Exception as e:  # a server that fails mustn't take the list with it
+            log(f"code mode: {name}: {e!r}")
+        finally:
+            others.close()
+
+    workers = [threading.Thread(target=fetch, args=(n,), daemon=True) for n in ask]
+    for w in workers:
+        w.start()
+    deadline = time.monotonic() + SERVER_TOOLS_WAIT + 2
+    for w in workers:
+        w.join(max(0.0, deadline - time.monotonic()))
+    return dict(out)
+
+
+def code_api(cfg):
+    """The API a script has, as Python signatures: what run_script's
+    description carries in code mode. Sorted the same each time (Claude
+    Code's prompt cache keeps the tools as they were)."""
+    lines = ["# This server's tools (each also as tools.NAME(...)):"]
+    for name, t in sorted(enabled_tools(cfg).items()):
+        if name in SCRIPT_REFUSED or t.get("hidden") or name in CODE_MODE_DIRECT:
+            continue
+        lines.append(code_signature("tools.", name, t["spec"]["inputSchema"], t["spec"]["description"]))
+    servers = assistant_servers()
+    if servers:
+        # Other servers by tool name only (228 tools with signatures were
+        # 37k characters a message): describe() gives the signatures.
+        lines.append("# The user's other MCP servers, their tools by name: "
+                     "print(servers.NAME.describe(\"TOOL\", …)) for their arguments.")
+        found = other_servers_tools(servers)
+        for name in sorted(servers):
+            names = [t["name"] for t in found.get(name) or [] if isinstance(t, dict) and t.get("name")]
+            lines.append(f"{server_ref(name)}: " + (", ".join(names) if names else f"(its tools: {server_ref(name)}.tools())"))
+    return "\n".join(lines)
+
+
+def server_ref(name):
+    """How a script names a server: servers.jellyfin, servers["youtube-music"]."""
+    return f"servers.{name}" if name.isidentifier() else f"servers[{json.dumps(name)}]"
+
+
+def code_describe(prefix, name, schema, description):
+    """One tool for describe(): its signature (every argument), what it
+    does, each argument's description."""
+    schema = schema if isinstance(schema, dict) else {}
+    req = set(schema.get("required") or [])
+    props = {k: p for k, p in (schema.get("properties") or {}).items() if k != "help"}
+    sig = ", ".join(f"{k}{'' if k in req else '?'}: {code_type(p)}" for k, p in props.items())
+    lines = [f"{prefix}{name}({sig})", "  " + re.sub(r"\s+", " ", str(description or "")).strip()]
+    for k, p in props.items():
+        d = isinstance(p, dict) and p.get("description")
+        if d:
+            d = re.sub(r"\s+", " ", str(d)).strip()
+            lines.append(f"  - {k}: {d}")
+    return "\n".join(lines)
+
+
+def code_search(ctx, query, others):
+    """search(words): the tools of this server and the other servers whose
+    name or description has the words, best first (signatures)."""
+    words = [w for w in re.findall(r"\w+", str(query).lower()) if len(w) > 1]
+    if not words:
+        return "search(\"words\"): what the tool is about"
+    found = []
+    for name, t in enabled_tools(ctx.cfg).items():
+        if name in SCRIPT_REFUSED or t.get("hidden"):
+            continue
+        found.append((f"tools.", name, t["spec"]["inputSchema"], t["spec"]["description"]))
+    servers = others.servers
+    if servers:
+        for server, tools_ in other_servers_tools(servers).items():
+            for t in tools_ or []:
+                if isinstance(t, dict) and t.get("name"):
+                    found.append((server_ref(server) + ".", t["name"], t.get("arguments"), t.get("description")))
+    scored = []
+    for prefix, name, schema, description in found:
+        hay_name, hay = name.lower().replace("_", " "), str(description or "").lower()
+        score = sum(3 * (w in hay_name) + (w in hay) for w in words)
+        if score:
+            scored.append((-score, prefix + name, code_signature(prefix, name, schema, description)))
+    scored.sort()
+    return "\n".join(s for _, _, s in scored[:12]) or "no tool matches those words"
+
+
+CODE_MODE_DESCRIPTION = (
+    "Code mode: your way to every tool. Write a short Python script that calls the tools itself; only what it "
+    "print()s comes back to you, so a whole task is one step: loop, filter, chain calls, and print a short answer "
+    "(never raw dumps). Each call returns the tool's answer as Python values (the JSON parsed, else the text); a "
+    "refused or failed call raises ToolError (catch it to go on). Arguments are keywords; `?` marks an optional "
+    "one, `…` more in its guide. A tool's full guide (every action, argument and what it returns): "
+    "print(tools.tool_help(name=\"NAME\")); another server's tools: print(servers.NAME.describe(\"TOOL\")); "
+    "search(\"words\") finds a tool anywhere. Python's standard library, no network, no files, no pictures "
+    "(screenshot and page_screenshot are their own tools). Each call is checked as yours would be: what sends, "
+    "pays or deletes still asks the user. The API:\n"
+)
+
+
+def code_mode_tools(cfg):
+    """tools/list in code mode: run_script with the API, and the tools that
+    answer with a picture."""
+    enabled = enabled_tools(cfg)
+    if "run_script" not in enabled:
+        return [t["spec"] for t in enabled.values() if not t.get("hidden")]
+    spec = json.loads(json.dumps(enabled["run_script"]["spec"]))
+    spec["description"] = CODE_MODE_DESCRIPTION + code_api(cfg)
+    spec["_meta"]["anthropic/alwaysLoad"] = True
+    out = [spec]
+    for name in CODE_MODE_DIRECT:
+        if name in enabled:
+            direct = json.loads(json.dumps(enabled[name]["spec"]))
+            direct["_meta"]["anthropic/alwaysLoad"] = True
+            out.append(direct)
+    return out
