@@ -533,7 +533,9 @@ def send_to_phone(device, media, is_link, start):
     )
     if out.returncode != 0:
         fail(f"{device['name']} didn't answer through KDE Connect: is it reachable?")
-    say(f"Sent to {device['name']}.")
+    # Android 10+ doesn't let KDE Connect open a screen from the background:
+    # unless its app is in front, the phone shows a "Tap to open" notification.
+    say(f"Sent to {device['name']}: tap KDE Connect's “Tap to open” notification on it.")
 
 
 # --------------------------------------------------------------------- main
