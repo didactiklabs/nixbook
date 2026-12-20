@@ -1792,6 +1792,17 @@ ContentPage {
                     }
                 }
                 ConfigSwitch {
+                    configKey: "ai.claudeCode.codeMode"
+                    enabled: !nixManaged
+                    buttonIcon: "code_blocks"
+                    text: Translation.tr("Code mode")
+                    checked: Config.options.ai.claudeCode.codeMode ?? true
+                    onCheckedChanged: Config.options.ai.claudeCode.codeMode = checked
+                    StyledToolTip {
+                        text: Translation.tr("DAI uses its tools, and your apps' servers, through short scripts it writes: fewer steps and tokens per task. Off: each tool is a call of its own")
+                    }
+                }
+                ConfigSwitch {
                     configKey: "ai.claudeCode.asComputer"
                     enabled: !nixManaged
                     buttonIcon: "computer"

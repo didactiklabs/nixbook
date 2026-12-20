@@ -293,8 +293,26 @@ def session_memory(cfg, query=""):
     return "\n\n".join(p for p in parts if p)
 
 
+# In code mode (87-script.py) the tools are named in run_script's API and
+# called from scripts: no ToolSearch, no direct calls.
+CODE_MODE_SENTENCE = (
+    "A tool that isn't loaded yet is found by its name (ToolSearch, select:<name>, several at once); its "
+    "full guide: help: true or tool_help."
+)
+CODE_MODE_INSTEAD = (
+    "Every tool here is tools.NAME(...) in run_script (its API lists all, other servers' too); a guide: "
+    "tools.tool_help(name=...); screenshots are direct."
+)
+
+
+def server_instructions():
+    if not code_mode():
+        return INSTRUCTIONS
+    return INSTRUCTIONS.replace(CODE_MODE_SENTENCE, CODE_MODE_INSTEAD)
+
+
 def instructions_with_memory(cfg):
-    out = INSTRUCTIONS
+    out = server_instructions()
     # The shell's AI chat: the memory goes with the conversation's first
     # message and its rules in the system prompt (Ai.qml, `memory rules`),
     # so nothing here depends on what the client cuts.

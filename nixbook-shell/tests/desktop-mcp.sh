@@ -431,7 +431,7 @@ export PATH="$bin:$PATH"
 # would otherwise reach the desktop running the tests (its music recorded).
 export DBUS_SESSION_BUS_ADDRESS="unix:path=$tmp/no-session-bus"
 export XDG_RUNTIME_DIR="$tmp/runtime" XDG_STATE_HOME="$tmp/state" XDG_CONFIG_HOME="$tmp/config"
-export XDG_DATA_HOME="$tmp/data" XDG_DATA_DIRS="$tmp/none"
+export XDG_DATA_HOME="$tmp/data" XDG_DATA_DIRS="$tmp/none" XDG_CACHE_HOME="$tmp/cache"
 export NIXBOOK_DESKTOP_MCP_QS="$bin/qs" NIXBOOK_DESKTOP_MCP_QS_CONFIG=nixbook-shell
 export NIRI_SOCKET=/dev/null
 # No compositor yet: the pointer tools fall back to ydotool until the fake
@@ -3654,6 +3654,37 @@ expect_eq "run_script: that server started once for the script" "1" "$(grep -c i
 expect_contains "run_script: a server it doesn't have said" "$(call run_script '{"code":"servers.nope.x()"}')" "no MCP server 'nope' here (there are: jf)"
 out=$(call run_script '{"code":"print(servers.list(), [t[\"name\"] for t in servers.jf.tools()])"}')
 expect_contains "run_script: servers.list() and a server's tools" "$out" "['jf'] ['search']"
+out=$(call run_script '{"code":"print(servers.jf.describe(\"search\"))\nprint(tools.describe(\"recall\"))\nprint(search(\"search\"))"}')
+expect_contains "run_script: describe() gives another server's signatures" "$out" "servers.jf.search(query?: str)"
+expect_contains "run_script: describe() gives this server's too" "$out" "tools.recall(query?: str)"
+expect_contains "run_script: search() finds tools of every server" "$out" "servers.jf.search(query?: str)"
+# Code mode (the shell's DAI): one tool, run_script, whose description is
+# the whole API; the other servers named there, reached from scripts only;
+# the tools answering with a picture direct.
+code_list() {
+  printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' |
+    NIXBOOK_DESKTOP_MCP_CODE_MODE=1 NIXBOOK_DESKTOP_MCP_PERSONAL=shell python3 "$mcp"
+}
+rm -f "$XDG_CACHE_HOME/nixbook-desktop-mcp/server-tools.json"
+: >"$FAKE_OTHER_LOG"
+out=$(code_list)
+expect_eq "code mode: run_script and the picture tools only" "run_script screenshot page_screenshot" \
+  "$(jq -r 'select(.id==2).result.tools | map(.name) | join(" ")' <<<"$out")"
+api=$(jq -r 'select(.id==2).result.tools[0].description' <<<"$out")
+expect_contains "code mode: the API has this server's tools as signatures" "$api" "tools.focus_window(id: int)"
+expect_contains "code mode: optional arguments marked" "$api" "tools.recall(query?: str)"
+expect_not_contains "code mode: run_script isn't in its own API" "$api" "tools.run_script("
+expect_contains "code mode: the other servers' tools by name" "$api" "servers.jf: search"
+expect_eq "code mode: all loaded up front" "true true true" "$(jq -r 'select(.id==2).result.tools | map(._meta["anthropic/alwaysLoad"]) | join(" ")' <<<"$out")"
+instr=$(jq -r 'select(.id==1).result.instructions' <<<"$out")
+expect_contains "code mode: the instructions say how tools are called" "$instr" "tools.NAME(...) in run_script"
+expect_not_contains "code mode: no ToolSearch in the instructions" "$instr" "ToolSearch"
+chars=$(printf '%s' "$instr" | python3 -c 'import sys; print(len(sys.stdin.read()))')
+if [ "$chars" -le 4000 ]; then pass "code mode: the instructions fit under Claude Code's cut ($chars chars)"; else fail "code mode: the instructions fit under Claude Code's cut" "$chars chars"; fi
+: >"$FAKE_OTHER_LOG"
+code_list >/dev/null
+expect_eq "code mode: another server's tools kept for the day (not started again)" "0" "$(grep -c init "$FAKE_OTHER_LOG")"
+expect_contains "without code mode: every tool as before" "$(printf '%s\n' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | python3 "$mcp" | jq -r '.result.tools | map(.name) | join(" ")')" "list_windows"
 # The desktop server's own variables (the helper's token unmasks every
 # placeholder) never reach another server.
 : >"$FAKE_OTHER_LOG"

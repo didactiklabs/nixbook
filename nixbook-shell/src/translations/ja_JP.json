@@ -2906,5 +2906,7 @@
     "Do Not Disturb until %1": "%1までおやすみモード",
     "Do not disturb until %1": "%1までおやすみモード",
     "Click: the right panel · right click: Do not disturb for…": "クリック: 右パネル · 右クリック: おやすみモードの時間…",
-    "Click: the right panel · right click: Do not disturb off or for…": "クリック: 右パネル · 右クリック: おやすみモードの解除・時間…"
+    "Click: the right panel · right click: Do not disturb off or for…": "クリック: 右パネル · 右クリック: おやすみモードの解除・時間…",
+    "Code mode": "コードモード",
+    "DAI uses its tools, and your apps' servers, through short scripts it writes: fewer steps and tokens per task. Off: each tool is a call of its own": "DAIは短いスクリプトを書いて、ツールとアプリのサーバーを使います。手順とトークンが減ります。オフ:ツールを1回ずつ呼びます"
 }

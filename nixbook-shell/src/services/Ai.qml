@@ -912,13 +912,22 @@ Singleton {
         const configured = (Config.options.ai.claudeCode.allowedTools ?? [])
             .filter(t => ![...fileTools, "Write", "Edit"].some(f => t === f || t.startsWith(`${f}(`)));
         const desktop = root.currentTool !== "none" && root.desktopTools.length > 0;
+        // Code mode (ai.claudeCode.codeMode, after Cloudflare's): the desktop
+        // server offers run_script alone (and the screenshot tools), its
+        // description every tool's signature, the other servers' too; those
+        // servers aren't given to Claude Code: scripts reach them
+        // (assistant-servers.json), through the same checks.
+        const codeMode = desktop && (Config.options.ai.claudeCode.codeMode ?? true)
+            && root.desktopTools.some(t => t.name === "run_script");
         const connectors = root.claudeConnectorsSetting;
         const connectorsOff = connectors ? root.claudeConnectors.filter(c => root.connectorOff(c)) : [];
         // The other MCP servers as the chat has them (activeMcpServers);
         // none with the tools off.
         const extraServers = root.currentTool !== "none" ? Object.assign({}, root.activeMcpServers) : {};
+        // The servers Claude Code itself starts: none but the desktop one in code mode.
+        const directServers = codeMode ? {} : extraServers;
         const allowed = [...(desktop ? ["mcp__desktop"] : []),
-            ...Object.keys(extraServers).map(name => `mcp__${name}`), ...configured,
+            ...Object.keys(directServers).map(name => `mcp__${name}`), ...configured,
             ...(attached.length > 0 ? [`Read(/${attached})`] : []), ...shellTools,
             ...writable.map(f => `Edit(/${f}/**)`),
             ...(connectors ? root.claudeConnectors.filter(c => !connectorsOff.includes(c)) : [])];
@@ -936,8 +945,9 @@ Singleton {
             + (Config.options.ai.claudeCode.asComputer ? root.asComputerPrompt(desktop) : "")
             // Pictures in the chat: a line ![alt](local path) of an answer is
             // drawn as the picture (MessageImageBlock); make_image draws SVG.
-            + " Pictures: a line of your answer that is only ![short description](/a/local/file.png) (or ~/…) shows that picture in the chat (a screenshot you took, a file of the user's, one you drew); a picture on the web shows as a link only." + (desktop ? " To draw one (a diagram, a chart, an illustration, a kanji with its parts, a map sketch), write it as SVG with the desktop tool make_image (find it with ToolSearch, select:make_image) and put the line it gives on its own in your answer; you can't make photos or realistic paintings, say so. A picture the user attached is read with Read." : "")
-            + (desktop ? " For anything about this machine beyond its summary above (how-tos, key bindings, Neovim keymaps, packages, modules), call machine_help; for a desktop tool's full guide, the tool with help: true (or tool_help)."
+            + " Pictures: a line of your answer that is only ![short description](/a/local/file.png) (or ~/…) shows that picture in the chat (a screenshot you took, a file of the user's, one you drew); a picture on the web shows as a link only." + (desktop ? " To draw one (a diagram, a chart, an illustration, a kanji with its parts, a map sketch), write it as SVG with the desktop tool make_image (" + (codeMode ? "tools.make_image(...) in run_script, printing the line it returns" : "find it with ToolSearch, select:make_image") + ") and put the line it gives on its own in your answer; you can't make photos or realistic paintings, say so. A picture the user attached is read with Read." : "")
+            + (desktop ? (codeMode ? " For anything about this machine beyond its summary above (how-tos, key bindings, Neovim keymaps, packages, modules), tools.machine_help(query=...) in run_script; a tool's full guide: tools.tool_help(name=...)."
+                    : " For anything about this machine beyond its summary above (how-tos, key bindings, Neovim keymaps, packages, modules), call machine_help; for a desktop tool's full guide, the tool with help: true (or tool_help).")
                 : " (machine_help isn't available now: the desktop tools are off; answer from the summary above and your own knowledge.)")
             + (desktop && root.desktopRules.length > 0 ? " " + root.desktopRules : "")
             + (desktop ? " You can see and drive the user's desktop with the desktop tools."
@@ -947,7 +957,9 @@ Singleton {
                 + "); type, press keys or click only when none can, and the keyboard before the mouse."
                 // Code mode for everything: each tool call re-reads the whole
                 // conversation, a script's calls don't.
-                + " Code mode: any work of 3 tool calls or more, with any of your tools (the desktop's, and every other server's mcp__SERVER__TOOL as servers.SERVER.TOOL(...)), goes in ONE run_script; only what it prints comes back to you. Don't look tools up one by one before: inside the script, tools.catalog(), servers.list() and servers.SERVER.tools() say what there is and what it takes."
+                + (codeMode
+                    ? " Code mode: you reach every tool (the desktop's as tools.NAME, the user's other servers' as servers.NAME.TOOL) by writing a short Python script for run_script, whose description is the API; a whole task in one script when you can, printing only what you need. Only screenshot and page_screenshot are direct tools."
+                    : " Code mode: any work of 3 tool calls or more, with any of your tools (the desktop's, and every other server's mcp__SERVER__TOOL as servers.SERVER.TOOL(...)), goes in ONE run_script; only what it prints comes back to you. Don't look tools up one by one before: inside the script, tools.catalog(), servers.list() and servers.SERVER.tools() say what there is and what it takes.")
                 // Asked again by the server itself (a notification with Allow / No).
                 + " The discord tool's send and react, and a page_act that sends, pays or deletes (Send, Pay, Delete; Enter in Discord's message box), act in the user's name: show exactly what and to whom first; the user is then asked to allow it in a notification (not for what they chose Always allow for there)." : "")
             // Its tools are all allowed (-p can't ask): what acts on the
@@ -1010,10 +1022,11 @@ Singleton {
         // Each message tells the desktop MCP server what the task is (a
         // file: the server outlives a message): the notes about it then come
         // with its next reply.
-        const mcpServers = Object.assign({}, extraServers, desktop ? { desktop: {
+        const mcpServers = Object.assign({}, directServers, desktop ? { desktop: {
             command: root.desktopMcpCommand,
             // The personal memory about each message: sent with it (AiChatSession.qml).
             env: Object.assign({ NIXBOOK_DESKTOP_MCP_QUERY_FILE: chat.desktopTaskFilePath, NIXBOOK_DESKTOP_MCP_PERSONAL: "shell" },
+                codeMode ? { NIXBOOK_DESKTOP_MCP_CODE_MODE: "1" } : {},
                 // run_script's calls (code mode) never pass Claude Code's
                 // hook: the server asks the trust ladder's gate itself.
                 Trust.enabled && DesktopHelper.hookUrl.length > 0 ? {
@@ -1036,7 +1049,9 @@ Singleton {
         // user turned off for DAI (ai.claudeCode.connectorsOff) is denied
         // whole, which takes its tools out of the context (measured: Trek,
         // Hunter and LetsFG, 508 tools, 12.5k tokens a conversation).
-        const servers = Object.keys(extraServers).length > 0 || desktop || connectors;
+        // In code mode the desktop server's three tools are all loaded: no
+        // ToolSearch but for the connectors.
+        const servers = codeMode ? connectors : Object.keys(extraServers).length > 0 || desktop || connectors;
         const builtins = [...configured, ...readTools, ...writeTools, ...shellTools, ...(servers ? ["ToolSearch"] : [])];
         args.push("--tools", ...(builtins.length > 0 ? builtins : [""]));
         if (allowed.length > 0) args.push("--allowedTools", ...allowed);

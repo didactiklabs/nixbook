@@ -493,6 +493,31 @@ helper, which could undo the mask). At most 300 calls and 15 minutes a
 script, 64 MB in its `/tmp`, 1 GB of memory and a few dozen processes;
 pictures (screenshots) stay outside it.
 
+### Code mode only
+
+With **Code mode** on (Settings > AI assistant > Assistant, under DAI in the
+side panel; on by default, `ai.claudeCode.codeMode`), DAI goes all the way, as
+Cloudflare's [Code Mode](https://developers.cloudflare.com/agents/tools/codemode/)
+does: its Claude Code is given the desktop server alone, which offers one tool,
+`run_script`, plus `screenshot` and `page_screenshot` (a script gets no
+pictures). The description of `run_script` is the API: every desktop tool as a
+short Python signature (`tools.focus_window(id: int)  # Focus a window…`, its
+optional arguments marked `?`), and the tools of your other apps' servers by
+name (`servers.jellyfin: search, item, play…`). Those servers aren't given to
+Claude Code at all: scripts reach them, through the same checks. Inside a
+script, `search("words")` finds a tool anywhere, `servers.<name>.describe("tool")`
+and `tools.describe("tool")` give the full signature and what each argument
+means, and `tools.tool_help(name=…)` a desktop tool's whole guide.
+
+Nothing has to be looked up before DAI can act (no ToolSearch round trip), and
+the tools cost about half as much in every message: measured with nine other
+servers (312 tools in all), about 22,000 characters, against the 20 tools
+loaded up front, the names of the 292 others and ToolSearch before. The other
+servers' tool lists are kept a day
+(`~/.cache/nixbook-desktop-mcp/server-tools.json`), so they aren't all
+started for every message. Off, each tool is its own call again, the other
+servers DAI's own MCP servers.
+
 ## Guardrails
 
 Whatever the transport:

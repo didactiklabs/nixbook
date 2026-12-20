@@ -411,6 +411,11 @@ Singleton {
                     // ai.writableFolders (write) by Claude Code's sandbox
                     // (bubblewrap).
                     property bool commandLineFolders: true
+                    // Code mode (after Cloudflare's): Claude Code gets one
+                    // tool, run_script, whose description is every tool's
+                    // signature, and writes scripts calling them; the other
+                    // MCP servers are reached from those scripts only.
+                    property bool codeMode: true
                     // The MCP servers of assistant-mcp.json (assistant.mcpServers:
                     // mcp-nixos, the music apps, LinkedIn, Immich…) turned off
                     // in Settings > Assistant. LinkedIn starts off: it acts
