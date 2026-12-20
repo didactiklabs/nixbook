@@ -55,6 +55,13 @@ in
             - obs-studio — screen/audio recording and streaming
             - pinta      — simple Paint-like image editor
 
+          Casting to a TV (Linux):
+            - cast-to-tv — a file or link to the TV (mpv's C key): YouTube
+                           links to the TV's own YouTube app, the rest
+                           through go2tv
+            - go2tv      — DLNA smart TVs and Chromecasts (window and CLI)
+            - gnome-network-displays — the screen over Miracast/Chromecast
+
           Display management:
             - wdisplays  — Wayland display arrangement GUI (arandr equivalent)
 
@@ -93,6 +100,13 @@ in
         anki
       ]
       ++ lib.optional withMeru meru
+      # Casting to a TV: files and links (cast-to-tv, go2tv's window), the
+      # screen (Miracast, Chromecast).
+      ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+        customPkgs.cast-to-tv
+        customPkgs.cast-to-tv.go2tv
+        gnome-network-displays
+      ]
       ++ lib.optionals (!cfg.zenBrowserConfig.enable) [
         firefox
       ];

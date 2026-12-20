@@ -385,7 +385,7 @@ description (terminfo), as bash does, so they work in any terminal.
 
 ## mpv (and the Jellyfin player)
 
-Source: `homeManagerModules/mpv/upscale.lua` and `tracks.lua`
+Source: `homeManagerModules/mpv/upscale.lua`, `tracks.lua` and `cast.lua`
 (`desktopApps`). Picture modes, off until asked. modernx's control bar has
 the same as menus: the **HD** button (left of info) opens the picture menu
 (right click: upscaling off), and the **audio** and **subtitle** buttons open
@@ -404,6 +404,7 @@ work too.
 | `Ctrl+M` | Smooth motion on/off (frame interpolation, with any mode)   |
 | `g` `a`  | Track menu: audio                                           |
 | `g` `s`  | Track menu: subtitles                                       |
+| `C`      | Cast to the TV from here (`cast-to-tv`), mpv pauses         |
 
 In the track menu:
 

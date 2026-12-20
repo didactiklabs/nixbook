@@ -29,6 +29,22 @@ The **track menu** shows each audio and subtitle track with its language's **fla
 
 The keys: **Ctrl+1…5** for the modes, **Ctrl+0** off, **Ctrl+M** smooth motion ([keybindings](/desktop/keybindings)). `desktopApps.mpvUpscaleQuality` picks the networks: `fast` (default, for integrated GPUs) or `hq` (for a dedicated GPU). The Jellyfin player uses the same mpv, controls and menus.
 
+## Cast to a TV
+
+Smart TVs (LG webOS, Samsung, Sony…: DLNA) and Chromecasts on the same network can play what plays here, with apps that already do it (`desktopApps`, Linux):
+
+- **In mpv, press `C`** (Shift+C): the file or link playing goes to the TV, from where you were, with the external subtitle shown; mpv pauses. The YouTube tab's videos, links, local files and the Jellyfin player all work.
+- **`cast-to-tv FILE|LINK`** does the same from a terminal (`--start SECONDS`, `--sub FILE`, `--tv NAME`). `cast-to-tv list` shows the TVs found (`*` the chosen one), `cast-to-tv use NAME` picks another, `cast-to-tv stop` stops a DLNA TV.
+- **Go2TV** (launcher): pick a file and a TV in its window, with a playlist, internet radio and an experimental desktop cast.
+- **The screen**: **GNOME Network Displays** (launcher) mirrors it over Miracast (on an LG TV, open the **Screen Share** app first so the TV can be found) or to a Chromecast.
+
+How `cast-to-tv` sends each thing:
+
+- **YouTube links** play in the **TV's own YouTube app**, at full quality, once linked: on the TV, YouTube → Settings → **Link with TV code**, then `cast-to-tv pair CODE` (`cast-to-tv unpair` forgets it). Until then they go through go2tv at the best quality YouTube offers in one stream (often 360p).
+- **Files and other links** go through [go2tv](https://github.com/alexballas/go2tv), in a terminal that is its remote: **p** pause, **←/→** back 10 s / forward 30 s, **PgUp/PgDn** volume, **Esc** stop. A format the TV can't play is converted on the fly (ffmpeg); a web page is resolved with yt-dlp first.
+
+The first time, an LG TV asks whether to allow this computer: accept on the TV. The chosen TV is remembered in `~/.local/state/cast-to-tv/`. A machine with the [firewall](/system/security) on must let the TV reach go2tv's port (3500).
+
 Default applications (MIME): PDF → zathura, images → imv, video → mpv, folders → Dolphin, text → VS Code when installed, else NixVim in kitty.
 
 ## Zen Browser
