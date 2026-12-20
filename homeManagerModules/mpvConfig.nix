@@ -106,14 +106,24 @@ let
     src = ./mpv;
     scriptPath = "tracks.lua";
   };
-  mpvScripts = with pkgs.mpvScripts; [
-    thumbfast
-    mpris
-    modernx
-    upscale
-    quality
-    tracks
-  ];
+  # C: cast what plays to the TV (cast-to-tv, mpv/cast.lua).
+  cast = pkgs.mpvScripts.buildLua {
+    pname = "nixbook-cast";
+    version = "1";
+    src = ./mpv;
+    scriptPath = "cast.lua";
+  };
+  mpvScripts =
+    with pkgs.mpvScripts;
+    [
+      thumbfast
+      mpris
+      modernx
+      upscale
+      quality
+      tracks
+    ]
+    ++ lib.optional pkgs.stdenv.hostPlatform.isLinux cast;
 in
 {
   options.customHomeManagerModules.desktopApps.mpvUpscaleQuality = lib.mkOption {
