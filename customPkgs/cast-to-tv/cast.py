@@ -13,9 +13,10 @@ Routes each thing to an app that already knows how to cast it:
   - to a phone (KDE Connect, paired and reachable): a link the phone opens
     in its app — YouTube's at the same moment (t=), a Jellyfin item's page
     (the app offers to resume where the player stopped), others as they
-    are —, or for a local file, a private address on this computer that
-    streams it to the phone's browser from the same moment, served until
-    nothing asked for it for 20 minutes.
+    are —, or for a local file, a private page on this computer whose
+    "Play in video player" button streams it in the phone's default video
+    player (or plays it in the page), served until nothing asked for it for
+    20 minutes.
 
 Usage:
   cast-to-tv [--tv NAME] [--start SECONDS] [--sub FILE] FILE|URL
@@ -430,19 +431,41 @@ IDLE_SECONDS = 20 * 60
 MAX_SECONDS = 12 * 3600
 
 
-def serve_file(path, peer):
+PHONE_PAGE = """<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title><style>
+body{{margin:0;font-family:sans-serif;background:#111;color:#eee;text-align:center}}
+h1{{font-size:1.1em;font-weight:normal;margin:1.2em 1em .8em;word-break:break-word}}
+a.play{{display:block;margin:0 1em 1.2em;padding:1.1em;border-radius:14px;
+background:#3b82f6;color:#fff;font-size:1.25em;text-decoration:none}}
+video{{width:100%;max-height:70vh;background:#000}}
+p{{color:#999;font-size:.9em;margin:.8em 1em}}
+</style></head><body>
+<h1>{title}</h1>
+<a class="play" href="{intent}">▶ Play in video player</a>
+<video controls preload="metadata" src="{media}"></video>
+<p>Or play it here. Streamed from {host}; this page stops working once unused for a while.</p>
+</body></html>"""
+
+
+def serve_file(path, peer, start=0):
     """Serve one file at a private address on the LAN (a random token, the
     file alone, byte ranges so the phone can seek) from a detached process,
-    until nothing asked for it for IDLE_SECONDS. Returns its URL."""
+    until nothing asked for it for IDLE_SECONDS. Returns the address of a
+    page for the phone: a button that hands the stream to Android as a video
+    (an intent: link with its type, so the default video player takes it,
+    with the start position for players that read one), and a plain player
+    in the page."""
     import http.server
     import threading
 
     token = secrets.token_urlsafe(18)
     name = urllib.parse.quote(os.path.basename(path))
     wanted = f"/{token}/{name}"
+    page_path = f"/{token}/"
     size = os.path.getsize(path)
     ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
-    state = {"last": time.time(), "active": 0}
+    state = {"last": time.time(), "active": 0, "page": b""}
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -455,7 +478,18 @@ def serve_file(path, peer):
             self.answer(body=True)
 
         def answer(self, body):
-            if urllib.parse.urlsplit(self.path).path != wanted:
+            asked = urllib.parse.urlsplit(self.path).path
+            if asked == page_path:
+                state["last"] = time.time()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(state["page"])))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                if body:
+                    self.wfile.write(state["page"])
+                return
+            if asked != wanted:
                 self.send_error(404)
                 return
             state["active"] += 1
@@ -503,7 +537,23 @@ def serve_file(path, peer):
     host = lan_address(peer)
     server = http.server.ThreadingHTTPServer((host, 0), Handler)
     server.daemon_threads = True
-    url = f"http://{host}:{server.server_address[1]}{wanted}"
+    port = server.server_address[1]
+    media = f"http://{host}:{port}{wanted}"
+    title = os.path.basename(path)
+    vtype = ctype if ctype.startswith(("video/", "audio/")) else "video/*"
+    intent = (
+        f"intent://{host}:{port}{wanted}#Intent;scheme=http;type={vtype};"
+        f"S.title={urllib.parse.quote(title)};"
+        + (f"i.position={int(start * 1000)};" if start >= 5 else "")
+        + "end"
+    )
+    state["page"] = PHONE_PAGE.format(
+        title=html.escape(title),
+        intent=html.escape(intent, quote=True),
+        media=html.escape(media + (f"#t={int(start)}" if start >= 5 else ""), quote=True),
+        host=html.escape(socket.gethostname()),
+    ).encode()
+    url = f"http://{host}:{port}{page_path}"
     if os.fork():
         server.socket.close()
         return url
@@ -524,9 +574,7 @@ def send_to_phone(device, media, is_link, start):
     if is_link:
         url = phone_link(media, start)
     else:
-        url = serve_file(media, device.get("ip"))
-        if start >= 5:
-            url += f"#t={int(start)}"
+        url = serve_file(media, device.get("ip"), start)
     out = subprocess.run(
         ["kdeconnect-cli", "-d", device["id"], "--share", url],
         capture_output=True, text=True,
