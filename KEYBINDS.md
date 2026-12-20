@@ -390,22 +390,22 @@ Source: `homeManagerModules/mpv/upscale.lua`, `tracks.lua` and `cast.lua`
 the same as menus: the **HD** button (left of info) opens the picture menu
 (right click: upscaling off), and the **audio** and **subtitle** buttons open
 the track menu, each track with its language's flag (right click: the next
-track), and the **cast** button (left of HD) sends the video to the TV
-(right click: pick another TV). On AZERTY, Ctrl and the digit-row key (`&` `é` `"` `'` `(` … `à`)
+track), and the **cast** button (left of HD) sends the video to the TV or phone
+(right click: pick another TV or phone). On AZERTY, Ctrl and the digit-row key (`&` `é` `"` `'` `(` … `à`)
 work too.
 
-| Keybind  | Action                                                      |
-| -------- | ----------------------------------------------------------- |
-| `Ctrl+1` | Anime A: restore, then upscale (blurry, compressed sources) |
-| `Ctrl+2` | Anime B: soft restore, then upscale (already sharp sources) |
-| `Ctrl+3` | Anime C: denoise and upscale (noisy, grainy sources)        |
-| `Ctrl+4` | Film: a clean upscale for live action (FSRCNNX)             |
-| `Ctrl+5` | Sharpen: a bit of bite for soft sources (adaptive-sharpen)  |
-| `Ctrl+0` | Upscaling off                                               |
-| `Ctrl+M` | Smooth motion on/off (frame interpolation, with any mode)   |
-| `g` `a`  | Track menu: audio                                           |
-| `g` `s`  | Track menu: subtitles                                       |
-| `C`      | Cast to the TV from here (`cast-to-tv`), mpv pauses         |
+| Keybind  | Action                                                       |
+| -------- | ------------------------------------------------------------ |
+| `Ctrl+1` | Anime A: restore, then upscale (blurry, compressed sources)  |
+| `Ctrl+2` | Anime B: soft restore, then upscale (already sharp sources)  |
+| `Ctrl+3` | Anime C: denoise and upscale (noisy, grainy sources)         |
+| `Ctrl+4` | Film: a clean upscale for live action (FSRCNNX)              |
+| `Ctrl+5` | Sharpen: a bit of bite for soft sources (adaptive-sharpen)   |
+| `Ctrl+0` | Upscaling off                                                |
+| `Ctrl+M` | Smooth motion on/off (frame interpolation, with any mode)    |
+| `g` `a`  | Track menu: audio                                            |
+| `g` `s`  | Track menu: subtitles                                        |
+| `C`      | Cast to the TV or phone from here (`cast-to-tv`), mpv pauses |
 
 In the track menu:
 

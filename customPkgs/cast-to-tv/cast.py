@@ -1,4 +1,4 @@
-"""cast-to-tv: send a video file or link to a TV on the local network.
+"""cast-to-tv: send a video file or link to a TV or a phone on the local network.
 
 Routes each thing to an app that already knows how to cast it:
   - a YouTube link: the TV's own YouTube app, through YouTube's Lounge API
@@ -10,11 +10,17 @@ Routes each thing to an app that already knows how to cast it:
     and Chromecasts), in a terminal, which is its remote (p pause, arrows
     seek, PgUp/PgDn volume, Esc stops). A web page is resolved with yt-dlp
     first; a direct media link goes as it is.
+  - to a phone (KDE Connect, paired and reachable): a link the phone opens
+    in its app — YouTube's at the same moment (t=), a Jellyfin item's page
+    (the app offers to resume where the player stopped), others as they
+    are —, or for a local file, a private address on this computer that
+    streams it to the phone's browser from the same moment, served until
+    nothing asked for it for 20 minutes.
 
 Usage:
   cast-to-tv [--tv NAME] [--start SECONDS] [--sub FILE] FILE|URL
-  cast-to-tv list [--json]   the TVs found on the network (* = the chosen one)
-  cast-to-tv use NAME        cast to that TV from now on (part of its name)
+  cast-to-tv list [--json]   the TVs and phones found (* = the chosen one)
+  cast-to-tv use NAME        cast to that TV or phone from now on (part of its name)
   cast-to-tv pair CODE       link with the TV's YouTube app
   cast-to-tv unpair          forget that link
   cast-to-tv stop            stop what plays on the chosen TV (DLNA)
@@ -26,8 +32,10 @@ and tells what it did with notifications.
 import asyncio
 import html
 import json
+import mimetypes
 import os
 import re
+import secrets
 import shutil
 import socket
 import subprocess
@@ -56,9 +64,9 @@ def say(text, urgent=False):
         return
     if shutil.which("notify-send"):
         subprocess.run(
-            ["notify-send", "-a", "Cast to TV", "-i", "video-display"]
+            ["notify-send", "-a", "Cast", "-i", "video-display"]
             + (["-u", "critical"] if urgent else [])
-            + ["Cast to TV", text],
+            + ["Cast", text],
             check=False,
         )
     else:
@@ -140,6 +148,37 @@ def ssdp_search(wait=3.0):
     return found
 
 
+def find_phones():
+    """Phones paired and reachable through KDE Connect."""
+    if not shutil.which("kdeconnect-cli"):
+        return []
+    try:
+        names = subprocess.run(
+            ["kdeconnect-cli", "-a", "--id-name-only"],
+            capture_output=True, text=True, timeout=10,
+        ).stdout
+        listing = subprocess.run(
+            ["kdeconnect-cli", "-l"], capture_output=True, text=True, timeout=10
+        ).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    phones = []
+    for line in names.splitlines():
+        dev_id, _, name = line.strip().partition(" ")
+        if not dev_id:
+            continue
+        m = re.search(re.escape(dev_id) + r" on ([0-9.]+)", listing)
+        phones.append({
+            "name": name or dev_id, "kind": "phone", "id": dev_id,
+            "url": "kdeconnect:" + dev_id, "ip": m.group(1) if m else None,
+        })
+    return phones
+
+
+def discover():
+    return ssdp_search() + find_phones()
+
+
 def describe_renderer(location):
     """Name and AVTransport control URL of a DLNA media renderer."""
     try:
@@ -159,19 +198,19 @@ def describe_renderer(location):
 
 
 def choose_device(wanted=None, remember=False):
-    """The TV to cast to: --tv, else the remembered one, else the only one
-    found (or a choice on the terminal)."""
+    """The TV or phone to cast to: --tv, else the remembered one, else the
+    only one found (or a choice on the terminal; else a TV first)."""
     saved = read_json(DEVICE_FILE)
     if saved and not wanted:
         return saved
-    found = ssdp_search()
+    found = discover()
     if not found:
-        fail("No TV found on this network. Is it on, and on the same Wi-Fi?")
+        fail("No TV or phone found on this network. Is it on, and on the same Wi-Fi?")
     if wanted:
         matches = [d for d in found if wanted.lower() in d["name"].lower()]
         if not matches:
             names = ", ".join(d["name"] for d in found)
-            fail(f"No TV named like “{wanted}”. Found: {names}")
+            fail(f"Nothing named like “{wanted}”. Found: {names}")
         found = matches
     if len(found) == 1:
         dev = found[0]
@@ -358,6 +397,145 @@ def go2tv(device, media, start=0, sub=None):
     os.execvp("go2tv", args)
 
 
+# -------------------------------------------------------------------- phone
+
+
+def phone_link(url, start):
+    """What the phone should open for a link: YouTube's at the same moment,
+    a Jellyfin item's page (never its stream link, which holds a key), any
+    other as it is."""
+    vid = youtube_id(url)
+    p = urllib.parse.urlparse(url)
+    if vid:
+        host = "music.youtube.com" if (p.hostname or "").startswith("music.") else "www.youtube.com"
+        return f"https://{host}/watch?v={vid}" + (f"&t={int(start)}s" if start >= 5 else "")
+    m = re.match(r"^(.*?)/(?:Videos|Items)/([0-9a-fA-F]{32}|[0-9a-fA-F-]{36})(?:/|$)", p.path)
+    if m:
+        item = m.group(2).replace("-", "").lower()
+        return f"{p.scheme}://{p.netloc}{m.group(1)}/web/#/details?id={item}"
+    return url
+
+
+def lan_address(peer):
+    """This computer's address on the way to `peer`."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect((peer or "192.168.0.1", 9))  # no packet is sent
+        return s.getsockname()[0]
+    finally:
+        s.close()
+
+
+IDLE_SECONDS = 20 * 60
+MAX_SECONDS = 12 * 3600
+
+
+def serve_file(path, peer):
+    """Serve one file at a private address on the LAN (a random token, the
+    file alone, byte ranges so the phone can seek) from a detached process,
+    until nothing asked for it for IDLE_SECONDS. Returns its URL."""
+    import http.server
+    import threading
+
+    token = secrets.token_urlsafe(18)
+    name = urllib.parse.quote(os.path.basename(path))
+    wanted = f"/{token}/{name}"
+    size = os.path.getsize(path)
+    ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
+    state = {"last": time.time(), "active": 0}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_HEAD(self):
+            self.answer(body=False)
+
+        def do_GET(self):
+            self.answer(body=True)
+
+        def answer(self, body):
+            if urllib.parse.urlsplit(self.path).path != wanted:
+                self.send_error(404)
+                return
+            state["active"] += 1
+            state["last"] = time.time()
+            try:
+                start, end = 0, size - 1
+                m = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", ""))
+                if m and (m.group(1) or m.group(2)):
+                    if m.group(1):
+                        start = int(m.group(1))
+                        end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+                    else:
+                        start = max(0, size - int(m.group(2)))
+                    if start > end:
+                        self.send_response(416)
+                        self.send_header("Content-Range", f"bytes */{size}")
+                        self.end_headers()
+                        return
+                    self.send_response(206)
+                    self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+                else:
+                    self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Length", str(end - start + 1))
+                self.end_headers()
+                if not body:
+                    return
+                with open(path, "rb") as f:
+                    f.seek(start)
+                    left = end - start + 1
+                    while left > 0:
+                        chunk = f.read(min(1 << 20, left))
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        left -= len(chunk)
+                        state["last"] = time.time()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            finally:
+                state["active"] -= 1
+                state["last"] = time.time()
+
+    host = lan_address(peer)
+    server = http.server.ThreadingHTTPServer((host, 0), Handler)
+    server.daemon_threads = True
+    url = f"http://{host}:{server.server_address[1]}{wanted}"
+    if os.fork():
+        server.socket.close()
+        return url
+    os.setsid()
+    devnull = os.open(os.devnull, os.O_RDWR)
+    for fd in (0, 1, 2):
+        os.dup2(devnull, fd)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    began = time.time()
+    while time.time() - began < MAX_SECONDS:
+        time.sleep(15)
+        if not state["active"] and time.time() - state["last"] > IDLE_SECONDS:
+            break
+    os._exit(0)
+
+
+def send_to_phone(device, media, is_link, start):
+    if is_link:
+        url = phone_link(media, start)
+    else:
+        url = serve_file(media, device.get("ip"))
+        if start >= 5:
+            url += f"#t={int(start)}"
+    out = subprocess.run(
+        ["kdeconnect-cli", "-d", device["id"], "--share", url],
+        capture_output=True, text=True,
+    )
+    if out.returncode != 0:
+        fail(f"{device['name']} didn't answer through KDE Connect: is it reachable?")
+    say(f"Sent to {device['name']}.")
+
+
 # --------------------------------------------------------------------- main
 
 
@@ -368,7 +546,7 @@ def main(argv):
     cmd = argv[0]
     if cmd == "list":
         saved = read_json(DEVICE_FILE) or {}
-        found = ssdp_search()
+        found = discover()
         if argv[1:] == ["--json"]:
             for d in found:
                 d["chosen"] = d["url"] == saved.get("url")
@@ -431,6 +609,12 @@ def main(argv):
     vid = youtube_id(media) if is_link else None
     if vid and not start:
         start = link_start(media)
+
+    device = choose_device(tv, remember=bool(tv))
+    if device.get("kind") == "phone":
+        send_to_phone(device, media, is_link, start)
+        return
+
     if vid and read_json(YOUTUBE_FILE):
         if asyncio.run(youtube_play(vid, start)):
             say("Playing on the TV's YouTube app.")
@@ -440,7 +624,6 @@ def main(argv):
 
     if not INTERACTIVE:
         in_terminal([sys.executable, "-I", os.path.abspath(__file__)] + argv)
-    device = choose_device(tv, remember=bool(tv))
     if is_link:
         if vid and not read_json(YOUTUBE_FILE):
             print("Tip: `cast-to-tv pair CODE` plays YouTube links in the TV's own "

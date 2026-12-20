@@ -18,7 +18,7 @@
 | [witr](#witr)                                 | "Why is this running?" — trace a process, port, container or file to its origin | shell                          |
 | [ytui](#ytui)                                 | Search YouTube and play in your local player                                    | `desktopApps`                  |
 | [jtui](#jtui)                                 | Browse Jellyfin and play in your local player                                   | `desktopApps`                  |
-| [cast-to-tv](#cast-to-tv)                     | Cast a file or link to a TV (go2tv, the TV's YouTube app)                       | `desktopApps`                  |
+| [cast-to-tv](#cast-to-tv)                     | Cast a file or link to a TV (go2tv, its YouTube app) or a phone (KDE Connect)   | `desktopApps`                  |
 | [fcitx5-lotus](#fcitx5-lotus)                 | Vietnamese input method for fcitx5                                              | `fcitx5-lotus`, `fcitx5Config` |
 | [schnelle-umlaute](#schnelle-umlaute)         | German umlauts with a hold-letter + Space gesture                               | `fcitx5Config`                 |
 | [actual-budget](#actual-budget)               | Local-first personal finance app (AppImage)                                     | profiles                       |
@@ -95,7 +95,7 @@ A k9s-style TUI to create, attach, edit and tear down isolated OpenCode / Claude
 
 ## cast-to-tv
 
-nixbook's own glue, `customPkgs/cast-to-tv/cast.py`, with no casting code of its own: it finds the TVs (SSDP), sends YouTube links to the TV's YouTube app through YouTube's Lounge API ([pyytlounge](https://github.com/FabioGNR/pyytlounge)) and everything else to [go2tv](https://github.com/alexballas/go2tv) (DLNA and Chromecast, wrapped with ffmpeg and given a launcher entry, `passthru.go2tv`). mpv's `C` key calls it. See [Cast to a TV](/user/applications#cast-to-a-tv).
+nixbook's own glue, `customPkgs/cast-to-tv/cast.py`, with no casting code of its own: it finds the TVs (SSDP), sends YouTube links to the TV's YouTube app through YouTube's Lounge API ([pyytlounge](https://github.com/FabioGNR/pyytlounge)) and everything else to [go2tv](https://github.com/alexballas/go2tv) (DLNA and Chromecast, wrapped with ffmpeg and given a launcher entry, `passthru.go2tv`); to a phone, KDE Connect's share (`kdeconnect-cli --share`), a local file through a small private HTTP server of its own. mpv's `C` key calls it. See [Cast to a TV or phone](/user/applications#cast-to-a-tv-or-phone).
 
 ## fcitx5-lotus
 

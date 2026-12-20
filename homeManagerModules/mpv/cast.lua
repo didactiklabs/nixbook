@@ -1,9 +1,10 @@
--- Cast what plays to the TV (cast-to-tv: the TV's YouTube app for a
--- YouTube link, go2tv for the rest), from the current position, with the
--- external subtitle shown if there is one; mpv pauses.
+-- Cast what plays to the TV or the phone (cast-to-tv: the TV's YouTube app
+-- for a YouTube link, go2tv for the rest; a phone through KDE Connect),
+-- from the current position, with the external subtitle shown if there is
+-- one; mpv pauses.
 --   C, `script-message cast-to-tv`: to the chosen TV (the one found when
 --     none was chosen yet)
---   `script-message cast-menu`: the TVs found on the network, in a menu;
+--   `script-message cast-menu`: the TVs and phones found, in a menu;
 --     the one picked is remembered and gets the video
 -- modernx's cast button sends both (click, right click) and shows the
 -- chosen TV's name from user-data/cast {tv}.
@@ -58,7 +59,7 @@ local function cast(tv)
 end
 
 local function menu()
-    mp.osd_message("Looking for TVs…", 5)
+    mp.osd_message("Looking for TVs and phones…", 5)
     mp.command_native_async({
         name = "subprocess",
         args = { "cast-to-tv", "list", "--json" },
@@ -68,12 +69,12 @@ local function menu()
         mp.osd_message("")
         local found = ok and res.status == 0 and utils.parse_json(res.stdout or "") or nil
         if not found or #found == 0 then
-            mp.osd_message("No TV found on this network", 3)
+            mp.osd_message("No TV or phone found", 3)
             return
         end
         local items, default = {}, 1
         for i, d in ipairs(found) do
-            local kind = d.kind == "chromecast" and "Chromecast" or "smart TV"
+            local kind = ({ chromecast = "Chromecast", phone = "phone, KDE Connect" })[d.kind] or "smart TV"
             items[i] = d.name .. "  (" .. kind .. ")" .. (d.chosen and "  ✓" or "")
             if d.chosen then
                 default = i
