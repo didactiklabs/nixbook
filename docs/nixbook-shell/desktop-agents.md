@@ -478,7 +478,7 @@ The script runs in a sandbox (bubblewrap): nothing of the machine but the Nix
 store, no network, no home, no session; its only way out is the desktop
 server, through `tools.<name>(…)` (the desktop tools) and
 `servers.<name>.<tool>(…)` (every other MCP server DAI has: YouTube Music,
-Jellyfin, Seerr, SparkyFitness, the phone…, exactly as the chat has them:
+Jellyfin, Seerr, SparkyFitness, Dawarich, AirTrail, the phone…, exactly as the chat has them:
 those you switched off in **Apps it can use** aren't there, and each gets the
 settings the chat gives it). It finds what there is by itself, without a
 round trip per tool: `tools.catalog()`, `servers.list()`,

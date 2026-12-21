@@ -221,6 +221,17 @@ An MCP server and widget helper (0.1.0, stdlib Python, source in `customPkgs/spa
 
 The server is `SPARKYFITNESS_URL`, else the address `credentials save` kept (`$XDG_STATE_HOME/sparkyfitness-mcp/login.json`); the key `SPARKYFITNESS_API_KEY`, else the file `SPARKYFITNESS_API_KEY_FILE` names, else the keyring (`service=sparkyfitness-mcp`), sent as a bearer token and never printed, logged or put in a tool result. The package's install check runs the relay, the credentials and the summary against a fake SparkyFitness.
 
+## travel-mcp
+
+Two MCP servers from one source (0.1.0, stdlib Python, `customPkgs/travel-mcp/`): **`dawarich-mcp`** for a self-hosted [Dawarich](https://github.com/Freika/dawarich) (location history) and **`airtrail-mcp`** for a self-hosted [AirTrail](https://github.com/johanohly/AirTrail) (flight log). Installed by `nixbookShellConfig` (`travelMcp.enable`, on by default) for [DAI](../nixbook-shell/dawarich-airtrail), not on the PATH; neither is used until its switch in **Settings → Apps & accounts** is on.
+
+- **airtrail-mcp** relays AirTrail's own MCP endpoint (`/api/mcp`), which reads and writes everything, without its `airtrail_` prefix. It adds `edit_flight` and `edit_share`, which read the record, change what is given and send it back whole: AirTrail's `update_*` empty what isn't sent.
+- **dawarich-mcp** relays Dawarich's own endpoint (`/api/v1/mcp`, five tools that only read) and adds about 70 tools over its REST API: points, tracks and their modes of transport, visits, places, trips, notes, statistics and digests, imports (a GPX, KML, GeoJSON, FIT… file of your home), photos, webhooks, settings.
+- Both have `api_get`, `api_write` and `api_delete` for the endpoints without a tool of their own. Accounts, sign-ins, roles and billing are refused, and so are the addresses and keys of the other servers in Dawarich's settings.
+- **The CLI**: `configured`, `credentials status|save URL|test URL|forget` (the key on stdin, checked on the server first), `tools`, `call TOOL [JSON]`.
+
+The server is `DAWARICH_URL` / `AIRTRAIL_URL`, else the address `credentials save` kept (`$XDG_STATE_HOME/<name>-mcp/login.json`); the key `DAWARICH_API_KEY` / `AIRTRAIL_API_KEY`, else the file `…_API_KEY_FILE` names, else the keyring (`service=dawarich-mcp`, `service=airtrail-mcp`). It is sent as a bearer token, never follows a redirect, and is never printed, logged or put in a tool result. The package's install check runs both against fake servers.
+
 ## moonfin
 
 [Moonfin](https://github.com/Moonfin-Client/Moonfin-Core), a Jellyfin & Emby media client, packaged from its release AppImage (installed on every profile, kept opaque in niri and sway).

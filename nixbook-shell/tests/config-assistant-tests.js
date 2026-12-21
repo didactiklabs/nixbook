@@ -187,6 +187,11 @@ check(
   "DAI có thấy cửa sổ riêng tư của tôi không",
   howTos.privateWindowsIncognito,
 );
+check("how do I connect Dawarich", howTos.dawarichAirtrail);
+check("can DAI tell where I was last week", howTos.dawarichAirtrail);
+check("comment ajouter mes vols dans AirTrail", howTos.dawarichAirtrail);
+check("wie nutze ich meinen Standortverlauf", howTos.dawarichAirtrail);
+check("làm sao dùng lịch sử vị trí", howTos.dawarichAirtrail);
 check("comment fonctionne la mémoire", howTos.desktopMemory);
 check("wie funktioniert das Gedächtnis", howTos.desktopMemory);
 

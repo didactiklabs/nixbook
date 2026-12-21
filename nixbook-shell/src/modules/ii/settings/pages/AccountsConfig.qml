@@ -444,6 +444,112 @@ ContentPage {
             }
         }
 
+        // Dawarich: a self-hosted server as DAI's tools (dawarich-mcp). Its
+        // address is a setting (dawarich.url), its API key in the keyring.
+        ContentSection {
+            icon: "location_on"
+            shape: MaterialShape.Shape.Cookie6Sided
+            title: Translation.tr("Dawarich")
+            shown: Ai.assistantMcpServers.dawarich !== undefined
+
+            GroupedList {
+                ConfigSwitch {
+                    configKey: "dawarich.enable"
+                    enabled: !nixManaged
+                    buttonIcon: "location_on"
+                    text: Translation.tr("Let DAI use Dawarich")
+                    checked: Config.options.dawarich.enable
+                    onCheckedChanged: {
+                        Config.options.dawarich.enable = checked;
+                    }
+                }
+                ConfigTextArea {
+                    id: dawarichUrl
+                    configKey: "dawarich.url"
+                    shown: Config.options.dawarich.enable
+                    enabled: !nixManaged
+                    Layout.fillWidth: true
+                    fieldWidth: 320
+                    buttonIcon: "dns"
+                    text: Translation.tr("Dawarich address")
+                    placeholderText: "https://dawarich.example.org"
+                    value: Config.options.dawarich.url
+                    readonly property string typed: dawarichUrl.value.trim().replace(/\/+$/, "")
+                    Connections {
+                        target: dawarichUrl.textArea
+                        function onEditingFinished() {
+                            if (!dawarichUrl.nixManaged) Config.options.dawarich.url = dawarichUrl.typed;
+                        }
+                    }
+                }
+            }
+
+            McpServerAccount {
+                Layout.fillWidth: true
+                visible: Config.options.dawarich.enable
+                server: "dawarich"
+                title: "Dawarich"
+                url: dawarichUrl.typed
+                onAccepted: url => {
+                    if (!dawarichUrl.nixManaged) Config.options.dawarich.url = url;
+                }
+                hint: Translation.tr("Copy your API key from your account page in Dawarich. DAI can then tell you where you were, and add or correct visits, places, trips and notes; it asks you before deleting anything.")
+            }
+        }
+
+        // AirTrail: a self-hosted server as DAI's tools (airtrail-mcp). Its
+        // address is a setting (airtrail.url), its API key in the keyring.
+        ContentSection {
+            icon: "flight"
+            shape: MaterialShape.Shape.Cookie7Sided
+            title: Translation.tr("AirTrail")
+            shown: Ai.assistantMcpServers.airtrail !== undefined
+
+            GroupedList {
+                ConfigSwitch {
+                    configKey: "airtrail.enable"
+                    enabled: !nixManaged
+                    buttonIcon: "flight"
+                    text: Translation.tr("Let DAI use AirTrail")
+                    checked: Config.options.airtrail.enable
+                    onCheckedChanged: {
+                        Config.options.airtrail.enable = checked;
+                    }
+                }
+                ConfigTextArea {
+                    id: airtrailUrl
+                    configKey: "airtrail.url"
+                    shown: Config.options.airtrail.enable
+                    enabled: !nixManaged
+                    Layout.fillWidth: true
+                    fieldWidth: 320
+                    buttonIcon: "dns"
+                    text: Translation.tr("AirTrail address")
+                    placeholderText: "https://airtrail.example.org"
+                    value: Config.options.airtrail.url
+                    readonly property string typed: airtrailUrl.value.trim().replace(/\/+$/, "")
+                    Connections {
+                        target: airtrailUrl.textArea
+                        function onEditingFinished() {
+                            if (!airtrailUrl.nixManaged) Config.options.airtrail.url = airtrailUrl.typed;
+                        }
+                    }
+                }
+            }
+
+            McpServerAccount {
+                Layout.fillWidth: true
+                visible: Config.options.airtrail.enable
+                server: "airtrail"
+                title: "AirTrail"
+                url: airtrailUrl.typed
+                onAccepted: url => {
+                    if (!airtrailUrl.nixManaged) Config.options.airtrail.url = url;
+                }
+                hint: Translation.tr("Make a key in AirTrail: Settings > Security > API Keys, with full access so DAI can add and correct flights (a read-only one lets it look). It asks you before deleting anything.")
+            }
+        }
+
         // YouTube Music in the background (services/YouTubeMusic.qml): no AI,
         // signed in with a browser's YouTube session; Last.fm scrobbling.
         ContentSection {

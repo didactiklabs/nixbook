@@ -232,6 +232,12 @@ ROUTINE_AGENT_GROUPS = "observe,windows,shell"
 ROUTINE_EVENT_FIELDS = ("event", "app", "name", "percent", "ext", "at", "minutes", "times", "matched")
 
 
+# The assistant's servers with a switch of their own in the shell's settings
+# (Ai.qml's switchedMcpServers).
+SWITCHED_SERVERS = {"sparkyfitness": "sparkyFitness.enable", "dawarich": "dawarich.enable",
+                    "airtrail": "airtrail.enable"}
+
+
 def assistant_servers():
     """The side panel's MCP servers ({name: {command, args, env}}): what a
     routine or a script may use beside the desktop. The shell publishes them
@@ -268,9 +274,8 @@ def assistant_servers():
             off = set(((json.load(f).get("ai") or {}).get("claudeCode") or {}).get("mcpServersOff") or [])
     except (OSError, ValueError, AttributeError):
         off = set()
-    # SparkyFitness only while turned on (as the chat).
-    if not shell_setting("sparkyFitness.enable", False):
-        off.add("sparkyfitness")
+    # Those with a switch of their own only while it is on (as the chat).
+    off |= {name for name, key in SWITCHED_SERVERS.items() if not shell_setting(key, False)}
     return {k: v for k, v in servers.items() if isinstance(v, dict) and v.get("command") and k not in off}
 
 

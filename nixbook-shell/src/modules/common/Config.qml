@@ -1288,6 +1288,19 @@ Singleton {
                 property string url: ""
             }
 
+            // Dawarich (location history) and AirTrail (flight log), the
+            // user's self-hosted servers, as DAI's tools (dawarich-mcp,
+            // airtrail-mcp). Off: not offered to it. Their API keys are in
+            // the keyring (Settings > Apps & accounts), never here.
+            property JsonObject dawarich: JsonObject {
+                property bool enable: false
+                property string url: "https://dawarich.rpcu.io"
+            }
+            property JsonObject airtrail: JsonObject {
+                property bool enable: false
+                property string url: "https://airtrail.rpcu.io"
+            }
+
             property JsonObject keep: JsonObject {
                 // The notes' sync with Google Keep (services/KeepSync.qml).
                 property bool enable: true // The sync on its own, every refreshMinutes

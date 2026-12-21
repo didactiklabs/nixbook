@@ -1899,9 +1899,9 @@ ContentPage {
                     spacing: 2
                     Repeater {
                         id: serverRows
-                        // SparkyFitness only once turned on (Apps & accounts).
+                        // Those with their own switch (Apps & accounts) once it is on.
                         model: Object.keys(Ai.assistantMcpServers)
-                            .filter(n => n !== "sparkyfitness" || (Config.options.sparkyFitness?.enable ?? false)).sort()
+                            .filter(n => Ai.switchedMcpServers[n]?.on ?? true).sort()
                         delegate: Rectangle {
                             id: serverRow
                             required property string modelData
@@ -1927,6 +1927,8 @@ ContentPage {
                                     jellyfin: ["movie", Translation.tr("Jellyfin: your films, series and music; play them")],
                                     seerr: ["video_library", Translation.tr("Seerr: request films and series, follow requests")],
                                     sparkyfitness: ["fitness_center", Translation.tr("SparkyFitness: food, macros, workouts, water")],
+                                    dawarich: ["location_on", Translation.tr("Dawarich: where you have been, places and trips")],
+                                    airtrail: ["flight", Translation.tr("AirTrail: your flights")],
                                     phone: ["smartphone", Translation.tr("Phone (KDE Connect): send texts, share links, ring it")]
                                 })[serverRow.modelData] ?? ["extension", serverRow.modelData]
                                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 8 }

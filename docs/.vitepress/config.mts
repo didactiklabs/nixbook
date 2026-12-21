@@ -166,6 +166,7 @@ export default defineConfig({
           { text: 'Smart clipboard', link: '/nixbook-shell/smart-clipboard' },
           { text: 'Anki', link: '/nixbook-shell/anki' },
           { text: 'SparkyFitness', link: '/nixbook-shell/sparkyfitness' },
+          { text: 'Dawarich & AirTrail', link: '/nixbook-shell/dawarich-airtrail' },
           { text: 'Learning Japanese', link: '/nixbook-shell/japanese' },
           { text: 'Teaching Japanese: the research', link: '/nixbook-shell/japanese-research' },
           { text: 'Fixes it makes itself', link: '/nixbook-shell/self-improve' },

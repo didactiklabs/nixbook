@@ -129,7 +129,7 @@ TRUST_CLASSES_MAX = 500
 TRUST_ASK_TIMEOUT = 120
 TRUST_CLASS = r"[\w.:@+-]{1,200}"
 TRUST_NEVER = re.compile(r"(^|_)(delete|send|sms|reply|pay|payment|buy|purchase|checkout|credentials|merge|"
-                         r"resolve_duplicates|wipe|purge)", re.I)
+                         r"resolve_duplicates|wipe|purge|api_write)", re.I)
 TRUST_NEVER_ACTION = re.compile(r"^(delete|send|reply|react|pay|purchase|merge|purge|credentials)", re.I)
 TRUST_DOWN = {"silent": "tell", "tell": "ask", "ask": "ask"}
 # The tools that both read and write say which with their `action`: these
@@ -144,7 +144,7 @@ TRUST_READ_NAME = re.compile(r"^(list|get|search|find|show|status|read|query|fet
                              r"details?|show|read|lookup)$|^(item|details|sessions|trending)$", re.I)
 TRUST_RISKY_TOOL = re.compile(r"(^|_)(delete|remove|empty_trash|purge|wipe|clear|merge|resolve_duplicates|"
                               r"credentials|send|sms|reply|connect_with|partner|uninstall|format|buy|pay|purchase|cancel|decline|"
-                              r"order)", re.I)
+                              r"order|api_write|(create|update|edit)_(share|webhook))", re.I)
 TRUST_RISKY_ACTION = re.compile(r"^(delete|remove|clear|purge|empty|reply|send|react)", re.I)
 TRUST_HARMLESS_TOOL = re.compile(r"(queue|playlist|playback|volume|seek|repeat|shuffle)", re.I)
 TRUST_IPC_RISKY = re.compile(r"^(delete|remove|clear|purge|empty|reply|send|react|invoke|forget|wipe)", re.I)

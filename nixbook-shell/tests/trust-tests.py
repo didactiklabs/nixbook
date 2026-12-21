@@ -61,6 +61,16 @@ for i in range(3):
     r = []; t = threading.Thread(target=post, args=("mcp__seerr__decline_request", {"id": i}, r)); t.start()
     a = lines.get(timeout=5); send({"approvalAnswer": a["approval"]["id"], "allow": True}); t.join(10)
 check("suggest after 3", list(lines.get(timeout=5).keys()), ["trustSuggest"])
+# 10. another server's writes: said, those that share, send out or go
+# through its general API asked
+check("a write passes", call("mcp__dawarich__edit_visit", {"id": 1}), {})
+check("and is told", list(lines.get(timeout=5).keys()), ["told"])
+for name in ("dawarich__create_webhook", "airtrail__create_share", "airtrail__edit_share", "dawarich__api_write", "dawarich__merge_visits"):
+    r = []; t = threading.Thread(target=post, args=("mcp__" + name, {"id": 1}, r)); t.start()
+    a = lines.get(timeout=5); check(name + " asked", list(a.keys()), ["approval"])
+    if "approval" in a:
+        send({"approvalAnswer": a["approval"]["id"], "allow": False})
+    t.join(10)
 p.kill()
 shutil.rmtree(home, ignore_errors=True)
 sys.exit(1 if failed else 0)
