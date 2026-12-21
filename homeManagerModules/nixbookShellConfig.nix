@@ -110,8 +110,21 @@ let
   # subtitle streams go to mpv in user-data/jellyfin-tracks and a pick comes
   # back as "nixbook-jellyfin-track audio|sub <index>": mpv/tracks.lua's menu
   # lists what the web page lists, external subtitles included.
+  # Its client library is patched too (jellyfin-apiclient-keep-login.patch):
+  # a server that answered 503 while it restarted made it drop the login from
+  # memory, and this computer was no longer a player ("Play" on Jellyfin's
+  # page stayed in the browser) until the service was restarted.
   shim = pkgs.jellyfin-mpv-shim.overridePythonAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./nixbookShellConfig/jellyfin-mpv-shim-quality.patch ];
+    dependencies = map (
+      dep:
+      if dep.pname or "" == "jellyfin-apiclient-python" then
+        dep.overridePythonAttrs (o: {
+          patches = (o.patches or [ ]) ++ [ ./nixbookShellConfig/jellyfin-apiclient-keep-login.patch ];
+        })
+      else
+        dep
+    ) old.dependencies;
   });
   shimDir = "${config.xdg.configHome}/jellyfin-mpv-shim";
   mpvExe =
