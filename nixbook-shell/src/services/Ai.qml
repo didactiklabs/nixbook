@@ -780,9 +780,16 @@ Singleton {
         if (url.length > 0) env.SPARKYFITNESS_URL = url;
         return env;
     }
+    // The servers with a switch of their own in Settings > Apps & accounts:
+    // never offered to DAI while it is off.
+    readonly property var switchedMcpServers: ({
+        sparkyfitness: { on: Config.options.sparkyFitness?.enable ?? false, env: root.sparkyFitnessEnv },
+        dawarich: { on: Config.options.dawarich?.enable ?? false, env: { DAWARICH_URL: Config.options.dawarich?.url ?? "" } },
+        airtrail: { on: Config.options.airtrail?.enable ?? false, env: { AIRTRAIL_URL: Config.options.airtrail?.url ?? "" } }
+    })
     // The other MCP servers as the chat starts them: those turned off in
-    // Settings left out (ai.claudeCode.mcpServersOff; SparkyFitness without
-    // its own switch), each with the environment its settings give (the key
+    // Settings left out (ai.claudeCode.mcpServersOff, switchedMcpServers),
+    // each with the environment its settings give (the key
     // itself each server reads from the keyring, so it never reaches a
     // command line). Also published for the desktop server's code mode and
     // routines (assistant-servers.json), so a script reaches exactly what the
@@ -800,10 +807,10 @@ Singleton {
         withEnv("immich", root.immichEnv);
         withEnv("jellyfin", root.jellyfinEnv);
         withEnv("seerr", root.seerrEnv);
-        // SparkyFitness only while turned on in Settings > Apps & accounts.
-        if (out.sparkyfitness && !(Config.options.sparkyFitness?.enable ?? false))
-            delete out.sparkyfitness;
-        withEnv("sparkyfitness", root.sparkyFitnessEnv);
+        for (const name of Object.keys(root.switchedMcpServers)) {
+            if (root.switchedMcpServers[name].on) withEnv(name, root.switchedMcpServers[name].env);
+            else delete out[name];
+        }
         // The phone's texts, notifications and contacts only with
         // ai.phone.readMessages; sending needs no switch.
         withEnv("phone", { KDECONNECT_MCP_READ: Config.options.ai.phone.readMessages ? "1" : "0" });
@@ -978,6 +985,12 @@ Singleton {
                 : "")
             + (extraServers.sparkyfitness
                 ? " The sparkyfitness tools are the user's own fitness tracker (food and macros, workouts, water, weight): log what they say they ate or trained, for today unless they name a day, a whole gym session in one log_workout call; what they eat and weigh is theirs, say it to them only."
+                : "")
+            + (extraServers.dawarich
+                ? " The dawarich tools are the user's own location history (where they were: visits, places, trips, tracks, points): read a period with get_timeline or list_visits, points only when you need them. Where they are and have been is theirs: say it to them only, never in a search, a message or another app unless they ask."
+                : "")
+            + (extraServers.airtrail
+                ? " The airtrail tools are the user's flight log: look up the airports, airline and aircraft for their ids before create_flight, and change a flight with edit_flight, never update_flight."
                 : "")
             + (extraServers.jellyfin
                 ? " The jellyfin tools are the user's Jellyfin library and its players: to watch or listen to something from it, search then play (it plays fullscreen in mpv on this computer, the only player you can use: not Moonfin, a TV or a browser)."

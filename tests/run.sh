@@ -10,7 +10,8 @@
 #                                      the Google Keep sync of the notes,
 #                                      nixbook-improve against a local repository,
 #                                      jellyfin-mcp against a fake Jellyfin,
-#                                      sparkyfitness-mcp against a fake SparkyFitness)
+#                                      sparkyfitness-mcp against a fake SparkyFitness,
+#                                      dawarich-mcp and airtrail-mcp against fake servers)
 #   tests/run.sh iso                   the installer ISO evaluates
 #   tests/run.sh docs                  docs/MODULES.md lists the modules' current options
 #   tests/run.sh darwin [NAME...]      the macOS machines (darwin.nix) evaluate, on Linux
@@ -169,6 +170,8 @@ cmd_shell() {
   bash customPkgs/jellyfin-mcp/tests/test.sh || failed=1
   section "sparkyfitness-mcp (customPkgs) against a fake SparkyFitness"
   bash customPkgs/sparkyfitness-mcp/tests/test.sh || failed=1
+  section "dawarich-mcp and airtrail-mcp (customPkgs/travel-mcp) against fake servers"
+  bash customPkgs/travel-mcp/tests/test.sh || failed=1
   section "nixbook-shell accounts backend (nixbook-accounts)"
   local accounts
   accounts=$(nix-build --no-out-link -E '(import ./nixbook-shell { }).package.passthru.accounts' 2> >(annotate >&2)) &&

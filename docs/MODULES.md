@@ -502,7 +502,7 @@ Whether to enable essential CLI utilities for day-to-day shell work. Installs li
 - **Type:** `boolean`
 - **Default:** `false`
 
-Whether to enable a curated set of GUI desktop applications. Installs and configures: Documents / media viewers: - zathura — lightweight keyboard-driven PDF viewer - imv — minimal Wayland image viewer (set as default for images) Office: - libreoffice — office suite (Writer, Calc, Impress, Draw…) Learning: - anki — flashcards (with Review Heatmap; AnkiConnect and nixbook-shell's add-on where nixbook-shell runs) Communication & entertainment: - meru — Gmail as a desktop app (mailto: links; Gmail links from Zen open in it) - vesktop — custom Discord client (Vencord-patched) - spotify — music streaming client Creation & recording: - obs-studio — screen/audio recording and streaming - pinta — simple Paint-like image editor Display management: - wdisplays — Wayland display arrangement GUI (arandr equivalent) Browser: - firefox — set as default for http/https/text/html MIME types File management (dolphinConfig.nix, active when this is enabled): - dolphin + dolphin-plugins, ark, kio-admin, ffmpegthumbs, kpeople, kservice, ntfs3g, gparted Media playback (mpvConfig.nix, active when this is enabled): - mpv with thumbfast, mpris, and modernx scripts - yt-dlp (YouTube/media downloader) - ytui (YouTube TUI), jtui (JSON viewer TUI)
+Whether to enable a curated set of GUI desktop applications. Installs and configures: Documents / media viewers: - zathura — lightweight keyboard-driven PDF viewer - imv — minimal Wayland image viewer (set as default for images) Office: - libreoffice — office suite (Writer, Calc, Impress, Draw…) Learning: - anki — flashcards (with Review Heatmap; AnkiConnect and nixbook-shell's add-on where nixbook-shell runs) Communication & entertainment: - meru — Gmail as a desktop app (mailto: links; Gmail links from Zen open in it) - vesktop — custom Discord client (Vencord-patched) - spotify — music streaming client Creation & recording: - obs-studio — screen/audio recording and streaming - pinta — simple Paint-like image editor Casting to a TV (Linux): - cast-to-tv — a file or link to the TV (mpv's C key): YouTube links to the TV's own YouTube app, the rest through go2tv - go2tv — DLNA smart TVs and Chromecasts (window and CLI) - gnome-network-displays — the screen over Miracast/Chromecast Display management: - wdisplays — Wayland display arrangement GUI (arandr equivalent) Browser: - firefox — set as default for http/https/text/html MIME types File management (dolphinConfig.nix, active when this is enabled): - dolphin + dolphin-plugins, ark, kio-admin, ffmpegthumbs, kpeople, kservice, ntfs3g, gparted Media playback (mpvConfig.nix, active when this is enabled): - mpv with thumbfast, mpris, and modernx scripts - yt-dlp (YouTube/media downloader) - ytui (YouTube TUI), jtui (JSON viewer TUI)
 
 ### `customHomeManagerModules.desktopApps.mpvUpscaleQuality`
 
@@ -831,16 +831,16 @@ Whether the Chromium/Electron apps nixbook installs (Vesktop with desktopApps; t
 ### `customHomeManagerModules.nixbookShellConfig.electronBridge.apps`
 
 - **Type:** `attribute set of string matching the pattern [a-z0-9][a-z0-9-]{0,31}`
-- **Default:** `{"actual-budget":"actual","meru":"gmail","pear-desktop":"youtube-music","slack":"slack","vesktop":"discord"}`
+- **Default:** `{"actual-budget":"actual","meru":"gmail","pear-desktop":"youtube-music","vesktop":"discord"}`
 
-The apps bridged, by the name of the binary nixbook wraps → the name agents know the app by (its target in `page_list`; `discord` has its own operations). Only the ones a machine installs through lib/electronA11y.nix are started so.
+The apps bridged, by the name of the binary nixbook wraps → the name agents know the app by (its target in `page_list`; `discord` has its own operations). Only the ones a machine installs through lib/electronA11y.nix are started so. Not Slack: since 4.53 it refuses to start with a remote-debugging flag on its own profile (its protection against programs reading your session).
 
 ### `customHomeManagerModules.nixbookShellConfig.electronBridge.enable`
 
 - **Type:** `boolean`
 - **Default:** `true`
 
-Whether the Electron apps of `apps` that nixbook wraps (Vesktop with desktopApps; the profiles' own, e.g. Slack, YouTube Music and Actual Budget) start through nixbook-shell's bridge (`nixbook-electron-app`, lib/electronA11y.nix): the app's DevTools protocol on a private pipe only the launcher holds, behind a socket only you can reach, so the desktop agents read and use its pages like Zen's tabs (desktop-mcp's `page_*` tools; Discord also through its own client, the `discord` tool: find, read, send, react), without the mouse or keyboard, its window in the background. Password managers are never bridged. Agents sending or reacting are always asked first. Automating your own account may break the app's terms (Discord's and Slack's forbid self-bots). An app started without the bridge (already running when this is first deployed, or started some other way) is caught by the `nixbook-electron-watch` user service: started less than 60 s ago, it is restarted through the bridge silently; otherwise you get a notification with "Restart with bridge" — an app in use or in a call is never closed on its own.
+Whether the Electron apps of `apps` that nixbook wraps (Vesktop with desktopApps; the profiles' own, e.g. YouTube Music, Actual Budget and Meru) start through nixbook-shell's bridge (`nixbook-electron-app`, lib/electronA11y.nix): the app's DevTools protocol on a private pipe only the launcher holds, behind a socket only you can reach, so the desktop agents read and use its pages like Zen's tabs (desktop-mcp's `page_*` tools; Discord also through its own client, the `discord` tool: find, read, send, react), without the mouse or keyboard, its window in the background. Password managers are never bridged. Agents sending or reacting are always asked first. Automating your own account may break the app's terms (Discord's and Slack's forbid self-bots). An app started without the bridge (already running when this is first deployed, or started some other way) is caught by the `nixbook-electron-watch` user service: started less than 60 s ago, it is restarted through the bridge silently; otherwise you get a notification with "Restart with bridge" — an app in use or in a call is never closed on its own.
 
 ### `customHomeManagerModules.nixbookShellConfig.enable`
 
@@ -904,6 +904,13 @@ Alias of {option}`programs.nixbook-shell.settings`.
 - **Default:** `true`
 
 Whether to install `customPkgs.sparkyfitness-mcp` for nixbook-shell: the user's self-hosted [SparkyFitness](https://github.com/CodeWithCJ/SparkyFitness) (calories, macros, workouts, water, weight…) as the Activity and Nutrition desktop widgets and as tools for the AI chat (every tool of the server's own MCP endpoint, relayed with the API key kept in the keyring). Nothing is used until it is turned on in Settings > Apps & accounts > SparkyFitness (the shell setting `sparkyFitness.enable`), with the server's address and an API key (SparkyFitness: Settings > API keys).
+
+### `customHomeManagerModules.nixbookShellConfig.travelMcp.enable`
+
+- **Type:** `boolean`
+- **Default:** `true`
+
+Whether to install `customPkgs.travel-mcp` for nixbook-shell's AI chat (DAI): the user's self-hosted [Dawarich](https://github.com/Freika/dawarich) (location history) and [AirTrail](https://github.com/johanohly/AirTrail) (flight log), read, added to, corrected and deleted from, with the API keys kept in the keyring. Neither is used until it is turned on in Settings > Apps & accounts (the shell settings `dawarich.enable` and `airtrail.enable`), with its address and an API key.
 
 ### `customHomeManagerModules.nixbookShellConfig.zenAgent.enable`
 

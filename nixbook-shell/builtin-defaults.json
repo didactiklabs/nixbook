@@ -135,6 +135,10 @@
       }
     }
   },
+  "airtrail": {
+    "enable": false,
+    "url": "https://airtrail.rpcu.io"
+  },
   "anki": {
     "deck": "",
     "enable": false,
@@ -646,6 +650,10 @@
   "custom": {
     "colorizeIcon": true,
     "distroIcon": "spark-symbolic"
+  },
+  "dawarich": {
+    "enable": false,
+    "url": "https://dawarich.rpcu.io"
   },
   "dock": {
     "enable": true,

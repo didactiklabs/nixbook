@@ -81,6 +81,13 @@ let
     # its address and an API key).
     // lib.optionalAttrs cfg.sparkyFitnessMcp.enable {
       sparkyfitness.command = lib.getExe pkgs.customPkgs.sparkyfitness-mcp;
+    }
+    # Dawarich and AirTrail (travelMcp.enable), offered to the chat only while
+    # the shell settings dawarich.enable / airtrail.enable are on (Settings >
+    # Apps & accounts: the address and an API key).
+    // lib.optionalAttrs cfg.travelMcp.enable {
+      dawarich.command = lib.getExe' pkgs.customPkgs.travel-mcp "dawarich-mcp";
+      airtrail.command = lib.getExe' pkgs.customPkgs.travel-mcp "airtrail-mcp";
     };
 
   # The Jellyfin player of this computer: jellyfin-mpv-shim, a cast target
@@ -369,6 +376,20 @@ in
       accounts > SparkyFitness (the shell setting `sparkyFitness.enable`),
       with the server's address and an API key (SparkyFitness: Settings >
       API keys).
+    '';
+  };
+
+  options.customHomeManagerModules.nixbookShellConfig.travelMcp.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = ''
+      Whether to install `customPkgs.travel-mcp` for nixbook-shell's AI chat
+      (DAI): the user's self-hosted [Dawarich](https://github.com/Freika/dawarich)
+      (location history) and [AirTrail](https://github.com/johanohly/AirTrail)
+      (flight log), read, added to, corrected and deleted from, with the API
+      keys kept in the keyring. Neither is used until it is turned on in
+      Settings > Apps & accounts (the shell settings `dawarich.enable` and
+      `airtrail.enable`), with its address and an API key.
     '';
   };
 
