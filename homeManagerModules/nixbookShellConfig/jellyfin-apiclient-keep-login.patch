@@ -1,0 +1,33 @@
+The saved login is kept when the server can't check it (503 while it starts):
+it was dropped from memory, and the player stayed signed out until restarted.
+
+--- a/jellyfin_apiclient_python/api.py
++++ b/jellyfin_apiclient_python/api.py
+@@ -1804,7 +1804,11 @@
+         headers["Authorization"] += f"{comma} Token=\"{server['AccessToken']}\""
+ 
+         response = self.send_request(server['address'], "system/info", headers=headers, session=session)
+-        return response.json() if response.status_code == 200 else {}
++        if response.status_code == 200:
++            return response.json()
++        # Only a 401 refuses the token ({}). Anything else (a 503 while the
++        # server starts, a proxy's 502) says nothing about it: None.
++        return {} if response.status_code == 401 else None
+ 
+     def get_public_info(self, server_address, session=None):
+         response = self.send_request(server_address, "system/info/public", session=session)
+--- a/jellyfin_apiclient_python/connection_manager.py
++++ b/jellyfin_apiclient_python/connection_manager.py
+@@ -355,8 +355,10 @@
+ 
+                 return self._after_connect_validated(server, credentials, system_info, False, options)
+ 
+-            server['UserId'] = None
+-            server['AccessToken'] = None
++            # Kept unless the server refused it: the next try signs in again.
++            if system_info is not None:
++                server['UserId'] = None
++                server['AccessToken'] = None
+             return { 'State': CONNECTION_STATE['Unavailable'] }
+ 
+         self._update_server_info(server, system_info)
