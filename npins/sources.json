@@ -347,9 +347,9 @@
       },
       "branch": "nixos-unstable",
       "submodules": false,
-      "revision": "0e38b80e89954d74990f056730ca713b6d95cdd6",
-      "url": "https://github.com/NixOS/nixpkgs/archive/0e38b80e89954d74990f056730ca713b6d95cdd6.tar.gz",
-      "hash": "sha256-9v7b6pvlx1WyNgmmyRbquy/NZUev21epOQBK3x6jFUM="
+      "revision": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+      "url": "https://github.com/NixOS/nixpkgs/archive/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6.tar.gz",
+      "hash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE="
     },
     "nixvim": {
       "type": "Git",
