@@ -205,9 +205,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "e101d9a9c6366e12006d2e540d8491b6396fe568",
-      "url": "https://github.com/nix-community/home-manager/archive/e101d9a9c6366e12006d2e540d8491b6396fe568.tar.gz",
-      "hash": "sha256-thQ5ByiHf5zinfMJowaRq2KdJ9BIi/bqYUQ6l2/ZwkY="
+      "revision": "85679df5b9599b65f9585b2cd0a763839bc3b5e5",
+      "url": "https://github.com/nix-community/home-manager/archive/85679df5b9599b65f9585b2cd0a763839bc3b5e5.tar.gz",
+      "hash": "sha256-2V/4Rjnoj03zHPd8u4Y1iREXmCli9cF/SktcbP6Ge4I="
     },
     "jtui": {
       "type": "GitRelease",
