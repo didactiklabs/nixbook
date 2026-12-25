@@ -452,6 +452,12 @@
       "url": "https://github.com/oxalica/rust-overlay/archive/eb3ba250edb172dd250eb0665c8e46b39f6a7e8d.tar.gz",
       "hash": "sha256-8nGcDiriZBI7ROvf+UuLGXMeDtNvRxAADfAHt90TKMo="
     },
+    "rusty-teams": {
+      "type": "Url",
+      "url": "https://github.com/danieldaeschle/rusty-teams/releases/download/v0.12.0/rusty-teams-0.12.0-linux-x86_64.deb",
+      "unpack": false,
+      "hash": "sha256-/1Dejlxg5od3K+eoKGx9oeWundCEPyG9/IIbrrb4LJY="
+    },
     "schnelle-umlaute": {
       "type": "Git",
       "repository": {
