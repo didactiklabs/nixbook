@@ -52,7 +52,7 @@ Replies stream in, each tool call shows with its result in a collapsible block, 
 
 - It drives the desktop through the [desktop control tools](./desktop-agents) — with their guardrails, the pause button and the memory.
 - It remembers what you tell it about your life across conversations — the [personal memory](./desktop-agents#personal-memory): one short entry per subject, and only the entries about what you're talking about come with your message.
-- It gets the MCP servers of `assistant.mcpServers` and only the built-in tools in `ai.claudeCode.allowedTools` (web search and fetch). **Running commands is refused.**
+- It gets the MCP servers of `assistant.mcpServers`, those you add ([MCP servers](#mcp-servers)), and only the built-in tools in `ai.claudeCode.allowedTools` (web search and fetch). **Running commands is refused.**
 - **It reads none of your files** unless you allow it: _Folders AI agents may read_ (`ai.allowedFolders`, none by default) become read-only working directories, and a file attached to a message is readable on its own.
 - **It writes files only where you let it**: in _Folders AI agents may write_ (`ai.writableFolders`, none by default) it can create and edit files; anywhere else is refused.
 - It runs in an empty directory of its own, without your `~/.claude` settings, so permission rules from your own Claude Code sessions don't apply.
@@ -61,6 +61,49 @@ Replies stream in, each tool call shows with its result in a collapsible block, 
 - **Use your claude.ai connectors** (`ai.claudeCode.connectors`, off by default) gives it the connectors of your Claude account (Gmail, Calendar, Drive…) and your Claude Code plugins: those installed and enabled for you (`claude plugin install`, e.g. Hunter) and those enabled on claude.ai (Claude Code's synced copy in `~/.claude/plugins/synced`), found each time it starts, since the panel leaves your own Claude Code settings out. Each connector has its own switch under it (`ai.claudeCode.connectorsOff`): a connector's tool names are sent with every message whether DAI uses them or not (three large ones measured at 12,500 tokens per conversation), so turn off the ones DAI doesn't need; they stay connected on claude.ai. Installing, enabling or disabling one reaches the panel when its DAI starts again (**Reload connectors**); for the claude.ai ones, your own Claude Code sessions keep the synced copy up to date (about every 10 minutes while one is in use): a plugin added or removed on claude.ai reaches the panel once one of them has synced and the panel's DAI starts again (**Reload connectors**). They are listed again each time the panel opens, and a connector Claude Code finds that the chat didn't know of yet (added on claude.ai with the panel open) is allowed on the spot: DAI starts again on the same message. **Reload connectors** (or `nixbook-shell ipc call ai reloadConnectors`) restarts it by hand, keeping the conversation; use it after signing in to a connector on claude.ai (Claude Code would otherwise skip a connector that needed signing in for 4 hours).
 
 With a model selected, the configuration facts become reference for the model: it answers with its own knowledge too, and says when it isn't sure. `ai.includeSystemContext` (on by default; Settings → Assistant → AI chat) controls whether the machine context is sent.
+
+## MCP servers
+
+Settings > AI assistant > Assistant > **MCP servers** gives DAI the tools of
+other apps and services. Click a well-known one (Notion, Linear, GitHub,
+GitLab, Jira & Confluence, Todoist, Airtable, Canva, Sentry, Cloudflare,
+Context7, DeepWiki) or paste what a server's page gives, then **Add**:
+
+- its address: `https://mcp.example.com/mcp`;
+- its command: `npx -y some-mcp-server`, with `NAME=value` before it for its environment;
+- a `claude mcp add …` line;
+- its JSON configuration (`mcpServers`, VS Code's `servers`, or one server alone).
+
+It is tried at once, and the card says what is left to do:
+
+- **Sign in**: the browser opens on the service's own page, and the card turns
+  ready once you are back. **Open the page again** and **Copy link** are there
+  when the wrong browser or account opened, **Cancel** to stop.
+- **API key**: a field for it. GitHub works this way: **Make a token** opens the
+  page where you create one. **Use my own OAuth app** takes a client ID and
+  secret you registered on the service's site instead.
+- **Blanks**: a field for each value the pasted configuration left empty (`<your key>`, `YOUR_API_KEY`).
+
+Each server has its switch, **Test**, **Sign out** and **Remove**. The same
+server can be there twice, for two accounts, when the pasted configuration
+names them differently.
+
+Keys, sign-ins, headers and environment values are kept in your keyring; the
+list of servers, without them, is in
+`~/.local/state/nixbook-shell/mcp-servers.json`. DAI never holds a key: it
+starts `nixbook-mcp serve NAME`, which adds the sign-in to each request and
+renews it. When a sign-in ends for good, DAI says so and the card shows
+**Sign in** again. The private details mask and the trust ladder apply to these
+servers as to the others. A server given as a command is a program that runs as
+you on this computer, so add only ones you trust; its program (`npx`, `uvx`…)
+must be installed. An agent can't add or sign in to a server itself.
+
+Only DAI (its chat, its scripts and its routines) gets these servers, not your
+own Claude Code. The older SSE-only transport isn't supported; an address
+ending in `/sse` is tried on `/mcp`. Servers set in Nix
+(`programs.nixbook-shell.assistant.mcpServers`) stay under **Apps it can use**.
+
+In a terminal: `nixbook-mcp list`, `test NAME`, `login NAME`, `logout NAME`, `remove NAME`.
 
 ## Private details
 

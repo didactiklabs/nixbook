@@ -736,11 +736,13 @@ Singleton {
         return prompt;
     }
 
-    // Claude's other MCP servers (Home Manager assistant.mcpServers, e.g.
-    // mcp-nixos), in Claude Code's mcpServers format; "desktop" is ours.
+    // Claude's other MCP servers, in Claude Code's mcpServers format;
+    // "desktop" is ours: Nix's (Home Manager assistant.mcpServers, e.g.
+    // mcp-nixos), and those the user added in Settings (McpServers.qml).
     // Only this chat gets them (Claude Code runs with --strict-mcp-config),
     // never the user's own Claude Code or other agents.
-    property var assistantMcpServers: ({})
+    property var nixMcpServers: ({})
+    readonly property var assistantMcpServers: Object.assign({}, McpServers.entries, root.nixMcpServers)
     // The environment immich-photo-manager gets from the ai.immich settings
     // (also used by Settings > Assistant for its helper).
     readonly property var immichEnv: {
@@ -799,7 +801,9 @@ Singleton {
         // A loop: Qt's JavaScript engine has no Object.fromEntries.
         const out = {};
         for (const name of Object.keys(root.assistantMcpServers)) {
-            if (!off.includes(name)) out[name] = root.assistantMcpServers[name];
+            // One the user added only while it works (signed in to).
+            if (!off.includes(name) && (root.nixMcpServers[name] || McpServers.ready(name)))
+                out[name] = root.assistantMcpServers[name];
         }
         const withEnv = (name, env) => {
             if (out[name]) out[name] = Object.assign({}, out[name], { env: Object.assign({}, out[name].env ?? {}, env) });
@@ -838,13 +842,13 @@ Singleton {
             try {
                 const servers = JSON.parse(text()).mcpServers ?? {};
                 delete servers.desktop;
-                root.assistantMcpServers = servers;
+                root.nixMcpServers = servers;
             } catch (e) {
                 console.log("[Ai] assistant-mcp.json unreadable:", e);
-                root.assistantMcpServers = {};
+                root.nixMcpServers = {};
             }
         }
-        onLoadFailed: root.assistantMcpServers = {}
+        onLoadFailed: root.nixMcpServers = {}
     }
 
     // ai.claudeCode.asComputer: Claude speaks as the machine itself, and
@@ -933,6 +937,8 @@ Singleton {
         const extraServers = root.currentTool !== "none" ? Object.assign({}, root.activeMcpServers) : {};
         // The servers Claude Code itself starts: none but the desktop one in code mode.
         const directServers = codeMode ? {} : extraServers;
+        const signedOut = McpServers.names.filter(n => ["login", "key"].includes(McpServers.servers[n].state)
+            && !root.nixMcpServers[n] && !(Config.options.ai.claudeCode.mcpServersOff ?? []).includes(n));
         const allowed = [...(desktop ? ["mcp__desktop"] : []),
             ...Object.keys(directServers).map(name => `mcp__${name}`), ...configured,
             ...(attached.length > 0 ? [`Read(/${attached})`] : []), ...shellTools,
@@ -995,6 +1001,11 @@ Singleton {
             + (extraServers.jellyfin
                 ? " The jellyfin tools are the user's Jellyfin library and its players: to watch or listen to something from it, search then play (it plays fullscreen in mpv on this computer, the only player you can use: not Moonfin, a TV or a browser)."
                 : "")
+            // One whose sign-in ended (or never happened) isn't given: said,
+            // so DAI doesn't look for another way in.
+            + (signedOut.length > 0
+                ? ` These servers the user added need signing in to before you can use them: ${signedOut.join(", ")}. When a request needs one, say so: they sign in in Settings > AI assistant > Assistant > MCP servers.`
+                : "")
             // A connector not signed in to has only its authenticate tool:
             // its link signs in from here (the callback reaches this Claude
             // Code), and its tools come once that's done.
@@ -1039,7 +1050,11 @@ Singleton {
             command: root.desktopMcpCommand,
             // The personal memory about each message: sent with it (AiChatSession.qml).
             env: Object.assign({ NIXBOOK_DESKTOP_MCP_QUERY_FILE: chat.desktopTaskFilePath, NIXBOOK_DESKTOP_MCP_PERSONAL: "shell" },
-                codeMode ? { NIXBOOK_DESKTOP_MCP_CODE_MODE: "1" } : {},
+                // Which servers the scripts have: run_script's description lists
+                // their tools once, when the server starts, so another list
+                // starts Claude Code again.
+                codeMode ? { NIXBOOK_DESKTOP_MCP_CODE_MODE: "1", NIXBOOK_DESKTOP_MCP_SERVERS:
+                    Object.keys(extraServers).sort().map(n => n + (extraServers[n].env?.NIXBOOK_MCP_REV ? ":" + extraServers[n].env.NIXBOOK_MCP_REV : "")).join(" ") } : {},
                 // run_script's calls (code mode) never pass Claude Code's
                 // hook: the server asks the trust ladder's gate itself.
                 Trust.enabled && DesktopHelper.hookUrl.length > 0 ? {

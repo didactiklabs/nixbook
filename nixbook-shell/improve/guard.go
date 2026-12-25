@@ -29,6 +29,7 @@ var forbidden = []string{
 // the shell's packaging.
 var sensitive = []string{
 	"nixbook-shell/scripts/desktop-mcp.py", "nixbook-shell/scripts/desktop-mcp/**",
+	"nixbook-shell/scripts/mcp-servers.py", "nixbook-shell/src/services/McpServers.qml",
 	"nixbook-shell/src/services/Ai.qml", "nixbook-shell/src/services/AiChatSession.qml",
 	"nixbook-shell/src/services/Initiative.qml", "nixbook-shell/src/services/Routines.qml",
 	"nixbook-shell/src/modules/common/Config.qml", "nixbook-shell/builtin-defaults.json",
