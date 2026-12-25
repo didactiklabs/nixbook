@@ -32,6 +32,7 @@
 | [moonfin](#moonfin)                           | Jellyfin & Emby media client (AppImage)                                         | profiles                       |
 | [meru](#meru)                                 | Gmail as a desktop app (AppImage), its Pro features on                          | profiles                       |
 | [cerbos](#cerbos)                             | Stateless authorization policy decision point (PDP)                             | profiles                       |
+| [rusty-teams](#rusty-teams)                   | Native Microsoft Teams client (release binary)                                  | `desktopApps`                  |
 
 ## ginx
 
@@ -239,6 +240,10 @@ The server is `DAWARICH_URL` / `AIRTRAIL_URL`, else the address `credentials sav
 ## cerbos
 
 [Cerbos](https://cerbos.dev/), a stateless authorization policy decision point (PDP), packaged from its upstream prebuilt Linux x86_64 release tarball (which ships the `cerbos` and `cerbosctl` binaries) instead of building the large Go project from source.
+
+## rusty-teams
+
+[Rusty Teams](https://github.com/danieldaeschle/rusty-teams), an unofficial native Microsoft Teams client in Rust (chats, channels, calendar; calls and meetings are still unstable upstream), packaged from its release `.deb`. Installed by `desktopApps` on Linux; the command is `teams`. It signs in through an installed Chromium- or Firefox-based browser, run headless with a profile of its own (Settings > General > Teams session browser picks which), or the Chromium that comes with it where none it knows is installed (it doesn't know Zen's twilight build), and doesn't update itself: bump the `rusty-teams` pin's URL.
 
 ## Adding a package
 

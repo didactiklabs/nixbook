@@ -49,6 +49,7 @@ in
             - meru       — Gmail as a desktop app (mailto: links; Gmail links
                            from Zen open in it)
             - vesktop    — custom Discord client (Vencord-patched)
+            - rusty-teams — native Microsoft Teams client (Linux; unofficial)
             - spotify    — music streaming client
 
           Creation & recording:
@@ -100,6 +101,8 @@ in
         anki
       ]
       ++ lib.optional withMeru meru
+      # Microsoft Teams (the release's Linux binary).
+      ++ lib.optional pkgs.stdenv.hostPlatform.isLinux customPkgs.rusty-teams
       # Casting to a TV: files and links (cast-to-tv, go2tv's window), the
       # screen (Miracast, Chromecast).
       ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [

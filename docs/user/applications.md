@@ -8,7 +8,7 @@
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Documents & images | **zathura** (PDF), **imv** (images, default viewer)                                                                                            |
 | Office             | **LibreOffice** (Writer, Calc, Impress, Draw…)                                                                                                 |
-| Communication      | **Vesktop** (Discord with Vencord)                                                                                                             |
+| Communication      | **Vesktop** (Discord with Vencord), [**Rusty Teams**](/packages/#rusty-teams) (Microsoft Teams)                                                |
 | Music              | **Spotify**                                                                                                                                    |
 | Creation           | **OBS Studio**, **Pinta**                                                                                                                      |
 | Displays           | **wdisplays** (arrange monitors)                                                                                                               |
