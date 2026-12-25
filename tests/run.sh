@@ -9,6 +9,7 @@
 #                                      its CalDAV/CardDAV provider against Radicale,
 #                                      the Google Keep sync of the notes,
 #                                      nixbook-improve against a local repository,
+#                                      nixbook-mcp against fake MCP servers,
 #                                      jellyfin-mcp against a fake Jellyfin,
 #                                      sparkyfitness-mcp against a fake SparkyFitness,
 #                                      dawarich-mcp and airtrail-mcp against fake servers)
@@ -166,6 +167,8 @@ cmd_shell() {
   bash nixbook-shell/tests/actual.sh || failed=1
   section "nixbook-shell Discord, Slack and YouTube Music adapters"
   bash nixbook-shell/tests/app-adapters.sh || failed=1
+  section "nixbook-shell MCP servers added for DAI (nixbook-mcp) against fake servers"
+  bash nixbook-shell/tests/mcp-servers.sh || failed=1
   section "jellyfin-mcp (customPkgs) against a fake Jellyfin"
   bash customPkgs/jellyfin-mcp/tests/test.sh || failed=1
   section "sparkyfitness-mcp (customPkgs) against a fake SparkyFitness"

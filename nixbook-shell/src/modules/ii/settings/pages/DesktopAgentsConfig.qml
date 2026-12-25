@@ -1891,7 +1891,7 @@ ContentPage {
             // GroupedList's look: GroupedList lays out fixed items only, not
             // a Repeater's.
             ContentSubsection {
-                visible: Object.keys(Ai.assistantMcpServers).length > 0
+                visible: Object.keys(Ai.nixMcpServers).length > 0
                 title: Translation.tr("Apps it can use (this chat only)")
 
                 ColumnLayout {
@@ -1900,7 +1900,7 @@ ContentPage {
                     Repeater {
                         id: serverRows
                         // Those with their own switch (Apps & accounts) once it is on.
-                        model: Object.keys(Ai.assistantMcpServers)
+                        model: Object.keys(Ai.nixMcpServers)
                             .filter(n => Ai.switchedMcpServers[n]?.on ?? true).sort()
                         delegate: Rectangle {
                             id: serverRow
@@ -2442,6 +2442,18 @@ ContentPage {
                 placeholderText: Translation.tr("found automatically")
                 value: Config.options.ai.claudeCode.command
                 onValueChanged: Config.options.ai.claudeCode.command = value.trim()
+            }
+        }
+
+        // The MCP servers the user adds themselves (services/McpServers.qml).
+        ContentSection {
+            readonly property string tab: "basics"
+            shown: page.tab === tab
+            icon: "extension"
+            title: Translation.tr("MCP servers")
+
+            McpServersPanel {
+                Layout.fillWidth: true
             }
         }
 

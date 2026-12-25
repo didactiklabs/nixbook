@@ -187,6 +187,11 @@ check(
   "DAI có thấy cửa sổ riêng tư của tôi không",
   howTos.privateWindowsIncognito,
 );
+check("how do I add an MCP server", howTos.mcpServers);
+check("sign in to an mcp", howTos.mcpServers);
+check("comment ajouter un serveur MCP", howTos.mcpServers);
+check("wie füge ich einen MCP-Server hinzu", howTos.mcpServers);
+check("làm sao thêm máy chủ MCP", howTos.mcpServers);
 check("how do I connect Dawarich", howTos.dawarichAirtrail);
 check("can DAI tell where I was last week", howTos.dawarichAirtrail);
 check("comment ajouter mes vols dans AirTrail", howTos.dawarichAirtrail);

@@ -104,6 +104,15 @@ let
     exec ${pkgs.bash}/bin/bash ${./scripts/charge-limit.sh} "$@"
   '';
 
+  # The MCP servers added for DAI in Settings, their sign-in and their relay
+  # (scripts/mcp-servers.py, services/McpServers.qml). Its own tools come
+  # after the PATH: a local server runs with the user's programs.
+  mcpServers = pkgs.writeShellScriptBin "nixbook-mcp" ''
+    export PATH="$PATH:${lib.makeBinPath [ pkgs.xdg-utils ]}"
+    export NIXBOOK_MCP_SECRET_TOOL="''${NIXBOOK_MCP_SECRET_TOOL:-${pkgs.libsecret}/bin/secret-tool}"
+    exec ${pkgs.python3}/bin/python3 -I ${./scripts/mcp-servers.py} "$@"
+  '';
+
   # How to read Japanese text the shell shows that isn't one of its own
   # strings (a song, a window title, a date), in romaji, for the line under
   # it (language.japanese.romaji, services/Translation.qml): MeCab through
@@ -451,6 +460,7 @@ let
       chargeLimit # `nixbook-charge-limit` — the battery panel's charge limit (services/Battery.qml)
       echoCancel # `nixbook-echo-cancel rest on|off` — the canceller resting while nothing records (services/EchoCancel.qml)
       desktopMcp # `nixbook-desktop-mcp` — desktop tools of the AI chat
+      mcpServers # `nixbook-mcp` — the MCP servers added for DAI (services/McpServers.qml)
       updateCheck # `nixbook-update-check` — the update check (services/UpdateState.qml)
       improve # `nixbook-improve` — the desktop agent's fixes to nixbook (services/SelfImprove.qml)
     ];
@@ -620,6 +630,7 @@ launcher.overrideAttrs (old: {
       ankiAddon
       ankiFetch
       ankiRead
+      mcpServers
       ;
     youtubeLinks = {
       extension = youtubeLinksExtension;
