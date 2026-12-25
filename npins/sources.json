@@ -126,10 +126,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v7.1.1",
-      "revision": "1e095e2b16f6ebd952d056ebba0ebb1813a4eccd",
-      "url": "https://api.github.com/repos/LotusInputMethod/fcitx5-lotus/tarball/refs/tags/v7.1.1",
-      "hash": "sha256-ZcYekuV8+PjO7vKRSN0RSg3/zc4bFsC2x1+1rnqrc3k="
+      "version": "v7.1.2",
+      "revision": "7d2a425214a50238502bfa7fc35b725033ef354a",
+      "url": "https://api.github.com/repos/LotusInputMethod/fcitx5-lotus/tarball/refs/tags/v7.1.2",
+      "hash": "sha256-7+a9Z9/a9Ywia1UAHwZpghh8PYhI3Tu8G8+3XnxYGeg="
     },
     "flake-compat": {
       "type": "Git",
