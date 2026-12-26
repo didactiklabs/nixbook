@@ -19,6 +19,8 @@
   quickshellSrc ? sources.quickshell,
   # The Google Keep client (an npins pin): the notes' sync with Keep.
   gkeepapiSrc ? sources.gkeepapi,
+  # RPCU Party (an npins pin): watching and listening together.
+  partySrc ? sources.party,
   # Dark Reader's library (an npins pin of its npm tarball): web pages in
   # the shell's colours, in Zen.
   darkreaderSrc ? sources.darkreader,
@@ -35,6 +37,7 @@
       pkgs
       quickshellSrc
       gkeepapiSrc
+      partySrc
       darkreaderSrc
       kanjidicSrc
       kradfileSrc
