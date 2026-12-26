@@ -741,6 +741,10 @@
     "jellyfinLinks": {
       "enable": false
     },
+    "party": {
+      "enable": true,
+      "server": "https://party.rpcu.io"
+    },
     "youtubeLinks": {
       "enable": false,
       "music": true,

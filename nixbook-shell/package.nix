@@ -3,6 +3,7 @@
   quickshellSrc,
   # The Google Keep client for the notes' sync with Keep (an npins pin).
   gkeepapiSrc,
+  partySrc,
   # Dark Reader's library (an npins pin of its npm tarball): web pages in
   # the shell's colours, in Zen (zen/pages-theme.js).
   darkreaderSrc,
@@ -34,6 +35,8 @@ let
   keep = import ./keep.nix { inherit pkgs gkeepapiSrc; };
   # YouTube Music in the background (`nixbook-ytmusic`, services/YouTubeMusic.qml).
   ytmusic = import ./ytmusic.nix { inherit pkgs; };
+  # Watching and listening together (`party`, services/Party.qml).
+  party = import ./party.nix { inherit pkgs partySrc ytmusic; };
   settingsLib = import ./lib.nix { inherit lib; };
   # wl-clipboard with a wl-copy that keeps text as text (wl-copy.nix).
   wlClipboard = import ./wl-copy.nix { inherit pkgs; };
@@ -450,6 +453,7 @@ let
       accounts # `nixbook-accounts` — the accounts, contacts and tasks (services/Accounts.qml)
       keep # `nixbook-keep` — the notes' sync with Google Keep (services/KeepSync.qml)
       ytmusic # `nixbook-ytmusic` — YouTube Music in the background (services/YouTubeMusic.qml)
+      party # `party` — RPCU Party in mpv (services/Party.qml)
       shell.passthru.pythonEnv
       anthropicUsage # `anthropic-usage` — AnthropicUsage bar widget
       ankiFetch # `nixbook-anki-fetch` — a deck from a GitHub release (services/Anki.qml)
@@ -620,6 +624,7 @@ launcher.overrideAttrs (old: {
       fonts
       keep
       ytmusic
+      party
       electronBridge
       jaReading
       jaCards

@@ -576,6 +576,50 @@ ContentPage {
             }
         }
 
+        // Watching and listening together (services/Party.qml).
+        ContentSection {
+            icon: "groups"
+            shape: MaterialShape.Shape.Flower
+            title: Translation.tr("RPCU Party")
+
+            StyledText {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: Appearance.colors.colSubtext
+                text: Translation.tr("YouTube videos and songs with friends, in time with each other: the button on a video or a song starts a party and copies its invite link. They need only a browser.")
+            }
+            GroupedList {
+                Layout.fillWidth: true
+                ConfigSwitch {
+                    configKey: "media.party.enable";
+                    enabled: !nixManaged;
+                    buttonIcon: "group_add"
+                    text: Translation.tr("Watch and listen together")
+                    checked: Config.options.media.party.enable
+                    onCheckedChanged: { Config.options.media.party.enable = checked }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: Party.enabled
+                spacing: 8
+                Component.onCompleted: Party.refresh(true)
+                StyledText {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: Party.busy === "linking" ? Translation.tr("Accept in your browser") : Party.linked ? Translation.tr("Signed in as %1.").arg(Party.account)
+                        : Translation.tr("Not signed in on this computer")
+                }
+                RippleButtonWithIcon {
+                    buttonRadius: Appearance.rounding.small
+                    materialIcon: Party.linked ? "open_in_new" : "login"
+                    mainText: Party.linked ? Translation.tr("Open RPCU Party") : Translation.tr("Sign in")
+                    enabled: Party.busy === ""
+                    onClicked: Party.linked ? AppLaunch.openUrl(Party.server) : Party.link()
+                }
+            }
+        }
+
         // The quality YouTube videos start at in mpv (media.videoQuality,
         // which the player's quality script reads; its own menu changes it
         // for the video playing).

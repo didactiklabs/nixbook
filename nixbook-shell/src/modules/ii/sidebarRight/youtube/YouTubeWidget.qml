@@ -32,7 +32,9 @@ import Quickshell.Widgets
  * current second); a channel's page subscribes to it or no longer, has its
  * tabs (Latest, Popular: its most viewed, Shorts, Live, Playlists, each
  * playlist opening its videos) and searches in the channel (the search
- * field, while it is open).
+ * field, while it is open). Hovering a video also offers to watch it with
+ * others (services/Party.qml); in a party a click adds it there, and a
+ * party's invite link pasted in the search field joins it.
  */
 Item {
     id: root
@@ -189,6 +191,12 @@ Item {
             root.say(on ? Translation.tr("Subscribed to %1").arg(ch?.name ?? "") : Translation.tr("Unsubscribed from %1").arg(ch?.name ?? ""), "ok");
         });
     }
+    function joinPasted() {
+        if (Party.idOf(searchField.text) === "") return false;
+        Party.join(searchField.text);
+        searchField.text = "";
+        return true;
+    }
     function closeChannel() {
         YouTubeMusic.cancelChannel();
         root.channel = null;
@@ -264,6 +272,8 @@ Item {
     function search(force) {
         const q = searchField.text.trim();
         searchDelay.stop();
+        // An invite link isn't searched for: Enter joins.
+        if (Party.idOf(q) !== "") return;
         const link = YouTubeMusic.parseVideoLink(q);
         if (link) {
             if (!force && root.results?.query === q && root.searchError === "") return;
@@ -320,7 +330,16 @@ Item {
     readonly property string error: root.view === "search" ? root.searchError : root.view === "channel" ? root.channelError : (root.errors[root.feed] ?? "")
     readonly property bool canMore: root.view !== "subscriptions" && root.shown.length >= root.countOf(root.view) && root.countOf(root.view) < root.maxCount
 
+    // With others: a party of its own, or the one you are in.
+    function together(video) {
+        Party.share(video?.id ?? "", "youtube", (ok, what) => {
+            if (!ok) return root.say(what, "error");
+            root.say(what === "added" ? Translation.tr("Added to the party") : Translation.tr("Invite link copied: send it to your friends"), "ok");
+            root.dropNew([video.id]);
+        });
+    }
     function watch(video) {
+        if (Party.active) return root.together(video);
         // A pasted link's video: from its t= time.
         const start = root.view === "search" && root.results?.items?.[0]?.id === video.id ? (root.results?.start ?? 0) : 0;
         if (YouTubeMusic.watch(video.id, start)) {
@@ -391,6 +410,7 @@ Item {
     onVisibleChanged: {
         if (!root.visible) return;
         YouTubeMusic.refresh();
+        Party.refresh();
         root.load(root.feed, false);
         // New's count on its chip, and on the channels.
         if (root.feed !== "new") root.load("new", false);
@@ -814,6 +834,12 @@ Item {
                 }
             }
             IconButton {
+                visible: rowHover.hovered && Party.enabled && !Party.active && !(row.video?.live ?? false)
+                symbol: "group_add"
+                tip: Translation.tr("Watch together: starts a party and copies its invite link")
+                onClicked: root.together(row.video)
+            }
+            IconButton {
                 visible: rowHover.hovered
                 symbol: "link"
                 tip: Translation.tr("Copy the video's link")
@@ -831,7 +857,7 @@ Item {
             id: rowHover
         }
         StyledToolTip {
-            text: Translation.tr("Play in mpv")
+            text: Party.active ? Translation.tr("Add to the party") : Translation.tr("Play in mpv")
         }
     }
 
@@ -840,10 +866,15 @@ Item {
         anchors.bottomMargin: statusBar.visible ? statusBar.height + 8 : 0
         spacing: 8
 
-        // The video playing in mpv: its title, pause, its own volume.
+        PartyCard {
+            Layout.fillWidth: true
+        }
+
+        // The video playing in mpv: its title, pause, its own volume (a
+        // party's is on the party's card).
         Rectangle {
             Layout.fillWidth: true
-            visible: root.player !== null
+            visible: root.player !== null && !Party.active
             implicitHeight: nowCol.implicitHeight + 16
             radius: Appearance.rounding.small
             color: Appearance.colors.colLayer2
@@ -867,6 +898,13 @@ Item {
                         font.pixelSize: Appearance.font.pixelSize.small
                         font.weight: Font.DemiBold
                         color: Appearance.colors.colOnLayer2
+                    }
+                    IconButton {
+                        // Not while it loads: it has no length yet.
+                        visible: Party.enabled && Party.busy === "" && (root.player?.length ?? 0) > 1
+                        symbol: "group_add"
+                        tip: Translation.tr("Watch this together, from here: copies an invite link")
+                        onClicked: Party.shareOpen((ok, what) => root.say(ok ? Translation.tr("Invite link copied: send it to your friends") : what, ok ? "ok" : "error"))
                     }
                     IconButton {
                         symbol: "link"
@@ -931,12 +969,15 @@ Item {
                 colBackground: Appearance.colors.colLayer2
                 onTextChanged: {
                     if (searchField.text.trim().length < 2) root.search(false);
+                    // An invite link pasted: joined at once.
+                    else if (root.joinPasted()) return;
                     // A pasted link: shown at once.
                     else if (YouTubeMusic.parseVideoLink(searchField.text)) root.search(false);
                     else searchDelay.restart();
                 }
                 // Enter on a pasted link plays it.
                 onAccepted: {
+                    if (root.joinPasted()) return;
                     const link = YouTubeMusic.parseVideoLink(searchField.text);
                     if (link) root.watch(root.results?.items?.[0]?.id === link.id ? root.results.items[0] : { id: link.id, title: "" });
                     else root.search(false);

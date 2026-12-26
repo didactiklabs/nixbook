@@ -364,6 +364,17 @@ Item {
                 color: Appearance.colors.colSubtext
             }
             IconButton {
+                visible: Party.enabled
+                opacity: rowHover.hovered ? 1 : 0
+                enabled: opacity > 0
+                implicitWidth: 30
+                implicitHeight: 30
+                symbol: "group_add"
+                tip: Party.active ? Translation.tr("Add to the party") : Translation.tr("Listen together: starts a party and copies its invite link")
+                onClicked: Party.share(row.track?.videoId ?? "", "music", (ok, what) => root.say(!ok ? what
+                    : what === "added" ? Translation.tr("Added to the party") : Translation.tr("Invite link copied: send it to your friends"), ok ? "ok" : "error"))
+            }
+            IconButton {
                 readonly property bool asked: root.removeAsk !== "" && root.removeAsk === row.itemKey
                 readonly property bool busy: root.removeBusy !== "" && root.removeBusy === row.itemKey
                 visible: row.removable
@@ -418,6 +429,10 @@ Item {
         anchors.bottomMargin: statusBar.visible ? statusBar.height + 8 : 0
         visible: YouTubeMusic.signedIn
         spacing: 8
+
+        PartyCard {
+            Layout.fillWidth: true
+        }
 
         // What plays.
         Rectangle {

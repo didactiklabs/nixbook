@@ -1395,6 +1395,12 @@ Singleton {
                 property JsonObject jellyfinLinks: JsonObject {
                     property bool enable: false
                 }
+                // Watching and listening together (services/Party.qml): RPCU
+                // Party, and where it is.
+                property JsonObject party: JsonObject {
+                    property bool enable: true
+                    property string server: "https://party.rpcu.io"
+                }
             }
 
             property JsonObject networking: JsonObject {

@@ -65,6 +65,19 @@ Home, New and Subscriptions need your YouTube session: the one [YouTube Music in
 
 Under the hood: `nixbook-ytmusic videos home|subscriptions|search` lists them through [yt-dlp](https://github.com/yt-dlp/yt-dlp) (its `:ytrec`, `:ytsubs` and `ytsearch` lists), which follows YouTube's pages as they change; the session is given to it as a cookie file only while it runs. `nixbook-ytmusic videos new` reads the subscriptions feed (`:ytsubs`, with yt-dlp's approximate upload dates) and your watch history (`:ythis`, its latest 300) side by side and keeps the videos in neither; what it has seen in the history, what `watch` played and what `videos seen ID…` marked are kept in `~/.local/state/nixbook-ytmusic/videos-seen.json` (120 days), so a video stays seen once it scrolls out of the history. `nixbook-ytmusic videos channels` lists your subscriptions (YouTube's channels page), `videos channel URL|VIDEO` a channel's Videos tab (a video's channel is found through YouTube's oEmbed when the list didn't give it). `nixbook-ytmusic watch ID --volume N` starts mpv, through niri, so it keeps playing when the shell restarts; the card finds it by the YouTube link mpv publishes over MPRIS and sets mpv's own MPRIS volume (`MprisController` never takes an mpv's PipeWire stream: every mpv shares the binary).
 
+### Watch and listen together
+
+[RPCU Party](https://party.rpcu.io) plays a video or a song at the same instant for everyone, each in their own player: mpv here, a browser for friends who have no nixbook.
+
+- **Start**: hover a video (YouTube tab) or a song (YouTube Music tab) and click the button with **people and a plus**. The party starts and its invite link is copied: send it. The first time, your browser opens to link this computer to your account.
+- **From the video you are watching**: the same button on the playing video's card makes a party of it, from where you are, in the same mpv window. The window stays yours when you leave.
+- **Join**: paste an invite link in the YouTube tab's search field. Your own parties with someone in them show at the top of both tabs.
+- **In a party**: a card at the top says who is there and who is still loading, with pause and next (for everyone), your own volume, the invite link, and leaving. Clicking a video adds it to the party. Pausing or seeking in mpv does it for everyone; closing its window leaves.
+
+What was playing here pauses first. Songs play without a window. Live streams can't be shared. Turn it off in **Settings > Apps & accounts > RPCU Party** (`media.party.enable`); `media.party.server` is for a server of your own.
+
+Under the hood: `party follow --json` (`party.nix`) opens your mpv and keeps it within a frame or two of the others. The link to your account is in `~/.config/rpcu-party/token`; revoke it on RPCU Party's page. The shell's `party` IPC target has `share ID youtube|music`, `join LINK`, `toggle`, `next`, `leave` and `status`.
+
 ### YouTube links open here
 
 Off by default. Turn it on in **Settings > Apps & accounts > YouTube links** (_Open YouTube links here instead of the browser_), or in Nix with the shell's settings, `nixbookShellConfig.settings.media.youtubeLinks.enable = true`, which locks it in the menu. While it's on, YouTube links open in the shell instead of a browser tab, wherever they are opened:

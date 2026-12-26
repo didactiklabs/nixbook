@@ -69,6 +69,8 @@ ShellRoot {
         // YouTube links opened by the shell (youtubeMusic openLink): its IPC
         // target exists once the service is.
         YouTubeMusic.load()
+        // Watching together: its IPC target (share, join, leave).
+        Party.load()
         // The Jellyfin player's streaming limit (ai.jellyfin.maxBitrateMbps).
         Jellyfin.load()
         // SparkyFitness: its IPC target (status, refresh, open).
