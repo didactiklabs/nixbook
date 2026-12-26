@@ -267,7 +267,7 @@ ContentPage {
         }
 
         // Jellyfin on this computer (services/Jellyfin.qml): a plain service,
-        // used by watching along in the Mesh and by DAI when it is on.
+        // used by the right sidebar's Jellyfin tab and by DAI when it is on.
         ContentSection {
             icon: "movie"
             shape: MaterialShape.Shape.Oval

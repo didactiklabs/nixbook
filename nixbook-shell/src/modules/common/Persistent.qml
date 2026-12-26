@@ -70,9 +70,8 @@ Singleton {
                 property bool seerrOff: false
                 property bool metaModels: false
                 property bool barDockDefaults: false
-                property bool meshWidget: false
                 property bool musicRecognitionRemoved: false
-                property bool meshQuickNudges: false
+                property bool meshRemoved: false
                 property bool interFont: false
                 property bool barHugDefaults: false
                 property bool widgetsPeekToggle: false

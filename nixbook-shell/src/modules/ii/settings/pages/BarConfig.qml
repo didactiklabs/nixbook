@@ -58,7 +58,6 @@ ContentPage {
         { id: "anthropicUsage",    name: Translation.tr("Claude Usage"),          icon: "data_usage" },
         { id: "desktopControl",    name: Translation.tr("Desktop Control"),       icon: "smart_toy" },
         { id: "kdeConnect",        name: Translation.tr("Phone Connect"),         icon: "devices" },
-        { id: "mesh",              name: Translation.tr("Mesh"),                  icon: "hub" },
         { id: "docktoPanel",       name: Translation.tr("Dock to Panel"),        icon: "apps" },
         { id: "visualizer",        name: Translation.tr("Visualizer"),           icon: "graphic_eq" },
         { id: "keyboardLayoutIndicator", name: Translation.tr("Keyboard Layout"), icon: "keyboard" },

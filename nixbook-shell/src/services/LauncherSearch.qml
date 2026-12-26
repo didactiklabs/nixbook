@@ -98,7 +98,6 @@ Singleton {
         { page: "Lock screen",     path: "LockScreenConfig.qml" },
         { page: "Window layouts",  path: "WindowLayoutsConfig.qml" },
         { page: "Assistant",       path: "DesktopAgentsConfig.qml" },
-        { page: "Mesh",            path: "MeshConfig.qml" },
         { page: "Apps & accounts", path: "AccountsConfig.qml" },
         { page: "General",         path: "GeneralConfig.qml" },
         { page: "Sound",           path: "SoundConfig.qml" },

@@ -9,9 +9,8 @@ import QtQuick.Layouts
  * A song into one of your YouTube Music playlists (services/YouTubeMusic.qml,
  * `nixbook-ytmusic add`): your playlists as chips (Liked Music likes it), and
  * a new private playlist by name. `resolve(then)` gives the song's YouTube
- * Music id (a friend's song listening along may need looking for first);
- * `closed` when it is done or cancelled. Used by the Mesh's listen-along card
- * and the YouTube Music tab.
+ * Music id (it may need looking for first);
+ * `closed` when it is done or cancelled. Used by the YouTube Music tab.
  */
 ColumnLayout {
     id: root

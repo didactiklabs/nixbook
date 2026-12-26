@@ -8,7 +8,6 @@ import qs.modules.ii.sidebarRight.calendar
 import qs.modules.ii.sidebarRight.jellyfin
 import qs.modules.ii.sidebarRight.youtube
 import qs.modules.ii.sidebarRight.youtubeMusic
-import qs.modules.ii.sidebarRight.mesh
 import qs.modules.ii.sidebarRight.notifications
 import qs.modules.ii.sidebarRight.pomodoro
 import qs.modules.ii.sidebarRight.todo
@@ -32,15 +31,6 @@ ColumnLayout {
             "icon": "notifications",
             "widget": "notifications/NotificationList.qml"
         }];
-        // The mesh's conversations (services/Mesh.qml), once it is set up.
-        if (Mesh.configured) {
-            list.push({
-                "type": "mesh",
-                "name": Translation.tr("Mesh"),
-                "icon": "hub",
-                "widget": "mesh/MeshWidget.qml"
-            });
-        }
         // Jellyfin's up next and recently added: on by default, shown once
         // Jellyfin is signed in on this computer.
         if (Config.options.sidebar.jellyfinTab && Jellyfin.ready) {
@@ -246,7 +236,7 @@ ColumnLayout {
             }
 
             // Keyed by type: the list is rebuilt whenever a tab comes or goes
-            // (Mesh set up, Jellyfin signed in, a setting), and a plain array
+            // (Jellyfin signed in, a setting), and a plain array
             // made the Repeater destroy every page, built again on the next
             // visit (the notifications page: ~0.3 s).
             Repeater {
@@ -277,11 +267,10 @@ ColumnLayout {
         required property int index
         required property var modelData
         readonly property bool current: root.selectedTab === index
-        // The list says how many on its own page (the Mesh tab: each
-        // conversation's chip), so only another tab shows it here.
+        // The list says how many on its own page, so only another tab
+        // shows it here.
         readonly property int badge: current ? 0
             : modelData.type === "notifications" ? Notifications.list.length
-            : modelData.type === "mesh" ? Mesh.unread
             : 0
 
         width: current ? tabStrip.currentTabWidth : tabStrip.otherTabWidth

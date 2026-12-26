@@ -167,30 +167,6 @@ Singleton {
                 bar.borderless = "transparent";
             done.barHugDefaults = true;
         }
-        // The mesh's bar widget (hidden until the mesh is set up) joins a
-        // middle layout saved before it existed, after Phone Connect; not
-        // when the layout is set in Nix.
-        if (!done.meshWidget) {
-            const layouts = root.options.bar?.layouts;
-            const middle = layouts ? Array.from(layouts.middleLayout ?? []) : null;
-            if (middle && !middle.includes("mesh") && !NixManaged.isPinned("bar.layouts.middleLayout")) {
-                const at = middle.indexOf("kdeConnect");
-                middle.splice(at >= 0 ? at + 1 : middle.length, 0, "mesh");
-                layouts.middleLayout = middle;
-            }
-            done.meshWidget = true;
-        }
-        // The nudges (Mesh.nudges, the ✨ picker) cover the former built-in
-        // quick messages: a list still at those defaults empties, so the
-        // picker doesn't show them twice; one the user changed stays.
-        if (!done.meshQuickNudges) {
-            const mesh = root.options.mesh;
-            const old = ["❤️", "Thinking of you", "On my way", "Call me when you can?"];
-            const list = mesh ? Array.from(mesh.quickMessages ?? []) : [];
-            if (mesh && list.length === old.length && list.every((t, i) => t === old[i]) && !NixManaged.isPinned("mesh.quickMessages"))
-                mesh.quickMessages = [];
-            done.meshQuickNudges = true;
-        }
         // The bar's system icons are separate buttons and no longer open the
         // right panel: the bell (notificationButton) does, right after them,
         // in a layout saved before it; not when the layout is set in Nix.
@@ -242,6 +218,16 @@ Singleton {
                     layouts[side] = list.filter(w => w !== "musicRecognition");
             }
             done.musicRecognitionRemoved = true;
+        }
+        // The mesh was removed: its bar widget leaves the saved layouts too.
+        if (!done.meshRemoved) {
+            const layouts = root.options.bar?.layouts;
+            for (const side of ["leftLayout", "middleLayout", "rightLayout"]) {
+                const list = layouts ? Array.from(layouts[side] ?? []) : [];
+                if (list.includes("mesh") && !NixManaged.isPinned(`bar.layouts.${side}`))
+                    layouts[side] = list.filter(w => w !== "mesh");
+            }
+            done.meshRemoved = true;
         }
         // The Widgets quick toggle (a peek at the desktop widgets over the
         // windows) joins a toggle grid saved before it existed (last); not
@@ -1165,7 +1151,7 @@ Singleton {
 
                 property JsonObject layouts: JsonObject {
                     property list<string> leftLayout: ["launcherButton", "workspaces", "activeWindow", "leftSidebarButton"]
-                    property list<string> middleLayout: ["clockWidget", "kdeConnect", "mesh", "resources", "networkSpeed", "anthropicUsage"]
+                    property list<string> middleLayout: ["clockWidget", "kdeConnect", "resources", "networkSpeed", "anthropicUsage"]
                     property list<string> rightLayout: ["sysTray", "utilButtons", "systemIcons", "notificationButton", "japanesePeek", "vpnStatus", "desktopControl", "batteryIndicator", "powerButton", "updatesCount"]
                 }
                 
@@ -1307,22 +1293,6 @@ Singleton {
                 property int refreshMinutes: 15
                 property bool push: true // The shell's new notes go to Keep
                 property bool pull: true // Keep's new notes come in
-            }
-
-            property JsonObject mesh: JsonObject {
-                // The mesh between people's desktops (services/Mesh.qml,
-                // Settings > Mesh). The access token and the mesh
-                // key are in the keyring, never here.
-                property bool enable: true
-                property string server: "" // The ntfy server, e.g. https://ntfy.example.org
-                property string name: "" // Your name as the others see it ("" = login@hostname)
-                property bool appearOffline: false // Connected, but the others see you offline (no status, no read receipts)
-                property bool sharePresence: true // Free / in a meeting / gaming / busy / do not disturb / away: never which app
-                property bool notify: true // A notification for each message
-                property bool nudgeCutIn: true // A nudge (the ✨ picker's quick messages) shows as its own cut-in
-                property bool shareAvatar: true // Your account picture, shown to the others next to your messages
-                property list<string> quickMessages: [] // Your own, under the nudges in the ✨ picker
-                property list<string> reactions: ["👍", "❤️", "😂", "😮", "😢", "🙏"] // Offered on a message (hover it)
             }
 
             property JsonObject language: JsonObject {

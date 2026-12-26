@@ -13,8 +13,8 @@ import QtQuick
  * `nixbook-echo-cancel` user unit runs PipeWire's WebRTC echo canceller
  * (scripts/echo-cancel.sh): an "Echo-cancelled microphone", made the default
  * input while it runs; what the default output plays is the reference to
- * remove, so nothing is rerouted. On or off from the quick toggle, the
- * audio input dialog, or the Mesh's listening-together bar; remembered
+ * remove, so nothing is rerouted. On or off from the quick toggle or
+ * the audio input dialog; remembered
  * across logins (Persistent.states.media.echoCancel). No AI.
  */
 Singleton {

@@ -1,13 +1,10 @@
 # --------------------------------------------------------------------------
 # The right panel's features the agents had no way to: YouTube Music in the
-# background (its tab: `nixbook-ytmusic`, the player without a window),
-# listening along in the Mesh (services/MeshListen.qml, through the shell's
-# `mesh` target, which the generic shell_ipc refuses: messages speak in the
-# user's name), and the sound (services/Audio.qml's `audio` target, refused
-# to shell_ipc too: it could unmute the microphone; services/EchoCancel.qml).
+# background (its tab: `nixbook-ytmusic`, the player without a window), and
+# the sound (services/Audio.qml's `audio` target, which the generic shell_ipc
+# refuses: it could unmute the microphone; services/EchoCancel.qml).
 # Each tool reaches only its own functions of those targets, and asks the
-# user (ask_user_yes) before what puts them in front of other people
-# (sharing what they listen to) or turns their microphone back on.
+# user (ask_user_yes) before it turns their microphone back on.
 
 def shell_do(target, fn, *args):
     """A shell IPC function that answers nothing (void): only its errors."""
@@ -437,59 +434,6 @@ def t_youtube_videos(ctx, args):
             raise ToolError("`value`: seconds for seek, 0-100 for volume")
     widget_call("youtubeMusic", "videoControl", what, f"{value:g}" if what in ("seek", "volume") else "")
     return [text("ok")]
-
-
-MESH_MEMBER = r"[A-Za-z0-9_.@-]{1,64}"
-
-
-def mesh_listen_status():
-    try:
-        return json.loads(widget_call("mesh", "listenStatus"))
-    except ValueError:
-        raise ToolError("the desktop shell didn't answer about listening along")
-
-
-@tool(
-    "listen_along",
-    "shell",
-    "Listening together in the Mesh (the right panel's Mesh tab): a friend shares what their YouTube "
-    "Music or Spotify plays and the user's player follows it, same song, same moment. status: what is "
-    "shared with the user (sessions: host, track, playing), whether the user listens along (following, "
-    "status) or shares their own (hosting, track), and the last notice (why listening along stopped). "
-    "join {member}: listen along with that member's session (status names them: `host`). leave: stop "
-    "listening along. share {member, '' = everyone}: share what the user plays with them (asked to the "
-    "user first: it shows other people what they listen to). stop: stop sharing.",
-    obj({
-        "action": {"type": "string", "enum": ["status", "join", "leave", "share", "stop"]},
-        "member": {"type": "string", "description": "join: the host; share: who to share with ('' = everyone)"},
-    }, ["action"]),
-)
-def t_listen_along(ctx, args):
-    action = as_str(args, "action", max_len=8)
-    if action == "status":
-        return [text(mesh_listen_status())]
-    ctx.guard.check_rate()
-    if action == "join":
-        member = as_str(args, "member", max_len=64, pattern=MESH_MEMBER)
-        out = widget_call("mesh", "listenJoin", member)
-    elif action == "leave":
-        out = widget_call("mesh", "listenLeave")
-    elif action == "stop":
-        out = widget_call("mesh", "listenStop")
-    elif action == "share":
-        member = args.get("member") or ""
-        if member and not (isinstance(member, str) and re.fullmatch(MESH_MEMBER, member)):
-            raise ToolError("`member`: a mesh member's id, or '' for everyone")
-        ask_user_yes(ctx, f"Let the agent share what you listen to with {member or 'everyone in the mesh'}?",
-                     "They'll see each song you play (title, artist, cover) and can listen along, until you stop "
-                     "sharing.", key=f"listen:share:{member or 'everyone'}",
-                     label=f"Share your music with {member or 'everyone'}")
-        out = widget_call("mesh", "listenShare", member)
-    else:
-        raise ToolError("`action`: status, join, leave, share or stop")
-    if out.startswith("error:"):
-        raise ToolError(out[6:].strip())
-    return [text(out[3:].strip() if out.startswith("ok:") else out)]
 
 
 SOUND_ACTIONS = ("status", "volume", "mute", "unmute", "mic_mute", "mic_unmute", "echo_cancel")

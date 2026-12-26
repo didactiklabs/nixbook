@@ -56,7 +56,7 @@ ColumnLayout {
         visible: !root.compact
         wrapMode: Text.WordWrap
         color: Appearance.colors.colSubtext
-        text: Translation.tr("Your YouTube Music playlists in the right sidebar's YouTube Music tab, played in the background without a window (mpv, audio only), with shuffle, repeat and synced lyrics; listening along in the Mesh uses it too. It signs in with the YouTube session of your browser or of the YouTube Music app: the session stays in your keyring.")
+        text: Translation.tr("Your YouTube Music playlists in the right sidebar's YouTube Music tab, played in the background without a window (mpv, audio only), with shuffle, repeat and synced lyrics. It signs in with the YouTube session of your browser or of the YouTube Music app: the session stays in your keyring.")
     }
 
     // -- YouTube -------------------------------------------------------------
