@@ -15,9 +15,9 @@
     },
     "actual-budget": {
       "type": "Url",
-      "url": "https://github.com/actualbudget/actual/releases/download/v26.5.2/Actual-linux-x86_64.AppImage",
+      "url": "https://github.com/actualbudget/actual/releases/download/v26.12.0/Actual-linux-x86_64.AppImage",
       "unpack": false,
-      "hash": "sha256-gFJWmfZKCdbo+yohRMNB2EiNKq7RpcQTAFPMI9Z56IY="
+      "hash": "sha256-m6w9qasvkhqSVc+rGsMQ+2sww6iGSPM+XN1KKbB4jf0="
     },
     "agenix": {
       "type": "GitRelease",
