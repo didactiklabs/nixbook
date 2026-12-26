@@ -12,11 +12,9 @@ import qs.services
 Item {
     id: root
     signal attached(string path)
-    // The picker (pick()): where it opens, what it offers ("" = any file),
-    // and whether several files can be picked (each one `attached`).
+    // The picker (pick()): where it opens and what it offers.
     property string pickFolder: Quickshell.env("HOME") + "/Pictures"
     property string pickFilter: "image/png image/jpg image/jpeg image/webp image/gif"
-    property bool pickMultiple: false
 
     // Ctrl+V into `field`: an image or a file copied is attached, text is
     // pasted into it. Reads the live clipboard (wl-paste): the history's
@@ -67,15 +65,13 @@ Item {
 
     Process {
         id: pickProc
-        command: ["kdialog", "--getopenfilename", root.pickFolder, ...(root.pickFilter !== "" ? [root.pickFilter] : []),
-            ...(root.pickMultiple ? ["--multiple", "--separate-output"] : [])]
+        command: ["kdialog", "--getopenfilename", root.pickFolder, root.pickFilter]
         stdout: StdioCollector {
             id: pickOutput
         }
         onExited: (code) => {
-            if (code !== 0) return;
-            for (const path of pickOutput.text.split("\n").map(p => p.trim()).filter(p => p !== ""))
-                root.attached(path);
+            const path = pickOutput.text.trim();
+            if (code === 0 && path !== "") root.attached(path);
         }
     }
 }

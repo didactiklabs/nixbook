@@ -17,8 +17,7 @@ import QtQuick
  * mpv, audio only, as the MPRIS player "YouTube Music (background)" —
  * scrobbled to Last.fm once signed in there. The right sidebar's YouTube
  * Music tab (sidebar.youtubeMusicTab) lists the playlists; Settings >
- * Services > YouTube Music signs in. Listening along (MeshListen) follows a
- * friend's song with this player when it is signed in.
+ * Services > YouTube Music signs in.
  */
 Singleton {
     id: root
@@ -180,7 +179,7 @@ Singleton {
     function playTracks(tracks, index, shuffle, playlistId, then) {
         root.run(["play-tracks"], JSON.stringify({ tracks: tracks, index: index, shuffle: !!shuffle, playlist: playlistId ?? "" }), then);
     }
-    // One song (a friend's, listening along), from `start` seconds.
+    // One song (a link's), from `start` seconds.
     function playId(videoId, start, then) {
         root.run(["play-id", videoId, "--start", String(Math.max(0, Math.floor(start ?? 0)))], "", then);
     }
@@ -320,7 +319,7 @@ Singleton {
         if (root.videoPlayer) MprisController.setPlayerVolume(root.videoPlayer, v);
         Persistent.states.media.videoVolume = v;
     }
-    // `start`: from that second (watching along with someone in the mesh).
+    // `start`: from that second (a link's time, where the browser left it).
     function watch(videoId, start) {
         if (!/^[A-Za-z0-9_-]{11}$/.test(String(videoId ?? ""))) return false;
         // At the volume the tab was last left at.

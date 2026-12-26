@@ -281,8 +281,7 @@ ContentPage {
         }
 
         // Echo cancellation (services/EchoCancel.qml): the microphone, for
-        // every app (also the quick toggle, the audio input dialog and the
-        // Mesh's listening-together bar).
+        // every app (also the quick toggle and the audio input dialog).
         ContentSection {
             icon: "noise_aware"
             shape: MaterialShape.Shape.Oval

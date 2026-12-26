@@ -277,8 +277,7 @@ case "$*" in
   *"images set 9 "*) echo 'error: no image "9" (1 to 2)' ;;
   *"images "*) echo "ok: done" ;;
   # The equalizer (EqualizerAutoService.qml): genre tags once looked up.
-  # The right panel's sound (Audio.qml `audio`, EchoCancel.qml) and
-  # listening along (Mesh.qml `mesh` listen*): the panel tools.
+  # The right panel's sound (Audio.qml `audio`, EchoCancel.qml): the panel tools.
   *"audio status"*) echo '{"output":{"name":"Speakers","volume":40,"muted":false},"microphone":{"muted":false,"default":"Mic","devices":[{"name":"Mic","muted":false}]}}' ;;
   *"echoCancel status"*) echo '{"available":true,"active":false,"mic":""}' ;;
   *"audio setVolume"*) echo "ok: volume ${*: -1}%" ;;
@@ -288,11 +287,6 @@ case "$*" in
   *"youtubeMusic watch bad"*) echo "error: not a YouTube video id" ;;
   *"youtubeMusic videoControl pause"*) [ -e "$STUB_CALLS.novideo" ] && echo "error: no YouTube video is playing in mpv" || echo ok ;;
   *"youtubeMusic "*) echo ok ;;
-  *"mesh listenStatus"*) echo '{"hosting":null,"track":null,"following":"","status":"","sessions":[{"sid":"s1","host":"bob","track":{"title":"One More Time"}}],"notice":""}' ;;
-  *"mesh listenJoin nobody"*) echo "error: nobody isn't sharing music" ;;
-  *"mesh listenJoin "*) echo "ok: listening along with ${*: -1}" ;;
-  *"mesh listenShare"*) echo "ok: sharing with everyone" ;;
-  *"mesh listen"*) echo "ok" ;;
   *"equalizer status"*)
     tags=null; [ -e "$STUB_CALLS.genre" ] && tags='{"artist":["electronic","house"],"track":[]}'
     echo "{\"auto\":true,\"preset\":\"Flat\",\"preamp\":0,\"presets\":[\"Flat\",\"Bass\"],\"playing\":{\"app\":\"Spotify\",\"title\":\"One More Time\",\"artist\":\"Daft Punk\"},\"genreTags\":$tags}" ;;
@@ -476,7 +470,7 @@ out=$(printf '%s\n' \
 expect_eq "stdio: one reply per request, none for notifications" 7 "$(wc -l <<<"$out" | tr -d ' ')"
 expect_eq "initialize: protocol version echoed" 2025-06-18 "$(jq -r 'select(.id==1).result.protocolVersion' <<<"$out")"
 expect_eq "initialize: tools capability" '{"listChanged":false}' "$(jq -c 'select(.id==1).result.capabilities.tools' <<<"$out")"
-expect_eq "tools/list: 79 tools" 79 "$(jq 'select(.id==2).result.tools | length' <<<"$out")"
+expect_eq "tools/list: 78 tools" 78 "$(jq 'select(.id==2).result.tools | length' <<<"$out")"
 expect_eq "tools/list: read-only annotation" true "$(jq 'select(.id==2).result.tools[] | select(.name=="list_windows").annotations.readOnlyHint' <<<"$out")"
 expect_eq "tools/list: destructive annotation" true "$(jq 'select(.id==2).result.tools[] | select(.name=="close_window").annotations.destructiveHint' <<<"$out")"
 expect_eq "tools/call: focus_window succeeds" false "$(jq 'select(.id==3).result.isError' <<<"$out")"
@@ -3786,20 +3780,6 @@ expect_eq "youtube_videos subscribe: by its id" "true nixbook-ytmusic videos sub
 expect_eq "youtube_videos unsubscribe: an @name resolved to its id first" "false nixbook-ytmusic videos unsubscribe UCbbbbbbbbbbbbbbbbbbbbbb" \
   "$(call youtube_videos '{"action":"unsubscribe","channel":"https://www.youtube.com/@chan"}' | jq -r .subscribed) $(last_call)"
 expect_contains "youtube_videos subscribe: only a channel" "$(call youtube_videos '{"action":"subscribe","channel":"https://evil.example/x"}')" "channel's link"
-
-expect_eq "listen_along status: the sessions shared" "bob" "$(call listen_along '{"action":"status"}' | jq -r '.sessions[0].host')"
-expect_contains "listen_along join" "$(call listen_along '{"action":"join","member":"bob"}')" "listening along with bob"
-expect_contains "listen_along join: the shell's refusal said" "$(call listen_along '{"action":"join","member":"nobody"}')" "isn't sharing music"
-echo deny >"$tmp/ask"
-expect_contains "listen_along share: the user's yes first, no is no" "$(STUB_ASK="$tmp/ask" call listen_along '{"action":"share","member":""}')" "the user said no"
-expect_contains "listen_along share: asked with Allow / No" "$(grep -- '-A allow=Allow' "$calls" | tail -n1)" "share what you listen to with everyone in the mesh"
-expect_eq "listen_along share: nothing shared on a no" "" "$(grep 'listenShare' "$calls" || true)"
-echo allow >"$tmp/ask"
-STUB_ASK="$tmp/ask" call listen_along '{"action":"share","member":""}' >/dev/null
-expect_contains "listen_along share: shared once allowed" "$(last_call)" "mesh listenShare"
-call listen_along '{"action":"leave"}' >/dev/null
-expect_eq "listen_along leave" "qs -c nixbook-shell ipc call -- mesh listenLeave" "$(last_call)"
-expect_contains "listen_along: the mesh's other functions stay out of reach" "$(call shell_ipc '{"target":"mesh","function":"sendTo","args":["bob","hi"]}')" "mesh"
 
 out=$(call sound '{"action":"status"}')
 expect_eq "sound status: output, microphones, echo cancellation" "40 false true" "$(jq -r '"\(.output.volume) \(.microphone.muted) \(.echoCancellation.available)"' <<<"$out")"

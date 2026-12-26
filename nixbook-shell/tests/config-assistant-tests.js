@@ -96,11 +96,6 @@ check("how do I find a file", howTos.findAnything);
 check("how do I learn kana", howTos.japaneseLearning);
 check("how do I use anki", howTos.anki);
 check("anki on the lock screen", howTos.anki);
-check("how do I send a gif in the mesh", howTos.mesh);
-check("how do I appear offline in the mesh", howTos.mesh);
-check("how do I disconnect from the mesh without leaving it", howTos.mesh);
-check("how do we listen together in the mesh", howTos.mesh);
-check("how do we watch together on jellyfin in the mesh", howTos.mesh);
 check("how do I turn on echo cancellation", howTos.echoCancel);
 check(
   "the music is heard through my microphone in calls, echo",
@@ -164,14 +159,6 @@ check("the others sound muffled in calls", howTos.clearVoices);
 check("comment avoir une voix plus claire en appel", howTos.clearVoices);
 check("wie wird meine Stimme klarer in Anrufen", howTos.clearVoices);
 check("làm sao cho giọng rõ hơn khi gọi", howTos.clearVoices);
-check("comment regarder ensemble un film", howTos.mesh);
-check("comment écouter ensemble de la musique", howTos.mesh);
-check("wie können wir zusammen hören", howTos.mesh);
-check("làm sao nghe nhạc cùng nhau", howTos.mesh);
-check("how do I send a photo to someone in the mesh", howTos.mesh);
-check("comment envoyer une photo dans le mesh", howTos.mesh);
-check("wie kann ich im Mesh eine Datei senden", howTos.mesh);
-check("làm sao gửi ảnh trong mesh", howTos.mesh);
 check("can DAI see my private window", howTos.privateWindowsIncognito);
 check(
   "does the agent read my password manager",

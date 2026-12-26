@@ -301,9 +301,6 @@ class Handler(BaseHTTPRequestHandler):
             if query.get("IncludeItemTypes"):
                 kinds = set(query["IncludeItemTypes"][0].split(","))
                 items = [i for i in items if i["Type"] in kinds]
-            if query.get("AnyProviderIdEquals"):
-                want = set(query["AnyProviderIdEquals"][0].lower().split(","))
-                items = [i for i in items if any(f"{k.lower()}.{v}".lower() in want for k, v in (i.get("ProviderIds") or {}).items())]
             if query.get("searchTerm"):
                 term = fold(query["searchTerm"][0])
                 items = [i for i in items if term in fold(i["Name"])]

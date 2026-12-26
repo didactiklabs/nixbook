@@ -134,9 +134,6 @@ cmd_shell() {
   bash nixbook-shell/tests/anki.sh || failed=1
   bash nixbook-shell/tests/anki-mcp.sh || failed=1
   bash nixbook-shell/tests/anki-words.sh || failed=1
-  section "nixbook-shell listening along (is the player on the host's song)"
-  bash nixbook-shell/tests/listen-along.sh || failed=1
-  bash nixbook-shell/tests/mesh-welcome.sh || failed=1
   section "nixbook-shell YouTube links (opened by the shell)"
   bash nixbook-shell/tests/youtube-links.sh || failed=1
   section "nixbook-shell desktop control MCP server"
@@ -187,11 +184,6 @@ cmd_shell() {
   local keep
   keep=$(nix-build --no-out-link -E '(import ./nixbook-shell { }).package.passthru.keep.pythonEnv' 2> >(annotate >&2)) &&
     NIXBOOK_KEEP_PYTHON="$keep/bin/python3" bash nixbook-shell/tests/keep.sh || failed=1
-  section "nixbook-shell mesh (nixbook-mesh) against a real ntfy server"
-  local mesh ntfy
-  mesh=$(nix-build --no-out-link -E '(import ./nixbook-shell { }).package.passthru.mesh.pythonEnv' 2> >(annotate >&2)) &&
-    ntfy=$(nix-build --no-out-link -E '(import ./lib/pkgs.nix { }).ntfy-sh' 2> >(annotate >&2)) &&
-    PATH="$ntfy/bin:$PATH" NIXBOOK_MESH_PYTHON="$mesh/bin/python3" bash nixbook-shell/tests/mesh.sh || failed=1
   section "nixbook-shell YouTube Music in the background (nixbook-ytmusic)"
   local ytmusic
   ytmusic=$(nix-build --no-out-link -E '(import ./nixbook-shell { }).package.passthru.ytmusic.pythonEnv' 2> >(annotate >&2)) &&

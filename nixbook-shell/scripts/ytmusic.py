@@ -4,8 +4,7 @@
 Your library from your browser's YouTube Music session, played by mpv
 (audio only, through yt-dlp), shown to the desktop as an MPRIS player
 ("YouTube Music (background)") and scrobbled to Last.fm. nixbook-shell's
-side panel lists your playlists with it; listening along (Mesh) follows a
-friend's song with it.
+side panel lists your playlists with it.
 
   nixbook-ytmusic browsers             the browsers with a YouTube login
   nixbook-ytmusic login-from-browser [BROWSER]

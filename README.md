@@ -24,8 +24,6 @@
 
 <img src="./assets/screenshots/cutin-cyberpunk.webp" alt="Cyberpunk cut-in" width="100%">
 
-<img src="./assets/screenshots/mesh.webp" alt="Mesh: chat between desktops" width="100%">
-
 <img src="./assets/screenshots/wallpapers.webp" alt="Wallpaper selector" width="100%">
 
 <img src="./assets/screenshots/settings.webp" alt="Shell settings" width="100%">

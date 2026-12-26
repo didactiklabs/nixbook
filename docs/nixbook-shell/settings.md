@@ -15,7 +15,7 @@ Pages are grouped as:
 | **Look & feel**  | Quick, Appearance, Themes, Wallpaper, Desktop widgets                   |
 | **Shell**        | Bar, Notifications, Panels, Lock screen, Window layouts                 |
 | **AI assistant** | Assistant, Privacy & trust, On its own, Memory, Self-improvement        |
-| **Connected**    | Mesh, Apps & accounts                                                   |
+| **Connected**    | Apps & accounts                                                         |
 | **System**       | General, Sound, Services, Niri                                          |
 | —                | Profile (the card at the top), About, and a shortcut to the config file |
 

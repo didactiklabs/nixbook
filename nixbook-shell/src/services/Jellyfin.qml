@@ -10,10 +10,9 @@ import QtQuick
 /**
  * Jellyfin on this computer, as a plain service (no AI): the helper nixbook
  * installs (`jellyfin-mcp`, its CLI: sign-in, the player of this computer —
- * jellyfin-mpv-shim —, listen-info / listen-play for watching along in the
- * Mesh), the settings it runs with (ai.jellyfin: the server, the user, a
- * key file; their names are older than this service), and whether it is
- * set up (`jellyfin-mcp configured`). Watching along (MeshListen) works
+ * jellyfin-mpv-shim), the settings it runs with (ai.jellyfin: the server,
+ * the user, a key file; their names are older than this service), and
+ * whether it is set up (`jellyfin-mcp configured`). The Jellyfin tab works
  * whatever the AI switches say; DAI's own Jellyfin tool (the chat's MCP
  * server) and its instant "play …" (QuickIntent) also need the chat's
  * switch. Signed in from Settings > Apps & accounts > Jellyfin (also shown in
@@ -64,8 +63,7 @@ Singleton {
     // Not set up, as far as the one check at start could tell: asked again
     // (5 s, 15 s, 45 s… then every 5 min). The login is in the keyring, which
     // may not answer yet when the shell starts, and "not ready" then lasted
-    // the whole session: no Jellyfin tab, and a friend's Watch along had no
-    // player here. Also asked when one is needed (recheck()).
+    // the whole session: no Jellyfin tab.
     property int _retries: 0
     Timer {
         id: retryTimer
@@ -74,12 +72,6 @@ Singleton {
             root._retries = Math.min(root._retries + 1, 6);
             if (root.available && !root.ready) root.refresh();
         }
-    }
-    property real _recheckedAt: 0
-    function recheck() {
-        if (root.ready || !root.available || Date.now() - root._recheckedAt < 5000) return;
-        root._recheckedAt = Date.now();
-        root.refresh();
     }
     // Created at startup (shell.qml), for the player's streaming limit below.
     function load() {}

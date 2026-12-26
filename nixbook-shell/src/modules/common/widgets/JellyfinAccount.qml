@@ -118,7 +118,7 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         color: Appearance.colors.colSubtext
-        text: Translation.tr("Jellyfin: your films, series and music, played fullscreen in mpv on this computer (watching along in the Mesh, and DAI when it is on). Sign in with your own Jellyfin account, no admin needed: this computer and its player each get their own login, and your password isn't kept. With two-factor authentication (e.g. the JellyfinSecurity plugin), use an app password made for this.")
+        text: Translation.tr("Jellyfin: your films, series and music, played fullscreen in mpv on this computer (from the right sidebar's Jellyfin tab, and by DAI when it is on). Sign in with your own Jellyfin account, no admin needed: this computer and its player each get their own login, and your password isn't kept. With two-factor authentication (e.g. the JellyfinSecurity plugin), use an app password made for this.")
     }
     ConfigTextArea {
         id: jellyfinUrl

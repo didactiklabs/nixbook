@@ -67,13 +67,12 @@ DEFAULT_CONFIG = {
     # projects: the user's (agents have the project tool).
     # smartClipboard: run would take the action offered for what the user
     # copied, offer would show chips the user never asked for.
-    # "mesh": messages to people in the user's name (services/Mesh.qml).
     # "audio": it could unmute the microphone (services/Audio.qml).
     # "sparkyFitness": its status carries the day's food, macros and
     # workouts (services/SparkyFitness.qml); an agent gets SparkyFitness only
     # through its own MCP server, which the user can switch off for the chat.
     "shellIpcDenyTargets": ["session", "nixManaged", "desktopControl", "layouts", "settings", "makeWay", "projects",
-                            "smartClipboard", "mesh", "audio", "sparkyFitness"],
+                            "smartClipboard", "audio", "sparkyFitness"],
     "allowSuperKey": False,
     "maxTextLength": 4000,
     # A note written into the notes widget (it goes through a file, not the

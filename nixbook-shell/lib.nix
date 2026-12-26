@@ -36,7 +36,8 @@ rec {
 
   # Settings that did nothing (or only did something under Hyprland), and
   # those of removed features (the agents' own desktop, Full AI mode, teach
-  # mode, pairing, music recognition, ZenPlay's colours), were removed: still accepted in Nix (so an old configuration evaluates) but
+  # mode, pairing, music recognition, ZenPlay's colours, the mesh), were
+  # removed: still accepted in Nix (so an old configuration evaluates) but
   # ignored, with a warning (hm-module.nix).
   removedKeys = [
     "ai.agentDesktop"
@@ -83,6 +84,8 @@ rec {
     "light.antiFlashbang"
     # The lock screen has no power buttons any more (anyone could use them).
     "lock.security.requirePasswordToPower"
+    # Messages and listening together between desktops (2026-12-26).
+    "mesh"
     "musicRecognition"
     "overview"
     "regionSelector.targetRegions.layers"
