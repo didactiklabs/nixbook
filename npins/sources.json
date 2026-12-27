@@ -166,9 +166,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "f27648be248970da0f184cc2c8d5d524be95df6b",
-      "url": "https://github.com/didactiklabs/ginx/archive/f27648be248970da0f184cc2c8d5d524be95df6b.tar.gz",
-      "hash": "sha256-6FCCBaCNBjpILmnrdWqok+TdS7VKnUFpMrQEycG4H80="
+      "revision": "159d017f20bfccdf734ec1bb4141d81937ac4eec",
+      "url": "https://github.com/didactiklabs/ginx/archive/159d017f20bfccdf734ec1bb4141d81937ac4eec.tar.gz",
+      "hash": "sha256-asdzKqbyfiErmqP2+5dWT5ot88YOsFA19pVvRR0Vjfo="
     },
     "globalprotect-openconnect": {
       "type": "Git",
