@@ -295,7 +295,15 @@ Item {
     component TrackRow: RippleButton {
         id: row
         property var track
+        // Its list and its place there: what follows it, in a party too.
+        property var songs: []
+        property int place: 0
         signal activated
+        function together() {
+            Party.share(row.track?.videoId ?? "", "music", (ok, what) => root.say(!ok ? what
+                : what === "added" ? Translation.tr("Added to the party") : Translation.tr("Invite link copied: send it to your friends"), ok ? "ok" : "error"),
+                undefined, row.songs.slice(row.place + 1));
+        }
         readonly property bool current: (row.track?.videoId ?? "") !== "" && String(root.player?.metadata?.["xesam:url"] ?? "").endsWith(row.track.videoId)
         // Offline, a song that isn't here can't play.
         property bool reachable: true
@@ -307,7 +315,8 @@ Item {
         implicitHeight: 48
         buttonRadius: Appearance.rounding.small
         colBackground: row.current ? Appearance.colors.colLayer2 : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
-        onClicked: row.activated()
+        // In a party a click adds it there.
+        onClicked: Party.active ? row.together() : row.activated()
         HoverHandler {
             id: rowHover
         }
@@ -371,8 +380,7 @@ Item {
                 implicitHeight: 30
                 symbol: "group_add"
                 tip: Party.active ? Translation.tr("Add to the party") : Translation.tr("Listen together: starts a party and copies its invite link")
-                onClicked: Party.share(row.track?.videoId ?? "", "music", (ok, what) => root.say(!ok ? what
-                    : what === "added" ? Translation.tr("Added to the party") : Translation.tr("Invite link copied: send it to your friends"), ok ? "ok" : "error"))
+                onClicked: row.together()
             }
             IconButton {
                 readonly property bool asked: root.removeAsk !== "" && root.removeAsk === row.itemKey
@@ -664,6 +672,8 @@ Item {
                     id: resultTrack
                     TrackRow {
                         track: resultRow.modelData.track
+                        songs: resultRow.modelData.list
+                        place: resultRow.modelData.index
                         // The rest of its list plays after it.
                         onActivated: root.play(resultRow.modelData.list, resultRow.modelData.index, false, "", resultRow.modelData.track.title)
                     }
@@ -1115,6 +1125,8 @@ Item {
                 required property int index
                 width: ListView.view.width
                 track: modelData
+                songs: root.detail?.tracks ?? []
+                place: index
                 reachable: !root.detail?.offline || (modelData.cached ?? false)
                 removable: root.detailOwn
                 onActivated: root.play(root.detail.tracks, index, false, root.detail.id, modelData.title)

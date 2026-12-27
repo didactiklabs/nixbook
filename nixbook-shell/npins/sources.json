@@ -55,9 +55,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "99af68d69ad571a3125ab793d342b86989481ba9",
-      "url": "https://github.com/RPCU/party/archive/99af68d69ad571a3125ab793d342b86989481ba9.tar.gz",
-      "hash": "sha256-lWt6e9QRV55y4oyo0qwNdsP3PXO1jU9YVy0wW0NnVe8="
+      "revision": "2c8a560803e08b801a2177a985244fc56273a6c1",
+      "url": "https://github.com/RPCU/party/archive/2c8a560803e08b801a2177a985244fc56273a6c1.tar.gz",
+      "hash": "sha256-fhdDhhxGQE7lz/MnU3e6JF5cgr2zKjnrcYJ4L1InBp8="
     },
     "quickshell": {
       "type": "Git",
