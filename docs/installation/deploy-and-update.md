@@ -33,7 +33,7 @@ osupdate --boot    # install it for the next boot only (or OSUPDATE_BOOT=1)
 1. checks the network (`nm-online`, 30 s) unless forced;
 2. resolves the latest `main` revision of the nixbook repository;
 3. runs [`ginx`](/packages/#ginx) to fetch that revision and run `colmena apply-local` in it;
-4. verifies that `/etc/nixos/version` now records that revision, and **exits non-zero** if it does not (ginx itself exits 0 even when its command fails).
+4. verifies that `/etc/nixos/version` now records that revision, and **exits non-zero** if it does not.
 
 With `--boot` it runs colmena's `boot` goal instead of `switch`: the new system is built and made the default boot entry, but nothing running changes (no service or shell restart) until the next reboot. It then checks the new system's own copy, `/nix/var/nix/profiles/system/etc/nixos/version`.
 

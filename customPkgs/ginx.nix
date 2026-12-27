@@ -13,7 +13,7 @@ pkgs.buildGoModule rec {
   src = ginxSrc;
 
   proxyVendor = true;
-  vendorHash = "sha256-XU8KeBgshHHutp5wdyhKSZWjgUgp+m7gg4R96BjrL0o=";
+  vendorHash = "sha256-xwsj++I2xofuCT8PPEE6r9xblfaWMrbo48C3cyS1+Is=";
 
   subPackages = [ "." ];
 
