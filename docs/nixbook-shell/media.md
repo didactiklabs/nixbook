@@ -69,10 +69,10 @@ Under the hood: `nixbook-ytmusic videos home|subscriptions|search` lists them th
 
 [RPCU Party](https://party.rpcu.io) plays a video or a song at the same instant for everyone, each in their own player: mpv here, a browser for friends who have no nixbook.
 
-- **Start**: hover a video (YouTube tab) or a song (YouTube Music tab) and click the button with **people and a plus**. The party starts and its invite link is copied: send it. The first time, your browser opens to link this computer to your account.
+- **Start**: hover a video (YouTube tab) or a song (YouTube Music tab) and click the button with **people and a plus**. The party starts playing and its invite link is copied: send it, friends catch up. After a song come the ones below it in the list, as when you play it alone (up to 50); a video plays alone. The first time, your browser opens to link this computer to your account.
 - **From the video you are watching**: the same button on the playing video's card makes a party of it, from where you are, in the same mpv window. The window stays yours when you leave.
 - **Join**: paste an invite link in the YouTube tab's search field. Your own parties with someone in them show at the top of both tabs.
-- **In a party**: a card at the top says who is there and who is still loading, with pause and next (for everyone), your own volume, the invite link, and leaving. Clicking a video adds it to the party. Pausing or seeking in mpv does it for everyone; closing its window leaves.
+- **In a party**: a card at the top says who is there and who is still loading, with pause and next (for everyone), your own volume, the invite link, and leaving. Clicking a video or a song adds it to the party. Pausing or seeking in mpv does it for everyone; closing its window leaves.
 
 What was playing here pauses first. Songs play without a window. Live streams can't be shared. Turn it off in **Settings > Apps & accounts > RPCU Party** (`media.party.enable`); `media.party.server` is for a server of your own.
 

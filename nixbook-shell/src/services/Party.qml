@@ -88,11 +88,14 @@ Singleton {
     // A video or a song (`kind`: youtube|music) with others: added to the
     // party you are in, else a new one, its invite link copied.
     // then(ok, what: added|started, or why not). `at`: the video already
-    // plays here, at that second: its mpv becomes the party's.
-    function share(videoId, kind, then, at) {
+    // plays here, at that second: its mpv becomes the party's. `after`: the
+    // songs that follow it here, queued in a new party.
+    function share(videoId, kind, then, at, after) {
         const done = then ?? (() => {});
         if (!root.enabled || !/^[A-Za-z0-9_-]{11}$/.test(String(videoId ?? ""))) return done(false, "");
-        const link = `https://${kind === "music" ? "music" : "www"}.youtube.com/watch?v=${videoId}`;
+        const linkOf = id => `https://${kind === "music" ? "music" : "www"}.youtube.com/watch?v=${id}`;
+        const link = linkOf(videoId);
+        const more = (after ?? []).map(t => String(t?.videoId ?? "")).filter(id => /^[A-Za-z0-9_-]{11}$/.test(id)).slice(0, 50).map(linkOf);
         if (root.active) {
             root.tell(`add ${link}`);
             return done(true, "added");
@@ -100,11 +103,11 @@ Singleton {
         if (root.busy !== "") return;
         root.busy = "starting";
         root.error = "";
-        root.run(["start", "--at", String(at ?? 0), link], (ok, text, why) => {
+        root.run(["start", "--play", "--at", String(at ?? 0), link, ...more], (ok, text, why) => {
             root.busy = "";
             if (!ok) {
                 // Once linked, what was asked for goes on.
-                if (/not linked/.test(why)) return root.link(() => root.share(videoId, kind, then, at));
+                if (/not linked/.test(why)) return root.link(() => root.share(videoId, kind, then, at, after));
                 root.error = why;
                 return done(false, why);
             }
