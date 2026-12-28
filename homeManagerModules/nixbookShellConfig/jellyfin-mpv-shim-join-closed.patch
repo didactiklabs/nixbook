@@ -1,0 +1,29 @@
+Joining a SyncPlay group works while mpv is closed: asking the dead mpv for its
+speed failed half way, and the film then played on its own, deaf to the group.
+
+--- a/jellyfin_mpv_shim/player.py
++++ b/jellyfin_mpv_shim/player.py
+@@ -5579,10 +5579,21 @@
+         return self._player.playback_time
+ 
+     def get_speed(self):
+-        return self._player.speed
++        if not self._mpv_alive:
++            return 1
++        try:
++            return self._player.speed
++        except _mpv_errors:
++            self._handle_mpv_disconnect()
++            return 1
+ 
+     def set_speed(self, speed: float):
+-        self._player.speed = speed
++        if not self._mpv_alive:
++            return
++        try:
++            self._player.speed = speed
++        except _mpv_errors:
++            self._handle_mpv_disconnect()
+ 
+     #: What mpv's own arrows do, for a remote seek on an mpv that answered
+     #: nothing. mpv's documented defaults, character for character.

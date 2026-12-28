@@ -129,6 +129,71 @@ Rectangle {
             }
         }
 
+        // A film: which of your Jellyfin apps shows it.
+        PartyText {
+            visible: Party.film !== null
+            text: ({
+                    none: (Party.film?.open ?? []).length > 0 ? Translation.tr("Where do you watch?") : Translation.tr("Open Jellyfin on your TV, phone or computer"),
+                    waiting: Translation.tr("Open Jellyfin on %1").arg(Party.film?.want ?? ""),
+                    open: Translation.tr("Joining…"),
+                    joined: Translation.tr("Playing on %1").arg(Party.film?.want ?? ""),
+                    shut: Translation.tr("You closed the film: play opens it again"),
+                    left: Translation.tr("You left from your app. Choose it again to come back."),
+                    denied: Translation.tr("Your Jellyfin account can't see this film"),
+                    account: Translation.tr("Sign in to Jellyfin once first")
+                })[Party.film?.status ?? ""] ?? ""
+            wrapMode: Text.WordWrap
+        }
+        Flow {
+            Layout.fillWidth: true
+            visible: Party.film !== null && (Party.film?.open ?? []).length > 0
+            spacing: 4
+            Repeater {
+                model: [...new Set((Party.film?.open ?? []).map(d => d.name))]
+                delegate: RippleButton {
+                    id: device
+                    required property string modelData
+                    toggled: Party.film?.want === device.modelData
+                    implicitHeight: 28
+                    implicitWidth: deviceName.implicitWidth + 20
+                    buttonRadius: Appearance.rounding.full
+                    colBackground: Appearance.colors.colLayer3
+                    onClicked: Party.watchOn(device.toggled ? "" : device.modelData)
+                    contentItem: StyledText {
+                        id: deviceName
+                        horizontalAlignment: Text.AlignHCenter
+                        text: device.modelData
+                        font.pixelSize: Appearance.font.pixelSize.smaller
+                        color: device.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
+                    }
+                }
+            }
+        }
+
+        // Reactions: over what plays, for everyone.
+        RowLayout {
+            Layout.fillWidth: true
+            visible: Party.active && !!root.room?.media
+            spacing: 0
+            Repeater {
+                model: Party.reactions
+                delegate: RippleButton {
+                    id: reaction
+                    required property string modelData
+                    Layout.fillWidth: true
+                    implicitHeight: 32
+                    buttonRadius: Appearance.rounding.full
+                    colBackground: ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
+                    onClicked: Party.react(reaction.modelData)
+                    contentItem: StyledText {
+                        horizontalAlignment: Text.AlignHCenter
+                        text: reaction.modelData
+                        font.pixelSize: Appearance.font.pixelSize.larger
+                    }
+                }
+            }
+        }
+
         // This computer's volume only.
         RowLayout {
             id: volumeRow
