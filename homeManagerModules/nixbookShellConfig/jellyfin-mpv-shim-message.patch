@@ -1,0 +1,70 @@
+RPCU Party sends its reactions as Jellyfin messages (DisplayMessage), which the
+shim ignored: they go to nixbook-shell, any other one is shown in mpv.
+
+diff -ru a/jellyfin_mpv_shim/constants.py b/jellyfin_mpv_shim/constants.py
+--- a/jellyfin_mpv_shim/constants.py	2026-12-28 19:15:59.658067133 +0000
++++ b/jellyfin_mpv_shim/constants.py	2026-12-28 19:15:59.684960860 +0000
+@@ -111,6 +111,7 @@
+         "ToggleContextMenu",
+         "GoToSearch",
+         "TakeScreenshot",
++        "DisplayMessage",
+         "VolumeUp",
+         "VolumeDown",
+         "ToggleMute",
+diff -ru a/jellyfin_mpv_shim/event_handler.py b/jellyfin_mpv_shim/event_handler.py
+--- a/jellyfin_mpv_shim/event_handler.py	2026-12-28 19:15:59.657633771 +0000
++++ b/jellyfin_mpv_shim/event_handler.py	2026-12-28 19:15:59.685396787 +0000
+@@ -1,4 +1,7 @@
+ import logging
++import os
++import subprocess
++import threading
+ 
+ from .media import Media
+ from .player import playerManager
+@@ -125,6 +128,33 @@
+     return True
+ 
+ 
++def show_message(arguments: dict):
++    """nixbook: a message from the server or an app, shown for a moment. The
++    desktop gets it first (it draws RPCU Party's reactions over the player and
++    answers "ok"); anything else is text in mpv.
++    """
++    text = str(arguments.get("Text") or "").strip()[:500]
++    header = str(arguments.get("Header") or "").strip()[:100]
++    if not text:
++        return
++    try:
++        timeout = min(max(int(arguments.get("TimeoutMs") or 5000), 1000), 15000)
++    except (TypeError, ValueError):
++        timeout = 5000
++    desktop = os.environ.get("NIXBOOK_SHELL")
++    if desktop and not header:
++        try:
++            said = subprocess.run(
++                [desktop, "ipc", "call", "party", "said", text],
++                capture_output=True, text=True, timeout=3)
++            if said.stdout.strip() == "ok":
++                return
++        except (OSError, subprocess.SubprocessError):
++            log.debug("The desktop took no message.", exc_info=True)
++    playerManager.show_text("%s: %s" % (header, text) if header else text,
++                            timeout)
++
++
+ class EventHandler(object):
+     mirror = None
+     # Set by the in-window browser: (client, item_id) -> open that item.
+@@ -229,6 +259,10 @@
+             playerManager.menu_action(NAVIGATION_DICT[command])
+         elif command in ("Mute", "Unmute"):
+             playerManager.set_mute(command == "Mute")
++        elif command == "DisplayMessage":
++            # Not on this thread: play and pause arrive on it too.
++            threading.Thread(target=show_message, daemon=True,
++                             args=(arguments.get("Arguments") or {},)).start()
+         elif command == "TakeScreenshot":
+             playerManager.screenshot()
+         elif command == "ToggleFullscreen" or command is None:

@@ -113,6 +113,10 @@ let
   # And jellyfin-mpv-shim-join-closed.patch: with its mpv window closed, it
   # failed half way into a SyncPlay group (RPCU Party's) and then played the
   # film on its own, seconds away from the others.
+  # And jellyfin-mpv-shim-message.patch: it takes Jellyfin's messages, which it
+  # ignored. A party's reactions come that way: the shell (NIXBOOK_SHELL) draws
+  # them over mpv, also in a party joined elsewhere. Other messages are text in
+  # mpv.
   # Its client library is patched too (jellyfin-apiclient-keep-login.patch):
   # a server that answered 503 while it restarted made it drop the login from
   # memory, and this computer was no longer a player ("Play" on Jellyfin's
@@ -121,6 +125,7 @@ let
     patches = (old.patches or [ ]) ++ [
       ./nixbookShellConfig/jellyfin-mpv-shim-quality.patch
       ./nixbookShellConfig/jellyfin-mpv-shim-join-closed.patch
+      ./nixbookShellConfig/jellyfin-mpv-shim-message.patch
     ];
     dependencies = map (
       dep:
@@ -530,6 +535,7 @@ in
       Service = {
         ExecCondition = shimSignedIn;
         ExecStart = "${lib.getExe shim} --no-gui";
+        Environment = "NIXBOOK_SHELL=${lib.getExe' config.programs.nixbook-shell.package "nixbook-shell"}";
         Restart = "on-failure";
         RestartSec = 5;
         # It ignores SIGTERM: a restart (a switch) left no player for systemd's

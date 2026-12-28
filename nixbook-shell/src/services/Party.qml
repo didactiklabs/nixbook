@@ -159,6 +159,18 @@ Singleton {
     function react(emoji) {
         if (root.reactions.includes(emoji)) root.tell(`react ${emoji}`);
     }
+    // Reactions as Jellyfin's message to this computer's player ("👏 Ann   🔥 Bob",
+    // jellyfin-mpv-shim-message.patch), for a party joined somewhere else: in one
+    // joined here they came already. False for any other message.
+    function said(text) {
+        const all = String(text).split(/ {3,}/).map(t => {
+            const emoji = root.reactions.find(e => t.startsWith(e + " "));
+            return emoji ? { emoji: emoji, name: t.slice(emoji.length + 1).trim() } : null;
+        });
+        if (all.includes(null)) return false;
+        if (!root.active) all.slice(0, 12).forEach(r => root.reacted(r.emoji, r.name));
+        return true;
+    }
     // Where a film plays: one of your open Jellyfin apps, "" for none.
     function watchOn(name) {
         root.tell(`screen ${String(name).replace(/[\r\n]/g, " ")}`);
@@ -318,6 +330,8 @@ Singleton {
             root.react(emoji);
             return "ok";
         }
+        // What Jellyfin told this computer's player: "ok" when it was a reaction.
+        function said(text: string): string { return root.said(text) ? "ok" : "no"; }
         function leave(): void { root.leave(); }
     }
 }
