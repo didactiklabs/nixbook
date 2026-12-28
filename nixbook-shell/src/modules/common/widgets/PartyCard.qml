@@ -188,6 +188,7 @@ Rectangle {
                     contentItem: StyledText {
                         horizontalAlignment: Text.AlignHCenter
                         text: reaction.modelData
+                        font.family: "Noto Color Emoji"
                         font.pixelSize: Appearance.font.pixelSize.larger
                     }
                 }
