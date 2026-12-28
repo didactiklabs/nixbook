@@ -50,7 +50,7 @@ Scope {
                 right: true
                 bottom: true
             }
-            implicitWidth: 300
+            implicitWidth: 340
             implicitHeight: 420
             mask: Region {}
 
@@ -62,17 +62,19 @@ Scope {
                     required property string emoji
                     required property string name
                     required property int lane
-                    x: 24 + one.lane * 58
+                    width: 104
+                    x: 8 + one.lane * 74
                     y: 330
                     spacing: 2
                     StyledText {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: one.emoji
+                        font.family: "Noto Color Emoji"
                         font.pixelSize: 40
                     }
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        implicitWidth: who.implicitWidth + 14
+                        implicitWidth: who.width + 14
                         implicitHeight: who.implicitHeight + 4
                         radius: height / 2
                         color: Appearance.colors.colLayer1
