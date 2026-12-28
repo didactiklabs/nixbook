@@ -32,6 +32,14 @@ Singleton {
     // `members`, `playing`, `running`); null out of one.
     property var room: null
     readonly property bool active: follower.running
+    // A film plays in Jellyfin's own apps: `mine` is where you watch it
+    // ({status, want, open: [{name, app}]}); null while something else plays.
+    property var films: null
+    readonly property var film: root.active && root.room?.media?.kind === "jellyfin" ? root.films?.mine ?? null : null
+    // What the page offers; the server takes no other.
+    readonly property list<string> reactions: ["😂", "😱", "❤️", "👏", "😢", "🔥"]
+    // Someone's, yours too (modules/ii/partyReactions shows it).
+    signal reacted(emoji: string, name: string)
     // starting | linking | "" (what is being waited for).
     property string busy: ""
     property string error: ""
@@ -148,7 +156,14 @@ Singleton {
     function leave() {
         root.tell("leave");
     }
-    // play | pause | next | seek SECONDS | add LINK | leave
+    function react(emoji) {
+        if (root.reactions.includes(emoji)) root.tell(`react ${emoji}`);
+    }
+    // Where a film plays: one of your open Jellyfin apps, "" for none.
+    function watchOn(name) {
+        root.tell(`screen ${String(name).replace(/[\r\n]/g, " ")}`);
+    }
+    // play | pause | next | seek SECONDS | add LINK | react EMOJI | screen NAME | leave
     function tell(line) {
         if (root.active) follower.write(line + "\n");
     }
@@ -182,6 +197,8 @@ Singleton {
                     return;
                 }
                 if (said.party) root.room = said.party;
+                if (said.films) root.films = said.films;
+                if (said.react) root.reacted(said.react.emoji ?? "", said.react.name ?? "");
                 if (said.error) root.error = said.error;
             }
         }
@@ -193,6 +210,7 @@ Singleton {
         onStarted: follower.why = ""
         onExited: code => {
             root.room = null;
+            root.films = null;
             if (code !== 0) root.error = follower.why;
             if (/not linked/.test(follower.why)) {
                 const id = follower.party;
@@ -295,6 +313,11 @@ Singleton {
         }
         function toggle(): void { root.toggle(); }
         function next(): void { root.tell("next"); }
+        function react(emoji: string): string {
+            if (!root.active || !root.reactions.includes(emoji)) return `error: not in a party, or not one of ${root.reactions.join(" ")}`;
+            root.react(emoji);
+            return "ok";
+        }
         function leave(): void { root.leave(); }
     }
 }
