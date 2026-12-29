@@ -65,7 +65,19 @@ check("suggest after 3", list(lines.get(timeout=5).keys()), ["trustSuggest"])
 # through its general API asked
 check("a write passes", call("mcp__dawarich__edit_visit", {"id": 1}), {})
 check("and is told", list(lines.get(timeout=5).keys()), ["told"])
-for name in ("dawarich__create_webhook", "airtrail__create_share", "airtrail__edit_share", "dawarich__api_write", "dawarich__merge_visits"):
+for name, args in (("paperless__document_metadata", {"id": 7}), ("paperless__document_list", {"text": "lease"})):
+    check(name + " reads", call("mcp__" + name, args), {})
+check("paperless: a tag added", call("mcp__paperless__document_bulk_edit", {"documents": [7], "method": "add_tag"}), {})
+check("the reads said nothing, it did", lines.get(timeout=5).get("told", {}).get("class"), "paperless__document_bulk_edit")
+for name, args in (("paperless__document_edit_pdf", {"documents": [7], "delete_original": True}),
+                   ("paperless__trash_action", {"action": "empty", "all": True})):
+    r = []; t = threading.Thread(target=post, args=("mcp__" + name, args, r)); t.start()
+    a = lines.get(timeout=5); check(name + " asked", list(a.keys()), ["approval"])
+    if "approval" in a:
+        send({"approvalAnswer": a["approval"]["id"], "allow": False})
+    t.join(10)
+for name in ("paperless__document_email", "paperless__share_link_create", "paperless__workflow_run",
+             "paperless__mail_rule_create", "paperless__tag_delete", "dawarich__create_webhook", "airtrail__create_share", "airtrail__edit_share", "dawarich__api_write", "dawarich__merge_visits"):
     r = []; t = threading.Thread(target=post, args=("mcp__" + name, {"id": 1}, r)); t.start()
     a = lines.get(timeout=5); check(name + " asked", list(a.keys()), ["approval"])
     if "approval" in a:

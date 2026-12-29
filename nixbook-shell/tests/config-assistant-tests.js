@@ -184,6 +184,11 @@ check("can DAI tell where I was last week", howTos.dawarichAirtrail);
 check("comment ajouter mes vols dans AirTrail", howTos.dawarichAirtrail);
 check("wie nutze ich meinen Standortverlauf", howTos.dawarichAirtrail);
 check("làm sao dùng lịch sử vị trí", howTos.dawarichAirtrail);
+check("how do I connect Paperless", howTos.paperless);
+check("can DAI find my invoices", howTos.paperless);
+check("comment DAI peut-il lire mes factures", howTos.paperless);
+check("wie verbinde ich Paperless", howTos.paperless);
+check("làm sao tìm hóa đơn của tôi", howTos.paperless);
 check("comment fonctionne la mémoire", howTos.desktopMemory);
 check("wie funktioniert das Gedächtnis", howTos.desktopMemory);
 

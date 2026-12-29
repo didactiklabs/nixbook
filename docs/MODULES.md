@@ -877,6 +877,13 @@ Renamed: `nixbookShellConfig.settings.ai.jellyfin.maxBitrateMbps` (0: no limit).
 
 Whether to offer the nixbook-shell AI chat (DAI in the side panel, and nothing else: not your own Claude Code or other agents) LinkedIn, through [linkedin-mcp-server](https://github.com/stickerdaniel/linkedin-mcp-server) (`customPkgs.linkedin-mcp-server`): profiles, people and company search, messages, jobs, the feed, on your own account in a browser session of its own (`~/.linkedin-mcp`, signed in from Settings > Assistant or `mcp-server-linkedin --login`). Installed, but off in the chat until you turn it on in Settings > Assistant > Apps it can use. LinkedIn's terms forbid automated access and it may restrict accounts using it. Pulls in Chromium: `false` leaves it out entirely.
 
+### `customHomeManagerModules.nixbookShellConfig.paperlessMcp.enable`
+
+- **Type:** `boolean`
+- **Default:** `true`
+
+Whether to install `customPkgs.paperless-mcp` for nixbook-shell's AI chat (DAI): the user's self-hosted [Paperless-ngx](https://docs.paperless-ngx.com) (3.5 or newer), their documents found, read, filed, tagged and downloaded, with the API key kept in the keyring. It isn't used until it is turned on in Settings > Apps & accounts > Paperless (the shell setting `paperless.enable`), with its address and an API key.
+
 ### `customHomeManagerModules.nixbookShellConfig.seerrMcp.enable`
 
 - **Type:** `null or boolean`

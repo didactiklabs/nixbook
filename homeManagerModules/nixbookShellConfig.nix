@@ -88,6 +88,11 @@ let
     // lib.optionalAttrs cfg.travelMcp.enable {
       dawarich.command = lib.getExe' pkgs.customPkgs.travel-mcp "dawarich-mcp";
       airtrail.command = lib.getExe' pkgs.customPkgs.travel-mcp "airtrail-mcp";
+    }
+    # Paperless-ngx (paperlessMcp.enable), offered to the chat only while the
+    # shell setting paperless.enable is on (Settings > Apps & accounts).
+    // lib.optionalAttrs cfg.paperlessMcp.enable {
+      paperless.command = lib.getExe pkgs.customPkgs.paperless-mcp;
     };
 
   # The Jellyfin player of this computer: jellyfin-mpv-shim, a cast target
@@ -414,6 +419,19 @@ in
       keys kept in the keyring. Neither is used until it is turned on in
       Settings > Apps & accounts (the shell settings `dawarich.enable` and
       `airtrail.enable`), with its address and an API key.
+    '';
+  };
+
+  options.customHomeManagerModules.nixbookShellConfig.paperlessMcp.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = ''
+      Whether to install `customPkgs.paperless-mcp` for nixbook-shell's AI
+      chat (DAI): the user's self-hosted [Paperless-ngx](https://docs.paperless-ngx.com)
+      (3.5 or newer), their documents found, read, filed, tagged and
+      downloaded, with the API key kept in the keyring. It isn't used until it
+      is turned on in Settings > Apps & accounts > Paperless (the shell
+      setting `paperless.enable`), with its address and an API key.
     '';
   };
 

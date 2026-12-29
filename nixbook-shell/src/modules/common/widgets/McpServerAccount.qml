@@ -7,7 +7,7 @@ import qs.modules.common
 import qs.modules.common.widgets
 
 // The API key of one of DAI's self-hosted servers (Settings > Apps &
-// accounts > Dawarich, AirTrail), through its helper's `credentials`: the key
+// accounts > Dawarich, AirTrail, Paperless), through its helper's `credentials`: the key
 // goes on stdin to the keyring once the server took it, never into
 // config.json. The switch and the address are settings, on the page.
 ColumnLayout {

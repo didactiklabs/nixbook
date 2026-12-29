@@ -550,6 +550,60 @@ ContentPage {
             }
         }
 
+        // Paperless: a self-hosted server as DAI's tools (paperless-mcp). Its
+        // address is a setting (paperless.url), its API key (a token,
+        // in Paperless) in the keyring.
+        ContentSection {
+            icon: "description"
+            shape: MaterialShape.Shape.Cookie7Sided
+            title: Translation.tr("Paperless")
+            shown: Ai.assistantMcpServers.paperless !== undefined
+
+            GroupedList {
+                ConfigSwitch {
+                    configKey: "paperless.enable"
+                    enabled: !nixManaged
+                    buttonIcon: "description"
+                    text: Translation.tr("Let DAI use Paperless")
+                    checked: Config.options.paperless.enable
+                    onCheckedChanged: {
+                        Config.options.paperless.enable = checked;
+                    }
+                }
+                ConfigTextArea {
+                    id: paperlessUrl
+                    configKey: "paperless.url"
+                    shown: Config.options.paperless.enable
+                    enabled: !nixManaged
+                    Layout.fillWidth: true
+                    fieldWidth: 380
+                    buttonIcon: "dns"
+                    text: Translation.tr("Paperless address")
+                    placeholderText: "https://paperless.example.org"
+                    value: Config.options.paperless.url
+                    readonly property string typed: paperlessUrl.value.trim().replace(/\/+$/, "")
+                    Connections {
+                        target: paperlessUrl.textArea
+                        function onEditingFinished() {
+                            if (!paperlessUrl.nixManaged) Config.options.paperless.url = paperlessUrl.typed;
+                        }
+                    }
+                }
+            }
+
+            McpServerAccount {
+                Layout.fillWidth: true
+                visible: Config.options.paperless.enable
+                server: "paperless"
+                title: "Paperless"
+                url: paperlessUrl.typed
+                onAccepted: url => {
+                    if (!paperlessUrl.nixManaged) Config.options.paperless.url = url;
+                }
+                hint: Translation.tr("Copy your key in Paperless: your user menu > My Profile > API Auth Token. DAI can then find and read your documents, file new ones, and sort and tag them; it asks you before deleting, emailing or sharing one.")
+            }
+        }
+
         // YouTube Music in the background (services/YouTubeMusic.qml): no AI,
         // signed in with a browser's YouTube session; Last.fm scrobbling.
         ContentSection {

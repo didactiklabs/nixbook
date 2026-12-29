@@ -1286,6 +1286,12 @@ Singleton {
                 property bool enable: false
                 property string url: "https://airtrail.rpcu.io"
             }
+            // Paperless-ngx, the user's scanned and filed documents, the same
+            // way (paperless-mcp).
+            property JsonObject paperless: JsonObject {
+                property bool enable: false
+                property string url: "https://vhang.paperless.production.rpcu.lan"
+            }
 
             property JsonObject keep: JsonObject {
                 // The notes' sync with Google Keep (services/KeepSync.qml).

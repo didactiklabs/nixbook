@@ -129,8 +129,9 @@ TRUST_CLASSES_MAX = 500
 TRUST_ASK_TIMEOUT = 120
 TRUST_CLASS = r"[\w.:@+-]{1,200}"
 TRUST_NEVER = re.compile(r"(^|_)(delete|send|sms|reply|pay|payment|buy|purchase|checkout|credentials|merge|"
-                         r"resolve_duplicates|wipe|purge|api_write)", re.I)
-TRUST_NEVER_ACTION = re.compile(r"^(delete|send|reply|react|pay|purchase|merge|purge|credentials)", re.I)
+                         r"resolve_duplicates|wipe|purge|api_write)|^(document_email|share_link_create|"
+                         r"mail_rule_(create|update)|workflow_(create|update|run|action_update|trigger_update))$", re.I)
+TRUST_NEVER_ACTION = re.compile(r"^(delete|send|reply|react|pay|purchase|merge|purge|empty|credentials)", re.I)
 TRUST_DOWN = {"silent": "tell", "tell": "ask", "ask": "ask"}
 # The tools that both read and write say which with their `action`: these
 # only read.
@@ -142,9 +143,18 @@ TRUST_READ_ACTIONS = {"list", "lists", "upcoming", "get", "search", "find", "sho
 TRUST_READ_NAME = re.compile(r"^(list|get|search|find|show|status|read|query|fetch|lookup|describe|info|check|count|"
                              r"recall|view|browse|whoami|upcoming|current|now)(_|$)|_(list|get|search|find|status|info|"
                              r"details?|show|read|lookup)$|^(item|details|sessions|trending)$", re.I)
+# Those whose name doesn't say so (paperless-mcp's).
+TRUST_READ_TOOLS = {"document_history", "document_metadata", "document_root", "document_page_image",
+                    "document_share_links", "document_selection_data", "document_next_asn", "document_chat",
+                    "document_ai_suggestions", "document_classifier_suggestions", "saved_view_rule_types",
+                    "storage_path_test", "statistics", "remote_version", "task_stats", "task_wait"}
 TRUST_RISKY_TOOL = re.compile(r"(^|_)(delete|remove|empty_trash|purge|wipe|clear|merge|resolve_duplicates|"
                               r"credentials|send|sms|reply|connect_with|partner|uninstall|format|buy|pay|purchase|cancel|decline|"
-                              r"order|api_write|(create|update|edit)_(share|webhook))", re.I)
+                              r"order|api_write|(create|update|edit)_(share|webhook))|"
+                              # paperless-mcp: what mails a document, makes it public, acts on
+                              # the mailbox, or sets up a rule or workflow that can.
+                              r"^(document_email|share_link_create|mail_rule_(create|update)|"
+                              r"workflow_(create|update|run|action_update|trigger_update))$", re.I)
 TRUST_RISKY_ACTION = re.compile(r"^(delete|remove|clear|purge|empty|reply|send|react)", re.I)
 TRUST_HARMLESS_TOOL = re.compile(r"(queue|playlist|playback|volume|seek|repeat|shuffle)", re.I)
 TRUST_IPC_RISKY = re.compile(r"^(delete|remove|clear|purge|empty|reply|send|react|invoke|forget|wipe)", re.I)
@@ -220,7 +230,7 @@ def trust_reads(tool, args, desktop):
         return True
     if str(args.get("action") or "").lower() in TRUST_READ_ACTIONS:
         return True
-    return not desktop and bool(TRUST_READ_NAME.search(tool))
+    return not desktop and (tool in TRUST_READ_TOOLS or bool(TRUST_READ_NAME.search(tool)))
 
 
 def trust_risky(tool, args):
@@ -231,6 +241,10 @@ def trust_risky(tool, args):
     if TRUST_HARMLESS_TOOL.search(tool):
         return False
     if TRUST_RISKY_TOOL.search(tool) or TRUST_RISKY_ACTION.match(str(args.get("action") or "")):
+        return True
+    # A step that also throws the original away (Paperless).
+    if any(str(args.get(k) or "").strip().lower() not in ("", "false", "0", "null", "none")
+           for k in ("delete_original", "delete_originals")):
         return True
     if tool in ("browser_act", "page_act"):
         return page_act_risky(args)
