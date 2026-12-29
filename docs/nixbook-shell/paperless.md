@@ -51,8 +51,11 @@ to it.
 - Only files of your home, outside hidden folders, can be filed.
 - Never from DAI: users, groups, your profile, mail accounts and the server's
   configuration. Change those in Paperless.
-- What DAI reads goes to Claude, like the rest of the chat: leave Paperless
-  off if you'd rather your papers didn't.
+- What DAI reads goes to Claude, like the rest of the chat, with names, phone
+  numbers, streets, bank accounts and identity numbers
+  [hidden](./ai-assistant#private-details); what a paper says (amounts, dates,
+  a diagnosis) isn't. Give DAI the key of a Paperless user who can't see the
+  papers no model should read, or leave Paperless off.
 
 The server and its command line are described under
 [Custom packages](../packages/#paperless-mcp).

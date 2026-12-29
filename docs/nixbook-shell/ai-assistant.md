@@ -126,6 +126,20 @@ messages themselves. Bots keep their names, and the Allow / No notification
 before a send shows the real names. Turn off **People as stand-in names**
 for placeholders for people too.
 
+Names are recognized as papers write them (`MARTIN Élodie`, `Mme MARTIN`), and
+IBANs, card numbers and French social security numbers by their checksum. In
+**your papers** (Paperless, and a document DAI reads with `read_document`),
+what identifies someone is hidden even when it isn't in your contacts: phone
+numbers, street addresses, French tax numbers, passport and identity card
+numbers. Elsewhere a phone number or an address is usually a shop's, and stays.
+
+DAI still reads everything it needs to answer: dates, amounts, companies,
+references, the postal code and city, and what the paper is about. The same
+value always has the same placeholder, so it can tell that two letters give
+different bank accounts. So it does **not** hide a birth date, a salary, a
+diagnosis or the name of a stranger: for papers no model should read, keep them
+out of reach of the API key you gave DAI, or turn the server off.
+
 ## Tabs
 
 The chat has **tabs**, each its own conversation answering on its own, so DAI can work on several things at once: **+** above the chat (or **Ctrl+T**) opens one, **Ctrl+Tab** / **Ctrl+Shift+Tab** go through them, and **×**, a middle-click or **Ctrl+W** closes one (its conversation stays in the history). A tab shows a spinner while it works and a dot when it answered while you were elsewhere; when the panel is closed, the notification's **Open** opens that tab. Up to 8 tabs.

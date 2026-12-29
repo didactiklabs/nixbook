@@ -17,7 +17,7 @@ def call_tool(ctx, name, args, session=None):
         return call_tool_now(ctx, name, args, session)
     vocab = privacy_vocab()
     content, failed = call_tool_now(ctx, name, unmask_obj(args), session)
-    return mask_obj(content, vocab), failed
+    return mask_obj(content, vocab, paper=name in PAPER_TOOLS), failed
 
 
 def call_tool_now(ctx, name, args, session=None):
