@@ -1929,6 +1929,7 @@ ContentPage {
                                     sparkyfitness: ["fitness_center", Translation.tr("SparkyFitness: food, macros, workouts, water")],
                                     dawarich: ["location_on", Translation.tr("Dawarich: where you have been, places and trips")],
                                     airtrail: ["flight", Translation.tr("AirTrail: your flights")],
+                                    paperless: ["description", Translation.tr("Paperless: your scanned documents")],
                                     phone: ["smartphone", Translation.tr("Phone (KDE Connect): send texts, share links, ring it")]
                                 })[serverRow.modelData] ?? ["extension", serverRow.modelData]
                                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 8 }

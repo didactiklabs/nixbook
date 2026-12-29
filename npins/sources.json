@@ -393,6 +393,22 @@
       "url": "https://github.com/Banh-Canh/opencode-manager/archive/307985547ef8cc65271fe7671a7ed53f35e2dc84.tar.gz",
       "hash": "sha256-zYnOAU7tP/o5uGYpPjM7IqCWxsjrNj6trAdKpwDKGyE="
     },
+    "paperless-ngx-mcp": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "freeformz",
+        "repo": "paperless-ngx-mcp"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v0.9.3",
+      "revision": "2950faa33a265d200300625f5514021f62fe5b78",
+      "url": "https://api.github.com/repos/freeformz/paperless-ngx-mcp/tarball/refs/tags/v0.9.3",
+      "hash": "sha256-iWQUTBl/U6PwgNHxyQrRUX5u1ImRmdAiLedndhtiabQ="
+    },
     "pvmigrate": {
       "type": "GitRelease",
       "repository": {

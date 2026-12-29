@@ -29,6 +29,7 @@
 | [immich-photo-manager](#immich-photo-manager) | MCP server for your Immich photo library                                        | `nixbookShellConfig`           |
 | [kdeconnect-mcp](#kdeconnect-mcp)             | MCP server for your phone through KDE Connect: texts, sharing, notifications    | `nixbookShellConfig`           |
 | [jellyfin-mcp](#jellyfin-mcp)                 | MCP server for your Jellyfin library, played in mpv through jellyfin-mpv-shim   | `nixbookShellConfig`           |
+| [paperless-mcp](#paperless-mcp)               | MCP server for your Paperless-ngx documents                                     | `nixbookShellConfig`           |
 | [moonfin](#moonfin)                           | Jellyfin & Emby media client (AppImage)                                         | profiles                       |
 | [meru](#meru)                                 | Gmail as a desktop app (AppImage), its Pro features on                          | profiles                       |
 | [cerbos](#cerbos)                             | Stateless authorization policy decision point (PDP)                             | profiles                       |
@@ -232,6 +233,16 @@ Two MCP servers from one source (0.1.0, stdlib Python, `customPkgs/travel-mcp/`)
 - **The CLI**: `configured`, `credentials status|save URL|test URL|forget` (the key on stdin, checked on the server first), `tools`, `call TOOL [JSON]`.
 
 The server is `DAWARICH_URL` / `AIRTRAIL_URL`, else the address `credentials save` kept (`$XDG_STATE_HOME/<name>-mcp/login.json`); the key `DAWARICH_API_KEY` / `AIRTRAIL_API_KEY`, else the file `…_API_KEY_FILE` names, else the keyring (`service=dawarich-mcp`, `service=airtrail-mcp`). It is sent as a bearer token, never follows a redirect, and is never printed, logged or put in a tool result. The package's install check runs both against fake servers.
+
+## paperless-mcp
+
+An MCP server for your self-hosted [Paperless-ngx](https://docs.paperless-ngx.com) (3.5 or newer), installed by `nixbookShellConfig` (`paperlessMcp.enable`, on by default) for [DAI](../nixbook-shell/paperless), not on the PATH; it isn't used until **Settings → Apps & accounts → Paperless** is turned on.
+
+- **The tools** are those of [freeformz/paperless-ngx-mcp](https://github.com/freeformz/paperless-ngx-mcp) (Go, MIT, pinned with npins, `passthru.upstream`), which covers the whole REST API: documents, notes, versions, tags, correspondents, types, storage paths, custom fields, saved views, share links, mail rules, workflows, tasks, trash.
+- **In front of it**, a small Go program of ours (0.1.0, `customPkgs/paperless-mcp/`, standard library only) runs it as a child process. It takes the API key from the keyring, shortens the server's instructions to what Claude Code keeps of them, and leaves out or refuses creating and changing users, groups, your profile, mail accounts and the server's configuration, deleting through `bulk_edit_objects`, and uploads of anything but files of your home outside hidden folders (links followed).
+- **The CLI**: `configured`, `credentials status|save URL|test URL|forget` (the key on stdin, checked on the server first), `tools`, `call TOOL [JSON]`.
+
+The server is `PAPERLESS_URL`, else the address `credentials save` kept (`$XDG_STATE_HOME/paperless-mcp/login.json`); the key `PAPERLESS_API_KEY`, else the file `PAPERLESS_API_KEY_FILE` names, else the keyring (`service=paperless-mcp`). It is never printed, logged or put in a tool result. Downloads go to `~/Downloads/Paperless`. The package's check runs both programs against a fake Paperless.
 
 ## moonfin
 

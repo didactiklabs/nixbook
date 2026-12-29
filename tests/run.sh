@@ -12,7 +12,8 @@
 #                                      nixbook-mcp against fake MCP servers,
 #                                      jellyfin-mcp against a fake Jellyfin,
 #                                      sparkyfitness-mcp against a fake SparkyFitness,
-#                                      dawarich-mcp and airtrail-mcp against fake servers)
+#                                      dawarich-mcp and airtrail-mcp against fake servers,
+#                                      paperless-mcp against a fake Paperless)
 #   tests/run.sh iso                   the installer ISO evaluates
 #   tests/run.sh docs                  docs/MODULES.md lists the modules' current options
 #   tests/run.sh darwin [NAME...]      the macOS machines (darwin.nix) evaluate, on Linux
@@ -172,6 +173,9 @@ cmd_shell() {
   bash customPkgs/sparkyfitness-mcp/tests/test.sh || failed=1
   section "dawarich-mcp and airtrail-mcp (customPkgs/travel-mcp) against fake servers"
   bash customPkgs/travel-mcp/tests/test.sh || failed=1
+  section "paperless-mcp (customPkgs) against a fake Paperless"
+  # Its Go tests, with the upstream server it fronts: the package's own check.
+  nix-build --no-out-link -E '(import ./lib/pkgs.nix { }).customPkgs.paperless-mcp' 2> >(annotate >&2) || failed=1
   section "nixbook-shell accounts backend (nixbook-accounts)"
   local accounts
   accounts=$(nix-build --no-out-link -E '(import ./nixbook-shell { }).package.passthru.accounts' 2> >(annotate >&2)) &&

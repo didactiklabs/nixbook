@@ -812,6 +812,10 @@
     "openingZoomAnimation": true
   },
   "panelFamily": "ii",
+  "paperless": {
+    "enable": false,
+    "url": "https://vhang.paperless.production.rpcu.lan"
+  },
   "policies": {
     "ai": 1
   },

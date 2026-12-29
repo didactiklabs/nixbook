@@ -235,7 +235,7 @@ ROUTINE_EVENT_FIELDS = ("event", "app", "name", "percent", "ext", "at", "minutes
 # The assistant's servers with a switch of their own in the shell's settings
 # (Ai.qml's switchedMcpServers).
 SWITCHED_SERVERS = {"sparkyfitness": "sparkyFitness.enable", "dawarich": "dawarich.enable",
-                    "airtrail": "airtrail.enable"}
+                    "airtrail": "airtrail.enable", "paperless": "paperless.enable"}
 
 
 def assistant_servers():
