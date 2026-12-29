@@ -19,7 +19,7 @@
 # one compiled regex, well under a millisecond a reply. ai.privacy.screenshots
 # (off by default: about a second of OCR a full screenshot) boxes them in
 # screenshots too. The table is privacy-map.json, 0600, never sent.
-PRIVACY_TOKEN = re.compile(r"⟦([A-Z][A-Za-z]*)(?: (\d+))?(?: (first|nick|login))?⟧")
+PRIVACY_TOKEN = re.compile(r"⟦([A-Z][A-Za-z]*)(?: (\d+))?(?: (first|last|nick|login))?⟧")
 # Login names that are words, defaults or service accounts, not someone's:
 # never masked. CI's (GitHub Actions' runner: its paths, /home/runner/…, are
 # in every test's replies).
@@ -68,10 +68,62 @@ PRIVACY_PROMPT = (
     "searching for ⟦Person 3 first⟧ finds the real name. When the user names someone with a "
     "placeholder, that placeholder is who to look for; the same placeholder in a tool's result is the "
     "same person. ⟦User⟧ is the user; ⟦Person N first⟧ is Person N's first name; ⟦User login⟧ is the "
-    "user's login name (in paths: /home/⟦User login⟧/…).")
+    "user's login name (in paths: /home/⟦User login⟧/…). "
+    "The word in it says what it is (⟦Address 1⟧ a street, ⟦Phone 2⟧, ⟦IBAN 1⟧, ⟦SocialSecurity 1⟧) and the "
+    "same number is always the same value: compare, count and reason with them as with the value itself, "
+    "and don't ask the user for it.")
 PHONE_RE = re.compile(r"(?<![\w+])\+?\d[\d ().-]{5,}\d(?![\w])")
 CARD_RE = re.compile(r"(?<![\d-])(?:\d[ -]?){14,15}\d(?![\d-])")
 IBAN_RE = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b")
+# An IBAN of a known country, read to its length: over a line break, and not
+# into the word after it ("… 7034 BIC").
+IBAN_START = re.compile(r"\b(?P<cc>[A-Z]{2})\d{2}(?=\s{0,3}[A-Z0-9])")
+IBAN_LENGTH = dict(AT=20, BE=16, CH=21, CZ=24, DE=22, DK=18, ES=24, FI=18, FR=27, GB=22, GR=27, HU=28, IE=22, IT=27,
+                   LU=20, MC=27, NL=18, NO=15, PL=28, PT=25, RO=24, SE=24, SK=24)
+# A French social security number, its key checked.
+NIR_RE = re.compile(r"(?<![\w.,-])[12]\s?\d{2}\s?(?:0[1-9]|1[0-2]|[2-9]\d)\s?(?:\d{2}|2[AB])\s?\d{3}\s?\d{3}\s{0,3}/?\s?\d{2}"
+                    r"(?![\w]|[.,]\d)")
+# A family name alone is private only after a title: "M. HANG", "Frau Roux".
+PRIVACY_TITLE = (r"(?<![\w.])(?:MM?\.?|Mr\.?|MR\.?|Mme\.?|MME\.?|Mlle\.?|MLLE\.?|Mrs\.?|Ms\.?|Dr\.?|Herrn?|Frau|Monsieur|MONSIEUR"
+                 r"|Madame|MADAME|Mademoiselle|Ong|Ba)(?:\s+(?:et|ou|/)\s+(?:Mme\.?|MME\.?|Madame|MADAME|M\.|Monsieur))?\s+")
+
+# The user's papers (their Paperless, read_document): what identifies someone
+# is hidden there whoever it is, as the mask can't know every landlord. Not
+# elsewhere: a web page's phone number is public, and an id in code is no
+# phone. What a model reasons with stays: dates, amounts, companies, the
+# postal code and city, references, what the paper is about.
+PAPER_TOOLS = {"read_document"}
+PAPER_SERVERS = {"paperless"}
+PAPER_PHONE = re.compile(
+    r"(?<![\w+.,/-])0[1-9](?P<sep>[ .-])\d{2}(?:(?P=sep)\d{2}){3}(?![\w]|[.,/-]\d)"
+    r"|(?<![\w+])\+\d{1,3}(?: ?\(0\))?(?:[ .-]?\d){8,12}(?![\w]|[.,]\d)"
+    r"|(?:(?<=tel )|(?<=tel\. )|(?<=tel: )|(?<=tel : )|(?<=phone )|(?<=phone: )|(?<=phone : )|(?<=mobile )|(?<=mobile: )"
+    r"|(?<=mobile : )|(?<=portable )|(?<=portable: )|(?<=portable : )|(?<=fax: )|(?<=fax : ))0\d{9}(?!\w)", re.I)
+# A French tax number (its key checked), and what a paper calls a passport's
+# or an identity card's number.
+PAPER_TAX = re.compile(r"(?<![\w.,-])[0-3]\d ?\d{2} ?\d{3} ?\d{3} ?\d{3}(?![\w]|[.,]\d)")
+PAPER_ID = re.compile(
+    r"\b(?P<what>passe?port|reisepass|ho chieu|carte (?:nationale )?d['’]identite|cni|identity card|personalausweis|can cuoc)\b"
+    r"[^\w\n]{0,4}(?:(?:n|no|nr|num|numero|number|so|francais)\b[^\w\n]{0,4}){0,3}(?P<id>(?=[A-Z0-9]*\d{2})[A-Z0-9]{8,12})\b", re.I)
+_STREET_WORD = r"(?:(?:d|l)['’]\s?)?(?:(?-i:[A-Z])[\w.'’-]*|\d{1,4}|de|du|des|la|le|les|et|von|der)"
+PAPER_STREETS = [
+    # 12 bis rue des Lilas: the name's words, not the sentence after it.
+    re.compile(r"(?<![\w.,/-])\d{1,4}(?: ?(?:bis|ter|quater|[A-D](?=[ ,])))?,? (?:rue|avenue|av\.|boulevard|bd\.?|blvd|impasse|allees?|chemin)"
+               rf"(?: {_STREET_WORD})*? ?(?:(?:d|l)['’]\s?)?(?-i:[A-Z])[\w.'’-]*(?:[ -]{_STREET_WORD})*(?<! de)(?<! du)(?<! des)(?<! la)(?<! le)(?<! les)(?<! et)(?! ?\d)",
+               re.I),
+    # Any wording, or a word that isn't always a street's (12 cours…), with
+    # its postal code after.
+    re.compile(r"(?<![\w.,/-])\d{1,4}(?: ?(?:bis|ter|quater|[A-D](?=[ ,])))?,? (?:rue|avenue|av\.?|boulevard|bd\.?|blvd|impasse|allees?|chemin"
+               r"|place|pl\.?|cours|quai|route|rte|square|passage|villa|residence|sentier|faubourg)\s[^,;\n\"|<>\\\d]{2,45}?(?=\s*,?\s*(?:F-)?\d{5}\s+[A-Za-z])",
+               re.I),
+    re.compile(r"(?<!\w)[A-Z][\w.-]*(?: [A-Z][\w.-]*)?(?:stra(?:ss|ß)e|str\.|weg|platz|allee|gasse|ring|damm|ufer) \d{1,4} ?[a-z]?"
+               r"(?=\s*,?\s*(?:D-)?\d{5}\s+[A-Z])"),
+    re.compile(r"(?<![\w.,/-])\d{1,5}[A-D]? (?:[A-Z][\w.'’-]* ){1,3}(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Drive|Boulevard|Blvd|Court|Way)\b\.?"),
+]
+# A line break written as in JSON (a server's reply is JSON in a string):
+# read as the space it is, at the same length. Without it the n of \n was
+# glued to the word after it, and a name starting a line went through.
+JSON_BREAK = re.compile(r"(?<!\\)((?:\\\\)*)\\[nrt]")
 
 
 def privacy_on():
@@ -281,7 +333,7 @@ def privacy_vocab():
     people, terms, handles = privacy_people()
     # Keys accents off (fold_chars), as the text is matched: Aurelien,
     # Aurélien and AURÉLIEN are one name.
-    ci, cs, loose, phones = {}, {}, {}, {}
+    ci, cs, loose, phones, lasts, turned = {}, {}, {}, {}, {}, {}
     norm = lambda s: fold_chars(" ".join(s.split()))
     given = {}
     for pid, full, first, last, nick, *_ in people:
@@ -291,6 +343,17 @@ def privacy_vocab():
     for pid, full, first, last, nick, emails, numbers, addresses in people:
         if len(full) >= PRIVACY_MIN:
             ci.setdefault(norm(full).lower(), ("Person", pid, None, " ".join(full.split())))
+        # As papers write it: MARTIN Élodie, Martin, Élodie. And the family
+        # name after a title (M. MARTIN); one several people share is the
+        # user's, else the first one's: it is the same name.
+        words_ = full.split()
+        family = " ".join(last.split()) or (words_[-1] if len(words_) > 1 else "")
+        before = " ".join(w for w in words_ if fold(w) not in {fold(x) for x in family.split()})
+        if family and before:
+            for name in (f"{family} {before}", f"{family}, {before}"):
+                turned.setdefault(norm(name).lower(), ("Person", pid, None, " ".join(words_)))
+            if len(family) >= 2:
+                lasts.setdefault(norm(family).lower(), ("Person", pid, "last", family, " ".join(words_)))
         # Not a family name alone: rarely who someone is, often a public
         # name too (Martin Luther King).
         for part, name in (("first", first), ("nick", nick)):
@@ -322,6 +385,8 @@ def privacy_vocab():
         t = " ".join(t.split())
         if len(t) >= PRIVACY_MIN:
             ci.setdefault(norm(t).lower(), ("Private", t.lower(), None, t))
+    for key, spec in turned.items():  # never over someone's name as it is
+        ci.setdefault(key, spec)
     # Discord names in any case (Discord shows them in lower case), but not
     # one that is a common first name or word alone (the person's own name
     # is already masked as one).
@@ -349,7 +414,8 @@ def privacy_vocab():
     _PRIVACY.update(key=key, ci=re.compile(bound(trie_regex(ci)).pattern, re.I), cs=bound(trie_regex(cs)),
                     loose=re.compile(bound(trie_regex(loose)).pattern, re.I),
                     handle=re.compile(rf"(?<![\w.]){trie_regex(handle)}(?![\w@])" if handle else r"(?!)", re.I),
-                    keys={**{("ci", k): v for k, v in ci.items()}, **{("cs", k): v for k, v in cs.items()},
+                    titled=re.compile(PRIVACY_TITLE + rf"(?P<last>(?i:{trie_regex(lasts)}))(?![\w@])" if lasts else r"(?!)"),
+                    keys={**{("last", k): v for k, v in lasts.items()}, **{("ci", k): v for k, v in ci.items()}, **{("cs", k): v for k, v in cs.items()},
                           **{("loose", k): v for k, v in loose.items()}, **{("handle", k): v for k, v in handle.items()}},
                     phones=phones)
     return _PRIVACY
@@ -372,12 +438,61 @@ def iban_ok(value):
         return False
 
 
-def privacy_spans(value, vocab, typed=False):
+def nir_ok(value):
+    s = re.sub(r"[\s/]", "", value).upper().replace("2A", "19").replace("2B", "18")
+    return len(s) == 15 and s.isdigit() and 97 - int(s[:13]) % 97 == int(s[13:])
+
+
+def tax_ok(value):
+    s = value.replace(" ", "")
+    return len(s) == 13 and int(s[:10]) % 511 == int(s[10:])
+
+
+def ibans_in(value):
+    """[(start, end)] of the IBANs, their checksum right."""
+    out = []
+    for m in IBAN_START.finditer(value):
+        left, i, gap = IBAN_LENGTH.get(m.group("cc"), 0) - 4, m.end(), 0
+        while left > 0 and i < len(value) and gap <= 3:
+            if value[i].isspace():
+                gap += 1
+            elif value[i] in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789":
+                left, gap = left - 1, 0
+            else:
+                break
+            i += 1
+        if left == 0 and not value[i:i + 1].isalnum() and iban_ok("".join(value[m.start():i].split())):
+            out.append((m.start(), i))
+    return out + [m.span() for m in IBAN_RE.finditer(value) if iban_ok(m.group())]
+
+
+def paper_spans(value, folded):
+    """What identifies someone in a paper, known or not (PAPER_TOOLS)."""
+    out = []
+    for m in PAPER_PHONE.finditer(folded):
+        out.append((*m.span(), ("Phone", re.sub(r"\D", "", m.group())[-9:], None, m.group())))
+    for m in PAPER_TAX.finditer(value):
+        if tax_ok(m.group()):
+            out.append((*m.span(), ("TaxNumber", m.group().replace(" ", ""), None, m.group())))
+    for m in PAPER_ID.finditer(folded):
+        kind = "Passport" if re.match(r"passe?port|reisepass|ho", m.group("what"), re.I) else "IdCard"
+        out.append((*m.span("id"), (kind, m.group("id").upper(), None, m.group("id"))))
+    for pattern in PAPER_STREETS:
+        for m in pattern.finditer(folded):
+            real = " ".join(value[m.start():m.end()].split())
+            out.append((*m.span(), ("Address", " ".join(m.group().lower().split()), None, real)))
+    return out
+
+
+def privacy_spans(value, vocab, typed=False, paper=False):
     """[(start, end, (kind, id, part, real value))], not overlapping. typed:
     what the user typed (the side panel), where a first name is lowercase
     too: masked, unless it is also a word (claire) and no word before it
-    points at a person (PRIVACY_CUE)."""
+    points at a person (PRIVACY_CUE). paper: one of the user's papers
+    (PAPER_TOOLS), where what identifies anyone is private."""
     spans = []
+    if "\\" in value:
+        value = JSON_BREAK.sub(lambda m: m.group(1) + "  ", value)
     folded = fold_chars(value)
     for case in ("ci", "cs", "handle", "loose") if typed else ("ci", "cs", "handle"):
         for m in vocab[case].finditer(folded):
@@ -389,6 +504,10 @@ def privacy_spans(value, vocab, typed=False):
                     norm[:1].isupper() and norm.lower() not in PRIVACY_COMMON) and not PRIVACY_CUE.search(folded[:m.start()]):
                 continue
             spans.append((m.start(), m.end(), spec))
+    for m in vocab["titled"].finditer(folded):
+        spec = vocab["keys"].get(("last", " ".join(m.group("last").split()).lower()))
+        if spec:
+            spans.append((*m.span("last"), spec))
     if vocab["phones"]:
         for m in PHONE_RE.finditer(value):
             digits = re.sub(r"\D", "", m.group())
@@ -398,9 +517,15 @@ def privacy_spans(value, vocab, typed=False):
         digits = re.sub(r"\D", "", m.group())
         if re.match(r"4|5[1-5]|2[2-7]|3[47]|6", digits) and luhn(digits):
             spans.append((m.start(), m.end(), ("Card", digits, None, m.group())))
-    for m in IBAN_RE.finditer(value):
-        if iban_ok(m.group()):
-            spans.append((m.start(), m.end(), ("IBAN", m.group().replace(" ", ""), None, m.group())))
+    for start, end in ibans_in(value):
+        real = " ".join(value[start:end].split())
+        spans.append((start, end, ("IBAN", real.replace(" ", ""), None, real)))
+    for m in NIR_RE.finditer(value):
+        if nir_ok(m.group()):
+            real = " ".join(m.group().split())
+            spans.append((*m.span(), ("SocialSecurity", re.sub(r"\D", "", real), None, real)))
+    if paper:
+        spans += paper_spans(value, folded)
     spans.sort(key=lambda s: (s[0], -s[1]))
     out, end = [], -1
     for s in spans:
@@ -625,11 +750,14 @@ class PrivacyMap(LockedJson):
     def token(self, spec):
         """spec: (kind, id, part, real value[, the person's full name])."""
         kind, ident, part, real = spec[:4]
-        if privacy_pseudonyms() and kind in ("Person", "Name") and part in (None, "first"):
+        if privacy_pseudonyms() and kind in ("Person", "Name") and part in (None, "first", "last"):
             # A fake name rather than a placeholder (PSEUDO_FIRST).
             full = spec[4] if len(spec) > 4 and spec[4] else (real if part is None else "")
             p = self.pseudonym(f"{kind}:{ident}", real if part == "first" or kind == "Name" else "", full)
-            if p:
+            if p and part == "last":
+                if p.get("last"):
+                    return p["last"]
+            elif p:
                 if part == "first" or kind == "Name" or not (p.get("last") and len(full.split()) > 1):
                     return p["first"]
                 return f"{p['first']} {p['last']}"
@@ -660,7 +788,7 @@ class PrivacyMap(LockedJson):
         return tok
 
 
-def mask_text(value, vocab=None, typed=False, learn=True, pmap=None):
+def mask_text(value, vocab=None, typed=False, learn=True, pmap=None, paper=False):
     """`learn` False: masked without counting the strangers it names (text
     already counted when it was masked to be sent, e.g. the sent log's copy:
     counted twice, a name became private after two sightings, not three)."""
@@ -672,7 +800,7 @@ def mask_text(value, vocab=None, typed=False, learn=True, pmap=None):
         vocab = privacy_vocab()
     if learn and vocab["learn"] and privacy_learn(value, vocab):
         vocab = privacy_vocab()
-    spans = privacy_spans(value, vocab, typed)
+    spans = privacy_spans(value, vocab, typed, paper)
     if not spans:
         return value
     if pmap is None:
@@ -710,7 +838,7 @@ def unmask_text(value, tokens=None):
     return value
 
 
-def mask_obj(obj, vocab=None, pmap=None, learn=True):
+def mask_obj(obj, vocab=None, pmap=None, learn=True, paper=False):
     """Every string in a JSON value masked (an image's data left as it is):
     the placeholder table opened once for the whole value, not per string.
     learn=False: masked as it is known, without counting what it meets (a
@@ -720,16 +848,16 @@ def mask_obj(obj, vocab=None, pmap=None, learn=True):
             return obj
         vocab = privacy_vocab()
     if isinstance(obj, str):
-        return mask_text(obj, vocab, learn=learn, pmap=pmap)
+        return mask_text(obj, vocab, learn=learn, pmap=pmap, paper=paper)
     if pmap is None and isinstance(obj, (list, dict)):
         with PrivacyMap() as m:
-            return mask_obj(obj, vocab, m, learn)
+            return mask_obj(obj, vocab, m, learn, paper)
     if isinstance(obj, list):
-        return [mask_obj(v, vocab, pmap, learn) for v in obj]
+        return [mask_obj(v, vocab, pmap, learn, paper) for v in obj]
     if isinstance(obj, dict):
         if obj.get("type") == "image":
             return obj
-        return {k: mask_obj(v, vocab, pmap, learn) for k, v in obj.items()}
+        return {k: mask_obj(v, vocab, pmap, learn, paper) for k, v in obj.items()}
     return obj
 
 
@@ -745,7 +873,7 @@ def unmask_obj(obj, tokens=None):
     return obj
 
 
-def mask_image(path, cfg):
+def mask_image(path, cfg, paper=False):
     """Boxes the private details OCR reads in an image file, in place:
     [(placeholder, x, y, width, height)] in its pixels."""
     vocab = privacy_vocab()
@@ -767,7 +895,7 @@ def mask_image(path, cfg):
             for w in found:
                 starts.append(len(line) + (1 if line else 0))
                 line += (" " if line else "") + w[0]
-            for start, end, spec in privacy_spans(line, vocab):
+            for start, end, spec in privacy_spans(line, vocab, paper=paper):
                 hit = [w for w, s in zip(found, starts) if s < end and s + len(w[0]) > start]
                 if hit:
                     x0, y0 = min(w[1] for w in hit), min(w[2] for w in hit)
@@ -835,16 +963,16 @@ PRIVACY_PROVIDER_TOOLS = ("WebSearch", "WebFetch")
 IMAGE_TYPES = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif"}
 
 
-def mask_images(obj):
+def mask_images(obj, paper=False):
     """The images in a tool's reply (Read's {type: image, file: {base64,
     type}}, an MCP server's {type: image, data, mimeType}), their private
     details blacked out (ai.privacy.screenshots); the same shape back."""
     if isinstance(obj, list):
-        return [mask_images(v) for v in obj]
+        return [mask_images(v, paper) for v in obj]
     if not isinstance(obj, dict):
         return obj
     if obj.get("type") != "image":
-        return {k: mask_images(v) for k, v in obj.items()}
+        return {k: mask_images(v, paper) for k, v in obj.items()}
     inner = obj.get("file") if isinstance(obj.get("file"), dict) else obj
     key, mime = ("base64", inner.get("type")) if inner is not obj else ("data", obj.get("mimeType"))
     if not isinstance(inner.get(key), str) or mime not in IMAGE_TYPES:
@@ -853,7 +981,7 @@ def mask_images(obj):
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(base64.b64decode(inner[key]))
-        if not mask_image(path, load_config()):
+        if not mask_image(path, load_config(), paper):
             return obj
         with open(path, "rb") as f:
             data = base64.b64encode(f.read()).decode()
@@ -882,7 +1010,10 @@ def privacy_hook_answer(event):
         if real != event["tool_input"]:
             return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "updatedInput": real}}
     elif name == "PostToolUse" and "tool_response" in event:
-        masked = mask_obj(mask_images(event["tool_response"]) if privacy_screenshots() else event["tool_response"])
+        m = re.match(r"^mcp__(.+?)__", str(event.get("tool_name") or ""))
+        paper = bool(m) and m.group(1) in PAPER_SERVERS
+        masked = mask_obj(mask_images(event["tool_response"], paper) if privacy_screenshots() else event["tool_response"],
+                          paper=paper)
         if masked != event["tool_response"]:
             return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "updatedToolOutput": masked}}
     return None

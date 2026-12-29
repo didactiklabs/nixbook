@@ -448,7 +448,7 @@ def script_step(ctx, msg, others):
             return None, mask_text(str(e)) if privacy_on() else str(e)
         audit(ctx.client, f"{server}__{tool_name}", {}, "error" if failed else "ok")
         if privacy_on():
-            content = mask_obj(content, privacy_vocab())
+            content = mask_obj(content, privacy_vocab(), paper=server in PAPER_SERVERS)
         value = script_value(content)
         if failed:
             return None, value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
