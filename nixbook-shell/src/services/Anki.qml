@@ -932,7 +932,7 @@ Singleton {
     }
     Process {
         id: picker
-        command: ["kdialog", "--title", Translation.tr("Import an Anki deck"), "--getopenfilename",
+        command: ["nixbook-pick-file", "--title", Translation.tr("Import an Anki deck"), "--getopenfilename",
             `${Quickshell.env("HOME")}/Downloads`, "*.apkg | Anki deck (*.apkg)"]
         stdout: StdioCollector {
             onStreamFinished: {

@@ -533,6 +533,15 @@ in
             ];
             open-floating = true;
           }
+          # The open and save dialogs (Dux Files, for every app) and satty, a
+          # screenshot being drawn on: over the window they were opened from.
+          {
+            matches = [
+              { app-id = "^dev\\.duxlabs\\.files\\.chooser$"; }
+              { app-id = "^com\\.gabm\\.satty$"; }
+            ];
+            open-floating = true;
+          }
           # Vesktop's floating video-call popup stays opaque. The main window
           # keeps its normal transparency when floated: floating windows get
           # the same opacity rules as tiled ones, and the main window is told
@@ -955,6 +964,21 @@ in
                   call = [
                     "widgetsPeek"
                     "toggle"
+                  ];
+                };
+                # Windows put aside, called over the others and back.
+                "Mod+S" = {
+                  title = "Scratchpad: show or hide its windows";
+                  call = [
+                    "scratchpad"
+                    "toggle"
+                  ];
+                };
+                "Mod+Shift+S" = {
+                  title = "Scratchpad: put the window in, or take it out";
+                  call = [
+                    "scratchpad"
+                    "move"
                   ];
                 };
                 "Mod+Escape" = {

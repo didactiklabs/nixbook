@@ -88,6 +88,8 @@ rec {
     "mesh"
     "musicRecognition"
     "overview"
+    # Drawing on a screenshot is always satty (swappy was never installed).
+    "regionSelector.annotation.useSatty"
     "regionSelector.targetRegions.layers"
     "regionSelector.targetRegions.windows"
     "search.prefix.keybinds"

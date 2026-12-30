@@ -17,6 +17,7 @@ Widgets live on the desktop, behind your windows, and never take a click there; 
 | Media       | Now playing                                                              |
 | Visualizer  | Audio spectrum ring or bars                                              |
 | Resources   | CPU, memory…                                                             |
+| Screen time | Today, the week as bars, the apps used most ([below](#screen-time))      |
 | User card   | Your account picture and greeting                                        |
 | Custom text | Any text                                                                 |
 | Images      | Your pictures, framed and styled                                         |
@@ -33,6 +34,10 @@ Widgets live on the desktop, behind your windows, and never take a click there; 
 - The visualizer **pauses behind windows** (and cava stops), which matters a lot for GPU load. It also **rests while saving power** — the power-saver profile, a low battery, a charger that can't keep up — like a live wallpaper: on a visible desktop it keeps the shell and niri redrawing the whole screen 60 times a second. It follows what plays on this computer: music on your phone, which KDE Connect only relays, doesn't start it. cava is started again by itself when it ends on its own (the audio output changed, PipeWire or EasyEffects restarted). If a visualizer stays flat, `nixbook-shell ipc call mediaControls visualizerStatus` says what feeds it: the player, whether it plays, whether a visualizer can be seen, and whether cava runs.
 
 AI agents can read and edit notes and tasks, set timers and alarms and arrange widgets through the [`widget` tool](./desktop-agents#what-agents-can-do).
+
+### Screen time
+
+Today's total against your other days, the last seven days as bars (click one for that day's apps) and the four apps used most. It reads the [usage habits](./desktop-agents) recorded on this computer: app names and times only, kept here. Where they are off, the widget offers to turn them on; Settings > AI assistant > Memory pauses or clears them. Read when the widget comes on screen and every 10 minutes while it is, never otherwise.
 
 ### Peek over the windows
 

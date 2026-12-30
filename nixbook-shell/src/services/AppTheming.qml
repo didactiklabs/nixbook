@@ -8,7 +8,7 @@ import Quickshell
 
 /**
  * Apps coloured like the shell (Settings > Appearance > Color generation >
- * Apps: Qt/KDE, Vesktop, YouTube Music, Gmail in Meru, Anki, Zen and the web
+ * Apps: Qt/KDE, Vesktop, YouTube Music, Gmail in Meru, Anki, Dux Files, Zen and the web
  * pages in Zen, each with its own switch):
  * whenever the palette the shell shows changes (a new wallpaper palette,
  * light/dark, a theme variant with its own palette) or a switch is flipped,
@@ -48,7 +48,7 @@ Singleton {
         const theming = Config.options.appearance.wallpaperTheming;
         if (!theming.enableQtApps)
             return [];
-        const names = { anki: "anki", gmail: "gmail", qt: "qt", vesktop: "vesktop", youtubeMusic: "youtube-music", zen: "zen", zenPages: "zen-pages" };
+        const names = { anki: "anki", dux: "dux", gmail: "gmail", qt: "qt", vesktop: "vesktop", youtubeMusic: "youtube-music", zen: "zen", zenPages: "zen-pages" };
         return Object.keys(names).filter(key => theming.apps[key]).map(key => names[key]);
     }
 
@@ -83,9 +83,23 @@ Singleton {
         target: Config.options.appearance.wallpaperTheming
         function onEnableQtAppsChanged() { applyTimer.restart() }
     }
+    // The Dux apps take the shell's fonts too.
+    Connections {
+        target: Config.options.appearance.fonts
+        function onMainChanged() { fontsTimer.restart() }
+        function onMonospaceChanged() { fontsTimer.restart() }
+        function onTitleChanged() { fontsTimer.restart() }
+    }
+    // Once the settings file is written: the script reads them there.
+    Timer {
+        id: fontsTimer
+        interval: 1500
+        onTriggered: root.apply()
+    }
     Connections {
         target: Config.options.appearance.wallpaperTheming.apps
         function onAnkiChanged() { applyTimer.restart() }
+        function onDuxChanged() { applyTimer.restart() }
         function onGmailChanged() { applyTimer.restart() }
         function onQtChanged() { applyTimer.restart() }
         function onVesktopChanged() { applyTimer.restart() }

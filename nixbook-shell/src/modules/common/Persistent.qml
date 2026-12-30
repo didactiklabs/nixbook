@@ -78,6 +78,7 @@ Singleton {
                 property bool notificationButton: false
                 property bool japanesePeek: false
                 property bool japaneseSwitch: false
+                property bool duxFiles: false
             }
 
             // Automatic updates (UpdateState): the run started on its own
@@ -155,6 +156,12 @@ Singleton {
                 // when it ends, ms since the epoch (0: none). One with no end
                 // isn't kept, as before.
                 property real dndUntil: 0
+            }
+
+            property JsonObject network: JsonObject {
+                // The radios airplane mode turned off (AirplaneMode), to turn
+                // back on.
+                property list<string> radiosBeforeAirplane: []
             }
 
             property JsonObject record: JsonObject {

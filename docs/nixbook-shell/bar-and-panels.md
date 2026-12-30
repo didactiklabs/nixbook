@@ -70,6 +70,10 @@ The charge limit shows on laptops whose firmware has one (the kernel's `charge_c
 
 The time left is the shell's own estimate, not UPower's. UPower divides the energy left by one reading of the battery's current every 30 seconds, and that current swings by a third from one second to the next, so its figure jumped (between 3 h and 4.6 h on a ZenBook, half a minute apart), and its time to full ignored the charge limit. The shell averages those readings over time (about five minutes) and, once the battery has dropped a few steps, also measures the energy between its level steps over the last half hour, which is the true drain; the time left uses the mean of the two, or the average alone when they disagree (the load just changed, and the steps are measured again). It counts until the computer suspends itself on a low battery (_Automatic suspend_, Settings → General → Battery) or, while charging, until the charge limit. For the first minute after plugging or unplugging it says _Estimating…_; past an hour it is rounded to 5 minutes. The draw in the panel is the same average.
 
+### Resources
+
+Hovering the resources opens a panel with the memory, swap, processor and disk, then the **five apps using the processor most now**, each with its memory. An app's processes count as one line, a browser's tabs with the browser. The cross at a line's end asks the app to close (a second click within 3 s confirms); the session's own programs have none. Nothing is measured while the panel is closed. **Mod+L** then **T** opens the task manager for every process.
+
 ### VPN
 
 Hover shows Tailscale and NetBird status, IPs and exit node. The panel toggles each VPN, switches tailnet or NetBird profile and sets or clears the exit node, updating optimistically and reverting on failure.
@@ -118,6 +122,8 @@ _Downloads, to watch offline_: the download arrow on a card, on a film's poster 
 The panel remembers the page you left it on, but opens on Notifications when something arrived while it was closed; from another page, a badge on the bell counts them. Settings → Panels → Right Sidebar turns off the pages other than Notifications.
 
 It can be **pinned** too: the pin in its header, or Ctrl+P inside it (`nixbook-shell ipc call sidebarRight pin|unpin|togglePin`). Pinned, it stays open beside your windows, which make room for it, on the monitor it was pinned on, even across reboots; Escape and clicks elsewhere don't close it; **Mod+N** does, freeing its room, and Mod+N again opens it pinned, on its monitor (even after a restart). Notification popups still show while it is pinned, unless its Notifications page is the one in view.
+
+**Airplane mode** is among the quick toggles to add (the pencil at the top of the panel): every radio off (rfkill), and back as they were, so one you had already turned off stays off.
 
 ### Left sidebar — Mod+Space
 

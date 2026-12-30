@@ -76,7 +76,7 @@ ContentPage {
                         checked: Config.options.appearance.wallpaperTheming.apps.qt
                         onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.qt = checked }
                         StyledToolTip {
-                            text: Translation.tr("Dolphin and other Qt/KDE apps, live. Qt apps also need programs.nixbook-shell.appTheming.qt")
+                            text: Translation.tr("Qt and KDE apps, live. Qt apps also need programs.nixbook-shell.appTheming.qt")
                         }
                     }
                     ConfigSwitch {
@@ -150,6 +150,17 @@ ContentPage {
                         StyledToolTip {
                             text: Translation.tr("Live, through nixbook-shell's Anki add-on: Anki light or dark as the shell is, in the theme's colours")
                         }
+                    }
+                }
+                ConfigSwitch {
+                    configKey: "appearance.wallpaperTheming.apps.dux";
+                    enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
+                    buttonIcon: "folder"
+                    text: Translation.tr("Files (Dux)")
+                    checked: Config.options.appearance.wallpaperTheming.apps.dux
+                    onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.dux = checked }
+                    StyledToolTip {
+                        text: Translation.tr("Live: Dux Files and its open and save dialogs, in the shell's colours and font")
                     }
                 }
                 ConfigSwitch {

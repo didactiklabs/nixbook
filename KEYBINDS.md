@@ -41,6 +41,8 @@ Niri is column/scroll based; it has no numbered workspaces (workspaces stack ver
 | `Mod+B`            | Toggle top bar                                                                          |
 | `Mod+O`            | Toggle workspaces overview                                                              |
 | `Mod+W`            | Open wallpaper selector                                                                 |
+| `Mod+S`            | Scratchpad: show its windows over the workspace in use, or hide them                    |
+| `Mod+Shift+S`      | Scratchpad: put the focused window in, or take it out for good                          |
 | `Mod+Shift+D`      | Peek at the desktop widgets over the windows (again / Escape: back)                     |
 | `Mod+Shift+J`      | Learning Japanese: the interface in your language, again: back to Japanese              |
 | `Mod+L`            | Session screen (power menu)                                                             |
@@ -161,7 +163,8 @@ In the app's share dialog, pick the window "niri Dynamic Cast Target" once; thes
 | Key / click       | Action                                                                                        |
 | ----------------- | --------------------------------------------------------------------------------------------- |
 | Drag + left click | Copy the rectangle to the clipboard                                                           |
-| Right click       | Annotate the selection (swappy / satty)                                                       |
+| `A`               | Annotate: the selection opens in satty to draw on; `Enter` there copies and saves it          |
+| Right click       | Annotate this selection                                                                       |
 | `W`               | Window selection: hovering a window selects it, a click takes it whole (`W` again: rectangle) |
 | `S`               | Screen selection: hovering a screen selects it, a click takes it (`S` again: rectangle)       |
 | `Esc`             | Cancel                                                                                        |

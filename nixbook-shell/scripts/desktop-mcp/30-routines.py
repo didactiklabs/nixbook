@@ -1705,6 +1705,25 @@ def week_report(data, now, days=7):
     return "\n".join(lines)
 
 
+def screen_time(data, now, days=7):
+    """The last `days` days, oldest first: the time per app, for the shell's
+    Screen time widget (each day from midnight to midnight, local time)."""
+    lt = time.localtime(now)
+    out = []
+    for back in range(days - 1, -1, -1):
+        # mktime normalises the day of the month, and gives a day of 23 or
+        # 25 hours where the clock changed.
+        start, end = (time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday - back + n, 0, 0, 0, 0, 0, -1)) for n in (0, 1))
+        totals = app_totals(data, start, min(end, now))
+        apps = sorted(totals.items(), key=lambda kv: -kv[1])
+        out.append({
+            "date": time.strftime("%Y-%m-%d", time.localtime(start)),
+            "seconds": int(sum(totals.values())),
+            "apps": [{"id": a, "name": app_name(a), "seconds": int(s)} for a, s in apps[:8]],
+        })
+    return out
+
+
 def day_timeline(data, date):
     """One day hour by hour: the apps used a minute or more each hour."""
     try:

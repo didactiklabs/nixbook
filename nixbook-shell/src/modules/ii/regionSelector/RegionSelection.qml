@@ -41,9 +41,13 @@ PanelWindow {
     enum SelectionMode { RectCorners, Circle, Window, Screen }
     enum Phase { Select, Post }
     property var action: RegionSelection.SnipAction.Copy
+    // A left click or drag annotates too (the right button always does).
+    property bool annotate: false
+    readonly property bool canAnnotate: root.action === RegionSelection.SnipAction.Copy || root.action === RegionSelection.SnipAction.Edit
     property var selectionMode: RegionSelection.SelectionMode.RectCorners
     property var phase: RegionSelection.Phase.Select
     signal dismiss()
+    signal annotateRequested(bool on)
     // The mode is shared by every screen's selector: ask RegionSelector.
     signal selectionModeRequested(var mode)
     // A recording of this screen started: the other screens' selectors close.
@@ -292,7 +296,7 @@ PanelWindow {
 
         // Adjust action
         if (root.action === RegionSelection.SnipAction.Copy || root.action === RegionSelection.SnipAction.Edit) {
-            root.action = root.mouseButton === Qt.RightButton ? RegionSelection.SnipAction.Edit : RegionSelection.SnipAction.Copy;
+            root.action = root.annotate || root.mouseButton === Qt.RightButton ? RegionSelection.SnipAction.Edit : RegionSelection.SnipAction.Copy;
         }
         
         const screenshotDir = ScreenshotAction.saveDir;
@@ -364,6 +368,8 @@ PanelWindow {
                 root.toggleSelectionMode(RegionSelection.SelectionMode.Screen);
             } else if (event.key === Qt.Key_W) { // hover a window to select it
                 root.toggleSelectionMode(RegionSelection.SelectionMode.Window);
+            } else if (event.key === Qt.Key_A && root.canAnnotate) { // draw on the capture first
+                root.annotateRequested(!root.annotate);
             }
         }
     }
@@ -475,6 +481,7 @@ PanelWindow {
             x: root.dragging ? root.regionX + root.regionWidth : mouseArea.mouseX
             y: root.dragging ? root.regionY + root.regionHeight : mouseArea.mouseY
             action: root.action
+            annotate: root.annotate
             selectionMode: root.selectionMode
         }
 
@@ -539,6 +546,9 @@ PanelWindow {
                 }
                 selectionMode: root.selectionMode
                 onSelectionModeSelected: mode => root.selectionModeRequested(mode)
+                canAnnotate: root.canAnnotate
+                annotate: root.annotate
+                onAnnotateSelected: on => root.annotateRequested(on)
                 onDismiss: root.dismiss();
             }
             ToolbarPairedFab {

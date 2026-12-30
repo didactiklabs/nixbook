@@ -69,9 +69,11 @@ in
           Browser:
             - firefox    — set as default for http/https/text/html MIME types
 
-          File management (dolphinConfig.nix, active when this is enabled):
-            - dolphin + dolphin-plugins, ark, kio-admin, ffmpegthumbs,
-              kpeople, kservice, ntfs3g, gparted
+          File management (filesConfig.nix, active when this is enabled):
+            - dux-files  — tabs, split panes, archives, network shares,
+                           previews; also the open and save dialogs of other
+                           apps (nixosModules/files.nix)
+            - gparted, ntfs3g
 
           Media playback (mpvConfig.nix, active when this is enabled):
             - mpv with thumbfast, mpris, and modernx scripts

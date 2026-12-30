@@ -104,6 +104,15 @@ let
     "getRevision writes /etc/nixos/version (used by osupdate)" =
       config.environment.etc ? "nixos/version";
 
+    "the file manager serves the open and save dialogs (niri)" =
+      (
+        custom.niri.enable
+        && lib.any (u: u.customHomeManagerModules.desktopApps.enable or false) (lib.attrValues hmUsers)
+      )
+      -> lib.hasPrefix "dfiles" (
+        toString config.xdg.portal.config.niri."org.freedesktop.impl.portal.FileChooser"
+      );
+
     "kernel hardening sysctls are applied (weakened: ${toString weakSysctls})" = weakSysctls == [ ];
     "kernel hardening boot params are applied (missing: ${toString missingKernelParams})" =
       missingKernelParams == [ ];

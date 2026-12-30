@@ -112,6 +112,12 @@ ContentPage {
                             enabled: Config.options.background.widgets.anki.enable
                         },
                         {
+                            icon: "hourglass_bottom",
+                            name: Translation.tr("Screen time"),
+                            key: "screenTime",
+                            enabled: Config.options.background.widgets.screenTime.enable
+                        },
+                        {
                             icon: "fitness_center",
                             name: Translation.tr("Activity"),
                             key: "activity",

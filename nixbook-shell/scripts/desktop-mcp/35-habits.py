@@ -833,6 +833,12 @@ def habits_command(cfg, argv):
         days = int(argv[1]) if len(argv) > 1 and argv[1].isdigit() else 7
         print(week_report(read_habits(), now, days))
         return 0
+    if sub == "screen-time":
+        days = int(argv[1]) if len(argv) > 1 and argv[1].isdigit() else 7
+        on = habits_on(cfg)
+        print(json.dumps({"enabled": on, "paused": habits_paused(),
+                          "days": screen_time(read_habits(), now, min(max(days, 1), 28)) if on else []}, ensure_ascii=False))
+        return 0
     if sub == "day":
         date = argv[1] if len(argv) > 1 else time.strftime("%Y-%m-%d", time.localtime(now))
         print(day_timeline(read_habits(), date))

@@ -189,12 +189,20 @@ def close(a, b, slack=2):
     return bool(a) and bool(b) and all(abs(x - y) <= slack for x, y in zip(a, b))
 
 
+# Apps replaced by another on nixbook: a layout saved with the old one gets
+# the new one's window, and starts it.
+REPLACED_APPS = {"org.kde.dolphin": "dev.duxlabs.files"}
+
+
 def same_app(a, b):
     """Two Wayland app-ids naming the same app: Electron apps change `_` for
     `-` between XWayland and native Wayland (YouTube Music was
     com.github.th_ch.youtube_music as an AppImage, is
     com.github.th-ch.youtube-music natively), and saved layouts keep the old."""
-    return bool(a) and bool(b) and a.replace("_", "-").lower() == b.replace("_", "-").lower()
+    def key(app):
+        app = app.replace("_", "-").lower()
+        return REPLACED_APPS.get(app, app)
+    return bool(a) and bool(b) and key(a) == key(b)
 
 
 def match_windows(entries, current, wss=None):
@@ -418,7 +426,8 @@ def restore_layout_now(ctx, args, close_others=False):
         before = {w["id"] for w in current}
         waiting = []
         for e in missing:
-            entry = apps.get(e.get("desktop") or "")
+            desktop = e.get("desktop") or ""
+            entry = apps.get(desktop) or apps.get(REPLACED_APPS.get(desktop, ""))
             if entry and entry.get("Terminal") != "true":
                 niri_action("spawn", "--", *exec_argv(entry))
                 waiting.append(e)

@@ -180,7 +180,7 @@ let
                     browser = "firefox.desktop";
                     images = "imv.desktop";
                     video = "mpv.desktop";
-                    fileManager = "org.kde.dolphin.desktop";
+                    fileManager = "dev.duxlabs.files.desktop";
                   in
                   {
                     "application/pdf" = "org.pwmt.zathura.desktop";
@@ -189,7 +189,7 @@ let
                     "x-scheme-handler/http" = browser;
                     "x-scheme-handler/https" = browser;
                     "inode/directory" = fileManager;
-                    "x-scheme-handler/kdeconnect" = fileManager;
+                    "x-scheme-handler/kdeconnect" = "kdeconnect-browse.desktop";
                   }
                   // lib.genAttrs [ "image/png" "image/jpeg" "image/gif" "image/webp" ] (_: images)
                   // lib.genAttrs [

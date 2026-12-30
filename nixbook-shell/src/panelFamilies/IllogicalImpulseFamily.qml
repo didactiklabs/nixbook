@@ -48,6 +48,7 @@ PanelLoader { component: AnkiIpc {} }
     PanelLoader { extraCondition: Config.options.dock.enable; component: Dock {} }
     PanelLoader { component: EqualizerPopup {} }
     PanelLoader { component: Lock {} }
+    PanelLoader { extraCondition: Config.options.lock.unlockFade; component: UnlockFade {} }
     PanelLoader { component: MediaControls {} }
     PanelLoader { component: NotificationPopup {} }
     PanelLoader { component: OnScreenDisplay {} }

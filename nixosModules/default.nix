@@ -5,6 +5,7 @@
     ./bluetoothAutoConnect.nix
     ./caCertificates.nix
     ./fcitx5-lotus.nix
+    ./files.nix
     ./firewall.nix
     ./gamingConfig.nix
     ./getRevision.nix

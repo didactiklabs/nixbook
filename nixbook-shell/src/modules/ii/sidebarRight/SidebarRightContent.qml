@@ -78,7 +78,7 @@ Item {
 
     Process {
         id: fileChooser
-        command: ["kdialog", "--getopenfilename", Quickshell.env("HOME") + "/Pictures", "image/png image/jpg image/jpeg image/webp"]
+        command: ["nixbook-pick-file", "--getopenfilename", Quickshell.env("HOME") + "/Pictures", "image/png image/jpg image/jpeg image/webp"]
         
         stdout: StdioCollector {
             id: fileChooserOutput
