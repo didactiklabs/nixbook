@@ -116,7 +116,15 @@ Rectangle {
             root.selectDay(new Date(d.getFullYear(), d.getMonth() + delta, Math.min(d.getDate(), last)))
         }
     }
+    HoverHandler { id: pointer }
     function openEvent(event) {
+        // The event clicked grows into its details.
+        if (pointer.hovered && root.side !== "event") {
+            const at = pointer.point.position
+            const width = root.narrow ? root.width : sidePanel.width
+            grow.play(Qt.rect(at.x - 60, at.y - 14, 120, 28), Qt.rect(root.width - width, 0, width, root.height),
+                event.color || Appearance.colors.colPrimary)
+        }
         root.event = event
         root.creating = false
         root.side = "event"
@@ -666,6 +674,8 @@ Rectangle {
                 onClosed: root.closeSide()
             }
         }
+
+        GrowInto { id: grow }
 
         // What a drag did, with Undo.
         Rectangle {

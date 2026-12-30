@@ -12,8 +12,18 @@ Rectangle {
     default property alias data: contentColumn.data
     property real backgroundHeight: dialogBackground.implicitHeight
     property real backgroundWidth: 350
-    property real backgroundAnimationMovementDistance: 60
-    
+    // Where it grows from, in this item's coordinates: what was clicked.
+    property point origin: Qt.point(root.width / 2, root.height / 2)
+    // 0 closed, 1 open.
+    property real t: root.show ? 1 : 0
+    Behavior on t {
+        NumberAnimation {
+            duration: root.show ? 260 : 130
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: root.show ? Appearance.animationCurves.emphasizedDecel : Appearance.animationCurves.exit
+        }
+    }
+
     signal dismiss()
     Keys.onPressed: (event) => {
         if (event.key === Qt.Key_Escape) {
@@ -26,14 +36,7 @@ Rectangle {
     Behavior on color {
         animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
     }
-    visible: dialogBackground.implicitHeight > 0
-
-    onShowChanged: {
-        dialogBackgroundHeightAnimation.easing.bezierCurve = (show ? Appearance.animationCurves.emphasizedDecel : Appearance.animationCurves.emphasizedAccel)
-        dialogBackground.implicitHeight = show ? backgroundHeight : 0
-    }
-    // A height bound to the content follows it while shown.
-    onBackgroundHeightChanged: if (show) dialogBackground.implicitHeight = backgroundHeight
+    visible: root.show || root.t > 0
 
     radius: Appearance.rounding.screenRounding - Appearance.sizes.gapsOut + 1
 
@@ -51,23 +54,25 @@ Rectangle {
         radius: Appearance.rounding.large
         color: Appearance.m3colors.m3surfaceContainerHigh // Use opaque version of layer3
         
-        property real targetY: root.height / 2 - root.backgroundHeight / 2
-        y: root.show ? targetY : (targetY - root.backgroundAnimationMovementDistance)
+        y: (root.height - height) / 2
         implicitWidth: root.backgroundWidth
+        // The dialog's own height, or its content's.
+        height: root.backgroundHeight
         implicitHeight: contentColumn.implicitHeight + dialogBackground.radius * 2
-        Behavior on implicitHeight {
+        opacity: Math.min(1, root.t * 1.8)
+        transform: Scale {
+            origin.x: root.origin.x - dialogBackground.x
+            origin.y: root.origin.y - dialogBackground.y
+            xScale: 0.35 + 0.65 * root.t
+            yScale: 0.35 + 0.65 * root.t
+        }
+        // A content that grows (the list of networks arriving) glides.
+        Behavior on height {
+            enabled: root.t === 1
             NumberAnimation {
-                id: dialogBackgroundHeightAnimation
-                duration: Appearance.animation.elementMoveFast.duration
+                duration: 180
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.animationCurves.emphasizedDecel
-            }
-        }
-        Behavior on y {
-            NumberAnimation {
-                duration: dialogBackgroundHeightAnimation.duration
-                easing.type: dialogBackgroundHeightAnimation.easing.type
-                easing.bezierCurve: dialogBackgroundHeightAnimation.easing.bezierCurve
             }
         }
 
@@ -84,10 +89,6 @@ Rectangle {
                 margins: dialogBackground.radius
             }
             spacing: 16
-            opacity: root.show ? 1 : 0
-            Behavior on opacity {
-                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-            }
 
         }
     }

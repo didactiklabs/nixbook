@@ -144,7 +144,7 @@ Item {
                 : Translation.tr("Volume %1%").arg(Math.round((Audio.sink?.audio?.volume ?? 0) * 100))
             hintDetail: Audio.sink ? Audio.friendlyDeviceName(Audio.sink) : ""
             hintAction: Translation.tr("Click: sound output · right click: mute · scroll: volume")
-            onLeftClicked: GlobalStates.toggleSidebarRightDialog("audioOutput")
+            onLeftClicked: GlobalStates.toggleSidebarRightDialog("audioOutput", this)
             onRightClicked: Audio.toggleMute()
             onScrolled: delta => delta > 0 ? Audio.incrementVolume() : Audio.decrementVolume()
         }
@@ -157,7 +157,7 @@ Item {
                 hintTitle: Translation.tr("Microphone muted")
                 hintDetail: Audio.source ? Audio.friendlyDeviceName(Audio.source) : ""
                 hintAction: Translation.tr("Click: microphones · right click: unmute")
-                onLeftClicked: GlobalStates.toggleSidebarRightDialog("audioInput")
+                onLeftClicked: GlobalStates.toggleSidebarRightDialog("audioInput", this)
                 onRightClicked: Audio.toggleMicMute()
             }
         }
@@ -178,7 +178,7 @@ Item {
             hintAction: Network.wifiEnabled
                 ? Translation.tr("Click: Wi-Fi networks · right click: turn Wi-Fi off")
                 : Translation.tr("Click: Wi-Fi networks · right click: turn Wi-Fi on")
-            onLeftClicked: GlobalStates.toggleSidebarRightDialog("wifi")
+            onLeftClicked: GlobalStates.toggleSidebarRightDialog("wifi", this)
             onRightClicked: Network.toggleWifi()
         }
         IconButton {
@@ -197,7 +197,7 @@ Item {
             hintAction: BluetoothStatus.enabled
                 ? Translation.tr("Click: Bluetooth devices · right click: turn Bluetooth off")
                 : Translation.tr("Click: Bluetooth devices · right click: turn Bluetooth on")
-            onLeftClicked: GlobalStates.toggleSidebarRightDialog("bluetooth")
+            onLeftClicked: GlobalStates.toggleSidebarRightDialog("bluetooth", this)
             onRightClicked: BluetoothStatus.togglePower()
         }
     }

@@ -23,6 +23,15 @@ LazyLoader {
     // one just went (reading along the bar). HoverPanel has its own wait: a
     // panel sets 0.
     property int openDelay: 120
+    // The widget was clicked: its hover card has said what it had to, and what
+    // the click opened (a dialog of the right panel…) comes up right there,
+    // under it. Not again until the pointer left and came back.
+    property bool dismissed: false
+    readonly property bool _pressed: root.hoverTarget?.pressed === true || root.hoverTarget?.down === true
+    on_PressedChanged: if (root._pressed && root.openDelay > 0) root.dismissed = true
+    readonly property bool _hovered: root.hoverTarget?.containsMouse ?? false
+    on_HoveredChanged: if (!root._hovered) root.dismissed = false
+    onDismissedChanged: root._follow()
     // Built from `shown` until its fade out has ended.
     property bool _up: false
     property bool closing: false
@@ -30,7 +39,7 @@ LazyLoader {
     onShownChanged: root._follow()
     Component.onCompleted: root._follow()
     function _follow() {
-        if (root.shown) {
+        if (root.shown && !root.dismissed) {
             if (root._up || root.openDelay <= 0 || Date.now() - GlobalStates.barHintClosedAt < 300) root._open();
             else root._openTimer.restart();
             return;
@@ -49,7 +58,7 @@ LazyLoader {
     }
     property Timer _openTimer: Timer {
         interval: root.openDelay
-        onTriggered: if (root.shown) root._open()
+        onTriggered: if (root.shown && !root.dismissed) root._open()
     }
     property Timer _closeTimer: Timer {
         interval: 110 // the fade out, and a frame
@@ -149,18 +158,18 @@ LazyLoader {
         WlrLayershell.namespace: "quickshell:popup"
         WlrLayershell.layer: WlrLayer.Overlay
 
-        // Persona style: the whole popup "slams" in (scale + slide) each time it opens; the window is created per
+        // Persona style: the whole popup "slams" in (scale) each time it opens; the window is created per
         // open by the LazyLoader, so onCompleted is the open moment.
         Item {
             id: slamLayer
             anchors.fill: parent
             property real t: Persona.motion ? 0 : 1
-            // The other styles: out of the bar, a few pixels, as it fades in.
+            // The other styles: the same, calmer.
             property real rise: Persona.motion ? 1 : 0
             NumberAnimation on rise {
                 running: !Persona.motion
                 to: 1
-                duration: 150
+                duration: 190
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.animationCurves.emphasizedDecel
             }
@@ -188,18 +197,20 @@ LazyLoader {
                 }
             }
             opacity: Math.min(1, slamLayer.t * 2.5, slamLayer.rise * 1.6) * slamLayer.leave
-            transform: [
-                Scale {
-                    origin.x: slamLayer.width / 2
-                    origin.y: slamLayer.height / 2
-                    xScale: 0.97 + 0.03 * slamLayer.t
-                    yScale: 0.97 + 0.03 * slamLayer.t
-                },
-                Translate {
-                    x: -12 * (1 - slamLayer.t) + (root.barEdge === "left" ? -10 : root.barEdge === "right" ? 10 : 0) * (1 - slamLayer.rise)
-                    y: (root.barEdge === "top" ? -10 : root.barEdge === "bottom" ? 10 : 0) * (1 - slamLayer.rise)
-                }
-            ]
+            // It grows out of its widget, from where that is along the bar.
+            readonly property real along: {
+                const w = root.hoverTarget;
+                const at = w ? root.QsWindow?.mapFromItem(w, w.width / 2, w.height / 2) : null;
+                if (!at) return (root.barVertical ? height : width) / 2;
+                return root.barVertical ? at.y - popupWindow.centerOffsetY : at.x - popupWindow.centerOffsetX;
+            }
+            readonly property real grown: Math.min(slamLayer.t, slamLayer.rise)
+            transform: Scale {
+                origin.x: root.barEdge === "left" ? 0 : root.barEdge === "right" ? slamLayer.width : slamLayer.along
+                origin.y: root.barEdge === "top" ? 0 : root.barEdge === "bottom" ? slamLayer.height : slamLayer.along
+                xScale: 0.86 + 0.14 * slamLayer.grown
+                yScale: 0.86 + 0.14 * slamLayer.grown
+            }
 
         Item {
             id: hoverArea

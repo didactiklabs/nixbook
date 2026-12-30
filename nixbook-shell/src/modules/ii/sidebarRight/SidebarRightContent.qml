@@ -57,9 +57,20 @@ Item {
         function onSidebarRightDialogChanged() { root.applyRequestedDialog() }
     }
     // A dialog asked for from outside (the bar's icons: GlobalStates.toggleSidebarRightDialog).
+    // Where the next dialog grows from: what was clicked, a tile here (the
+    // pointer) or an icon of the bar above.
+    HoverHandler { id: pointer }
+    property real dialogFrom: -1
+    function dialogOrigin() {
+        const from = root.dialogFrom;
+        root.dialogFrom = -1;
+        if (from >= 0) return Qt.point(Math.max(20, Math.min(root.width - 20, root.width - from)), 0);
+        return pointer.hovered ? Qt.point(pointer.point.position.x, pointer.point.position.y) : Qt.point(root.width / 2, 0);
+    }
     function applyRequestedDialog() {
         const name = GlobalStates.sidebarRightDialog;
         if (name === "") return;
+        root.dialogFrom = GlobalStates.sidebarRightDialogFrom;
         GlobalStates.sidebarRightDialog = "";
         root.showWifiDialog = name === "wifi";
         root.showBluetoothDialog = name === "bluetooth" && BluetoothStatus.available;
@@ -277,6 +288,7 @@ Item {
         active: shown
         onActiveChanged: {
             if (active) {
+                item.origin = root.dialogOrigin();
                 item.show = true;
                 item.forceActiveFocus();
             }
