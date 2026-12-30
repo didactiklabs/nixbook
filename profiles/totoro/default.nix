@@ -148,9 +148,6 @@ in
     greetd.enable = true;
     niri = {
       enable = true;
-      # nixbook-shell ships its own polkit agent; running polkit-gnome as well just
-      # means the shell's never registers. See customNixOSModules.niri.polkitAgent.
-      polkitAgent = false;
     };
     caCertificates = {
       rpcu.enable = true;

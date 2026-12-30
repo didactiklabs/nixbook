@@ -47,7 +47,7 @@ Niri is column/scroll based; it has no numbered workspaces (workspaces stack ver
 | `Mod+Shift+J`      | Learning Japanese: the interface in your language, again: back to Japanese              |
 | `Mod+L`            | Session screen (power menu)                                                             |
 | `Mod+Space`        | Toggle left sidebar (pinned: closes it, frees its room; again: pinned)                  |
-| `Mod+I`            | Start/stop `hypridle` (idle inhibit)                                                    |
+| `Mod+I`            | Caffeine: no auto-lock or suspend                                                       |
 | `Mod+Escape`       | Toggle Settings panel                                                                   |
 | `Mod+X`            | Launcher in theme/variant switcher mode                                                 |
 | `Mod+G`            | Launcher as window layout picker (restore / save / delete)                              |

@@ -76,8 +76,6 @@ in
     greetd.enable = true;
     niri = {
       enable = true;
-      # nixbook-shell ships its own polkit agent (see totoro).
-      polkitAgent = false;
     };
     sway.enable = false;
     # Gaming stack (Steam, Proton, GameMode, 32-bit graphics) without the

@@ -176,6 +176,10 @@ IPC = {
         "revenir au morceau précédent",
         "zum vorherigen Titel zurückgehen",
         "quay lại bài trước"),
+    ("idle", "toggle"): t("toggle caffeine mode (idle inhibition): keeps the display on and disables automatic locking and suspend",
+        "activer/désactiver le mode caféine (inhibition de veille) : garde l'écran allumé et désactive le verrouillage et la mise en veille automatiques",
+        "den Koffein-Modus umschalten (Ruhezustand verhindern): hält den Bildschirm an und deaktiviert automatisches Sperren und Standby",
+        "bật/tắt chế độ caffeine (chặn ngủ): giữ màn hình sáng, tắt tự động khóa và ngủ"),
     ("mediaControls", "toggle"): t(
         "open the media controls",
         "ouvrir les contrôles multimédia",
@@ -371,11 +375,6 @@ def describe(action: str):
             if args[-1].endswith("-"):
                 return t("turn the brightness down", "baisser la luminosité", "die Helligkeit verringern", "giảm độ sáng")
             return t("turn the brightness up", "augmenter la luminosité", "die Helligkeit erhöhen", "tăng độ sáng")
-        if args[0] in ("bash", "sh") and "hypridle" in action:
-            return t("toggle caffeine mode (idle inhibition): keeps the display on and disables automatic locking and suspend",
-                     "activer/désactiver le mode caféine (inhibition de veille) : garde l'écran allumé et désactive le verrouillage et la mise en veille automatiques",
-                     "den Koffein-Modus umschalten (Ruhezustand verhindern): hält den Bildschirm an und deaktiviert automatisches Sperren und Standby",
-                     "bật/tắt chế độ caffeine (chặn ngủ): giữ màn hình sáng, tắt tự động khóa và ngủ")
         if args[0] in ("bash", "sh"):
             return t("run a script", "lancer un script", "ein Skript ausführen", "chạy một script")
         if args[0] == "kitty":

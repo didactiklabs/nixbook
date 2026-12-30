@@ -2,6 +2,7 @@ pragma Singleton
 import qs.modules.common
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 
 /**
@@ -41,6 +42,25 @@ Singleton {
             root.inhibit = !root.inhibit;
         }
         Persistent.states.idle.inhibit = root.inhibit;
+    }
+
+    // Also said to the system (logind), which hypridle asks: it keeps running,
+    // so that the session still locks when the computer goes to sleep.
+    Process {
+        running: root.inhibit
+        command: ["systemd-inhibit", "--what=idle", "--who=nixbook-shell", "--why=Kept awake by the user", "sleep", "infinity"]
+    }
+
+    IpcHandler {
+        target: "idle"
+        function toggle(): string {
+            root.toggleInhibit();
+            Quickshell.execDetached(["notify-send", "-h", "string:x-canonical-private-synchronous:idle-inhibit", "-u", "low", "-t", "1500",
+                root.inhibit ? Translation.tr("Kept awake") : Translation.tr("No longer kept awake"),
+                root.inhibit ? Translation.tr("No auto-lock or suspend; it still locks when it sleeps") : Translation.tr("Auto-lock and suspend are back on")]);
+            return status();
+        }
+        function status(): string { return root.inhibit ? "on" : "off"; }
     }
 
     IdleInhibitor {

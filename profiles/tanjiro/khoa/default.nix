@@ -44,7 +44,9 @@ in
     };
     zsh = {
       shellAliases = {
-        vpn-humboldt = "sudo openfortivpn $(rbw get Humboldt -f url):$(rbw get Humboldt -f port) --username=$(rbw get Humboldt -f username) -p $(rbw get Humboldt)";
+        # Its settings on stdin: sudo writes a command's arguments (the
+        # password was one) to the journal.
+        vpn-humboldt = ''printf 'host = %s\nport = %s\nusername = %s\npassword = %s\n' "$(rbw get Humboldt -f url)" "$(rbw get Humboldt -f port)" "$(rbw get Humboldt -f username)" "$(rbw get Humboldt)" | sudo openfortivpn -c /dev/stdin'';
       };
     };
   };

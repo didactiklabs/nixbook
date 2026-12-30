@@ -183,7 +183,7 @@ cmd_shell() {
   nix-build --no-out-link -E '(import ./lib/pkgs.nix { }).customPkgs.paperless-mcp' 2> >(annotate >&2) || failed=1
   section "nixbook-shell accounts backend (nixbook-accounts)"
   local accounts
-  accounts=$(nix-build --no-out-link -E '(import ./nixbook-shell { }).package.passthru.accounts' 2> >(annotate >&2)) &&
+  accounts=$(nix-build --no-out-link -E '(import ./nixbook-shell { pkgs = import ./lib/pkgs.nix { }; }).package.passthru.accounts' 2> >(annotate >&2)) &&
     NIXBOOK_ACCOUNTS="$accounts/bin/nixbook-accounts" bash nixbook-shell/tests/accounts.sh || failed=1
   section "nixbook-shell accounts: CalDAV/CardDAV against Radicale"
   local radicale
@@ -191,15 +191,15 @@ cmd_shell() {
     PATH="$radicale/bin:$PATH" NIXBOOK_ACCOUNTS="$accounts/bin/nixbook-accounts" bash nixbook-shell/tests/dav.sh || failed=1
   section "nixbook-shell Google Keep sync of the notes"
   local keep
-  keep=$(nix-build --no-out-link -E '(import ./nixbook-shell { }).package.passthru.keep.pythonEnv' 2> >(annotate >&2)) &&
+  keep=$(nix-build --no-out-link -E '(import ./nixbook-shell { pkgs = import ./lib/pkgs.nix { }; }).package.passthru.keep.pythonEnv' 2> >(annotate >&2)) &&
     NIXBOOK_KEEP_PYTHON="$keep/bin/python3" bash nixbook-shell/tests/keep.sh || failed=1
   section "nixbook-shell YouTube Music in the background (nixbook-ytmusic)"
   local ytmusic
-  ytmusic=$(nix-build --no-out-link -E '(import ./nixbook-shell { }).package.passthru.ytmusic.pythonEnv' 2> >(annotate >&2)) &&
+  ytmusic=$(nix-build --no-out-link -E '(import ./nixbook-shell { pkgs = import ./lib/pkgs.nix { }; }).package.passthru.ytmusic.pythonEnv' 2> >(annotate >&2)) &&
     NIXBOOK_YTMUSIC_PYTHON="$ytmusic/bin/python3" bash nixbook-shell/tests/ytmusic.sh || failed=1
   section "nixbook-shell fixes to nixbook (nixbook-improve)"
   local improve
-  improve=$(nix-build --no-out-link -E '(import ./nixbook-shell { }).package.passthru.improve' 2> >(annotate >&2)) &&
+  improve=$(nix-build --no-out-link -E '(import ./nixbook-shell { pkgs = import ./lib/pkgs.nix { }; }).package.passthru.improve' 2> >(annotate >&2)) &&
     NIXBOOK_IMPROVE="$improve/bin/nixbook-improve" bash nixbook-shell/tests/improve.sh || failed=1
   return "$failed"
 }

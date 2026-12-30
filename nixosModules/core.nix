@@ -546,18 +546,25 @@ in
     # for a week with no generation to roll back to).
     programs.nh.clean = {
       enable = true;
-      dates = "weekly";
+      dates = "daily";
       extraArgs = "--keep 5 --keep-since 7d";
     };
     # The timer is Persistent: a laptop asleep at the hour runs it at the next
     # boot or resume, as root outside nix-daemon's idle priority. Idle CPU/IO
-    # (and on AC only, later), so deleting the store paths doesn't stall login.
+    # (and on AC only), so deleting the store paths doesn't stall login. Tried
+    # every day, done once a week: a day it finds the laptop on battery counts
+    # as the timer's run, and weekly ones were mostly skipped.
     systemd.services.nh-clean = {
       unitConfig.ConditionACPower = true;
       serviceConfig = {
         Nice = 19;
         CPUSchedulingPolicy = "idle";
         IOSchedulingClass = "idle";
+        StateDirectory = "nh-clean";
+        ExecCondition = "${pkgs.writeShellScript "nh-clean-due" ''
+          ! ${pkgs.findutils}/bin/find /var/lib/nh-clean/done -mmin -8640 2>/dev/null | ${pkgs.gnugrep}/bin/grep -q .
+        ''}";
+        ExecStartPost = "${pkgs.coreutils}/bin/touch /var/lib/nh-clean/done";
       };
     };
     systemd.timers.nh-clean.timerConfig.RandomizedDelaySec = "1h";

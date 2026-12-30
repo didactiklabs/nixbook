@@ -100,7 +100,10 @@ let
         RuntimeDirectoryPreserve = "yes";
         # Never while the other one runs (both use the same files).
         ExecCondition = "${pkgs.writeShellScript "nixos-upgrade-alone" ''
-          ! ${pkgs.systemd}/bin/systemctl is-active --quiet ${other}
+          # A oneshot running is "activating", which is-active says no to.
+          case "$(${pkgs.systemd}/bin/systemctl show -p ActiveState --value ${other})" in
+            active | activating | deactivating | reloading) exit 1 ;;
+          esac
         ''}";
         ExecStart = "${pkgs.writeShellScript "nixos-upgrade-wrapper" ''
           set -o pipefail
