@@ -287,12 +287,6 @@
       "hash": "sha256-18CT9qCZynCG5jtL7JjIKNlrvE/9d8Kord/vRSQ8Bxo=",
       "frozen": true
     },
-    "komelia": {
-      "type": "Url",
-      "url": "https://github.com/Snd-R/Komelia/releases/download/0.20.0/Komelia-0.20.0-linux-x64.AppImage",
-      "unpack": false,
-      "hash": "sha256-iDEyIJ2kCDd1mYtoXMlAMWOuhaE0fB4Hgm3XxB82Usg="
-    },
     "kratix-cli": {
       "type": "GitRelease",
       "repository": {

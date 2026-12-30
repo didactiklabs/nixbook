@@ -10,7 +10,6 @@
 | Office             | **LibreOffice** (Writer, Calc, Impress, Draw…)                                                                                                 |
 | Communication      | **Vesktop** (Discord with Vencord), [**Rusty Teams**](/packages/#rusty-teams) (Microsoft Teams)                                                |
 | Music              | **Spotify**                                                                                                                                    |
-| Reading            | [**Komelia**](/packages/#komelia) (comics, manga and books from Komga)                                                                         |
 | Creation           | **OBS Studio**, **Pinta**                                                                                                                      |
 | Displays           | **wdisplays** (arrange monitors)                                                                                                               |
 | Browser            | **Firefox** (default for web links unless Zen is enabled)                                                                                      |
