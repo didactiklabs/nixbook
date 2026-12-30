@@ -2820,5 +2820,11 @@
     "Large": "大",
     "Larger": "特大",
     "Reduce motion": "動きを減らす",
-    "Things fade in instead of sliding, growing or bouncing; windows and apps that support it too": "動かさずにふわっと表示します。対応するウィンドウやアプリも同じです"
+    "Things fade in instead of sliding, growing or bouncing; windows and apps that support it too": "動かさずにふわっと表示します。対応するウィンドウやアプリも同じです",
+    "Material, light": "Material、ライト",
+    "Material, dark": "Material、ダーク",
+    "A look for the day, another for the night": "昼と夜で見た目を切り替える",
+    "By day": "昼",
+    "By night": "夜",
+    "Switches at sunrise (%1) and sunset (%2); a theme picked meanwhile stays until the next one": "日の出(%1)と日の入り(%2)に切り替え。途中で選んだテーマは次の切り替えまで続きます"
 }

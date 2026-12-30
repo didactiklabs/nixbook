@@ -26,6 +26,10 @@ programs.nixbook-shell.settings.appearance = {
 
 Each theme keeps its own variant (`appearance.<theme>.variant`), so switching away and back restores it. Themes with variants also have per-part switches — `palette`, `motion`, `shapes`, `fonts`, and theme extras such as Persona's `halftone`, Chiikawa's `mascot`, Cyberpunk's `glitch` and `frames` (the HUD frames behind the panels) or Ghibli's `spirits` — to take only part of a theme.
 
+## Day and night
+
+**Settings → Themes → A look for the day, another for the night** (`appearance.dayNight = { enable; day; night; }`) puts one look on at sunrise and another at sunset: any theme's variant (`"ghibli:totoro"`), or the wallpaper's colours light or dark (`"material:light"`, `"material:dark"`). The times come from the weather for your place, 7:00 and 19:00 without it. A theme picked by hand, or by a routine, stays until the next switch.
+
 ## Calm where you work
 
 In every theme what you read and work in stays clean: straight panels, plain backgrounds, text in a face made for reading. A theme speaks through its colours, its titles, one signature line and small touches; its art is on the wallpaper, the loading screen and the cut-ins.

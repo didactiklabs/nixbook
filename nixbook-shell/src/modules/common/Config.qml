@@ -730,6 +730,12 @@ Singleton {
                 // How round corners are, every theme (its own style on top):
                 // 0 square, 1 the theme's; pills and circles stay round.
                 property real cornerRoundness: 1
+                // A look for the day and one for the night (DayNight.qml).
+                property JsonObject dayNight: JsonObject {
+                    property bool enable: false
+                    property string day: "material:light"
+                    property string night: "material:dark"
+                }
                 // The size of the shell's text and icons, times this.
                 property real textScale: 1
                 // Nothing slides, grows or bounces: what appears fades in.

@@ -113,6 +113,53 @@ ContentPage {
                     onSelected: newValue => Themes.setVariant(Themes.current, newValue)
                 }
             }
+            // One look by day, another by night (services/DayNight.qml).
+            GroupedList {
+                ConfigSwitch {
+                    configKey: "appearance.dayNight.enable";
+                    buttonIcon: "routine"
+                    text: Translation.tr("A look for the day, another for the night")
+                    checked: Config.options.appearance.dayNight.enable
+                    enabled: !nixManaged
+                    onCheckedChanged: {
+                        if (Config.options.appearance.dayNight.enable === checked) return;
+                        Config.options.appearance.dayNight.enable = checked;
+                        if (checked) DayNight.apply();
+                    }
+                    StyledToolTip {
+                        text: Translation.tr("Switches at sunrise (%1) and sunset (%2); a theme picked meanwhile stays until the next one")
+                            .arg(DayNight.timeText(DayNight.sunrise)).arg(DayNight.timeText(DayNight.sunset))
+                    }
+                }
+                ConfigComboBox {
+                    shown: Config.options.appearance.dayNight.enable
+                    configKey: "appearance.dayNight.day"
+                    enabled: !nixManaged
+                    buttonIcon: "light_mode"
+                    text: Translation.tr("By day")
+                    fieldWidth: 340
+                    model: DayNight.looks.map(l => ({ displayName: l.name, icon: l.icon, value: l.value }))
+                    currentValue: Config.options.appearance.dayNight.day
+                    onSelected: newValue => {
+                        Config.options.appearance.dayNight.day = newValue;
+                        if (DayNight.periodAt(new Date()) === "day") DayNight.apply();
+                    }
+                }
+                ConfigComboBox {
+                    shown: Config.options.appearance.dayNight.enable
+                    configKey: "appearance.dayNight.night"
+                    enabled: !nixManaged
+                    buttonIcon: "dark_mode"
+                    text: Translation.tr("By night")
+                    fieldWidth: 340
+                    model: DayNight.looks.map(l => ({ displayName: l.name, icon: l.icon, value: l.value }))
+                    currentValue: Config.options.appearance.dayNight.night
+                    onSelected: newValue => {
+                        Config.options.appearance.dayNight.night = newValue;
+                        if (DayNight.periodAt(new Date()) === "night") DayNight.apply();
+                    }
+                }
+            }
             // A wallpaper per theme variant (services/ThemeWallpapers.qml).
             GroupedList {
                 ConfigSwitch {

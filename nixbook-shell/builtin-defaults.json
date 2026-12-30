@@ -180,6 +180,11 @@
       "variant": "yellow"
     },
     "cornerRoundness": 1,
+    "dayNight": {
+      "enable": false,
+      "day": "material:light",
+      "night": "material:dark"
+    },
     "textScale": 1,
     "reduceMotion": false,
     "extraBackgroundTint": true,

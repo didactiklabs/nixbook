@@ -210,10 +210,13 @@ Item {
         shape: MaterialShape.Shape.Clover4Leaf
         descriptionHorizontalAlignment: Text.AlignHCenter
     }
-    MaterialLoadingIndicator {
-        anchors.centerIn: parent
-        visible: root.shelf === null && Jellyfin.shelfLoading
-        loading: visible
+    // The posters to come (the grid of what was added).
+    Skeleton {
+        anchors.fill: parent
+        anchors.bottomMargin: root.bottomReserve
+        shown: root.shelf === null && Jellyfin.shelfLoading && !root.showDownloads
+        columns: 3
+        cardExtra: 100
     }
 
     StyledFlickable {

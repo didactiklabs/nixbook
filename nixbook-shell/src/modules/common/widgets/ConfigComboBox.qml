@@ -78,6 +78,8 @@ RowLayout {
     NixManagedBadge { pinned: root.nixManaged }
     StyledComboBox {
         id: comboBox
+        // Its own width, not a share of the row's: two of them line up.
+        Layout.fillWidth: false
         Layout.preferredWidth: root.fieldWidth
         Layout.alignment: Qt.AlignVCenter
         enabled: root.enabled
