@@ -3,7 +3,12 @@
 # scrolling tiling) instead of niri. Linux desktop modules (niri,
 # nixbook-shell, GTK, fcitx5, desktopApps' Dux Files/imv/OBS…) are left
 # off: they don't exist on macOS.
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   imports = [
     ./gitConfig.nix
@@ -12,16 +17,21 @@
   # Copied into ~/Applications/Home Manager Apps (lib/darwinUserConfig.nix):
   # Spotlight and Launchpad find them. Not on macOS: Nextcloud's client,
   # KDE Connect, OBS, Actual Budget, Meru, Moonfin (Linux builds or AppImages).
-  home.packages = with pkgs; [
-    vesktop # Discord
-    slack
-    spotify
-    pear-desktop # YouTube Music
-    moonlight-qt
-    anki-bin
-    libreoffice-bin
-    mpv
-  ];
+  home.packages =
+    with pkgs;
+    [
+      vesktop # Discord
+      slack
+      pear-desktop # YouTube Music
+      moonlight-qt
+      anki-bin
+      libreoffice-bin
+      mpv
+    ]
+    # nixpkgs takes Spotify for macOS from the Wayback Machine, which often
+    # refuses GitHub's runners (429): left out of the machine CI builds
+    # (darwin.nix's `withUser`, the account `runner`).
+    ++ lib.optional (config.home.username != "runner") spotify;
 
   customHomeManagerModules = {
     cliTools.enable = true;
