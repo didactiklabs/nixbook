@@ -471,19 +471,6 @@
       "hash": "sha256-Bmh1XPrVyPgadvGUo1SS4Dw2n8qidU6jpdK3GbxxNPE=",
       "frozen": true
     },
-    "quickshell": {
-      "type": "Git",
-      "repository": {
-        "type": "GitHub",
-        "owner": "quickshell-mirror",
-        "repo": "quickshell"
-      },
-      "branch": "master",
-      "submodules": false,
-      "revision": "9b0f339b19057f4731bf3b48293307d7ef241671",
-      "url": "https://github.com/quickshell-mirror/quickshell/archive/9b0f339b19057f4731bf3b48293307d7ef241671.tar.gz",
-      "hash": "sha256-TiCGqLMpNIy7FERewgfKVluPsLVF96uc6x6xwZnMjdQ="
-    },
     "rtk": {
       "type": "GitRelease",
       "repository": {

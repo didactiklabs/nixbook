@@ -15,11 +15,8 @@
 {
   sources ? import ./npins,
   pkgs ? import sources.nixpkgs { },
-  # A quickshell checkout with a `revision` attribute (an npins pin).
-  quickshellSrc ? sources.quickshell,
-  # What the shell runs on: "dux-qt-runtime" (Dux Labs' fork of Quickshell,
-  # dux-runtime.nix) or "quickshell" (quickshellSrc with our patches).
-  runtime ? "dux-qt-runtime",
+  # What the shell runs on, Dux Labs' fork of Quickshell (dux-runtime.nix): a
+  # checkout with a `revision` attribute (an npins pin).
   duxQtRuntimeSrc ? sources.dux-qt-runtime,
   # The Google Keep client (an npins pin): the notes' sync with Keep.
   gkeepapiSrc ? sources.gkeepapi,
@@ -39,8 +36,6 @@
   package = import ./package.nix {
     inherit
       pkgs
-      quickshellSrc
-      runtime
       duxQtRuntimeSrc
       gkeepapiSrc
       partySrc

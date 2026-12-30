@@ -2,27 +2,29 @@
   pkgs,
   duxQtRuntimeSrc,
 }:
-# The Quickshell the shell runs on: dux-qt-runtime, Dux Labs' fork of it
-# (same QML modules, commands and paths; it started from the very commit of
-# our quickshell pin), as `quickshell` / `qs`, so that everything matching
-# those names goes on working. What it brings, measured with this shell on
-# 2026-12-30 against quickshell.nix: the bar up in 3 s instead of 4.5,
-# ~30 % less memory, the same CPU; 50-120 MB more GPU memory. Its renderer (redraws only what changed, paced by the screen) and
-# its QML cache are asked for by the `RenderControl` and `DiskCache` pragmas
-# in shell.qml; QS_DISABLE_RENDER_CONTROL=1 / QS_DISABLE_DISK_CACHE=1 in the
-# shell's environment turn them off, and `runtime = "quickshell"` (default.nix)
-# gives our patched Quickshell back.
+# What the shell runs on: dux-qt-runtime, Dux Labs' fork of Quickshell (same
+# QML modules, commands and paths), installed as `quickshell` / `qs`, the names
+# the shell's scripts and the paths under ~/.config/quickshell go by. Measured
+# with this shell on 2026-12-30 against the patched Quickshell it ran on
+# before: the bar up in 3 s instead of 4.5, ~30 % less memory, the same CPU,
+# 50-120 MB more GPU memory. Its renderer (redraws only what changed, paced by
+# the screen) and its QML cache are asked for by the `RenderControl` and
+# `DiskCache` pragmas in shell.qml; QS_DISABLE_RENDER_CONTROL=1 /
+# QS_DISABLE_DISK_CACHE=1 in the shell's environment turn them off.
 #
-# Of quickshell.nix's patches it needs two, ported:
-# - patches/dux-layer-remap-on-closed.patch: windows of an unplugged screen.
-# - patches/dux-icon-loader-mutex.patch: theme icons loaded from two threads.
-# and one of its own, for a fault both have:
-# - patches/dux-crash-info-own-offset.patch: after a crash the restarted shell
-#   sometimes had no config path (and ended there, the session locked on the
-#   compositor's red until systemd started it again).
-# The others are in it: the screencopy crash is fixed (#1095), its renderer
-# paces animations with the frames and frees idle windows' depth buffers, and
-# it runs on glibc's allocator, trimmed.
+# patches/dux-layer-remap-on-closed.patch: niri closes the layer surfaces of a
+# screen that goes, and the kept-ready windows (launcher, sidebars, power
+# menu...) stayed unmapped until the shell restarted; they are mapped again.
+#
+# patches/dux-icon-loader-mutex.patch: QIconLoader isn't thread-safe, and the
+# reader thread of asynchronous images loads theme icons beside the GUI
+# thread: "pure virtual method called", SIGABRT a few seconds after a start.
+# Every theme icon lookup holds one mutex.
+#
+# patches/dux-crash-info-own-offset.patch: after a crash the crash reporter and
+# the restarted shell read one file through one shared offset, and the shell
+# sometimes had no config path: it ended there, the session locked on the
+# compositor's red until systemd started it again.
 let
   inherit (pkgs) lib;
   runtime =
