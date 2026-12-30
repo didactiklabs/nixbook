@@ -51,8 +51,6 @@ in
             - vesktop    — custom Discord client (Vencord-patched)
             - rusty-teams — native Microsoft Teams client (Linux; unofficial)
             - spotify    — music streaming client
-            - komelia    — comics, manga and books from a Komga server
-                           (Linux; the server: komgaUrl)
 
           Creation & recording:
             - obs-studio — screen/audio recording and streaming
@@ -83,16 +81,6 @@ in
             - ytui (YouTube TUI), jtui (JSON viewer TUI)
       '';
     };
-    komgaUrl = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = "https://komga.rpcu.io";
-      example = "https://komga.example.org";
-      description = ''
-        The Komga server Komelia's sign-in page is filled in with. Another one
-        typed there is remembered and wins over this. `null`: Komelia's own
-        default (localhost).
-      '';
-    };
   };
   config = lib.mkIf cfg.desktopApps.enable {
     programs = {
@@ -117,10 +105,6 @@ in
       ++ lib.optional withMeru meru
       # Microsoft Teams (the release's Linux binary).
       ++ lib.optional pkgs.stdenv.hostPlatform.isLinux customPkgs.rusty-teams
-      # Komga's desktop client, its sign-in page filled in with our server.
-      ++ lib.optional pkgs.stdenv.hostPlatform.isLinux (
-        customPkgs.komelia.override { serverUrl = cfg.desktopApps.komgaUrl; }
-      )
       # Casting to a TV: files and links (cast-to-tv, go2tv's window), the
       # screen (Miracast, Chromecast).
       ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
