@@ -34,7 +34,7 @@ nixbook-shell's **VPN bar widget** shows Tailscale and NetBird status, IPs and t
 
 ## Other VPN clients
 
-- **OpenVPN** — installed system-wide by the `tools` module (an `.ovpn` profile lives in `assets/openvpn/`).
+- **OpenVPN** — installed system-wide by the `tools` module. Keep `.ovpn` profiles out of this repository: they hold a private key, and it is public.
 - **OpenVPN 3** (`programs.openvpn3`, the `openvpn3` CLI) — per profile (tanjiro).
 - **GlobalProtect** — `gpclient` / `gpauth` built from source from the pinned upstream flake (tanjiro).
 - **WPA Enterprise / 802.1X** — `nm-applet` and `nm-connection-editor` are installed with Niri for credential prompts and advanced settings.
