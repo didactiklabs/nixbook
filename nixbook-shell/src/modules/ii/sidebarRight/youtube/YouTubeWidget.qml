@@ -1145,13 +1145,6 @@ Item {
                 onClicked: root.load(root.feed, true)
             }
         }
-        MaterialLoadingIndicator {
-            Layout.alignment: Qt.AlignHCenter
-            implicitSize: 22
-            visible: root.inSearch && root.searching
-            loading: visible
-        }
-
         StyledText {
             Layout.fillWidth: true
             visible: root.error !== ""
@@ -1225,6 +1218,14 @@ Item {
             Layout.fillHeight: true
             visible: root.inSearch || root.channel !== null || YouTubeMusic.signedIn || root.shown.length > 0
             clip: true
+            Skeleton {
+                parent: list
+                anchors.fill: parent
+                shown: list.count === 0 && (root.channel !== null ? root.channelLoading : root.inSearch ? root.searching : root.busy)
+                pictureWidth: 120
+                pictureHeight: 68
+                rowHeight: 80
+            }
             spacing: 2
             popin: false
             model: ScriptModel {

@@ -31,6 +31,7 @@ ShellRoot {
     Component.onCompleted: {
         MaterialThemeLoader.reapplyTheme()
         NightLightService.load()
+        DayNight.load()
         FirstRunExperience.load()
         ConflictKiller.load()
         Cliphist.refresh()

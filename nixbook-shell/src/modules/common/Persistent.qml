@@ -86,6 +86,10 @@ Singleton {
             // run's), a revision whose update failed (not retried on its own),
             // the last result seen, and when the remote revision was first
             // seen (the wait when main's build can't be asked).
+            property JsonObject appearance: JsonObject {
+                // The period whose look was put on last (DayNight.qml).
+                property string dayNight: ""
+            }
             property JsonObject updates: JsonObject {
                 property string autoTarget: ""
                 property real autoStartedAt: 0

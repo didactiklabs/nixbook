@@ -759,11 +759,18 @@ Item {
             font.pixelSize: Appearance.font.pixelSize.smaller
         }
         StyledFlickable {
+            id: playlistsView
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.detail === null && !root.offlinePage && !root.inSearch
             contentHeight: grid.implicitHeight
             clip: true
+            Skeleton {
+                parent: playlistsView
+                anchors.fill: parent
+                shown: (YouTubeMusic.playlists ?? []).length === 0 && YouTubeMusic.playlistsLoading
+                columns: 3
+            }
             GridLayout {
                 id: grid
                 width: parent.width
@@ -1129,11 +1136,18 @@ Item {
                 : Translation.tr("%1 of %2 songs on this computer, downloading…").arg(kept.cached).arg(kept.total)
         }
         StyledListView {
+            id: songsView
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.detail !== null
             clip: true
             spacing: 2
+            Skeleton {
+                parent: songsView
+                anchors.fill: parent
+                shown: songsView.count === 0 && root.detailLoading
+                rowHeight: 50
+            }
             // Keyed: a song removed or downloaded keeps the place in the list.
             model: ScriptModel {
                 values: root.detailRows
