@@ -52,7 +52,7 @@ BlueZ is also told to retry after a lost link. The adapter must be powered at bo
 
 ## Controllers and input devices
 
-- **DualShock 4**: `ds4drv` user service (HID-raw + xpad emulation), from the `tools` module.
+- **DualShock 4**: the kernel's own driver, with udev rules from the `tools` module.
 - Game-device udev rules and unprivileged uinput access.
 - Steam controllers and Valve HID devices with the [gaming module](./gaming-and-streaming#gaming).
 - Sim-racing wheelbases and pedals with the [sim racing module](./gaming-and-streaming#sim-racing).

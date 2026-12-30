@@ -22,7 +22,6 @@ in
         Configuration:
           - commandName: kswitch (aliased as `ks` in the shell)
           - Zsh integration enabled (shell function injection)
-          - Fish integration enabled when fishConfig is active
           - Store: filesystem, scanning ~/.kube/configs/** for files matching *.*
             (picks up all kubeconfigs deployed by the kubeConfig.*.enable options)
           - Kind: SwitchConfig v1alpha1
@@ -37,7 +36,7 @@ in
     programs.kubeswitch = {
       enable = true;
       commandName = "kswitch";
-      enableFishIntegration = config.customHomeManagerModules.fishConfig.enable or false;
+      enableFishIntegration = false;
       enableZshIntegration = true;
       settings = {
         kind = "SwitchConfig";

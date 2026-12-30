@@ -7,9 +7,6 @@
 }:
 let
   cfg = config.customNixOSModules;
-  ds4drv = pkgs.python313Packages.ds4drv.overrideAttrs (oldAttrs: {
-    src = sources.ds4drv;
-  });
   inherit (pkgs.customPkgs) ginx;
   osupdate = pkgs.writeShellScriptBin "osupdate" ''
     set -euo pipefail
@@ -168,11 +165,10 @@ in
           networking
         - System packages: openvpn, gnupg, yubikey tools (yubico-piv-tool, yubioath-flutter,
           yubikey-personalization), podman/podman-compose, wlsunset, cups-pk-helper, ginx,
-          osupdate, ds4drv, efibootmgr, colmena, update-systemd-resolved, pinentry-qt, lsof
+          osupdate, efibootmgr, colmena, update-systemd-resolved, pinentry-qt, lsof
         - YubiKey: udev rules, yubikey-touch-detector, GnuPG agent with SSH support
         - FIDO2: libfido2 package and udev rules for SSH security keys (ed25519-sk/ecdsa-sk)
-        - DS4 controller: user systemd service running ds4drv in HID-raw + xpad emulation
-          mode for DualShock 4 controllers
+        - DualShock 4 controllers: udev rules (the kernel has the driver)
         - osupdate: shell script that applies the latest nixbook main branch via ginx +
           colmena apply-local (`--boot`: installed for the next boot only); the
           nixos-upgrade-manual and nixos-upgrade-boot units run it for the desktop shell
@@ -239,7 +235,6 @@ in
       cups-pk-helper
       ginx
       osupdate
-      ds4drv
       efibootmgr
       colmena
       update-systemd-resolved
@@ -267,15 +262,6 @@ in
         KERNEL=="hidraw*", SUBSYSTEM=="hidraw", KERNELS=="0005:054C:09CC.*", MODE="0666"
       '';
     };
-    # systemd.user.services.ds4drv = {
-    #   enable = true;
-    #   description = "Controller Support.";
-    #   wantedBy = [ "default.target" ];
-    #   serviceConfig = {
-    #     ExecStart = "${ds4drv}/bin/ds4drv --hidraw";
-    #     Restart = "always";
-    #   };
-    # };
     # (No `systemd = { services = … }` beside systemd.services.podman-prune:
     # Lix 2.91 refuses the two, "attribute 'services' already defined".)
     systemd.services."nixos-upgrade-manual" = upgradeService {

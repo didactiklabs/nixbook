@@ -26,7 +26,7 @@ profiles/totoro/
 
 **Development laptop** — Framework 13-inch AMD AI 300 series (`nixos-hardware`).
 
-- **System:** laptop power profile, greetd, Niri, Secure Boot, the [firewall](/system/security#firewall), Tailscale and NetBird, CA certificates, Lotus input, ClamAV (daemon + updater), OpenVPN 3 client, GlobalProtect VPN client.
+- **System:** laptop power profile, greetd, Niri, Secure Boot, the [firewall](/system/security#firewall), Tailscale and NetBird, CA certificates, Lotus input, OpenVPN 3 client.
 - **Desktop:** Niri + nixbook-shell.
 - **User (khoa):** the same development environment as totoro (RPCU kubeconfig), OpenCode, RTK, Zen Browser, rbw.
 - **Input methods:** French AZERTY → Vietnamese (Lotus) → Japanese (Mozc).

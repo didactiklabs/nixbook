@@ -288,7 +288,7 @@ in
       #   (added below), mounted by hand. Not listed here: "apfs" adds the
       #   out-of-tree linux-apfs-rw module, which lags behind
       #   linuxPackages_latest (it failed to build against 7.3).
-      # The others are automounted by udisks2/devmon.
+      # The others are automounted by udisks2/udiskie.
       supportedFilesystems = [
         "ntfs"
         "exfat"

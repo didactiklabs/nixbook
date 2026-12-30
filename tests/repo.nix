@@ -88,16 +88,8 @@ let
         lib.filterAttrs (n: t: t == "directory" || lib.hasSuffix ".nix" n) (builtins.readDir dir)
       )
     );
-  # Entry points imported from outside the repo, by design.
-  externalEntryPoints = [
-    # Standalone Home Manager entry for non-NixOS hosts (see docs/).
-    "homeManagerModules/entrypoint.nix"
-  ];
   orphansIn =
-    prefix: dir:
-    lib.filter (e: !lib.elem e externalEntryPoints) (
-      map (e: "${prefix}/${e}") (lib.filter (e: !isReferenced dir e) (moduleEntries dir))
-    );
+    prefix: dir: map (e: "${prefix}/${e}") (lib.filter (e: !isReferenced dir e) (moduleEntries dir));
   orphans =
     orphansIn "nixosModules" ../nixosModules
     ++ orphansIn "darwinModules" ../darwinModules

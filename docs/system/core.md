@@ -53,7 +53,7 @@ On by default, `nixosModules/tools.nix` provides:
 | Containers     | **Podman** with the `docker` compatibility alias, a DNS-enabled default network, weekly auto-prune          |
 | YubiKey        | udev rules, yubikey-touch-detector, Yubico PIV/OATH/personalisation tools, **GnuPG agent with SSH support** |
 | FIDO2 SSH keys | libfido2 and udev rules for `ed25519-sk` / `ecdsa-sk` keys                                                  |
-| Controllers    | DualShock 4 driver (ds4drv) user service, game-device udev rules, unprivileged uinput                       |
+| Controllers    | DualShock 4 and game-device udev rules, unprivileged uinput                                                 |
 | Deployment     | `colmena`, [`ginx`](/packages/#ginx) and [`osupdate`](/installation/deploy-and-update#osupdate)             |
 | Misc           | OpenVPN, wlsunset, efibootmgr, update-systemd-resolved, pinentry-qt, lsof, KDE Connect (system side)        |
 

@@ -6,12 +6,6 @@
 }:
 let
   sources = import ../../../npins;
-  # Use the `fromSource` output: the `default`/`prebuilt` outputs download a
-  # release binary whose fixed-output hash is currently broken upstream.
-  # globalprotect-openconnect =
-  #   (import sources.flake-compat {
-  #     src = sources.globalprotect-openconnect;
-  #   }).defaultNix.packages.${pkgs.stdenv.hostPlatform.system}.fromSource;
   inherit (pkgs.customPkgs) moonfin pear-desktop;
 in
 {
@@ -33,7 +27,6 @@ in
     pkgs.jira-cli-go
     pkgs.zoom-us
     pkgs.element-desktop
-    # globalprotect-openconnect
     moonfin
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y pear-desktop "pear-desktop")
   ];

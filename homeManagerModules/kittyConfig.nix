@@ -41,18 +41,10 @@ in
 
           VSCode integration:
             - Sets kitty as the external terminal (terminal.external.linuxExec)
-
-          ranger:
-            - Configures image previews via the kitty graphics protocol
       '';
     };
   };
   config = lib.mkIf cfg.enable {
-    home.file = {
-      ".config/xfce4/helpers.rc".text = ''
-        TerminalEmulator=kitty
-      '';
-    };
     programs = {
       kitty = {
         enable = true;
@@ -102,13 +94,6 @@ in
           "shift+up" = "move_window up";
           "shift+down" = "move_window down";
         };
-      };
-      ranger = {
-        extraConfig = ''
-          set preview_images true
-          set preview_images_method kitty
-          set preview_files true
-        '';
       };
       zsh = {
         shellAliases = {

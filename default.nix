@@ -1,28 +1,17 @@
-{
-  disk ? null,
-  ...
-}:
+{ ... }:
 let
   sources = import ./npins;
   pkgs = import sources.nixpkgs { };
-  disko = import sources.disko { inherit (pkgs) lib; };
 
   isoInstall = import (sources.nixpkgs + "/nixos/lib/eval-config.nix") {
     system = "x86_64-linux";
     modules = [
       ./installer/live-configuration.nix
     ];
-    specialArgs = {
-      inherit
-        disko
-        disk
-        ;
-    };
   };
   inherit (pkgs) lib;
 in
 rec {
-  imports = [ <nixpkgs/nixos/modules/installer/cd-dvd/channel.nix> ];
   inherit lib;
   buildIso =
     (isoInstall.extendModules {

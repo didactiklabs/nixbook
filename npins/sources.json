@@ -86,35 +86,6 @@
       "url": "https://api.github.com/repos/pehlicd/crd-wizard/tarball/refs/tags/v0.2.2",
       "hash": "sha256-ZXN3ya2N3OGGsm2QB+Ph4bTIkzRzRO2NTO4h1d+3hD8="
     },
-    "disko": {
-      "type": "GitRelease",
-      "repository": {
-        "type": "GitHub",
-        "owner": "nix-community",
-        "repo": "disko"
-      },
-      "pre_releases": false,
-      "version_upper_bound": null,
-      "release_prefix": null,
-      "submodules": false,
-      "version": "v1.13.0",
-      "revision": "56ef5e72fec74b993ad0973b2dfa4eadeb48ba41",
-      "url": "https://api.github.com/repos/nix-community/disko/tarball/refs/tags/v1.13.0",
-      "hash": "sha256-CNzzBsRhq7gg4BMBuTDObiWDH/rFYHEuDRVOwCcwXw4="
-    },
-    "ds4drv": {
-      "type": "Git",
-      "repository": {
-        "type": "GitHub",
-        "owner": "Banh-Canh",
-        "repo": "ds4drv"
-      },
-      "branch": "master",
-      "submodules": false,
-      "revision": "e9984f669221ede46f295acd0d215b148c4ff5e3",
-      "url": "https://github.com/Banh-Canh/ds4drv/archive/e9984f669221ede46f295acd0d215b148c4ff5e3.tar.gz",
-      "hash": "sha256-uBstNX/Jph9z12x0xltY/1nyFPbzVam1g57xPDTcevI="
-    },
     "dux-files": {
       "type": "GitRelease",
       "repository": {
@@ -214,19 +185,6 @@
       "revision": "159d017f20bfccdf734ec1bb4141d81937ac4eec",
       "url": "https://github.com/didactiklabs/ginx/archive/159d017f20bfccdf734ec1bb4141d81937ac4eec.tar.gz",
       "hash": "sha256-asdzKqbyfiErmqP2+5dWT5ot88YOsFA19pVvRR0Vjfo="
-    },
-    "globalprotect-openconnect": {
-      "type": "Git",
-      "repository": {
-        "type": "GitHub",
-        "owner": "yuezk",
-        "repo": "GlobalProtect-openconnect"
-      },
-      "branch": "main",
-      "submodules": false,
-      "revision": "3f2dde11259d9fd523af4b25fc9ecfd50aadd550",
-      "url": "https://github.com/yuezk/GlobalProtect-openconnect/archive/3f2dde11259d9fd523af4b25fc9ecfd50aadd550.tar.gz",
-      "hash": "sha256-UQfDhVfuZ/ESm7SoDbmEGpD5MOJTD2i/4gfPpa/Dc7o="
     },
     "goji": {
       "type": "Git",

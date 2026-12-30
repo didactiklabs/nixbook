@@ -362,16 +362,6 @@ in
       ".config/foxblat/presets/r9-ac.yml".source = mkPreset "r9-ac" acPreset;
       ".config/foxblat/presets/r9-acc.yml".source = mkPreset "r9-acc" accPreset;
       ".config/foxblat/presets/r9-cyberpunk2077.yml".source = mkPreset "r9-cyberpunk2077" cp2077Preset;
-
-      # XDG autostart: launch foxblat hidden in background on login so the
-      # ProcessObserver can auto-load presets when a linked game starts.
-      ".config/autostart/foxblat.desktop".text = ''
-        [Desktop Entry]
-        Type=Application
-        Name=Foxblat
-        Exec=foxblat --autostart
-        X-GNOME-Autostart-enabled=true
-      '';
     };
 
     # Stamp settings.yml so foxblat:
