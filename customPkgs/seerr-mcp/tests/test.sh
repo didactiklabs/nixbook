@@ -179,6 +179,11 @@ expect_no "never the key in a result" "$KEY" "$(call whoami)$(call requests)"
 expect_no "never the key in what is logged by the fake" "$KEY" "$(cat "$log")"
 unset SEERR_USER
 
+# HD and 4K are apart.
+r=$(call request '{"type":"series","id":105248,"seasons":[1],"is4k":true}' | text_of)
+expect_eq "request: a season there in HD, asked in 4K" '{"mediaType":"tv","mediaId":105248,"is4k":true,"seasons":[1]}' \
+  "$(jq -c .body <<<"$(last_req /request)")"
+
 # -- the credentials helper ---------------------------------------------------
 rm -f "$STUB_DIR/keyring"
 r=$(SEERR_API_KEY="" "${smcp[@]}" credentials status)

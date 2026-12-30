@@ -1018,6 +1018,54 @@ expect "idle: a pause then plays nothing (the video's pause)" "Paused" "$(iget p
 expect "idle: and loads nothing" "0 gone" "$(iget loads-after-pause)"
 expect "idle: play loads the song again" "Playing 1" "$(iget play) $(iget loads-after-play)"
 
+# -- Offline songs, pictures, history: the parts alone -------------------------------
+parts=$("$py" -P - "$script" <<'EOF'
+import importlib.util, sys, threading, time
+spec = importlib.util.spec_from_file_location("ytm", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+asked, tried = [], []
+song = lambda v: {"videoId": v, "title": v, "artist": "", "art": ""}
+kept = [song(f"deadsong{n:03d}") for n in range(6)]
+m.offline_settings = lambda: {"kept": {"PLkept": {}}, "auto": True, "limitMB": 4096}
+def tracks(pid, yt=None):
+    asked.append(pid)
+    return "Kept", [dict(t) for t in kept]
+m.playlist_tracks = tracks
+def download(vid, cookies=None):
+    tried.append(vid)
+    raise m.Error("network is unreachable" if vid == "nonetwork01" else "Video unavailable")
+m.download_song = download
+d = m.Downloader(lambda: None)
+d.want(song("heardsong01"))
+d.sync()
+print("heard-first=" + tried[0])
+first = len(tried)
+d.want(song("heardsong02"))
+d.sync()
+print("asked=" + str(len(asked)))
+print("again=" + " ".join(tried[first:first + 1]), len(set(tried)) == len(tried))
+d.want(song("nonetwork01"))
+d.sync()
+print("network-not-remembered=" + str("nonetwork01" not in d.failed and "heardsong01" in d.failed))
+
+class Reply:
+    def __enter__(self): return self
+    def __exit__(self, *a): pass
+    def read(self, n): time.sleep(0.05); return b"jpg"
+m.urllib.request.urlopen = lambda *a, **k: Reply()
+got = m.with_thumbs([{"_art": "https://x.example/a=w1-h1"} for _ in range(6)])
+print("covers=" + str(sum(1 for t in got if t["thumb"])))
+EOF
+)
+pget() { grep "^$1=" <<<"$parts" | cut -d= -f2-; }
+expect "offline: the song heard before the kept playlist's" "heardsong01" "$(pget heard-first)"
+expect "offline: the kept playlists asked for once, not at each song" "1" "$(pget asked)"
+expect "offline: a song that is gone isn't tried again at each song" "heardsong02 True" "$(pget again)"
+expect "offline: but one the network failed is" "True" "$(pget network-not-remembered)"
+expect "pictures: one shared by six songs, had by each" "6" "$(pget covers)"
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures failure(s)"
   exit 1

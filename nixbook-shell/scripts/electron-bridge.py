@@ -1222,9 +1222,9 @@ def keep_rested(bridge, pid):
                     if now != shown:
                         shown = now
                         rest(bridge, shown)
-        except (OSError, KeyError, TypeError) as e:
+        except (OSError, KeyError, TypeError, Refused, CdpError) as e:
             if not said:
-                log(f"{bridge.app}: niri's events stopped ({e!r}); its videos play on")
+                log(f"{bridge.app}: its rest stopped ({e!r}); its videos play on")
             said = True
         if not shown:
             shown = True

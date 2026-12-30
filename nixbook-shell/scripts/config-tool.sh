@@ -10,9 +10,9 @@ set -euo pipefail
 
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/nixbook-shell"
 live="$config_dir/config.json"
-# Settings set in Nix, as published by the Home Manager module ({} if none).
+# Settings set in Nix, as published by the Home Manager module (empty if none).
 NIXBOOK_SHELL_PINNED="$config_dir/nix-pinned-values.json"
-[ -s "$NIXBOOK_SHELL_PINNED" ] || NIXBOOK_SHELL_PINNED=<(echo '{}')
+[ -s "$NIXBOOK_SHELL_PINNED" ] || NIXBOOK_SHELL_PINNED=/dev/null
 
 usage() {
   cat <<'USAGE'

@@ -149,6 +149,11 @@ else
   fail "config-tool dump: Nix output equals dump --json" "$(cat "$tmp/err")"
 fi
 
+rm "$cfg/nix-pinned-values.json"
+expect_contains "config-tool diff: without the Home Manager module" "$(config_tool diff 2>&1)" \
+  "background.centeredWallpaper"
+expect_eq "config-tool pinned: nothing without it" "" "$(config_tool pinned 2>&1)"
+
 cp "$builtin" "$cfg/config.json"
 expect_eq "config-tool diff: nothing to report on an untouched config" \
   "# no menu changes outside Nix" "$(config_tool diff)"

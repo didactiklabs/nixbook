@@ -883,7 +883,7 @@ def from_config(name, config):
         if left:
             raise McpError(f"put your own value in place of {left!r} first")
         entry = {"kind": "local", "command": command.strip(), "args": args,
-                 "where": " ".join([os.path.basename(command.strip()), *args])[:120]}
+                 "where": " ".join([os.path.basename(command.strip()), *hide_keys(args)])[:120]}
         kept = {"env": filled}
         name = name or name_from_command(command.strip(), args)
     if url:  # what the server says it wants decides: its sign-in, or a key
@@ -893,6 +893,23 @@ def from_config(name, config):
     if filled:
         entry["auth"] = "key"
     return name, entry, kept
+
+
+KEY_ARGUMENT = re.compile(r"^(--?[\w-]*(?:key|token|secret|password|passwd|auth|bearer)[\w-]*)(=.*)?$", re.I)
+
+
+def hide_keys(args):
+    """A command's arguments as shown (Settings, `list`): a key given as one
+    is dots there."""
+    shown, hide = [], False
+    for a in args:
+        m = KEY_ARGUMENT.match(a)
+        if hide and not a.startswith("-"):
+            shown.append("•••")
+        else:
+            shown.append(f"{m[1]}=•••" if m and m[2] else a)
+        hide = bool(m and not m[2])
+    return shown
 
 
 def split_pairs(words):

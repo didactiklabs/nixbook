@@ -264,7 +264,10 @@ async function nixbookApp(op, o) {
         const ids = new Set(videos(o.videos));
         const b = await browse("VL" + p.id, 5000);
         const hits = b.tracks.filter((t) => ids.has(t.videoId) && t.setVideoId);
-        if (!hits.length) throw fail(`none of those videos is in ${p.title}`);
+        if (!hits.length)
+          throw fail(
+            `none of those videos is in the first ${b.tracks.length} of ${p.title}, all this reads: the youtube_music_player tool's remove looks through all of it`,
+          );
         await call("browse/edit_playlist", {
           playlistId: p.id,
           actions: hits.map((t) => ({

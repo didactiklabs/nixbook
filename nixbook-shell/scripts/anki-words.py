@@ -755,8 +755,7 @@ def grammar_fields(item, voice):
     f["Sentence"] = esc(sentence)
     f["Sentence Furigana"] = furigana
     f["Sentence Romaji"] = esc(parts["romaji"])
-    f["Prompt Furigana"] = esc(sentence_parts(prompt)["furigana"]) if kind == "fix" else esc(
-        sentence_parts(prompt.replace(GAP, "、"))["furigana"].replace("、", GAP, 1))
+    f["Prompt Furigana"] = esc(sentence_parts(prompt)["furigana"]) if kind == "fix" else furi[0] + esc(GAP) + furi[2]
     mp3, why, _ = voice.say([sentence], parts["sound"])
     if mp3:
         f["Audio"] = f"[sound:{store(media_name('grammar', sentence, 'mp3'), mp3)}]"
