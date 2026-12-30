@@ -35,6 +35,13 @@ func loadCalendar() (*calendarData, error) {
 	if d.Events == nil {
 		d.Events = []calendar.Event{}
 	}
+	// Series made before 2026-12-30 were given UTC for this computer's zone
+	// (calendar.LocalZone): an hour off once the clock changed.
+	for i := range d.Events {
+		if d.Events[i].TimeZone == "UTC" {
+			d.Events[i].TimeZone = calendar.LocalZone()
+		}
+	}
 	return d, nil
 }
 
@@ -140,7 +147,7 @@ func (localCalendar) Apply(sec *calendar.Section, op map[string]any) (any, error
 				e0, _ := calendar.ParseTime(e.End)
 				o := e
 				o.ID, o.RecurringID, o.OriginalStart, o.Recurrence = newID(), e.ID, occurrence, nil
-				o.Start, o.End = timeText(start, e.AllDay), timeText(start.Add(e0.Sub(s0)), e.AllDay)
+				o.Start, o.End = timeText(start, e.AllDay), timeText(calendar.EndOf(start, s0, e0, e.AllDay), e.AllDay)
 				d.Events = append(d.Events, o)
 				j = len(d.Events) - 1
 			}
@@ -169,6 +176,22 @@ func (localCalendar) Apply(sec *calendar.Section, op map[string]any) (any, error
 			}
 		}
 		set(&d.Events[i], fields, len(e.Recurrence) > 0)
+		// Its occurrences changed or deleted alone are known by their
+		// original start: moved with it, or they would come back.
+		if n := d.Events[i]; len(e.Recurrence) > 0 && fields.HasTime && n.AllDay == e.AllDay {
+			from, err1 := calendar.ParseTime(e.Start)
+			to, err2 := calendar.ParseTime(n.Start)
+			loc, err3 := time.LoadLocation(n.TimeZone)
+			if n.TimeZone == "" || err3 != nil {
+				loc = time.Local
+			}
+			for k := range d.Events {
+				o := &d.Events[k]
+				if t, err := calendar.ParseTime(o.OriginalStart); o.RecurringID == e.ID && err1 == nil && err2 == nil && err == nil {
+					o.OriginalStart = timeText(calendar.Moved(t, from, to, e.AllDay, loc).In(time.Local), e.AllDay)
+				}
+			}
+		}
 		res = d.Events[i]
 	default:
 		return nil, core.Errorf("unknown op '%s'", kind)

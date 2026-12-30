@@ -262,7 +262,11 @@ func AccessToken(a registry.Account) (string, error) {
 		"client_id": {c.ID}, "client_secret": {c.Secret},
 	}, "", &r)
 	var api *core.APIError
-	if errors.As(err, &api) && (strings.Contains(api.Reason, "invalid_grant") || strings.Contains(api.Reason, "invalid_client")) {
+	if errors.As(err, &api) && strings.Contains(api.Reason, "invalid_client") {
+		// The client's id or secret, not the account's sign-in: kept.
+		return "", core.AuthErrorf("Google doesn't know the OAuth client (its id or secret): set it again")
+	}
+	if errors.As(err, &api) && strings.Contains(api.Reason, "invalid_grant") {
 		_ = core.SecretSet(a.SecretKind(), nil)
 		return "", core.AuthErrorf("Google signed %s out (access revoked or expired): connect it again", a.Name)
 	}

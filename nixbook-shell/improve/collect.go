@@ -18,7 +18,7 @@ import (
 func collect() (map[string]any, error) {
 	var prev Inbox
 	readJSON(inboxPath(), &prev)
-	since := prev.LastCollect
+	since, started := prev.LastCollect, nowMs()
 	if since == 0 {
 		since = nowMs() - 24*3600*1000
 	}
@@ -76,7 +76,8 @@ func collect() (map[string]any, error) {
 		// A unit running again, a workflow green again: nothing left to fix.
 		for i := range in.Items {
 			it := &in.Items[i]
-			if it.Status != "new" {
+			// (One merged too, once it is well: failing again later is new.)
+			if it.Status != "new" && it.Status != "merged" {
 				continue
 			}
 			if (it.Kind == "service" && !stillFailed[it.Key]) || (it.Kind == "ci" && ciRead && !stillRed[it.Key]) {
@@ -84,7 +85,8 @@ func collect() (map[string]any, error) {
 				gone++
 			}
 		}
-		in.LastCollect = now
+		// From when it began to look: what was logged meanwhile is next time's.
+		in.LastCollect = started
 		return nil
 	})
 	if err != nil {

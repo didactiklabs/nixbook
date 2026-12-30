@@ -1,6 +1,8 @@
 package calendar
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -150,7 +152,7 @@ func TestSeriesTimesFromAnOccurrence(t *testing.T) {
 		series := Event{Start: "2026-10-19T09:30:00+02:00", End: "2026-10-19T09:45:00+02:00", Recurrence: []string{"RRULE:FREQ=DAILY"}}
 		// The occurrence of Nov 4 (winter time) moved to 10:00-10:30.
 		op := map[string]any{"occurrence": "2026-11-04T09:30:00+01:00", "all": true, "start": "2026-11-04T10:00", "end": "2026-11-04T10:30"}
-		if err := seriesTimes(series, op); err != nil {
+		if err := seriesTimes(&Cache{}, series, op); err != nil {
 			t.Fatal(err)
 		}
 		if op["start"] != "2026-10-19T10:00" || op["end"] != "2026-10-19T10:30" {
@@ -158,6 +160,53 @@ func TestSeriesTimesFromAnOccurrence(t *testing.T) {
 		}
 		if _, has := op["occurrence"]; has {
 			t.Fatalf("the occurrence kept: %v", op)
+		}
+	})
+}
+
+func TestLocalZoneWithoutTZ(t *testing.T) {
+	t.Setenv("TZ", "")
+	old, link := time.Local, localtime
+	defer func() { time.Local, localtime = old, link }()
+	time.Local = time.FixedZone("Local", 3600)
+	localtime = filepath.Join(t.TempDir(), "localtime")
+	if got := LocalZone(); got != "UTC" {
+		t.Fatalf("no link: %s", got)
+	}
+	if err := os.Symlink("/etc/zoneinfo/Europe/Paris", localtime); err != nil {
+		t.Fatal(err)
+	}
+	if got := LocalZone(); got != "Europe/Paris" {
+		t.Fatalf("the link's zone: %s", got)
+	}
+}
+
+func TestSeriesTimes(t *testing.T) {
+	withCopy(t, nil, nil, func() {
+		weekly := Event{ID: "s", Start: "2027-01-04T09:00:00+01:00", End: "2027-01-04T10:00:00+01:00", Recurrence: []string{"RRULE:FREQ=WEEKLY"}}
+		moved := &Cache{Events: []Event{weekly, {
+			ID: "o", RecurringID: "s", OriginalStart: "2027-01-11T09:00:00+01:00",
+			Start: "2027-01-13T15:00:00+01:00", End: "2027-01-13T16:00:00+01:00",
+		}}}
+		days := Event{ID: "d", AllDay: true, Start: "2027-01-03", End: "2027-01-05", Recurrence: []string{"RRULE:FREQ=WEEKLY"}}
+		for _, c := range []struct {
+			name       string
+			series     Event
+			op         map[string]any
+			start, end any
+		}{
+			{"one moved before, its times left", weekly, map[string]any{"occurrence": "2027-01-11T09:00:00+01:00", "start": "2027-01-13T15:00", "end": "2027-01-13T16:00"}, nil, nil},
+			{"one moved before, an hour later", weekly, map[string]any{"occurrence": "2027-01-11T09:00:00+01:00", "start": "2027-01-13T16:00", "end": "2027-01-13T17:00"}, "2027-01-04T10:00", "2027-01-04T11:00"},
+			{"to the day the clock changes", weekly, map[string]any{"occurrence": "2027-03-22T09:00:00+01:00", "start": "2027-03-28T09:00", "end": "2027-03-28T10:00"}, "2027-01-10T09:00", "2027-01-10T10:00"},
+			{"all-day, over a day of 23 hours", days, map[string]any{"occurrence": "2027-03-28", "allDay": true, "start": "2027-03-29", "end": "2027-03-30"}, "2027-01-04", "2027-01-05"},
+			{"all-day, a day longer", days, map[string]any{"occurrence": "2027-01-10", "allDay": true, "start": "2027-01-10", "end": "2027-01-12"}, "2027-01-03", "2027-01-05"},
+		} {
+			if err := seriesTimes(moved, c.series, c.op); err != nil {
+				t.Fatalf("%s: %v", c.name, err)
+			}
+			if c.op["start"] != c.start || c.op["end"] != c.end {
+				t.Fatalf("%s: %v - %v, want %v - %v", c.name, c.op["start"], c.op["end"], c.start, c.end)
+			}
 		}
 	})
 }

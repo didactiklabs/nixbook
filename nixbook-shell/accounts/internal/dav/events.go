@@ -85,6 +85,61 @@ func (p *events) calendars() ([]calendar.Calendar, error) {
 
 // -- iCalendar <-> event ---------------------------------------------------
 
+// windowsZones are the names Outlook and Exchange give the zones, for the
+// most used ones (Unicode's CLDR has them all).
+var windowsZones = map[string]string{
+	"UTC": "UTC", "GMT Standard Time": "Europe/London", "Greenwich Standard Time": "Atlantic/Reykjavik",
+	"W. Europe Standard Time": "Europe/Berlin", "Romance Standard Time": "Europe/Paris",
+	"Central Europe Standard Time": "Europe/Budapest", "Central European Standard Time": "Europe/Warsaw",
+	"E. Europe Standard Time": "Europe/Chisinau", "FLE Standard Time": "Europe/Kiev", "GTB Standard Time": "Europe/Bucharest",
+	"Russian Standard Time": "Europe/Moscow", "Turkey Standard Time": "Europe/Istanbul", "Israel Standard Time": "Asia/Jerusalem",
+	"South Africa Standard Time": "Africa/Johannesburg", "Arabian Standard Time": "Asia/Dubai", "India Standard Time": "Asia/Kolkata",
+	"SE Asia Standard Time": "Asia/Bangkok", "China Standard Time": "Asia/Shanghai", "Singapore Standard Time": "Asia/Singapore",
+	"Tokyo Standard Time": "Asia/Tokyo", "Korea Standard Time": "Asia/Seoul", "AUS Eastern Standard Time": "Australia/Sydney",
+	"New Zealand Standard Time": "Pacific/Auckland", "Eastern Standard Time": "America/New_York",
+	"Central Standard Time": "America/Chicago", "Mountain Standard Time": "America/Denver",
+	"US Mountain Standard Time": "America/Phoenix", "Pacific Standard Time": "America/Los_Angeles",
+	"Atlantic Standard Time": "America/Halifax", "E. South America Standard Time": "America/Sao_Paulo",
+	"Argentina Standard Time": "America/Buenos_Aires", "SA Pacific Standard Time": "America/Bogota",
+}
+
+// zoneName is the IANA zone of a TZID: itself, the end of a longer name
+// ("/freeassociation.sourceforge.net/Europe/Paris"), or Outlook's; "" when
+// it isn't known.
+func zoneName(tzid string) string {
+	if tzid == "" {
+		return ""
+	}
+	if w := windowsZones[tzid]; w != "" {
+		return w
+	}
+	for name := tzid; ; {
+		if name != "" && name != "Local" {
+			if _, err := time.LoadLocation(name); err == nil {
+				return name
+			}
+		}
+		_, rest, more := strings.Cut(name, "/")
+		if !more {
+			return ""
+		}
+		name = rest
+	}
+}
+
+// propTime is a timed property's time, its zone read by zoneName; one that
+// isn't known is taken as this computer's.
+func propTime(prop *ical.Prop) (time.Time, string, error) {
+	tz := zoneName(prop.Params.Get(ical.PropTimezoneID))
+	p := ical.NewProp(prop.Name)
+	p.Value = prop.Value
+	if tz != "" {
+		p.Params.Set(ical.PropTimezoneID, tz)
+	}
+	t, err := p.DateTime(time.Local)
+	return t, tz, err
+}
+
 // icalTime is a DTSTART-like property: RFC 3339 or a date, all-day, zone.
 func icalTime(prop *ical.Prop) (string, bool, string) {
 	if prop == nil {
@@ -97,11 +152,11 @@ func icalTime(prop *ical.Prop) (string, bool, string) {
 		}
 		return "", true, ""
 	}
-	t, err := prop.DateTime(time.Local)
+	t, tz, err := propTime(prop)
 	if err != nil {
 		return "", false, ""
 	}
-	return t.Format(time.RFC3339), false, prop.Params.Get(ical.PropTimezoneID)
+	return t.Format(time.RFC3339), false, tz
 }
 
 // recurrenceLines are a VEVENT's RRULE, EXDATE and RDATE as lines.
@@ -110,7 +165,7 @@ func recurrenceLines(comp *ical.Component) []string {
 	for _, name := range []string{ical.PropRecurrenceRule, ical.PropExceptionDates, ical.PropRecurrenceDates} {
 		for _, prop := range comp.Props.Values(name) {
 			params := ""
-			if tz := prop.Params.Get(ical.PropTimezoneID); tz != "" {
+			if tz := zoneName(prop.Params.Get(ical.PropTimezoneID)); tz != "" {
 				params += ";TZID=" + tz
 			}
 			if prop.ValueType() == ical.ValueDate {
@@ -256,22 +311,67 @@ func (p *events) Sync(sec *calendar.Section, full bool) (int, bool, error) {
 
 // -- changes ---------------------------------------------------------------
 
-func setTime(comp *ical.Component, name string, t time.Time, allDay bool, tz string) {
+// timeProp is a time as a property: a date, on tz's clock, or in UTC.
+func timeProp(name string, t time.Time, allDay bool, tz string) *ical.Prop {
 	prop := ical.NewProp(name)
+	loc, err := time.LoadLocation(tz)
 	switch {
 	case allDay:
 		prop.SetDate(t)
-	case tz != "":
-		if loc, err := time.LoadLocation(tz); err == nil {
-			prop.Value = t.In(loc).Format("20060102T150405")
-			prop.Params.Set(ical.PropTimezoneID, tz)
-			break
-		}
-		prop.SetDateTime(t.UTC())
+	case tz != "" && err == nil:
+		prop.Value = t.In(loc).Format("20060102T150405")
+		prop.Params.Set(ical.PropTimezoneID, tz)
 	default:
 		prop.SetDateTime(t.UTC())
 	}
-	comp.Props.Set(prop)
+	return prop
+}
+
+func setTime(comp *ical.Component, name string, t time.Time, allDay bool, tz string) {
+	comp.Props.Set(timeProp(name, t, allDay, tz))
+}
+
+// moveExceptions: a series given another start keeps its occurrences
+// deleted (EXDATE) or changed alone (RECURRENCE-ID), which are known by
+// their original start.
+func moveExceptions(cal *ical.Calendar, series *ical.Component, before string, wasAllDay bool) {
+	after, allDay, tz := icalTime(series.Props.Get(ical.PropDateTimeStart))
+	from, err1 := calendar.ParseTime(before)
+	to, err2 := calendar.ParseTime(after)
+	if err1 != nil || err2 != nil || allDay != wasAllDay {
+		return
+	}
+	loc, err := time.LoadLocation(tz)
+	if tz == "" || err != nil {
+		loc = time.Local
+	}
+	moved := func(name string, prop *ical.Prop) []ical.Prop {
+		out := []ical.Prop{}
+		for _, v := range strings.Split(prop.Value, ",") {
+			one := *prop
+			one.Value = v
+			s, _, _ := icalTime(&one)
+			t, err := calendar.ParseTime(s)
+			if err != nil {
+				out = append(out, one)
+				continue
+			}
+			out = append(out, *timeProp(name, calendar.Moved(t, from, to, allDay, loc), allDay, tz))
+		}
+		return out
+	}
+	if exdates := series.Props.Values(ical.PropExceptionDates); len(exdates) > 0 {
+		all := []ical.Prop{}
+		for i := range exdates {
+			all = append(all, moved(ical.PropExceptionDates, &exdates[i])...)
+		}
+		series.Props[ical.PropExceptionDates] = all
+	}
+	for _, x := range cal.Children {
+		if rid := x.Props.Get(ical.PropRecurrenceID); x.Name == ical.CompEvent && rid != nil {
+			x.Props[ical.PropRecurrenceID] = moved(ical.PropRecurrenceID, rid)[:1]
+		}
+	}
 }
 
 func setAlarms(comp *ical.Component, minutes []int) {
@@ -396,23 +496,8 @@ func occurrenceProp(name string, series *ical.Component, occurrence string) (*ic
 	if err != nil {
 		return nil, core.Errorf("`occurrence` must be the occurrence's start, as events gives it")
 	}
-	start := series.Props.Get(ical.PropDateTimeStart)
-	prop := ical.NewProp(name)
-	switch {
-	case start != nil && start.ValueType() == ical.ValueDate:
-		prop.SetDate(t)
-	case start != nil && start.Params.Get(ical.PropTimezoneID) != "":
-		tz := start.Params.Get(ical.PropTimezoneID)
-		if loc, err := time.LoadLocation(tz); err == nil {
-			prop.Value = t.In(loc).Format("20060102T150405")
-			prop.Params.Set(ical.PropTimezoneID, tz)
-			break
-		}
-		prop.SetDateTime(t.UTC())
-	default:
-		prop.SetDateTime(t.UTC())
-	}
-	return prop, nil
+	_, allDay, tz := icalTime(series.Props.Get(ical.PropDateTimeStart))
+	return timeProp(name, t, allDay, tz), nil
 }
 
 // Apply runs one change on the server, its answer put in the section.
@@ -521,19 +606,20 @@ func (p *events) Apply(sec *calendar.Section, op map[string]any) (any, error) {
 					// The occurrence's own time.
 					if t, err := calendar.ParseTime(occurrence); err == nil && series.Props.Get(ical.PropDateTimeStart) != nil {
 						s, end, _ := spanOf(series)
-						length := end.Sub(s)
-						start := series.Props.Get(ical.PropDateTimeStart)
-						allDay := start.ValueType() == ical.ValueDate
-						tz := start.Params.Get(ical.PropTimezoneID)
+						_, allDay, tz := icalTime(series.Props.Get(ical.PropDateTimeStart))
 						setTime(target, ical.PropDateTimeStart, t, allDay, tz)
-						setTime(target, ical.PropDateTimeEnd, t.Add(length), allDay, tz)
+						setTime(target, ical.PropDateTimeEnd, calendar.EndOf(t, s, end, allDay), allDay, tz)
 						target.Props.Del(ical.PropDuration)
 					}
 					cal.Children = append(cal.Children, target)
 				}
 				fields.HasRecurrence = false
 			}
+			before, wasAllDay, _ := icalTime(target.Props.Get(ical.PropDateTimeStart))
 			applyFields(target, fields, occurrence == "" && len(e.Recurrence) > 0)
+			if occurrence == "" && fields.HasTime {
+				moveExceptions(cal, target, before, wasAllDay)
+			}
 			if _, err := p.write(sec, objPath, e.CalendarID, cal); err != nil {
 				return nil, err
 			}
@@ -569,11 +655,15 @@ func (p *events) Apply(sec *calendar.Section, op map[string]any) (any, error) {
 
 // spanOf is a VEVENT's start and end.
 func spanOf(comp *ical.Component) (time.Time, time.Time, error) {
-	s, err := comp.Props.DateTime(ical.PropDateTimeStart, time.Local)
+	at := func(name string) (time.Time, error) {
+		v, _, _ := icalTime(comp.Props.Get(name))
+		return calendar.ParseTime(v)
+	}
+	s, err := at(ical.PropDateTimeStart)
 	if err != nil {
 		return s, s, err
 	}
-	if e, err := comp.Props.DateTime(ical.PropDateTimeEnd, time.Local); err == nil {
+	if e, err := at(ical.PropDateTimeEnd); err == nil {
 		return s, e, nil
 	}
 	if d := comp.Props.Get(ical.PropDuration); d != nil {

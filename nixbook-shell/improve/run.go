@@ -99,10 +99,11 @@ func run(o runOpts) (map[string]any, error) {
 	// Letting go of the run lock (its PR out, or the run over) starts the
 	// next queued item, in a unit of its own (a dry run starts none).
 	var released sync.Once
+	startNext := true
 	unlock := func() {
 		released.Do(func() {
 			unlockRun()
-			if !o.noPush {
+			if !o.noPush && startNext {
 				startQueued(cfg)
 			}
 		})
@@ -137,6 +138,8 @@ func run(o runOpts) (map[string]any, error) {
 	}
 	repoName := ghRepo(cfg.Repo)
 	if repoName == "" {
+		// Nor would the next: it would start, and end here, without end.
+		startNext = false
 		return nil, errorf("no GitHub repository: set updates.repoUrl (Settings > Services) or ai.improve.repo")
 	}
 
@@ -348,7 +351,7 @@ func run(o runOpts) (map[string]any, error) {
 	sensitiveFiles := anySensitive(changes)
 	editRun(id, func(r *Run) {
 		r.Type, r.Title, r.Branch, r.Files, r.Before = s.answer.Type, title, branch, changes, res.before
-		r.Sensitive, r.AutoMerge = sensitiveFiles, autoMergeWhy(cfg, changes, feature) != ""
+		r.Sensitive, r.Unsure, r.AutoMerge = sensitiveFiles, res.unsure, autoMergeWhy(cfg, changes, feature || res.unsure) != ""
 	})
 	if o.noPush {
 		return end("checked", "a dry run: committed on "+branch+" in "+repo+", not pushed", "new")
@@ -392,7 +395,7 @@ func run(o runOpts) (map[string]any, error) {
 	// this process is gone by then; watch still merges it itself once CI
 	// passes, if GitHub hasn't.
 	then := ""
-	if autoMergeWhy(cfg, changes, feature) != "" {
+	if autoMergeWhy(cfg, changes, feature || res.unsure) != "" {
 		if err := armAutoMerge(repoName, pr); err != nil {
 			then = " (auto-merge not set: " + clip(err.Error(), 120) + "; merged here once CI passes)"
 		} else {

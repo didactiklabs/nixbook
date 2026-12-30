@@ -11,29 +11,38 @@ import (
 
 // diff stages everything the session changed and lists it.
 func diff(repo string) ([]Change, error) {
+	// Ignored by git, so in no diff, yet read by `devenv shell` below: not a
+	// way to run something nobody sees.
+	for _, f := range []string{"devenv.local.nix", "devenv.local.yaml"} {
+		os.RemoveAll(filepath.Join(repo, f))
+	}
 	if _, err := git(repo, "add", "-A"); err != nil {
 		return nil, err
 	}
-	num, err := git(repo, "diff", "--cached", "--numstat", "--no-renames")
+	num, err := git(repo, "diff", "-z", "--cached", "--numstat", "--no-renames")
 	if err != nil {
 		return nil, err
 	}
-	names, err := git(repo, "diff", "--cached", "--name-status", "--no-renames")
+	names, err := git(repo, "diff", "-z", "--cached", "--name-status", "--no-renames")
 	if err != nil {
 		return nil, err
 	}
 	return parseDiff(num, names), nil
 }
 
+// parseDiff reads git's -z output: paths as they are (without it, one with
+// an accent is quoted and matches none of the guard's).
 func parseDiff(numstat, nameStatus string) []Change {
 	status := map[string]string{}
-	for _, l := range strings.Split(nameStatus, "\n") {
-		if s, p, ok := strings.Cut(l, "\t"); ok {
-			status[p] = s[:1]
+	if f := strings.Split(nameStatus, "\x00"); len(f) > 1 {
+		for i := 0; i+1 < len(f); i += 2 {
+			if f[i] != "" {
+				status[f[i+1]] = f[i][:1]
+			}
 		}
 	}
 	var out []Change
-	for _, l := range strings.Split(numstat, "\n") {
+	for _, l := range strings.Split(numstat, "\x00") {
 		f := strings.SplitN(l, "\t", 3)
 		if len(f) != 3 {
 			continue
@@ -66,7 +75,10 @@ func failLines(out string) string {
 }
 
 type checkResult struct {
-	ok       bool
+	ok bool
+	// Something it couldn't tell (the shell doesn't start without the change
+	// either): not one to merge unseen.
+	unsure   bool
 	report   []string // for the PR: what ran and how it went
 	feedback string   // for the session's second try
 	before   []Warning
@@ -162,6 +174,9 @@ func check(repo, base string, changes []Change, runDir string) checkResult {
 			case lerr != nil && baseOK:
 				build, _ := os.ReadFile(filepath.Join(out, "build.txt"))
 				fail("the shell, started headless", lerr.Error()+"\n"+tail(string(build), 2500)+"\n"+tail(string(log), 2500))
+			case lerr != nil:
+				res.unsure = true
+				res.report = append(res.report, "- ⚠️ the shell doesn't start headless here, with the change nor without it: look before merging")
 			case len(added) > 0:
 				var b strings.Builder
 				for _, w := range added {
@@ -207,5 +222,9 @@ func baseline(repo, rev string) (bool, []Warning, error) {
 	}
 	// One revision kept: the next run's base is newer.
 	os.RemoveAll(filepath.Join(dataDir(), "baseline"))
+	if !b.OK {
+		// Perhaps this time only: tried again the next.
+		return false, b.Warnings, nil
+	}
 	return b.OK, b.Warnings, writeJSON(cache, b)
 }

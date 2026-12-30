@@ -35,10 +35,12 @@ type Run struct {
 	Files     []Change `json:"files,omitempty"`
 	Sensitive bool     `json:"sensitive,omitempty"`
 	AutoMerge bool     `json:"autoMerge,omitempty"`
-	CI        string   `json:"ci,omitempty"` // pending, pass, fail
-	CIRetried bool     `json:"ciRetried,omitempty"`
-	Merged    string   `json:"merged,omitempty"` // its commit on main
-	MainCI    string   `json:"mainCi,omitempty"`
+	// The checks couldn\'t tell: the user merges it.
+	Unsure    bool   `json:"unsure,omitempty"`
+	CI        string `json:"ci,omitempty"` // pending, pass, fail
+	CIRetried bool   `json:"ciRetried,omitempty"`
+	Merged    string `json:"merged,omitempty"` // its commit on main
+	MainCI    string `json:"mainCi,omitempty"`
 	// The headless shell's warnings in its files before the change: what
 	// the deployed shell is compared with.
 	Before  []Warning `json:"before,omitempty"`

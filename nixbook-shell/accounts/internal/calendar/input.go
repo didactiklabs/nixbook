@@ -1,6 +1,8 @@
 package calendar
 
 import (
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -194,7 +196,11 @@ func ParseFields(op map[string]any, create bool) (Fields, error) {
 	return f, nil
 }
 
-// LocalZone is the machine's IANA zone, for series that repeat in it.
+// localtime is where the system says its zone (a link into zoneinfo).
+var localtime = "/etc/localtime"
+
+// LocalZone is the machine's IANA zone, for series that repeat in it. Go
+// names the zone it read from /etc/localtime "Local": the link tells which.
 func LocalZone() string {
 	if tz := core.Getenv("TZ"); tz != "" && !strings.HasPrefix(tz, ":") {
 		return tz
@@ -202,7 +208,44 @@ func LocalZone() string {
 	if name := time.Local.String(); name != "Local" {
 		return name
 	}
+	for _, read := range []func(string) (string, error){os.Readlink, filepath.EvalSymlinks} {
+		if to, err := read(localtime); err == nil {
+			if _, name, ok := strings.Cut(to, "zoneinfo/"); ok {
+				if _, err := time.LoadLocation(name); err == nil {
+					return name
+				}
+			}
+		}
+	}
 	return "UTC"
+}
+
+// daysBetween counts the days from a to b on the calendar (a day the clock
+// changes is one too).
+func daysBetween(a, b time.Time) int {
+	day := func(t time.Time) time.Time { return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC) }
+	return int(day(b).Sub(day(a)).Hours() / 24)
+}
+
+// Moved is t moved as `from` was to `to`, on loc's clock: so many days, and
+// hours and minutes; days alone for all-day events.
+func Moved(t, from, to time.Time, allDay bool, loc *time.Location) time.Time {
+	t, from, to = t.In(loc), from.In(loc), to.In(loc)
+	hour, minute := t.Hour(), t.Minute()
+	if !allDay {
+		hour += to.Hour() - from.Hour()
+		minute += to.Minute() - from.Minute()
+	}
+	return time.Date(t.Year(), t.Month(), t.Day()+daysBetween(from, to), hour, minute, t.Second(), 0, loc)
+}
+
+// EndOf is the end of an occurrence that starts at start, as long as an
+// event from s to e.
+func EndOf(start, s, e time.Time, allDay bool) time.Time {
+	if allDay {
+		return start.AddDate(0, 0, daysBetween(s, e))
+	}
+	return start.Add(e.Sub(s))
 }
 
 var meetingRe = regexp.MustCompile(`https://(?:meet\.google\.com/[a-z0-9-]+|[\w.-]*zoom\.us/(?:j|my|w)/[^\s<>"']+|teams\.microsoft\.com/l/meetup-join/[^\s<>"']+|teams\.live\.com/meet/[^\s<>"']+|[\w.-]*webex\.com/[^\s<>"']+)`)

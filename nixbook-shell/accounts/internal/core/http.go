@@ -2,6 +2,7 @@ package core
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -42,7 +43,13 @@ type APIError struct {
 
 func (e *APIError) Error() string { return e.Message }
 
-var client = &http.Client{Timeout: 30 * time.Second}
+var client = &http.Client{}
+
+// wait is how long a request may take: 30 seconds, more for what is sent (an
+// attachment on a slow connection: 100 kB/s at least).
+func wait(sent int) time.Duration {
+	return 30*time.Second + time.Duration(sent/100_000)*time.Second
+}
 
 // MaxBody is the most of an answer read (a page of contacts or events is
 // far less): a server can't fill the memory.
@@ -93,7 +100,9 @@ func CallRaw(method, rawURL, contentType string, data []byte, token string, out 
 		if data != nil {
 			reader = bytes.NewReader(data)
 		}
-		req, err := http.NewRequest(method, rawURL, reader)
+		ctx, cancel := context.WithTimeout(context.Background(), wait(len(data)))
+		defer cancel()
+		req, err := http.NewRequestWithContext(ctx, method, rawURL, reader)
 		if err != nil {
 			return err
 		}

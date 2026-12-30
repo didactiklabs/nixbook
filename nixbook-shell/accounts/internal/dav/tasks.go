@@ -256,11 +256,14 @@ func touch(comp *ical.Component) {
 	now := time.Now().UTC()
 	comp.Props.SetDateTime(ical.PropDateTimeStamp, now)
 	comp.Props.SetDateTime(ical.PropLastModified, now)
+	// A number, which the text helpers refuse.
 	seq := 0
-	if v := text(comp, ical.PropSequence); v != "" {
-		seq, _ = strconv.Atoi(v)
+	if p := comp.Props.Get(ical.PropSequence); p != nil {
+		seq, _ = strconv.Atoi(p.Value)
 	}
-	comp.Props.SetText(ical.PropSequence, strconv.Itoa(seq+1))
+	p := ical.NewProp(ical.PropSequence)
+	p.Value = strconv.Itoa(seq + 1)
+	comp.Props.Set(p)
 }
 
 // put writes the to-do and reads the server's copy back.
@@ -373,6 +376,17 @@ func (p *todos) Apply(sec *tasks.Section, op map[string]any) (any, error) {
 			return nil, err
 		}
 		if kind == "delete_list" {
+			// A calendar may hold tasks beside its events (Nextcloud's do):
+			// removing it would take them all.
+			cals, err := cc.FindCalendars(c, p.account.CalendarHome)
+			if err != nil {
+				return nil, asError(p.account, err)
+			}
+			if slices.ContainsFunc(cals, func(x caldav.Calendar) bool {
+				return strings.TrimRight(x.Path, "/")+"/" == l.ID && holdsEvents(x)
+			}) {
+				return nil, core.Errorf("'%s' is a calendar too: deleting it would delete its events. Delete its tasks, or the calendar in %s itself", l.Name, p.account.Name)
+			}
 			if err := cc.RemoveAll(c, l.ID); err != nil {
 				return nil, asError(p.account, err)
 			}

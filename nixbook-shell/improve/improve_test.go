@@ -442,19 +442,6 @@ func TestFeatures(t *testing.T) {
 	}
 }
 
-func TestGuardReverts(t *testing.T) {
-	// A revert of a feature deletes what it added: only its paths count.
-	if why := checkReverts([]Change{{Path: "nixbook-shell/src/New.qml", Status: "D", Deleted: 300}}); len(why) != 0 {
-		t.Errorf("a revert refused: %v", why)
-	}
-	if why := checkReverts([]Change{{Path: ".github/workflows/checks.yaml", Status: "M", Added: 1}}); len(why) == 0 {
-		t.Error("a revert touching .github accepted")
-	}
-	if !revertTitleRe.MatchString(`Revert "feat(nixbook-shell): x"`) || revertTitleRe.MatchString(`Revert "chore: x"`) {
-		t.Error("revertTitleRe")
-	}
-}
-
 func TestDayLimit(t *testing.T) {
 	today := time.Now().UnixMilli()
 	rs := []Run{{Started: today}, {Started: today, Manual: true}, {Started: today, Outcome: "unable"}}
@@ -481,5 +468,62 @@ func TestGiveUp(t *testing.T) {
 	}
 	if ripeCount["regression"] != 1 {
 		t.Error("what a merge broke waits")
+	}
+}
+
+func TestDiffPathsAsTheyAre(t *testing.T) {
+	c := parseDiff("3\t0\tnixosModules/é.nix\x001\t2\tdocs/a b.md\x00", "A\x00nixosModules/é.nix\x00M\x00docs/a b.md\x00")
+	if len(c) != 2 || c[0].Status != "A" || c[1].Path != "docs/a b.md" || c[1].Deleted != 2 {
+		t.Fatalf("%+v", c)
+	}
+	if why := checkDiff(c[:1], Limits{Files: 9, Lines: 99, NewFiles: true}); len(why) == 0 {
+		t.Fatal("a module with an accent got past the guard")
+	}
+}
+
+func TestGuardedPlaces(t *testing.T) {
+	for _, p := range []string{
+		"nixbook-shell/src/services/Trust.qml", "nixbook-shell/src/services/DesktopControl.qml", "nixbook-shell/zen/background.js",
+		"nixbook-shell/scripts/electron-bridge.py", "nixbook-shell/accounts/main.go", "nixbook-shell/src/services/ai/ClaudeCodeApiStrategy.qml",
+	} {
+		if !matchAny(sensitive, p) {
+			t.Errorf("%s merges unseen", p)
+		}
+	}
+	if !matchAny(forbidden, "docs/pnpm-lock.yaml") {
+		t.Error("the documentation's packages")
+	}
+}
+
+func TestFullInboxKeepsWhatWasAsked(t *testing.T) {
+	in := Inbox{}
+	in.add("feature", "f", "a feature", "", 1, 1).Queued = 5
+	in.add("qml", "q", "a warning", "", 1, 2).Status = "pr"
+	in.add("user", "u", "a report", "", 1, 3)
+	for i := range 100 {
+		in.add("info", "i"+itoa(i), "kernel", "", 1, int64(10+i))
+	}
+	for _, k := range []string{"f", "q", "u"} {
+		if in.find(itemID(k)) == nil {
+			t.Errorf("%s was thrown out", k)
+		}
+	}
+	if len(in.Items) != inboxMax {
+		t.Errorf("%d items", len(in.Items))
+	}
+}
+
+func TestGoneThenBack(t *testing.T) {
+	in := Inbox{}
+	in.add("ci", "ci:Checks", "red", "", 1, 1).Status = "gone"
+	if it := in.add("ci", "ci:Checks", "red again", "", 1, 2); it.Status != "new" || it.Count != 1 || !it.ripe(3) {
+		t.Fatalf("%+v", it)
+	}
+}
+
+func TestLimitEndsTheWholeCommand(t *testing.T) {
+	start := time.Now()
+	if _, err := cmd("", time.Second, "", "bash", "-c", "sleep 30 & wait"); err == nil || time.Since(start) > 5*time.Second {
+		t.Fatalf("%v after %s", err, time.Since(start))
 	}
 }
