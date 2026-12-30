@@ -74,10 +74,14 @@ Item {
     readonly property real hoverScale: Math.min(root.maxHoverScale, 1 + 2 * root.hoverGrowPx / root.extent)
     readonly property real pressScale: Math.max(root.minPressScale, 1 - 2 * root.pressShrinkPx / root.extent)
 
+    // A group of separate buttons (ownHoverFeedback) doesn't move as one: its
+    // growing took the hovered button's edge from under a still pointer, and
+    // gave it back, so that button's hover card blinked without end.
+    readonly property bool moves: root.target?.ownHoverFeedback !== true
     readonly property bool active: root.target !== null && (root.target?.enabled ?? true) && (root.target?.visible ?? true)
     readonly property bool hovered: hover.hovered && root.active
     readonly property bool pressed: press.active && root.active
-    property real fxScale: root.pressed ? root.pressScale : root.hovered ? root.hoverScale : 1
+    property real fxScale: !root.moves ? 1 : root.pressed ? root.pressScale : root.hovered ? root.hoverScale : 1
 
     Behavior on fxScale {
         NumberAnimation {
@@ -96,7 +100,7 @@ Item {
     }
 
     // Persona style: a small tilt on hover (and a snap back on press).
-    property real fxRotation: (Persona.motion && root.hovered && !root.pressed) ? -3 : 0
+    property real fxRotation: (Persona.motion && root.moves && root.hovered && !root.pressed) ? -3 : 0
     Behavior on fxRotation {
         NumberAnimation {
             duration: 260

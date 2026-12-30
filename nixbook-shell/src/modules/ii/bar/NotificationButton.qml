@@ -41,21 +41,15 @@ RippleButton {
         GlobalStates.sidebarRightOpen = true;
     }
     altAction: () => {
-        root.dndMenuOpen = !root.dndMenuOpen;
+        dndPanel.clicked();
     }
 
     // The Do not disturb menu: stays while the pointer is on the bell or on
     // it, closes a moment after it left, or once a choice was made.
-    property bool dndMenuOpen: false
-    readonly property bool cursorNear: root.containsMouse || dndMenu.hovered
-    onCursorNearChanged: {
-        if (cursorNear) dndMenuCloseTimer.stop();
-        else if (dndMenuOpen) dndMenuCloseTimer.restart();
-    }
-    Timer {
-        id: dndMenuCloseTimer
-        interval: 700
-        onTriggered: if (!root.cursorNear) root.dndMenuOpen = false
+    HoverPanel {
+        id: dndPanel
+        hoverOpens: false
+        near: root.containsMouse || dndMenu.hovered
     }
 
     StyledPopup {
@@ -63,7 +57,8 @@ RippleButton {
         hoverTarget: root
         hoverMargin: 10
         hoverCue: false
-        active: root.dndMenuOpen
+        shown: dndPanel.open
+        openDelay: 0
         ColumnLayout {
             spacing: 8
             StyledText {
@@ -81,7 +76,7 @@ RippleButton {
             }
             DndChoices {
                 Layout.fillWidth: true
-                onChosen: root.dndMenuOpen = false
+                onChosen: dndPanel.open = false
             }
             RippleButtonWithIcon {
                 Layout.fillWidth: true
@@ -90,7 +85,7 @@ RippleButton {
                 mainText: Translation.tr("Turn off")
                 onClicked: {
                     Notifications.silent = false;
-                    root.dndMenuOpen = false;
+                    dndPanel.open = false;
                 }
             }
         }
@@ -104,7 +99,7 @@ RippleButton {
     StyledPopup {
         id: bellHint
         hoverTarget: root
-        active: root.containsMouse && !root.dndMenuOpen && Config.options.bar.tooltips.enable
+        shown: root.containsMouse && !dndPanel.open && Config.options.bar.tooltips.enable
         ColumnLayout {
             spacing: 2
             StyledText {

@@ -44,6 +44,8 @@ On the left or right, the bar is read bottom-up by default (`bar.verticalReverse
 
 The bar tells you what the pointer can do while you hover a widget: an **accent notch** on the side means hovering opens a popup, a **hand cursor and soft highlight** means clicking does something.
 
+Popups come up after a very short wait, so crossing the bar opens none, and go about a third of a second after the pointer left: time enough to reach a panel with controls, not enough to wait for it. Moving to another widget swaps its popup for the last one, and reading along the icons shows each at once.
+
 ### Updates
 
 The _Updates_ widget compares `/etc/nixos/version` with the repository (`updates.repoUrl`; nixbook sets its own). Hovering it (or a click, with popups shown on click) opens its panel, which closes a moment after the pointer leaves it, like the battery's: the status and the latest revision, the deployed revision and branch, whether it was deployed from a dirty tree, the last run's result, and **Check**, **Execute** (runs the update service, passwordless through polkit), **Next restart** (installs it as the system the next boot starts: nothing running changes until then; the widget then says it is installed and waiting for a restart, and **Apply now** switches to it at once), the changelog and a live, copyable journal of the run; right-click re-checks. The same controls are in **Settings → Services**.

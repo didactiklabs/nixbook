@@ -84,7 +84,8 @@ Item {
             StyledPopup {
                 id: overflowPopup
                 hoverTarget: trayOverflowButton
-                active: root.trayOverflowOpen && root.unpinnedItems.length > 0
+                shown: root.trayOverflowOpen && root.unpinnedItems.length > 0
+                openDelay: 0
 
                 GridLayout {
                     id: trayOverflowLayout
