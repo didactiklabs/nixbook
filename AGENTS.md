@@ -18,7 +18,7 @@
 - **NixVim Plugins:** 25
 - **VSCode Extensions:** 33
 - **Pinned Dependencies:** 44
-- **Assets:** 29 files
+- **Assets:** 28 files
 
 ## Core Tools
 
@@ -78,7 +78,7 @@ darwinModules/                    nix-darwin modules (`customDarwinModules.*`): 
 - `npins/` - Pinned external dependencies (nixpkgs, home-manager, agenix, disko, stylix, lanzaboote, etc.). Update with `npins-update [PINS...]` in `devenv shell` (plain `npins update` then `tests/nixpkgs-sync.sh`), never a bare `npins update`: a nixpkgs bump must move devenv's nixpkgs with it
 - `customPkgs/` - 30 custom packages (ginx, goji, ytui, jtui, crd-wizard, opencode-manager, youtube-music-mcp, spotify-mcp, linkedin-mcp-server, immich-photo-manager, kdeconnect-mcp, jellyfin-mcp, seerr-mcp, etc.), exposed as `pkgs.customPkgs.<name>` by the `customPkgs/default.nix` overlay (every `<name>.nix` there, called with `{ pkgs }`); `lib/pkgs.nix` adds it (and `lib/overlays.nix`) for the machines, the tests and the docs, `homeManagerModules/entrypoint.nix` for standalone Home Manager
 - `lib/userConfig.nix` - User management framework with mkUser helper, Home Manager integration, per-user gnome-keyring daemon (`services.gnome-keyring`, components pkcs11+secrets only — ssh stays with gpg-agent), Qt theming (qt5ct/qt6ct installed system-wide with their launcher .desktop entries hidden via a NoDisplay=true postInstall override), Go dev environment
-- `assets/` - Static assets: themes, plugins, images, certificates, VPN configs, `screenshots/` (the README's)
+- `assets/` - Static assets: themes, plugins, images, certificates, `screenshots/` (the README's)
 
 ### Installation & Deployment
 
@@ -529,12 +529,11 @@ npins/ → dependency sources
 
 **Custom Package Sources:** ginx, goji, ytui, jtui, crd-wizard, pvmigrate (frozen), rtk, songbird, witr, kl (frozen), opencode-manager (v2.5.1), openchoreo (v1.3.0), kratix-cli (v0.19.0), fcitx5-lotus (v5.0.0), schnelle-umlaute, sofka, actual-budget (v26.12.0), meru (3.64.2, prebuilt AppImage, unlocked at build time), paperless-ngx-mcp (v0.9.3), moonfin (2.6.0, prebuilt AppImage; release tags have no `v`), cerbos (v0.56.0, prebuilt Linux x86_64 release tarball), rusty-teams (v0.12.0, prebuilt release .deb), dux-files (v2.2.2, frozen, with dux-qml-common and dux-qt-runtime)
 
-## Assets (29 files)
+## Assets (28 files)
 
 - **Certificates (3):** bealv-ca.crt, didactiklabs-ca.crt, logicmg-ca.crt
 - **Images (10):** wallpapers, screenshots, volume control icons
 - **Kubernetes (4):** OIDC kubeconfigs (didactiklabs, bealv, bealvprod, logicmg)
-- **OpenVPN (1):** bealv.ovpn
 - **Rofi (5):** config, OneDark color scheme, launcher and powermenu styles
 
 ## For AI Agents
