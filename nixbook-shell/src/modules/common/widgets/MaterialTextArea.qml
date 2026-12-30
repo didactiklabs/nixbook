@@ -21,7 +21,7 @@ TextArea {
 
     selectedTextColor: Appearance.m3colors.m3onSecondaryContainer
     selectionColor: Appearance.colors.colSecondaryContainer
-    placeholderTextColor: Appearance.m3colors.m3outline
+    placeholderTextColor: Appearance.colors.colSubtext
 
     background: Rectangle {
         implicitHeight: 56

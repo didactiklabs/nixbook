@@ -55,7 +55,7 @@ Item {
             }
 
             Rectangle {
-                color: Appearance.m3colors.m3outline
+                color: Appearance.colors.colSubtext
                 implicitHeight: 1
                 Layout.fillWidth: true
                 Layout.leftMargin: dialogPadding
@@ -97,7 +97,7 @@ Item {
             }
 
             Rectangle {
-                color: Appearance.m3colors.m3outline
+                color: Appearance.colors.colSubtext
                 implicitHeight: 1
                 Layout.fillWidth: true
                 Layout.leftMargin: dialogPadding

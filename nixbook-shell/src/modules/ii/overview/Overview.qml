@@ -52,10 +52,20 @@ Scope {
 
         // The unscaled box, not columnLayout: Region maps its item through
         // the item's scale but isn't told when the scale changes, so masking
-        // columnLayout kept the 0.85 scale of the opening animation and the
+        // columnLayout kept the smaller scale of the opening animation and the
         // bottom of the launcher (its last row) and its sides took no clicks.
         mask: Region {
             item: GlobalStates.overviewOpen ? inputArea : null
+        }
+
+        // Niri's blur behind the launcher, as behind the side panels.
+        readonly property bool blurred: NiriConfig.panelBlur && GlobalStates.overviewOpen
+        BackgroundEffect.blurRegion: panelWindow.blurred ? blurArea : null
+        BlurCommit { blur: panelWindow.blurred }
+        Region {
+            id: blurArea
+            item: searchWidget.surface
+            radius: searchWidget.surface.radius
         }
 
         // anchors ignore the scale: this is the launcher at full size.
@@ -69,11 +79,19 @@ Scope {
             bottom: true
         }
 
+        // Once faded out: the search emptied and the apps laid out again, so
+        // the next opening has nothing to build in view.
+        Timer {
+            id: resetSoon
+            interval: 200
+            onTriggered: if (!GlobalStates.overviewOpen) searchWidget.cancelSearch()
+        }
         Connections {
             target: GlobalStates
             function onOverviewOpenChanged() {
                 if (!GlobalStates.overviewOpen) {
                     overviewScope.dontAutoCancelSearch = false;
+                    resetSoon.restart();
                     // Only leave the dismissable set: dismiss() here also closed
                     // whichever popup had just replaced the launcher.
                     GlobalFocusGrab.removeDismissable(panelWindow);
@@ -108,7 +126,7 @@ Scope {
             // Hidden by opacity (not `visible`): toggling visibility re-laid
             // out the results on every open, and skipped the fade-out.
             opacity: GlobalStates.overviewOpen ? 1 : (Preloader.prerender ? 0.004 : 0)
-            scale: GlobalStates.overviewOpen ? 1 : 0.85
+            scale: GlobalStates.overviewOpen ? 1 : 0.96
             transformOrigin: Item.Top
             anchors {
                 horizontalCenter: parent.horizontalCenter
@@ -120,10 +138,10 @@ Scope {
             spacing: -8
 
             Behavior on opacity {
-                NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: GlobalStates.overviewOpen ? 140 : 110; easing.type: Easing.OutCubic }
             }
             Behavior on scale {
-                NumberAnimation { duration: 400; easing.type: Easing.BezierSpline; easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial }
+                NumberAnimation { duration: GlobalStates.overviewOpen ? 260 : 110; easing.type: Easing.BezierSpline; easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial }
             }
 
             Keys.onPressed: event => {

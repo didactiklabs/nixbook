@@ -12,15 +12,20 @@ Rectangle {
     signal clicked()
     implicitWidth: 40
     implicitHeight: 40
-    radius: 20
+    radius: Appearance.rounding.full
     color: button.toggled ? Appearance.colors.colSecondaryContainer
         : buttonMouse.containsMouse ? Appearance.colors.colLayer1Hover : "transparent"
+    Behavior on color { ColorAnimation { duration: 120 } }
     MaterialSymbol {
         anchors.centerIn: parent
         text: button.icon
         iconSize: Appearance.font.pixelSize.larger
         fill: button.toggled ? 1 : 0
         color: button.toggled ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer0
+    }
+    transform: PressMotion {
+        item: button
+        down: buttonMouse.pressed
     }
     MouseArea {
         id: buttonMouse

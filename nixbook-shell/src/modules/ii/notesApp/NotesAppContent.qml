@@ -20,7 +20,7 @@ import Quickshell
 // column): the list, then the note full width with a back arrow.
 Rectangle {
     id: root
-    color: Appearance.colors.colLayer0Base
+    color: "transparent" // the window's (colWindow)
     clip: true
 
     // The note in the editor ("" for none, or a new one not saved yet).
@@ -258,7 +258,7 @@ Rectangle {
                     StyledText {
                         Layout.fillWidth: true
                         text: Translation.tr("Notes")
-                        font.pixelSize: Appearance.font.pixelSize.hugeass
+                        font.pixelSize: Appearance.font.pixelSize.title
                         color: Appearance.colors.colOnLayer1
                     }
                     PanelButton {
@@ -562,6 +562,11 @@ Rectangle {
                 }
 
                 NoteReader {
+                    id: noteReader
+                    transform: SwapMotion {
+                        item: noteReader
+                        key: root.selectedId
+                    }
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     visible: root.reading
@@ -702,7 +707,7 @@ Rectangle {
         signal clicked()
         implicitWidth: 40
         implicitHeight: 40
-        radius: 20
+        radius: Appearance.rounding.full
         color: button.toggled ? Appearance.colors.colSecondaryContainer
             : buttonMouse.containsMouse ? Appearance.colors.colLayer1Hover : "transparent"
         MaterialSymbol {

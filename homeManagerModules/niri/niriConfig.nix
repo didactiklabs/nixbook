@@ -533,6 +533,12 @@ in
             ];
             open-floating = true;
           }
+          # The shell's own windows are glass already (Appearance.colWindow):
+          # niri's opacity on top made their text fight the wallpaper.
+          {
+            matches = [ { app-id = "^org\\.quickshell$"; } ];
+            opacity = 1.0;
+          }
           # The open and save dialogs (Dux Files, for every app) and satty, a
           # screenshot being drawn on: over the window they were opened from.
           {

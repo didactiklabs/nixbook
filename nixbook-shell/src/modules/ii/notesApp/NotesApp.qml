@@ -36,7 +36,7 @@ Scope {
             implicitWidth: 1100
             implicitHeight: 760
             minimumSize: Qt.size(360, 400)
-            color: Appearance.colors.colLayer0Base
+            color: Appearance.colors.colWindow
 
             // The compositor closing it (Mod+Q…) closes the app; what is
             // being typed is saved first.

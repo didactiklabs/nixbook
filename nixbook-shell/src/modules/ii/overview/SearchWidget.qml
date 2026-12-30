@@ -13,9 +13,12 @@ import qs.modules.common.functions
 
 Item { // Wrapper
     id: root
+    property alias surface: searchWidgetContent // what the blur goes behind
 
     readonly property int typingDebounceInterval: 200
-    readonly property int typingResultLimit: 15 // Should be enough to cover the whole view
+    // Covers the whole view while typing (the rest follows at the first
+    // pause): 5 rows of tiles, 8 of the list. All of it with nothing typed.
+    readonly property int typingResultLimit: root.searchingText === "" ? 9999 : root.gridMode ? root.gridColumns * 5 : 15
 
     property string searchingText: LauncherSearch.query
     // Apps are listed before anything is typed (LauncherSearch.allAppResults).

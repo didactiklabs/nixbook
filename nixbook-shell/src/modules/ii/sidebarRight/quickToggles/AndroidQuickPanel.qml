@@ -36,7 +36,7 @@ AbstractQuickPanel {
         // Drop toggles that no longer exist (e.g. from an older config)
         return raw.filter(t => !t || root.availableToggleTypes.includes(t.type))
     }
-    readonly property list<var> toggleRows: toggleRowsForList(toggles)
+    readonly property list<var> toggleRows: root.editMode ? toggleRowsForList(toggles) : filledRows(toggleRowsForList(toggles))
     readonly property list<var> unusedToggles: {
         const types = availableToggleTypes.filter(type => !toggles.some(toggle => (toggle && toggle.type === type)))
         return types.map(type => { return { type: type, size: 1 } })
@@ -45,6 +45,17 @@ AbstractQuickPanel {
 
     property alias dropIndicator: dropIndicator
 
+    // A row short of tiles (the last one) is filled: its tiles share what is
+    // left, the last ones first (not while editing: the sizes are the user's).
+    function filledRows(rows) {
+        return rows.map(row => {
+            let left = root.columns - row.reduce((n, t) => n + t.size, 0);
+            if (left <= 0) return row;
+            const wide = row.map(t => Object.assign({}, t));
+            for (let i = wide.length - 1; left > 0; i = i > 0 ? i - 1 : wide.length - 1, left--) wide[i].size++;
+            return wide;
+        });
+    }
     function toggleRowsForList(togglesList) {
         var rows = [];
         var row = [];

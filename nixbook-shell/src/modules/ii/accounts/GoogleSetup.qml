@@ -94,7 +94,7 @@ ColumnLayout {
             Layout.alignment: Qt.AlignTop
             implicitWidth: 32
             implicitHeight: 32
-            radius: 16
+            radius: Appearance.rounding.full
             color: Appearance.colors.colPrimaryContainer
             StyledText {
                 anchors.centerIn: parent

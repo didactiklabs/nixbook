@@ -88,7 +88,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: 32
                     height: 32
-                    radius: 16
+                    radius: Appearance.rounding.full
                     color: row.today ? Appearance.colors.colPrimary : "transparent"
                     StyledText {
                         anchors.centerIn: parent

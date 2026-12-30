@@ -9,9 +9,9 @@ Rectangle {
     property string tip
     property bool toggled: false
     signal clicked()
-    implicitWidth: 38
-    implicitHeight: 38
-    radius: 19
+    implicitWidth: 40
+    implicitHeight: 40
+    radius: Appearance.rounding.full
     color: button.toggled ? Appearance.colors.colSecondaryContainer
         : buttonMouse.containsMouse ? Appearance.colors.colLayer1Hover : "transparent"
     Behavior on color { ColorAnimation { duration: 120 } }
@@ -20,6 +20,10 @@ Rectangle {
         text: button.icon
         iconSize: Appearance.font.pixelSize.larger
         color: button.toggled ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer1
+    }
+    transform: PressMotion {
+        item: button
+        down: buttonMouse.pressed
     }
     MouseArea {
         id: buttonMouse

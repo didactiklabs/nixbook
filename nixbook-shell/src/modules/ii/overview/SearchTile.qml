@@ -35,7 +35,8 @@ RippleButton {
     colBackground: (root.down || root.keyboardDown) ? ColorUtils.mix(Appearance.colors.colPrimaryContainer, Appearance.colors.colPrimary, 0.55) :
         (selected ? root.colSelected :
         ColorUtils.transparentize(Appearance.colors.colPrimaryContainer, 1))
-    colBackgroundHover: root.colSelected
+    // (Opened under a resting pointer, two tiles looked selected.)
+    colBackgroundHover: root.selected ? root.colSelected : ColorUtils.transparentize(Appearance.colors.colOnLayer2, 0.92)
     colRipple: Appearance.colors.colPrimaryContainerActive
     border: root.selected
     borderWidth: 1.5

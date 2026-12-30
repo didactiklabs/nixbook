@@ -22,6 +22,7 @@
     ./sunshine.nix
     ./sway.nix
     ./tailscale.nix
+    ./tmpCleanup.nix
     ./tools.nix
     ./vmSupport.nix
     # The system toggles for nixbook-shell's config assistant (read by its

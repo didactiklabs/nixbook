@@ -60,3 +60,7 @@ On by default, `nixosModules/tools.nix` provides:
 ## Git revision stamping
 
 `getRevision` (on by default) writes `/etc/nixos/version` with the remote URL, branch, commit, commit date and a `dirty` flag. The update widgets compare it with the remote — see [Deploy & update](/installation/deploy-and-update#checking-what-is-deployed).
+
+## `/tmp`
+
+`/tmp` is emptied at each boot, without making it longer: what the last boot left is set aside first (a rename) and deleted in the background once the system is up.

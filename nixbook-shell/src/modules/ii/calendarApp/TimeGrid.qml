@@ -91,7 +91,7 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 34
                         height: 34
-                        radius: 17
+                        radius: Appearance.rounding.full
                         color: dayHead.today ? Appearance.colors.colPrimary
                             : dayHead.containsMouse ? Appearance.colors.colLayer1Hover : "transparent"
                         border.width: dayHead.selected && !dayHead.today && root.days.length > 1 ? 1 : 0

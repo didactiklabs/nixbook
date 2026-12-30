@@ -49,7 +49,7 @@ Scope {
             implicitWidth: Math.round(1180 * root.sizeScale)
             implicitHeight: Math.round(800 * root.sizeScale)
             minimumSize: Qt.size(640, 460)
-            color: Appearance.colors.colLayer0
+            color: Appearance.colors.colWindow
 
             // Two-way sync with GlobalStates.settingsOpen (IPC, sidebar button,
             // launcher…): the window's own visibility changes when the compositor
