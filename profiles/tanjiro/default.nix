@@ -41,8 +41,6 @@ in
     greetd.enable = true;
     niri = {
       enable = true;
-      # nixbook-shell ships its own polkit agent (see totoro).
-      polkitAgent = false;
     };
     caCertificates = {
       bealv.enable = true;

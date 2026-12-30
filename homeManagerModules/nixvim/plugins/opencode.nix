@@ -29,7 +29,7 @@ in
 
       opts.autoread = true;
 
-      keymaps = [
+      keymaps = lib.mkIf cfg.opencodeConfig.enable [
         {
           mode = [
             "n"

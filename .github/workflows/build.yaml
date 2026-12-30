@@ -51,7 +51,9 @@ jobs:
         uses: fkirc/skip-duplicate-actions@b974a9395958c231af965b70070979a577efa578 # v5.3.2
         with:
           concurrent_skipping: "never"
-          skip_after_successful_duplicate: "true"
+          # Never skipped for having been built in its PR: main's run is the one
+          # that fills the binary cache. (Unchanged machines pass in seconds.)
+          skip_after_successful_duplicate: "false"
           paths_ignore: '["**/README.md", "**/docs/**"]'
           do_not_skip: '["pull_request", "workflow_dispatch", "schedule"]'
   # The machines whose system derivation (toplevel .drv) this change touches,
@@ -69,6 +71,8 @@ jobs:
     outputs:
       all: ${{ steps.changed.outputs.all }}
       profiles: ${{ steps.changed.outputs.profiles }}
+      # This commit's derivations, for `built`.
+      map: ${{ steps.changed.outputs.map }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -80,12 +84,12 @@ jobs:
       - name: Base commit
         id: base
         run: echo "sha=${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'push' && github.event.before || '' }}" >> "$GITHUB_OUTPUT"
-      - name: Base derivations (saved by main's build of it)
+      - name: Base derivations (saved once main has built them)
         if: ${{ steps.base.outputs.sha != '' }}
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/base-drvs.json
-          key: drv-paths-${{ steps.base.outputs.sha }}
+          key: drv-paths-built-${{ steps.base.outputs.sha }}
       - name: Changed machines
         id: changed
         env:
@@ -102,10 +106,19 @@ jobs:
             echo "::warning::$reason, building every machine"
           else
             all=false profiles=$changed
+            if [ ! -s "$RUNNER_TEMP/base-drvs.json" ]; then
+              # The base wasn't built (it failed, or its run was replaced): an
+              # unchanged machine may be a broken one. Built again, in a
+              # minute or two when it is fine. The Mac's takes an hour and
+              # isn't a merge gate: only when it changed.
+              echo "::notice::$BASE was not built on main: every NixOS machine is checked"
+              nodes=$(nix-instantiate --eval --strict --json tests/repo.nix -A hiveNodes)
+              profiles=$(jq -cn --argjson a "$changed" --argjson b "$nodes" '$a + $b | unique')
+            fi
           fi
           echo "all=$all" >> "$GITHUB_OUTPUT"
           echo "profiles=$profiles" >> "$GITHUB_OUTPUT"
-          if [ -s "$RUNNER_TEMP/drvs.json" ]; then echo "saved=true" >> "$GITHUB_OUTPUT"; fi
+          if [ -s "$RUNNER_TEMP/drvs.json" ]; then echo "map=$(jq -c . "$RUNNER_TEMP/drvs.json")" >> "$GITHUB_OUTPUT"; fi
           {
             echo "### Machines to build"
             if [ "$all" = true ]; then
@@ -113,15 +126,9 @@ jobs:
             elif [ "$profiles" = '[]' ]; then
               echo "None: no machine's system derivation changed since \`$BASE\`."
             else
-              jq -r --arg base "$BASE" '"System derivation changed since `\($base)`:", (.[] | "- \(.)")' <<<"$profiles"
+              jq -r --arg base "$BASE" '"System derivation changed since `\($base)`, or not built there:", (.[] | "- \(.)")' <<<"$profiles"
             fi
           } | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Save derivations for PRs based on this commit
-        if: ${{ github.event_name != 'pull_request' && steps.changed.outputs.saved == 'true' }}
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ runner.temp }}/drvs.json
-          key: drv-paths-${{ github.sha }}
   build:
     timeout-minutes: 120
     needs: [pre_job, changed]
@@ -222,6 +229,23 @@ jobs:
           HOST: ${{ matrix.host }}
         run: tests/darwin-switch.sh "$HOST"
 
+  # Every NixOS machine of this commit of main built (or was, unchanged): its
+  # derivations are what the next commits and PRs compare theirs with.
+  built:
+    needs: [changed, build]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.build.result == 'success' && needs.changed.outputs.map != '' }}
+    runs-on: self-hosted
+    steps:
+      - name: Write the derivations
+        env:
+          MAP: ${{ needs.changed.outputs.map }}
+        run: printf '%s\n' "$MAP" >"$RUNNER_TEMP/base-drvs.json"
+      - name: Save them for what is based on this commit
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/base-drvs.json
+          key: drv-paths-built-${{ github.sha }}
+
   # Uploads every built system closure to the S3 binary cache. Only runs for
   # main (never a PR check, so a flaky upload cannot block a merge). It runs
   # even when some profiles failed to build (`!cancelled()`), so one broken
@@ -253,12 +277,12 @@ jobs:
           # Every hive node at once (colmena evaluates them in parallel); if
           # that fails (a profile that did not build), fall back to one node
           # at a time and keep the ones that do.
-          rm -f .gcroots/node-*
+          rm -f .gcroots/node-* "$RUNNER_TEMP/broken"
           if ! nix-shell -p colmena --run "colmena build --no-build-on-target --keep-result"; then
             echo "::warning::building every node at once failed, retrying node by node"
             for node in $(nix-instantiate --eval --strict --json tests/repo.nix -A hiveNodes | jq -r '.[]'); do
               nix-shell -p colmena --run "colmena build --on '$node' --no-build-on-target --keep-result" ||
-                echo "::warning::$node does not build, not pushing it"
+                { echo "::error::$node does not build, not pushing it"; echo "$node" >>"$RUNNER_TEMP/broken"; }
             done
           fi
           builds=()
@@ -288,3 +312,9 @@ jobs:
           # shellcheck disable=SC2016
           CACHE_KEY="$key" nix-shell -p awscli2 jq curl --run \
             'mapfile -t builds < "$RUNNER_TEMP/builds" && bash .github/push-cache.sh "${builds[@]}"'
+      - name: Every machine built
+        run: |
+          if [ -s "$RUNNER_TEMP/broken" ]; then
+            echo "::error::not in the cache, they don't build: $(paste -sd ' ' "$RUNNER_TEMP/broken")"
+            exit 1
+          fi

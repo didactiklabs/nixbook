@@ -135,12 +135,7 @@ in
           init = {
             defaultBranch = "main";
           };
-          core = {
-            excludesFile = "";
-          };
-          remote = {
-            prune = true;
-          };
+          fetch.prune = true;
         };
       };
       difftastic = {

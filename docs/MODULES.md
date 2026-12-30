@@ -365,7 +365,7 @@ Whether to enable the Niri scrollable-tiling Wayland compositor. Niri is a moder
 - **Type:** `boolean`
 - **Default:** `true`
 
-Whether to run polkit-gnome as the session's polkit authentication agent. Only one agent can hold the polkit registration per session. Quickshell desktop shells ship their own — nixbook-shell has `services/PolkitService.qml` — and whichever registers first wins. In practice polkit-gnome starts first, so the shell's agent fails on every start with "An authentication agent already exists for the given subject" and its (themed, in-shell) prompt is never used. Set to false on machines whose shell provides an agent, to drop the extra process and get the integrated prompt. Leave true when the shell has no agent of its own (DMS does not ship one), otherwise privilege escalation dialogs silently never appear.
+Whether to run polkit-gnome as the session's polkit authentication agent. Only one agent can hold the polkit registration per session. Quickshell desktop shells ship their own — nixbook-shell has `services/PolkitService.qml` — and whichever registers first wins. In practice polkit-gnome starts first, so the shell's agent fails on every start with "An authentication agent already exists for the given subject" and its (themed, in-shell) prompt is never used. So off by itself where a user runs nixbook-shell. With another shell that has an agent of its own, set it to false.
 
 ### `customNixOSModules.niri.xrayOpaque`
 

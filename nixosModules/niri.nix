@@ -94,8 +94,8 @@ in
       # shells ship their own (nixbook-shell has services/PolkitService.qml), and
       # whichever starts first wins — in practice this one, leaving the shell's
       # agent to fail with "An authentication agent already exists for the given
-      # subject" on every start. Set `polkitAgent = false` on machines whose
-      # desktop shell provides one, to get the themed in-shell prompt instead.
+      # subject" on every start. Hence off by default where
+      # nixbook-shell runs.
       systemd.user.services.polkit-gnome-authentication-agent-1 = lib.mkIf cfg.niri.polkitAgent {
         description = "polkit-gnome-authentication-agent-1";
         wantedBy = [ "graphical-session.target" ];
@@ -151,17 +151,6 @@ in
         xwayland-satellite
         networkmanagerapplet # nm-applet (NM secret agent for WPA Enterprise) + nm-connection-editor
       ];
-
-      nix.settings = {
-        substituters = [
-          "https://cache.nixos.org/"
-          "https://niri.cachix.org/"
-        ];
-        trusted-public-keys = [
-          "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
-          "niri.cachix.org-1:Wv0OmO7PsuocRKzfDoJ3mulSl7Z6oezYhGhR+3W2964="
-        ];
-      };
     })
   ];
   options.customNixOSModules.niri = {
@@ -231,7 +220,11 @@ in
 
     polkitAgent = lib.mkOption {
       type = lib.types.bool;
-      default = true;
+      default =
+        !lib.any (u: u.customHomeManagerModules.nixbookShellConfig.enable or false) (
+          lib.attrValues (config.home-manager.users or { })
+        );
+      defaultText = lib.literalMD "true unless a user runs nixbook-shell, which has its own";
       description = ''
         Whether to run polkit-gnome as the session's polkit authentication agent.
 
@@ -242,10 +235,8 @@ in
         agent already exists for the given subject" and its (themed, in-shell)
         prompt is never used.
 
-        Set to false on machines whose shell provides an agent, to drop the
-        extra process and get the integrated prompt. Leave true when the shell
-        has no agent of its own (DMS does not ship one), otherwise privilege
-        escalation dialogs silently never appear.
+        So off by itself where a user runs nixbook-shell. With another shell
+        that has an agent of its own, set it to false.
       '';
     };
   };

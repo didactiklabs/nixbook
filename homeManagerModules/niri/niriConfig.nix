@@ -132,8 +132,8 @@ in
           # turn off keyboard backlight, comment out this section if you dont have a keyboard backlight.
           {
             timeout = 30;
-            on-timeout = "${brightnessctl} -sd rgb:kbd_backlight set 0"; # turn off keyboard backlight.
-            on-resume = "${brightnessctl} -rd rgb:kbd_backlight"; # turn on keyboard backlight.
+            on-timeout = "${brightnessctl} -sd '*::kbd_backlight' set 0"; # turn off keyboard backlight.
+            on-resume = "${brightnessctl} -rd '*::kbd_backlight'"; # turn on keyboard backlight.
           }
 
           {
@@ -1054,25 +1054,18 @@ in
           )
         )
         // (
-          # Mod+I: idle inhibitor. nixbook-shell has the feature
-          # (services/Idle.qml) but exposes no IpcHandler for it — only a quick
-          # toggle in the right sidebar — so drive hypridle directly instead,
-          # which is what actually locks/suspends this machine. Shadows niri's
-          # focus-workspace-up on Mod+I.
+          # Mod+I: the shell's idle switch (services/Idle.qml, the quick
+          # toggle's too). hypridle goes on running: stopping it, as this did,
+          # also left the session unlocked when the computer went to sleep.
+          # Shadows niri's focus-workspace-up on Mod+I.
           lib.optionalAttrs cfg.nixbookShellConfig.enable {
             "Mod+I".hotkey-overlay.title = "Caffeine: no auto-lock or suspend (again: back on)";
             "Mod+I".action.spawn = [
-              "bash"
-              "-c"
-              ''
-                if ${systemctl} --user is-active --quiet hypridle; then
-                  ${systemctl} --user stop hypridle && \
-                    ${pkgs.libnotify}/bin/notify-send -h string:x-canonical-private-synchronous:idle-inhibit -u low -t 1500 'Idle inhibited' 'Auto-lock and suspend are off'
-                else
-                  ${systemctl} --user start hypridle && \
-                    ${pkgs.libnotify}/bin/notify-send -h string:x-canonical-private-synchronous:idle-inhibit -u low -t 1500 'Idle inhibitor off' 'Auto-lock and suspend are back on'
-                fi
-              ''
+              "nixbook-shell"
+              "ipc"
+              "call"
+              "idle"
+              "toggle"
             ];
             # Mod+C is DAI's bubble here: centering the column moves.
             "Mod+Shift+C".action.center-column = { };
