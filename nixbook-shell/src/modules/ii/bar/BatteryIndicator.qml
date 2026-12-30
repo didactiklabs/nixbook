@@ -19,42 +19,16 @@ MouseArea {
     implicitWidth:  vertical ? Appearance.sizes.verticalBarWidth : batteryProgress.valueBarWidth + 8
     implicitHeight: vertical ? batteryProgress.valueBarWidth + 8 : Appearance.sizes.barHeight
 
-    // The battery panel (BatteryPopup) has controls, so it stays open while
-    // the pointer is on the widget or on it: hovering opens it (unless popups
-    // are off or shown on click), a click opens it too (and closes it when a
-    // click is what shows it), and it closes a moment after the pointer left.
-    property bool panelOpen: false
-    readonly property bool hoverOpens: Config.options.bar.tooltips.enable && !Config.options.bar.tooltips.clickToShow
-    readonly property bool cursorNear: containsMouse || batteryPopup.hovered
-
+    // The battery panel (BatteryPopup) has controls: it stays while the
+    // pointer is on it.
+    HoverPanel {
+        id: panel
+        near: root.containsMouse || batteryPopup.hovered
+        onOpenChanged: if (panel.open) Battery.refreshChargeLimit()
+    }
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
-
-    onCursorNearChanged: {
-        if (cursorNear) {
-            closeTimer.stop()
-            if (!panelOpen && hoverOpens) hoverOpenTimer.restart()
-        } else {
-            hoverOpenTimer.stop()
-            if (panelOpen) closeTimer.restart()
-        }
-    }
-    onClicked: {
-        hoverOpenTimer.stop()
-        root.panelOpen = root.hoverOpens ? true : !root.panelOpen
-    }
-    onPanelOpenChanged: if (panelOpen) Battery.refreshChargeLimit()
-
-    Timer {
-        id: hoverOpenTimer
-        interval: 120
-        onTriggered: if (root.cursorNear) root.panelOpen = true
-    }
-    Timer {
-        id: closeTimer
-        interval: 700
-        onTriggered: if (!root.cursorNear) root.panelOpen = false
-    }
+    onClicked: panel.clicked()
 
     ClippedProgressBar {
         id: batteryProgress
@@ -125,6 +99,6 @@ MouseArea {
         id: batteryPopup
         hoverTarget: root
         hoverMargin: 10
-        active: root.panelOpen
+        active: panel.open
     }
 }

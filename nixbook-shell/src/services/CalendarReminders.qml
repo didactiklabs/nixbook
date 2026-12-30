@@ -106,7 +106,7 @@ Singleton {
             onExited: {
                 const action = out.text.trim()
                 if (action === "join") {
-                    Qt.openUrlExternally(proc.event.meetingUrl)
+                    AppLaunch.openUrl(proc.event.meetingUrl)
                 } else if (action === "open") {
                     GlobalStates.openCalendarApp(proc.event.start, null)
                 } else if (action === "snooze") {

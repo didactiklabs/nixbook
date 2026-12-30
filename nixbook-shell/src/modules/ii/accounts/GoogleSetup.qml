@@ -124,7 +124,7 @@ ColumnLayout {
                         compact: true
                         icon: "open_in_new"
                         text: modelData.text
-                        onClicked: Qt.openUrlExternally(modelData.url)
+                        onClicked: AppLaunch.openUrl(modelData.url)
                     }
                 }
             }

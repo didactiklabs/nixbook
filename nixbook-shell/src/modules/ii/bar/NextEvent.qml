@@ -51,6 +51,8 @@ BarWidgetSwitcher {
                 Layout.alignment: Qt.AlignVCenter
                 Layout.maximumWidth: 180
                 visible: root.next !== null
+                // From an invitation: never as markup.
+                textFormat: Text.PlainText
                 text: root.next?.summary ?? ""
                 elide: Text.ElideRight
                 color: Appearance.colors.colOnLayer1
@@ -92,7 +94,7 @@ BarWidgetSwitcher {
             if (mouse.button === Qt.RightButton)
                 CalendarEvents.sync();
             else if (root.soon && root.next.meetingUrl)
-                Qt.openUrlExternally(root.next.meetingUrl);
+                AppLaunch.openUrl(root.next.meetingUrl);
             else
                 CalendarEvents.openApp();
         }
@@ -135,12 +137,15 @@ BarWidgetSwitcher {
                             spacing: 0
                             StyledText {
                                 Layout.fillWidth: true
+                                // From an invitation: never as markup.
+                                textFormat: Text.PlainText
                                 text: modelData.summary
                                 elide: Text.ElideRight
                                 color: Appearance.colors.colOnLayer1
                             }
                             StyledText {
                                 Layout.fillWidth: true
+                                textFormat: Text.PlainText
                                 text: CalendarEvents.whenText(modelData, root.now)
                                     + (modelData.location ? ` • ${modelData.location}` : "")
                                 elide: Text.ElideRight

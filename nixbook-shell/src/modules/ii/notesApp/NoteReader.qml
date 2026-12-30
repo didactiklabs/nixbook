@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import "../../common/functions/note_blocks.js" as NoteBlocks
@@ -19,11 +20,8 @@ Flickable {
     clip: true
     ScrollBar.vertical: StyledScrollBar {}
 
-    // Inline Markdown only: no HTML, no picture fetched from the web.
-    function inline(text) {
-        return text.replace(/</g, "&lt;").replace(/!\[/g, "[")
-            .replace(/(^|[\s(])(https?:\/\/[^\s)]+)/g, "$1[$2]($2)").replace(/\n/g, "  \n")
-    }
+    // Parsed once, not once for each of its rows.
+    readonly property var blocks: NoteBlocks.blocks(root.text)
 
     MouseArea {
         width: root.width
@@ -41,11 +39,11 @@ Flickable {
 
         Repeater {
             // By place: a tick doesn't rebuild the note.
-            model: NoteBlocks.blocks(root.text).length
+            model: root.blocks.length
             delegate: RowLayout {
                 id: row
                 required property int index
-                readonly property var block: NoteBlocks.blocks(root.text)[index] ?? { kind: "gap", text: "" }
+                readonly property var block: root.blocks[index] ?? { kind: "gap", text: "" }
                 readonly property bool heading: block.kind === "title" || block.kind === "heading"
                 Layout.fillWidth: true
                 Layout.leftMargin: (block.indent ?? 0) * 24
@@ -67,7 +65,7 @@ Flickable {
                     Behavior on color { ColorAnimation { duration: 120 } }
                     MaterialSymbol {
                         anchors.centerIn: parent
-                        visible: row.block.done
+                        visible: row.block.done === true
                         text: "check"
                         iconSize: 16
                         color: Appearance.colors.colOnPrimary
@@ -98,8 +96,8 @@ Flickable {
                 StyledText {
                     visible: row.block.kind !== "gap" && row.block.kind !== "rule"
                     Layout.fillWidth: true
-                    text: root.inline(row.block.text)
-                    textFormat: Text.MarkdownText
+                    text: NoteBlocks.styled(row.block.text, Appearance.colors.colTertiary)
+                    textFormat: Text.StyledText
                     wrapMode: Text.Wrap
                     font.pixelSize: row.block.kind === "title" ? Appearance.font.pixelSize.hugeass
                         : row.heading ? Appearance.font.pixelSize.huge - Math.min(3, (row.block.level ?? 1) - 1) : Appearance.font.pixelSize.large
@@ -108,7 +106,7 @@ Flickable {
                     color: row.block.kind === "heading" ? Appearance.colors.colPrimary : Appearance.colors.colOnLayer0
                     linkColor: Appearance.colors.colPrimary
                     opacity: row.block.done ? 0.55 : 1
-                    onLinkActivated: link => { if (/^https?:\/\//i.test(link)) Qt.openUrlExternally(link) }
+                    onLinkActivated: link => { if (/^https?:\/\//i.test(link)) AppLaunch.openUrl(link) }
                     HoverHandler {
                         cursorShape: parent.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
                     }

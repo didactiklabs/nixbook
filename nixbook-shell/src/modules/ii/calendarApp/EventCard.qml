@@ -44,6 +44,8 @@ Rectangle {
             StyledText {
                 Layout.fillWidth: true
                 text: root.event.summary
+                // From an invitation anyone may send: never as markup.
+                textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
@@ -52,9 +54,8 @@ Rectangle {
             }
             StyledText {
                 Layout.fillWidth: true
-                readonly property string fmt: Config.options?.time.format ?? "hh:mm"
-                text: [root.event.allDay ? Translation.tr("All day")
-                        : `${Translation.locale.toString(root.event.start, fmt)} – ${Translation.locale.toString(root.event.end, fmt)}`,
+                textFormat: Text.PlainText
+                text: [root.event.allDay ? Translation.tr("All day") : CalendarEvents.timesText(root.event.start, root.event.end),
                     root.event.location, root.event.calendarName].filter(s => !!s).join(" · ")
                 elide: Text.ElideRight
                 font.pixelSize: Appearance.font.pixelSize.smaller
@@ -73,7 +74,7 @@ Rectangle {
             filled: true
             icon: "videocam"
             text: Translation.tr("Join")
-            onClicked: Qt.openUrlExternally(root.event.meetingUrl)
+            onClicked: AppLaunch.openUrl(root.event.meetingUrl)
         }
     }
 }

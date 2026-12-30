@@ -145,6 +145,12 @@ Singleton {
         }
     }
 
+    // "14:30", "14:30 – 15:00", in the clock's format.
+    function timeText(date) {
+        return Translation.locale.toString(date, Config.options?.time.format ?? "hh:mm")
+    }
+    function timesText(start, end) { return `${root.timeText(start)} – ${root.timeText(end)}` }
+
     // `YYYY-MM-DDTHH:MM` (local) for nixbook-accounts.
     function localIso(d) {
         const pad = n => (n < 10 ? "0" : "") + n
@@ -180,7 +186,7 @@ Singleton {
                     root.calendars = result.calendars ?? []
                     const items = (result.events ?? []).map(root._item)
                     root.events = items
-                    root.eventsByDay = root._index(items)
+                    root.eventsByDay = root.index(items)
                 }
                 root.error = result.error ?? ""
                 root.refreshed()
@@ -302,7 +308,7 @@ Singleton {
             summary: e.summary || Translation.tr("(No title)"),
             description: e.description ?? "",
             location: e.location ?? "",
-            // Opened with Qt.openUrlExternally: only web links, never
+            // Opened with AppLaunch.openUrl: only web links, never
             // file:// or other schemes a shared calendar could plant.
             meetingUrl: /^https?:\/\//i.test(e.meetingUrl ?? "") ? e.meetingUrl : "",
             start: start,
@@ -317,7 +323,8 @@ Singleton {
         }
     }
 
-    function _index(items) {
+    // Each day's events: `YYYY-MM-DD` -> those touching it.
+    function index(items) {
         const byDay = {}
         for (const item of items) {
             const start = item.start, end = item.end

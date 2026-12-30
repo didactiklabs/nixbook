@@ -170,6 +170,8 @@ StyledPopup {
                     }
                     StyledText {
                         anchors { left: eventWhen.right; leftMargin: 8; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        // From an invitation: never as markup.
+                        textFormat: Text.PlainText
                         text: modelData.summary
                         font.pixelSize: Appearance.font.pixelSize.smaller
                         color: Appearance.colors.colOnLayer1

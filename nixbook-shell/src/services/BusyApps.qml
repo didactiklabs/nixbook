@@ -31,8 +31,10 @@ Singleton {
         root.measured = false;
     }
 
-    // The session and the shell themselves: never ended from here.
-    readonly property var keep: /^(systemd|\(sd-pam\)|niri|sway|quickshell|nixbook-shell|qs|dbus-|pipewire|wireplumber|xwayland|Xwayland|greetd|xdg-)/
+    // Never ended from here: the session and the shell themselves, and what
+    // runs other programs (every terminal's shell, every Python script on the
+    // computer, the desktop's helpers among them, is one line).
+    readonly property var keep: /^(systemd|\(sd-pam\)|niri|sway|quickshell|nixbook-|qs$|dbus-|pipewire|wireplumber|[xX]wayland|greetd|xdg-|(ba|z|fi|da|k)?sh$|python|node$|perl|ruby|java$|electron$)/
 
     // "1356308", "1.2g", "512.0m": top's memory, kibibytes when bare.
     function bytes(text) {
@@ -88,7 +90,8 @@ Singleton {
                 // Without what it shares (counted once per process otherwise).
                 app.memory += Math.max(0, root.bytes(f[5]) - root.bytes(f[6]));
                 app.pids.push(f[0]);
-                if (f[1] !== root.user) app.own = false;
+                // top cuts a long user name: "alexandr+".
+                if (!root.user.startsWith(f[1].replace(/\+$/, ""))) app.own = false;
             }
             root.apps = Object.values(byName).sort((a, b) => b.cpu - a.cpu || b.memory - a.memory).slice(0, 5);
             root.measured = true;

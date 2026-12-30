@@ -179,19 +179,19 @@ Item {
                     visible: (root.contact?.emails?.length ?? 0) > 0
                     icon: "mail"
                     text: Translation.tr("Email")
-                    onClicked: Qt.openUrlExternally(`mailto:${root.contact.emails[0].value}`)
+                    onClicked: AppLaunch.openUrl(`mailto:${root.contact.emails[0].value}`)
                 }
                 PanelButton {
                     visible: (root.contact?.phones?.length ?? 0) > 0
                     icon: "call"
                     text: Translation.tr("Call")
-                    onClicked: Qt.openUrlExternally(`tel:${root.contact.phones[0].value.replace(/\s/g, "")}`)
+                    onClicked: AppLaunch.openUrl(`tel:${root.contact.phones[0].value.replace(/\s/g, "")}`)
                 }
                 PanelButton {
                     visible: (root.contact?.phones?.length ?? 0) > 0
                     icon: "sms"
                     text: Translation.tr("Message")
-                    onClicked: Qt.openUrlExternally(`sms:${root.contact.phones[0].value.replace(/\s/g, "")}`)
+                    onClicked: AppLaunch.openUrl(`sms:${root.contact.phones[0].value.replace(/\s/g, "")}`)
                 }
             }
 
@@ -216,7 +216,7 @@ Item {
                             icon: "mail"
                             value: modelData.value
                             caption: Contacts.typeText(modelData.type)
-                            onActivated: Qt.openUrlExternally(`mailto:${modelData.value}`)
+                            onActivated: AppLaunch.openUrl(`mailto:${modelData.value}`)
                         }
                     }
                     Repeater {
@@ -226,7 +226,7 @@ Item {
                             icon: "call"
                             value: modelData.value
                             caption: Contacts.typeText(modelData.type)
-                            onActivated: Qt.openUrlExternally(`tel:${modelData.value.replace(/\s/g, "")}`)
+                            onActivated: AppLaunch.openUrl(`tel:${modelData.value.replace(/\s/g, "")}`)
                         }
                     }
                     Repeater {
@@ -236,7 +236,7 @@ Item {
                             icon: "location_on"
                             value: modelData.value
                             caption: Contacts.typeText(modelData.type)
-                            onActivated: Qt.openUrlExternally(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(modelData.value.replace(/\n/g, ", "))}`)
+                            onActivated: AppLaunch.openUrl(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(modelData.value.replace(/\n/g, ", "))}`)
                         }
                     }
                     DetailRow {
@@ -264,8 +264,8 @@ Item {
                             caption: Contacts.typeText(modelData.type)
                             // A web page only (a shared address book's card could point at a local file).
                             onActivated: {
-                                if (/^https?:/i.test(modelData.value)) Qt.openUrlExternally(modelData.value)
-                                else if (!/^[a-z][a-z0-9+.-]*:/i.test(modelData.value)) Qt.openUrlExternally(`https://${modelData.value}`)
+                                if (/^https?:/i.test(modelData.value)) AppLaunch.openUrl(modelData.value)
+                                else if (!/^[a-z][a-z0-9+.-]*:/i.test(modelData.value)) AppLaunch.openUrl(`https://${modelData.value}`)
                             }
                         }
                     }

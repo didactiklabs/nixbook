@@ -9,38 +9,15 @@ BarWidgetSwitcherArea {
     property bool alwaysShowAllResources: false
     horizontalExtraPadding: 12
 
-    // Its popup has buttons (the busiest apps), so it stays while the pointer
-    // is on the widget or on it, as the battery's: hovering opens it (unless
-    // popups are off or shown on click), a click opens it too, and it closes
-    // a moment after the pointer left.
-    property bool panelOpen: false
-    readonly property bool hoverOpens: Config.options.bar.tooltips.enable && !Config.options.bar.tooltips.clickToShow
-    readonly property bool cursorNear: containsMouse || resourcesPopup.hovered
+    // Its popup has buttons (the busiest apps): it stays while the pointer is
+    // on it, as the battery's.
+    HoverPanel {
+        id: panel
+        near: root.containsMouse || resourcesPopup.hovered
+    }
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
-    onCursorNearChanged: {
-        if (cursorNear) {
-            closeTimer.stop()
-            if (!panelOpen && hoverOpens) hoverOpenTimer.restart()
-        } else {
-            hoverOpenTimer.stop()
-            if (panelOpen) closeTimer.restart()
-        }
-    }
-    onClicked: {
-        hoverOpenTimer.stop()
-        root.panelOpen = root.hoverOpens ? true : !root.panelOpen
-    }
-    Timer {
-        id: hoverOpenTimer
-        interval: 120
-        onTriggered: if (root.cursorNear) root.panelOpen = true
-    }
-    Timer {
-        id: closeTimer
-        interval: 700
-        onTriggered: if (!root.cursorNear) root.panelOpen = false
-    }
+    onClicked: panel.clicked()
 
     rowDefault: Component {
         RowLayout {
@@ -210,6 +187,6 @@ BarWidgetSwitcherArea {
         id: resourcesPopup
         hoverTarget: root
         hoverMargin: 10
-        active: root.panelOpen
+        active: panel.open
     }
 }
