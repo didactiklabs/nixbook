@@ -1,5 +1,6 @@
 pragma Singleton
 
+import qs.services
 import qs.modules.common
 import QtQuick
 import Quickshell
@@ -22,7 +23,12 @@ Singleton {
             return;
         }
         if (root.isPinned(appId)) {
-            Config.options.dock.pinnedApps = Config.options.dock.pinnedApps.filter(id => id !== appId)
+            const before = Array.from(Config.options.dock.pinnedApps)
+            Config.options.dock.pinnedApps = before.filter(id => id !== appId)
+            const name = DesktopEntries.heuristicLookup(appId)?.name ?? appId
+            Undo.offer(Translation.tr("%1 removed from the dock").arg(name), () => {
+                if (!root.isPinned(appId)) Config.options.dock.pinnedApps = before
+            })
         } else {
             Config.options.dock.pinnedApps = Config.options.dock.pinnedApps.concat([appId])
         }

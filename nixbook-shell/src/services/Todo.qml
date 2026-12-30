@@ -88,7 +88,7 @@ Singleton {
     onSyncedChanged: root._publish()
 
     function _publish() {
-        root.list = (root.synced ? root._remoteList : root._localList).slice(0)
+        root.list = (root.synced ? root._remoteList : root._localList).filter(t => !root._leaving.includes(t.id))
     }
 
     function _saveLocal() {
@@ -360,6 +360,29 @@ Singleton {
         root._apply({ op: "move", id: task.id, list: listId })
     }
 
+    // Tasks deleted by the user while Undo is offered: out of sight, still
+    // there (one made again in the account would lose its subtasks and links).
+    property var _leaving: []
+    function deleteWithUndo(task) {
+        if (!task) return
+        if (!task.id) {
+            root.deleteTask(task)
+            return
+        }
+        const stay = () => { root._leaving = root._leaving.filter(id => id !== task.id) }
+        root._leaving = [...root._leaving, task.id]
+        root._publish()
+        Undo.offer(Translation.tr("Task deleted"), () => {
+            stay()
+            root._publish()
+        }, () => {
+            // The copy may have been read again meanwhile.
+            const now = (root.synced ? root._remoteList : root._localList).find(t => t.id === task.id)
+            stay()
+            if (now) root.deleteTask(now)
+        })
+    }
+
     function deleteTask(task) {
         if (!task) return
         if (root.synced) {
@@ -384,7 +407,7 @@ Singleton {
     }
 
     function deleteItem(index) {
-        root.deleteTask(root.list[index])
+        root.deleteWithUndo(root.list[index])
     }
 
     // The `count` unfinished tasks to show first: the soonest due when
@@ -916,7 +939,7 @@ Singleton {
             if (err)
                 return err;
             const task = root.list[index];
-            root.deleteItem(index);
+            root.deleteTask(task);
             return `ok: ${task.content}`;
         }
     }

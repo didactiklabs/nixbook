@@ -138,6 +138,12 @@ It can be **pinned** (Ctrl+P) to stay open beside your windows — on the monito
 
 A dock with pinned and running apps (pins can be set from Nix), magnifying and bouncing icons, and a media card with full playback controls.
 
+Rest the pointer on an app for its name and its open windows: click one to go to it, or its × to close it. A **right click** opens the app's menu: its windows, the actions the app itself offers (a private window, a new message…), a new window, _Keep in the dock_ or _Remove from the dock_, and closing. A click opens the app or goes to its next window, a middle click opens a new one, and pinned apps are moved by dragging them. Windows are listed by their titles: Niri gives no picture of a window that isn't on screen.
+
+## Undo
+
+What you delete can be taken back for a few seconds: a bar at the bottom of the screen says what went, with **Undo**. It covers tasks (everywhere they show), the desktop's notes, notifications cleared in the right panel and apps removed from the dock; the Notes and Calendar windows have their own. Resting the pointer on the bar keeps it there. A task is only really deleted from your account once the bar is gone, so it comes back whole. A notification that comes back can be read, without its buttons.
+
 ## Other panels
 
 | Panel              | Opens with                   | What                                                                                                                                                                                                                                  |

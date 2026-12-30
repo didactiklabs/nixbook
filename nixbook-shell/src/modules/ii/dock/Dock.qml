@@ -43,7 +43,6 @@ Scope {
                 return root.pinned
                     || (Config.options?.dock.hoverToReveal && dockMouseArea.containsMouse)
                     || peekHandle.hovered
-                    || activeAppsArea.requestDockShow
                     || GlobalStates.dockPopupsOpen > 0
                     || workspaceEmpty
             }
@@ -253,7 +252,6 @@ Scope {
                                 id: activeAppsArea
                                 Layout.fillHeight: true
                                 Layout.topMargin: 0
-                                property bool requestDockShow: false
 
                                 property var activeUnpinned: {
                                     return TaskbarApps.apps.filter(
@@ -301,17 +299,10 @@ Scope {
                                             appToplevel: modelData
                                             Layout.fillHeight: true
                                             Layout.topMargin: 2
-                                            appListRoot: appListBridge
                                             topInset:    dockRow.padding + 8
                                             bottomInset: dockRow.padding + 8
                                         }
                                     }
-                                }
-
-                                QtObject {
-                                    id: appListBridge
-                                    property Item lastHoveredButton: null
-                                    property bool buttonHovered: false
                                 }
                             }
 

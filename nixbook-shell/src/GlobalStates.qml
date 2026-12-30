@@ -202,6 +202,9 @@ Singleton {
     // stays revealed while any is open, so the button that closes it stays
     // reachable (moving into the popup leaves the dock's hover area).
     property int dockPopupsOpen: 0
+    // A dock button's card came up (DockAppCard): the others go.
+    signal dockCardOpened(var card)
+    property real dockCardClosedAt: 0
     property bool desktopMenuOpen: false
     property var desktopMenuScreen: null
     property real desktopMenuX: 0

@@ -67,7 +67,7 @@ PanelWindow {
 
     function deleteNote() {
         root.closing = true
-        if (root.noteId) Notes.deleteNote(root.noteId)
+        if (root.noteId) Notes.deleteWithUndo(root.noteId)
         root.initialText = textArea.text // nothing left to save
         closeAnim.start()
     }
