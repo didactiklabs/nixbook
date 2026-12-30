@@ -158,6 +158,13 @@ Singleton {
                 property real dndUntil: 0
             }
 
+            property JsonObject calendar: JsonObject {
+                // The Calendar window's view (day, week, month, agenda) and
+                // its left side (the calendars).
+                property string view: "week"
+                property bool sidebar: true
+            }
+
             property JsonObject network: JsonObject {
                 // The radios airplane mode turned off (AirplaneMode), to turn
                 // back on.

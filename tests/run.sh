@@ -146,6 +146,9 @@ cmd_shell() {
   section "nixbook-shell side panel's Claude Code stream"
   bash nixbook-shell/tests/claude-stream.sh || failed=1
   bash nixbook-shell/tests/chat-blocks.sh || failed=1
+  section "nixbook-shell calendar layout and notes"
+  bash nixbook-shell/tests/calendar.sh || failed=1
+  bash nixbook-shell/tests/notes.sh || failed=1
   section "nixbook-shell config assistant's answers"
   bash nixbook-shell/tests/config-assistant.sh || failed=1
   section 'nixbook-shell "Find it" (find_anything, nixbook-desktop-mcp find)'

@@ -5,6 +5,7 @@ import qs.modules.common
 import qs.modules.common.functions
 import qs.modules.common.widgets
 import qs.modules.ii.tasks
+import "../../common/functions/note_blocks.js" as NoteBlocks
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -13,7 +14,9 @@ import Quickshell
 // The Notes window's content: the notes (search, pinned first) on the left,
 // the selected one's editor on the right, saved as you type; an emptied
 // note is dropped when you leave it. Deleting offers Undo for a few seconds.
-// Ctrl+N new note, Ctrl+F search, Ctrl+P pin. Narrow (tiled in a slim
+// Ctrl+N new note, Ctrl+F search, Ctrl+P pin, Ctrl+E read or edit (a note
+// with lists, headings… opens as it reads, its items to tick), Ctrl+B and
+// Ctrl+I bold and italic, Up/Down the other notes while reading. Narrow (tiled in a slim
 // column): the list, then the note full width with a back arrow.
 Rectangle {
     id: root
@@ -25,6 +28,11 @@ Rectangle {
     // A new note being written: saved (added) with its first character.
     property bool draft: false
     readonly property var selected: root.selectedId ? (Notes.list.find(n => n.id === root.selectedId) ?? null) : null
+    // The same, read now: when the list has just changed, `selected` may still
+    // hold the note as it was, and its older text went back in the editor.
+    function current() {
+        return root.selectedId ? (Notes.list.find(n => n.id === root.selectedId) ?? null) : null
+    }
     // Its pin and dates, a new object on every change (the note object
     // itself stays the same when edited, so bindings on it wouldn't update).
     readonly property var meta: {
@@ -35,6 +43,8 @@ Rectangle {
     readonly property bool narrow: root.width < 760
     // Narrow: the editor page instead of the list.
     property bool editorPage: false
+    // The note as it reads (NoteReader) instead of its text.
+    property bool reading: false
     property string query: ""
     readonly property var shown: {
         const q = root.query.trim().toLowerCase()
@@ -56,13 +66,29 @@ Rectangle {
         root.draft = false
         root.selectedId = noteId
         editor.load()
+        root.reading = NoteBlocks.formatted(editor.text)
         root.editorPage = true
+    }
+    function edit() {
+        root.reading = false
+        editor.focusText()
+    }
+    function read() {
+        root.flush()
+        root.reading = true
+        root.forceActiveFocus()
+    }
+    function step(delta) {
+        const at = root.shown.findIndex(n => n.id === root.selectedId)
+        const next = root.shown[at + delta]
+        if (next) root.select(next.id)
     }
 
     function newNote() {
         root.leave()
         root.selectedId = ""
         root.draft = true
+        root.reading = false
         editor.load()
         root.editorPage = true
         editor.focusText()
@@ -71,7 +97,7 @@ Rectangle {
     // Saves what is pending; drops the note being left if it is empty.
     function leave() {
         root.flush()
-        const note = root.selected
+        const note = root.current()
         if (note && note.content.trim() === "") Notes.deleteNote(note.id)
     }
 
@@ -86,7 +112,7 @@ Rectangle {
             if (text.trim() === "") return
             root.draft = false
             root.selectedId = Notes.addNote(text)
-        } else if (root.selected && text !== root.selected.content) {
+        } else if (root.selectedId && text !== (root.current()?.content ?? text)) {
             Notes.updateNote(root.selectedId, text)
         }
     }
@@ -126,11 +152,11 @@ Rectangle {
         return Translation.locale.toString(d, d.getFullYear() === now.getFullYear() ? "MMM d" : "MMM d, yyyy")
     }
     function titleOf(content) {
-        return content.split("\n").map(l => l.trim()).find(l => l !== "") ?? ""
+        return content.split("\n").map(NoteBlocks.plain).find(l => l !== "") ?? ""
     }
     function previewOf(content) {
         // List markers dropped: "- milk" reads "milk" between the dots.
-        const lines = content.split("\n").map(l => l.trim().replace(/^([-*•]|\[[ x]\])\s+/, "")).filter(l => l !== "")
+        const lines = content.split("\n").map(NoteBlocks.plain).filter(l => l !== "")
         return lines.slice(1).join(" · ")
     }
 
@@ -153,7 +179,7 @@ Rectangle {
         target: Notes
         function onListChanged() {
             if (root.draft || !root.selectedId) return
-            const note = root.selected
+            const note = root.current()
             if (!note) {
                 // Removed elsewhere: what is typed here becomes a new note.
                 if (saveTimer.running) {
@@ -170,14 +196,32 @@ Rectangle {
         }
     }
 
-    Keys.onPressed: event => {
-        if (!(event.modifiers & Qt.ControlModifier)) return
+    Keys.onPressed: event => root.shortcut(event)
+    // Also called first by the text field, which has uses of its own for some
+    // of them (Ctrl+E goes to the end of the line).
+    function shortcut(event) {
+        if (!(event.modifiers & Qt.ControlModifier)) {
+            if (!noteText.activeFocus && (event.key === Qt.Key_Up || event.key === Qt.Key_Down)) {
+                root.step(event.key === Qt.Key_Up ? -1 : 1)
+                event.accepted = true
+            }
+            return
+        }
         if (event.key === Qt.Key_N) {
             root.newNote()
             event.accepted = true
         } else if (event.key === Qt.Key_F) {
             if (root.narrow) root.editorPage = false
             searchField.forceActiveFocus()
+            event.accepted = true
+        } else if (event.key === Qt.Key_E && root.editing) {
+            root.reading ? root.edit() : root.read()
+            event.accepted = true
+        } else if (event.key === Qt.Key_B && root.editing && !root.reading) {
+            editor.wrap("**")
+            event.accepted = true
+        } else if (event.key === Qt.Key_I && root.editing && !root.reading) {
+            editor.wrap("*")
             event.accepted = true
         } else if (event.key === Qt.Key_P && root.meta) {
             Notes.setPinned(root.selectedId, !root.meta.pinned)
@@ -408,8 +452,34 @@ Rectangle {
             function load() {
                 saveTimer.stop()
                 const cursor = noteText.cursorPosition
-                noteText.text = root.selected?.content ?? ""
+                noteText.text = root.current()?.content ?? ""
                 noteText.cursorPosition = Math.min(cursor, noteText.length)
+            }
+            // Bold, italic… around the selection (or off it), or the cursor
+            // between the marks.
+            function wrap(mark) {
+                noteText.forceActiveFocus()
+                const a = noteText.selectionStart, b = noteText.selectionEnd, n = mark.length
+                const t = noteText.text
+                if (a >= n && t.slice(a - n, a) === mark && t.slice(b, b + n) === mark) {
+                    noteText.remove(b, b + n)
+                    noteText.remove(a - n, a)
+                    noteText.select(a - n, b - n)
+                    return
+                }
+                noteText.insert(b, mark)
+                noteText.insert(a, mark)
+                noteText.select(a + n, b + n)
+            }
+            // The lines selected as a list, a checklist or a heading.
+            function mark(marker) {
+                noteText.forceActiveFocus()
+                const cursor = noteText.cursorPosition
+                const m = NoteBlocks.marked(noteText.text, noteText.selectionStart, noteText.selectionEnd, marker)
+                const grown = m.text.length - (m.to - m.from)
+                noteText.remove(m.from, m.to)
+                noteText.insert(m.from, m.text)
+                noteText.cursorPosition = Math.max(m.from, Math.min(noteText.length, cursor + grown))
             }
             function focusText() {
                 noteText.forceActiveFocus()
@@ -448,6 +518,30 @@ Rectangle {
                                 : Translation.tr("Created %1").arg(root.when(n.createdAt))
                         }
                     }
+                    Row {
+                        visible: !root.reading && editor.width >= 560
+                        spacing: 2
+                        Repeater {
+                            model: [
+                                { icon: "format_bold", tip: Translation.tr("Bold (Ctrl+B)"), run: () => editor.wrap("**") },
+                                { icon: "format_italic", tip: Translation.tr("Italic (Ctrl+I)"), run: () => editor.wrap("*") },
+                                { icon: "title", tip: Translation.tr("Heading"), run: () => editor.mark("## ") },
+                                { icon: "format_list_bulleted", tip: Translation.tr("List"), run: () => editor.mark("- ") },
+                                { icon: "checklist", tip: Translation.tr("Checklist"), run: () => editor.mark("- [ ] ") },
+                            ]
+                            delegate: NoteButton {
+                                required property var modelData
+                                icon: modelData.icon
+                                tip: modelData.tip
+                                onClicked: modelData.run()
+                            }
+                        }
+                    }
+                    NoteButton {
+                        icon: root.reading ? "edit" : "visibility"
+                        tip: root.reading ? Translation.tr("Edit (Ctrl+E)") : Translation.tr("Read (Ctrl+E)")
+                        onClicked: root.reading ? root.edit() : root.read()
+                    }
                     NoteButton {
                         visible: root.selected !== null
                         icon: "push_pin"
@@ -467,8 +561,20 @@ Rectangle {
                     }
                 }
 
+                NoteReader {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: root.reading
+                    text: root.reading ? noteText.text : ""
+                    onEditRequested: root.edit()
+                    onTicked: line => {
+                        noteText.text = NoteBlocks.toggled(noteText.text, line)
+                        root.save()
+                    }
+                }
                 Flickable {
                     id: textFlick
+                    visible: !root.reading
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     contentWidth: width
@@ -496,6 +602,15 @@ Rectangle {
                         onTextChanged: if (activeFocus) saveTimer.restart()
                         onActiveFocusChanged: if (!activeFocus) root.flush()
                         selectByMouse: true
+                        Keys.onPressed: event => root.shortcut(event)
+                        // Enter goes on with a list, and ends it on an empty item.
+                        Keys.onReturnPressed: event => {
+                            const now = noteText.selectionStart === noteText.selectionEnd && event.modifiers === Qt.NoModifier
+                                ? NoteBlocks.enter(noteText.text, noteText.cursorPosition) : null
+                            if (now?.insert) noteText.insert(noteText.cursorPosition, now.insert)
+                            else if (now) noteText.remove(noteText.cursorPosition - now.remove, noteText.cursorPosition)
+                            else event.accepted = false
+                        }
 
                         // Links: a click opens one in the browser.
                         TextLinks {
@@ -511,6 +626,8 @@ Rectangle {
                     color: Appearance.colors.colSubtext
                     text: {
                         const t = noteText.text.trim()
+                        const ticks = NoteBlocks.progress(t)
+                        if (ticks.total > 0) return Translation.tr("%1 of %2 done").arg(ticks.done).arg(ticks.total)
                         const words = t ? t.split(/\s+/).length : 0
                         return Translation.tr("%1 words · %2 characters").arg(words).arg(noteText.length)
                     }

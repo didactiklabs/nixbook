@@ -34,6 +34,9 @@ Singleton {
     // color, calendarName, calendarId, account, readOnly, reminders (minutes
     // before) }.
     property var eventsByDay: ({})
+    // The same events, each once (an event over several days is in each of
+    // them above).
+    property var events: []
     // Loaded window: from the first day of the month before `anchor` to
     // the end of the second month after it.
     property var rangeStart: new Date(0)
@@ -175,7 +178,9 @@ Singleton {
                 if (text !== root._lastText) {
                     root._lastText = text
                     root.calendars = result.calendars ?? []
-                    root.eventsByDay = root._index(result.events ?? [])
+                    const items = (result.events ?? []).map(root._item)
+                    root.events = items
+                    root.eventsByDay = root._index(items)
                 }
                 root.error = result.error ?? ""
                 root.refreshed()
@@ -184,6 +189,38 @@ Singleton {
                 root._pending = false
                 Qt.callLater(root.refresh)
             }
+        }, "calendar")
+    }
+
+    // The events whose title, place, notes or calendar have every word of
+    // `text` (accents and case aside), from a year ago to a year ahead:
+    // then(events), only for the last search asked.
+    property int _searches: 0
+    function search(text, then) {
+        const plain = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+        const words = plain(text).split(/\s+/).filter(w => w !== "")
+        const asked = ++root._searches
+        if (words.length === 0) {
+            then([])
+            return
+        }
+        const now = new Date()
+        const day = delta => root.dayKey(new Date(now.getFullYear() + delta, now.getMonth(), now.getDate()))
+        Accounts.call(["calendar", "events", "--from", day(-1), "--to", day(1)], (ok, result) => {
+            if (asked !== root._searches) return
+            const found = (ok ? result?.events ?? [] : []).filter(e => {
+                const about = plain([e.summary, e.location, e.description, e.calendar].join(" "))
+                return words.every(w => about.includes(w))
+            }).map(root._item)
+            // What comes first, then what is past, the latest first; of a
+            // series, only its next occurrence and its last one.
+            const once = list => {
+                const seen = {}
+                return list.filter(e => !e.recurring || (!seen[e.id] && (seen[e.id] = true)))
+            }
+            const next = once(found.filter(e => e.end > now).sort((a, b) => a.start - b.start))
+            const past = once(found.filter(e => e.end <= now).sort((a, b) => b.start - a.start))
+            then(next.concat(past).slice(0, 200))
         }, "calendar")
     }
 
@@ -251,33 +288,39 @@ Singleton {
         return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(s)
     }
 
-    function _index(events) {
+    // An event of nixbook-accounts as the shell's calendars use it (see
+    // eventsByDay).
+    function _item(e) {
+        const allDay = !!e.allDay
+        const start = allDay ? root._day(e.start) : new Date(e.start)
+        let end = allDay ? root._day(e.end) : new Date(e.end)
+        if (allDay && end <= start) end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1)
+        return {
+            id: e.id,
+            occurrence: e.occurrence ?? "",
+            recurring: !!e.recurring,
+            summary: e.summary || Translation.tr("(No title)"),
+            description: e.description ?? "",
+            location: e.location ?? "",
+            // Opened with Qt.openUrlExternally: only web links, never
+            // file:// or other schemes a shared calendar could plant.
+            meetingUrl: /^https?:\/\//i.test(e.meetingUrl ?? "") ? e.meetingUrl : "",
+            start: start,
+            end: end,
+            allDay: allDay,
+            color: e.color || "",
+            calendarName: e.calendar ?? "",
+            calendarId: e.calendarId,
+            account: e.account,
+            readOnly: !!e.readOnly,
+            reminders: e.reminders ?? [],
+        }
+    }
+
+    function _index(items) {
         const byDay = {}
-        for (const e of events) {
-            const allDay = !!e.allDay
-            const start = allDay ? root._day(e.start) : new Date(e.start)
-            let end = allDay ? root._day(e.end) : new Date(e.end)
-            if (allDay && end <= start) end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1)
-            const item = {
-                id: e.id,
-                occurrence: e.occurrence ?? "",
-                recurring: !!e.recurring,
-                summary: e.summary || Translation.tr("(No title)"),
-                description: e.description ?? "",
-                location: e.location ?? "",
-                // Opened with Qt.openUrlExternally: only web links, never
-                // file:// or other schemes a shared calendar could plant.
-                meetingUrl: /^https?:\/\//i.test(e.meetingUrl ?? "") ? e.meetingUrl : "",
-                start: start,
-                end: end,
-                allDay: allDay,
-                color: e.color || "",
-                calendarName: e.calendar ?? "",
-                calendarId: e.calendarId,
-                account: e.account,
-                readOnly: !!e.readOnly,
-                reminders: e.reminders ?? [],
-            }
+        for (const item of items) {
+            const start = item.start, end = item.end
             // One entry per day the event touches (the end is exclusive).
             const day = new Date(start.getFullYear(), start.getMonth(), start.getDate())
             do {
