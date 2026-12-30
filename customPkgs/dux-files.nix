@@ -61,6 +61,13 @@ pkgs.buildGoModule {
     chmod -R u+w $dist
     rm -rf $dist/scripts $dist/tests $dist/.claude $dist/.qmlls.ini \
       $dist/translations/extract_translations.py
+
+    # The shell's colours not there yet (it writes them a few seconds after
+    # the session starts, dfiles comes first): keep watching for them. It
+    # turned to DankMaterialShell's old folder instead, for good, and showed
+    # colours left there months ago.
+    substituteInPlace $dist/Common/Theme.qml --replace-fail \
+      'if (!root.useLegacyDmsCache) {' 'if (false) {'
   '';
 
   # `make qtruntime`: the runtime embedded too. Not in preBuild, which the

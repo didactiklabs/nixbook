@@ -44,6 +44,9 @@ in
         ConditionUser = "!@system";
       };
       Service = {
+        # Where the shell puts its colours: dfiles watches the folder, which
+        # has to be there first.
+        ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p %C/dms";
         ExecStart = "${lib.getExe files} run --session --hidden --keep-running";
         Restart = "on-failure";
         RestartSec = 2;
