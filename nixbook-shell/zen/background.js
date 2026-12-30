@@ -239,7 +239,9 @@ async function handle(msg) {
         action: msg.action,
         value: msg.value,
         append: !!msg.append,
+        ask: msg.ask || "",
       });
+      if (r.confirm) return r;
       // A click that navigates: its page, once loaded.
       await sleep(400);
       await waitLoaded(tab.id, 10000);

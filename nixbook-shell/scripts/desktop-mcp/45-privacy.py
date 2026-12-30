@@ -327,8 +327,8 @@ def privacy_vocab():
     """{"ci": regex, "cs": regex, "keys": {normalized value: (kind, person,
     part, value)}, "phones": {last 9 digits: phone}}, built again when the
     contacts, accounts or settings change."""
-    key = tuple(os.path.getmtime(p) if os.path.exists(p) else 0 for p in privacy_files())
-    if _PRIVACY["key"] == key:
+    stamp = tuple(os.path.getmtime(p) if os.path.exists(p) else 0 for p in privacy_files())
+    if _PRIVACY["key"] == stamp:
         return _PRIVACY
     people, terms, handles = privacy_people()
     # Keys accents off (fold_chars), as the text is matched: Aurelien,
@@ -411,7 +411,7 @@ def privacy_vocab():
     _PRIVACY.update(learn=settings.get("learn", True) is True,
                     after=after if isinstance(after, int) and not isinstance(after, bool) and after >= 1 else PRIVACY_LEARN_AFTER,
                     ignored=set(learn.get("ignored") or []) if isinstance(learn, dict) else set())
-    _PRIVACY.update(key=key, ci=re.compile(bound(trie_regex(ci)).pattern, re.I), cs=bound(trie_regex(cs)),
+    _PRIVACY.update(key=stamp, words=None, ci=re.compile(bound(trie_regex(ci)).pattern, re.I), cs=bound(trie_regex(cs)),
                     loose=re.compile(bound(trie_regex(loose)).pattern, re.I),
                     handle=re.compile(rf"(?<![\w.]){trie_regex(handle)}(?![\w@])" if handle else r"(?!)", re.I),
                     titled=re.compile(PRIVACY_TITLE + rf"(?P<last>(?i:{trie_regex(lasts)}))(?![\w@])" if lasts else r"(?!)"),
@@ -548,8 +548,11 @@ class LockedJson:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         self.lockfd = os.open(path + ".lock", os.O_WRONLY | os.O_CREAT, 0o600)
         fcntl.flock(self.lockfd, fcntl.LOCK_EX)
-        data = read_json(path)
-        self.data = data if isinstance(data, dict) else {}
+        try:
+            self.data = load_state(path) or {}
+        except OSError:
+            os.close(self.lockfd)
+            raise
         for k in self.keys:
             self.data.setdefault(k, {})
         self.changed = False
@@ -616,7 +619,9 @@ def privacy_vocab_words():
     """The folded words of every name the mask knows (contacts, learned
     ones, the user's): never given as a pseudonym."""
     vocab = privacy_vocab()
-    out = set()
+    if vocab.get("words") is not None:  # kept until the vocabulary is built again
+        return vocab["words"]
+    out = vocab["words"] = set()
     for spec in vocab["keys"].values():
         for v in spec[3:5]:
             if isinstance(v, str):
@@ -727,6 +732,9 @@ class PrivacyMap(LockedJson):
         mapped back to the real ones (tokens). None when the pools are spent."""
         p = self.data["pseudo"].get(ident)
         if not p:
+            # Every first name given already: nothing to look for.
+            if len(self.data["pseudo"]) >= len(PSEUDO_FIRST):
+                return None
             taken = {fold(w) for q in self.data["pseudo"].values() for w in (q.get("first"), q.get("last")) if w}
             vocab_words = privacy_vocab_words()
             p = {"first": privacy_pseudo_free(taken, PSEUDO_FIRST, vocab_words)}
@@ -986,8 +994,13 @@ def mask_images(obj, paper=False):
         with open(path, "rb") as f:
             data = base64.b64encode(f.read()).decode()
     except (ToolError, ValueError, OSError) as e:
-        log(f"privacy: an image left as it is: {e}")
-        return obj
+        log(f"privacy: an image withheld: {e}")
+        why = "(a picture withheld: the private details in it couldn't be looked for)"
+        if inner is obj:
+            return {"type": "text", "text": why}
+        # Read's own shape for a text file.
+        return {"type": "text", "file": {"filePath": inner.get("filePath", ""), "content": why,
+                                         "numLines": 1, "startLine": 1, "totalLines": 1}}
     finally:
         with contextlib.suppress(OSError):
             os.unlink(path)

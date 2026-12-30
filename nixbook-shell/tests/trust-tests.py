@@ -83,6 +83,42 @@ for name in ("paperless__document_email", "paperless__share_link_create", "paper
     if "approval" in a:
         send({"approvalAnswer": a["approval"]["id"], "allow": False})
     t.join(10)
+# 11. desktop tools that don't ask the user themselves: asked here; an
+# extra "read" action doesn't hide what a tool does
+for name, args in (("desktop__calendar", {"action": "delete", "id": "e1"}), ("desktop__contacts", {"action": "delete", "id": "c1"}),
+                   ("desktop__tasks", {"action": "delete_list", "list": "l1"}), ("desktop__mail_edit", {"action": "delete_draft", "id": "d1"}),
+                   ("desktop__shell_ipc", {"target": "notificationHistory", "function": "clear"}),
+                   ("seerr__decline_request", {"id": 4, "action": "list"}), ("acme__delete_file", {"id": 1, "action": "read"})):
+    r = []; t = threading.Thread(target=post, args=("mcp__" + name, args, r)); t.start()
+    a = lines.get(timeout=5); check(name + " asked", list(a.keys()), ["approval"])
+    if "approval" in a:
+        send({"approvalAnswer": a["approval"]["id"], "allow": False})
+    t.join(10)
+check("run_steps isn't a read by an action it hasn't", call("mcp__desktop__run_steps", {"steps": [], "action": "list"}), {})
+check("told", list(lines.get(timeout=5).keys()), ["told"])
 p.kill()
+# 12. the functions themselves
+os.environ.update({k: env[k] for k in ("XDG_STATE_HOME", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "HOME")})
+import importlib.machinery, importlib.util, zipfile
+loader = importlib.machinery.SourceFileLoader("dm", dm)
+m = importlib.util.module_from_spec(importlib.util.spec_from_loader("dm", loader)); loader.exec_module(m)
+for args, want in (({"target": " discord", "action": "press", "name": "Message"}, True),
+                   ({"target": "discord", "action": "press", "value": "Enter+", "name": "Message"}, True),
+                   ({"target": "discord", "action": "press", "value": "Shift+Enter", "name": "Message"}, False),
+                   ({"target": "zen", "action": "press", "value": "Enter", "name": "Search"}, False)):
+    check(f"page_act risky {args}", m.page_act_risky(args), want)
+state = home + "/state/nixbook-shell/desktop-memory.json"
+os.makedirs(os.path.dirname(state), exist_ok=True)
+open(state, "w").write('{"notes": [{"id": "n1"')
+with m.Memory() as mem:
+    check("a damaged memory starts empty", mem.data["notes"], [])
+check("and is kept aside", len([f for f in os.listdir(os.path.dirname(state)) if ".corrupt-" in f]), 1)
+m.privacy_vocab(); key = m._PRIVACY["key"]
+check("the vocabulary keeps the files' stamps", isinstance(key, tuple), True)
+check("and its words", m.privacy_vocab_words() is m.privacy_vocab_words(), True)
+doc = home + "/big.docx"
+with zipfile.ZipFile(doc, "w", zipfile.ZIP_DEFLATED) as z:
+    z.writestr("word/document.xml", "<w:p>" + "a" * (m.DOC_XML_MAX * 3) + "</w:p>")
+check("a small file unpacking to a lot is cut", len(m.doc_zip_text(doc, "docx")) <= m.DOC_XML_MAX, True)
 shutil.rmtree(home, ignore_errors=True)
 sys.exit(1 if failed else 0)

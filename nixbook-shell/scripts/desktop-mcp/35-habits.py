@@ -707,17 +707,21 @@ def habits_watch(cfg):
     signal.signal(signal.SIGTERM, on_term)
     signal.signal(signal.SIGINT, on_term)
     threading.Thread(target=stream, daemon=True).start()
-    if music_on(cfg):
-        threading.Thread(target=players, daemon=True).start()
+    listening = False
     last_flush = time.time()
     last_jobs, last_hour, compacted = 0.0, None, None
     while not stop.is_set():
+        if music_on(cfg) and not listening:
+            listening = True
+            threading.Thread(target=players, daemon=True).start()
         try:
             ev = events.get(timeout=HABIT_WAKE)
         except queue.Empty:
             ev = None
         now = time.time()
-        if isinstance(ev, tuple):
+        if isinstance(ev, tuple) and not music_on(cfg):
+            music.close(now)  # turned off: not recorded
+        elif isinstance(ev, tuple):
             if ev[1].strip():
                 rec.pending += music.line(ev[1], now)
             else:
@@ -738,6 +742,11 @@ def habits_watch(cfg):
             hour = time.localtime(now).tm_hour
             if now - last_jobs >= HABIT_JOBS_EVERY or hour != last_hour:
                 last_jobs, last_hour = now, hour
+                # The user's switches (Settings > Memory) as they are now; the
+                # recorder and the music tracker read this same dict.
+                fresh = load_config()
+                cfg.clear()
+                cfg.update(fresh)
                 today = time.strftime("%Y-%m-%d", time.localtime(now))
                 if compacted != today:
                     compacted = today

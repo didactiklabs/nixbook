@@ -91,10 +91,15 @@ def page_act_risky(args):
         return False
     if RISKY_TARGET.search(str(args.get("name") or "")):
         return True
-    key = str(args.get("value") or "Enter")
-    return bool(CHAT_TARGETS.match(str(args.get("target") or ""))) and (
-        action == "submit" or (action == "press" and re.search(r"(^|\+)\s*(enter|return)$", key, re.I) is not None
-                               and not re.search(r"shift", key, re.I)))
+    # The app and the key as the bridge reads them (" discord", "Enter+").
+    try:
+        app = page_target(args)[0]
+    except ToolError:
+        app = str(args.get("target") or "").strip().lower()
+    raw = str(args.get("value") or "Enter")
+    keys = [k.lower() for k in re.split(r"\s*\+\s*", raw) if k.strip()]
+    enter = "\n" in raw or "\r" in raw or not keys or (keys[-1].strip() in ("enter", "return") and "shift" not in keys)
+    return bool(CHAT_TARGETS.match(app)) and (action == "submit" or (action == "press" and enter))
 
 
 ASK_TIMEOUT = 120
@@ -143,6 +148,9 @@ TRUST_READ_ACTIONS = {"list", "lists", "upcoming", "get", "search", "find", "sho
 TRUST_READ_NAME = re.compile(r"^(list|get|search|find|show|status|read|query|fetch|lookup|describe|info|check|count|"
                              r"recall|view|browse|whoami|upcoming|current|now)(_|$)|_(list|get|search|find|status|info|"
                              r"details?|show|read|lookup)$|^(item|details|sessions|trending)$", re.I)
+# Another server's tool named for acting: never a read by its arguments.
+TRUST_ACTS_NAME = re.compile(r"(^|_)(create|add|update|edit|set|request|approve|accept|play|start|stop|run|upload|"
+                             r"import|move|rename|write|post|save|mark|assign|book)(_|$)", re.I)
 # Those whose name doesn't say so (paperless-mcp's).
 TRUST_READ_TOOLS = {"document_history", "document_metadata", "document_root", "document_page_image",
                     "document_share_links", "document_selection_data", "document_next_asn", "document_chat",
@@ -228,8 +236,16 @@ def trust_reads(tool, args, desktop):
     args = args if isinstance(args, dict) else {}
     if desktop and (TOOLS.get(tool) or {}).get("read_only"):
         return True
+    # Its `action`, where it has one: an extra action:"read" on a tool that
+    # ignores it (cancel_request) isn't what it does. For the page and
+    # window ones it is a gesture ("check" ticks a box).
     if str(args.get("action") or "").lower() in TRUST_READ_ACTIONS:
-        return True
+        if desktop:
+            props = ((TOOLS.get(tool) or {}).get("spec") or {}).get("inputSchema", {}).get("properties") or {}
+            if "action" in props and tool not in ("page_act", "ui_act", "browser_act"):
+                return True
+        elif not TRUST_RISKY_TOOL.search(tool) and not TRUST_ACTS_NAME.search(tool):
+            return True
     return not desktop and (tool in TRUST_READ_TOOLS or bool(TRUST_READ_NAME.search(tool)))
 
 
@@ -251,6 +267,16 @@ def trust_risky(tool, args):
     if tool in ("ui_act", "click", "notification_action"):
         return bool(RISKY_TARGET.search(" ".join(str(v) for v in args.values() if isinstance(v, str))))
     return False
+
+
+# The desktop tools that ask the user themselves (ask_user_yes, with what
+# they are about to do) before what speaks, pays or deletes.
+TRUST_ASKS_ITSELF = {"discord", "slack", "page_act", "browser_act", "ui_act", "mail_edit", "budget_edit", "anki",
+                     "youtube_music", "youtube_music_player", "sound"}
+
+
+def asks_itself(tool, args):
+    return tool in TRUST_ASKS_ITSELF and not (tool == "mail_edit" and (args or {}).get("action") == "delete_draft")
 
 
 def never_promote(cls):
@@ -434,9 +460,9 @@ def trust_gate(event, send):
     risky = trust_risky(tool, args)
     info = trust_check(cls, risky)
     level = info["level"]
-    # The desktop tools ask the user themselves before what speaks, pays or
+    # Some desktop tools ask the user themselves before what speaks, pays or
     # deletes (a notification): not twice.
-    if desktop and level == "ask" and not info["userSet"] and (risky or never_promote(cls)):
+    if desktop and asks_itself(tool, args) and level == "ask" and not info["userSet"] and (risky or never_promote(cls)):
         return None
     shown = unmask_obj(args) if privacy_on() else args
     session = str(event.get("session_id") or "")
@@ -1030,20 +1056,32 @@ def page_act_one(ctx, args, step, changes=True):
     if isinstance(value, str):
         ctx.guard.check_text(value)
     ctx.guard.check_rate()
-    if page_act_risky(args):
+
+    def ask(name):
         target = str(args.get("target") or "zen")
-        action, name = as_str(args, 'action', max_len=20), as_str(args, 'name', max_len=200)
+        action = as_str(args, 'action', max_len=20)
         site, where = page_site(ctx, args)
         ask_user_yes(ctx, f"Let the agent {action} \u201c{name}\u201d "
                      f"in {'Zen' if page_target(args)[0] == 'zen' else APP_LABELS.get(page_target(args)[0], target)}?",
                      "It acts in your name (it may send, pay or delete).",
                      key=site and f"page:{site}:{action}:{' '.join(name.lower().split())}",
                      label=f"{action.capitalize()} \u201c{name}\u201d on {where}")
+    asked = page_act_risky(args)
+    if asked:
+        ask(as_str(args, "name", max_len=200))
     ref = args.get("ref")
-    app, r = page_call(ctx, args, "act", ref=as_int(args, "ref") if ref is not None else None,
-                       name=as_str(args, "name", max_len=200),
-                       action=as_str(args, "action", max_len=20), value=value if isinstance(value, str) else None,
-                       append=bool(args.get("append")))
+
+    def act(confirmed):
+        return page_call(ctx, args, "act", ref=as_int(args, "ref") if ref is not None else None,
+                         name=as_str(args, "name", max_len=200),
+                         action=as_str(args, "action", max_len=20), value=value if isinstance(value, str) else None,
+                         append=bool(args.get("append")), ask=None if confirmed else RISKY_TARGET.pattern)
+    app, r = act(asked)
+    # The name given may be a part of the element's ("account" for "Delete
+    # account"): the page says its whole name before acting on such a one.
+    if r.get("confirm"):
+        ask(clean_text(r["confirm"], 200))
+        app, r = act(True)
     el = r.get("element")
     after = (f"{el['role']} {el.get('name')!r}" + (f" = {el['value']!r}" if "value" in el else "")
              + ("" if el.get("checked") is None else (" (checked)" if el["checked"] else " (unchecked)"))) if el \

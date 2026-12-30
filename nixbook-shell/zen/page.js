@@ -333,6 +333,12 @@ function nixbookPage(op, o) {
         error:
           "refused: password fields are off limits; ask the user to do this step",
       };
+    // What sends, pays or deletes, by its own name (the one given may be a
+    // part of it): said back, nothing done, until the user agreed.
+    if (o.ask && ["click", "submit", "press"].includes(o.action)) {
+      const whole = label(el);
+      if (new RegExp(o.ask, "i").test(whole)) return { confirm: whole, ref };
+    }
     const fire = (target) => {
       target.scrollIntoView({ block: "center", inline: "center" });
       try {

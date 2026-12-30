@@ -503,6 +503,12 @@ def t_ui_act(ctx, args):
     if role == "terminal":
         raise ToolError("refused: terminals are off limits; ask the user to do this step")
     ctx.guard.check_rate()
+    if action not in ("focus", "set_text") and RISKY_TARGET.search(name or ""):
+        app = str(w.get("app_id") or "the app")
+        ask_user_yes(ctx, f"Let the agent {action} \u201c{short(name, 80)}\u201d in {app}?",
+                     "It acts in your name (it may send, pay or delete).",
+                     key=f"ui:{class_part(app, 60)}:{action}:{' '.join(name.lower().split())}",
+                     label=f"{action.capitalize()} \u201c{short(name, 80)}\u201d in {app}")
     if action == "focus":
         if node.get_component_iface() is None or not Atspi.Component.grab_focus(node):
             raise ToolError("that element can't take the focus")

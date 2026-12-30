@@ -196,6 +196,22 @@ check(
   [0, 0],
 );
 
+// What sends or deletes says its whole name before it is done, whatever
+// part of it was given.
+elements.push(new El("button", "Delete account"));
+read();
+const ask = "\\b(delete|send)\\b";
+a = page("act", { name: "account", action: "click", ask });
+check(
+  "a part of a risky name: said back, not done",
+  [a.confirm, a.done],
+  ["Delete account", undefined],
+);
+a = page("act", { name: "account", action: "click" });
+check("agreed: done", a.done, "click");
+a = page("act", { name: "Undo", action: "click", ask });
+check("a harmless one: done at once", a.done, "click");
+
 // Password fields stay refused, whichever way they are named.
 elements.push(new El("input", "Password", { type: "password" }));
 contains(
