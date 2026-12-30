@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -35,6 +37,7 @@ func cmdEnv(dir string, limit time.Duration, stdin string, env []string, name st
 	}
 	var out, errb bytes.Buffer
 	c.Stdout, c.Stderr = &out, &errb
+	endsWhole(c)
 	err := c.Run()
 	if ctx.Err() == context.DeadlineExceeded {
 		return out.String(), errorf("%s: timed out after %s", name, limit)
@@ -47,6 +50,25 @@ func cmdEnv(dir string, limit time.Duration, stdin string, env []string, name st
 		return out.String(), errorf("%s %s: %v: %s", name, strings.Join(args[:min(len(args), 2)], " "), err, tail(msg, 1500))
 	}
 	return out.String(), nil
+}
+
+// endsWhole: past its limit, a command is ended with everything it started
+// (a hung test under devenv's shell), which would hold its output open and
+// be waited for. Not a process group of its own: stop ends this one's.
+func endsWhole(c *exec.Cmd) {
+	c.Cancel = func() error {
+		killTree(c.Process.Pid)
+		return nil
+	}
+	c.WaitDelay = 10 * time.Second
+}
+
+func killTree(pid int) {
+	kids, _ := os.ReadFile(fmt.Sprintf("/proc/%d/task/%d/children", pid, pid))
+	syscall.Kill(pid, syscall.SIGKILL)
+	for _, kid := range strings.Fields(string(kids)) {
+		killTree(atoi(kid))
+	}
 }
 
 func git(dir string, args ...string) (string, error) {

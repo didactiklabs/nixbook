@@ -118,7 +118,7 @@ func watch(cfg Config, id string) (map[string]any, error) {
 		// Failed: never merged later behind the user's back (a re-run passing).
 		gh("pr", "merge", fmt.Sprint(r.PR), "--repo", repo, "--disable-auto")
 	}
-	if why := autoMergeWhy(cfg, r.Files, r.Feature); r.CI == "pass" && why != "" {
+	if why := autoMergeWhy(cfg, r.Files, r.Feature || r.Unsure); r.CI == "pass" && why != "" {
 		if err := merge(cfg, r); err == nil {
 			logEvent("merged", fmt.Sprintf("Merged #%d on its own (%s)", r.PR, why))
 			notify("Merged on its own: "+r.Title, "Its checks passed; "+why+". Update the system to get it.", "low")
@@ -171,7 +171,11 @@ func retryCI(cfg Config, r Run, logs string) (Run, error) {
 	if err != nil {
 		return r, err
 	}
-	defer unlock()
+	defer func() {
+		unlock()
+		// What was queued meanwhile found the lock taken.
+		startQueued(cfg)
+	}()
 	repo := repoDir()
 	if _, err := gitNet(repo, "fetch", "origin", "main", r.Branch); err != nil {
 		return r, err
@@ -205,7 +209,8 @@ func retryCI(cfg Config, r Run, logs string) (Run, error) {
 	if why := checkDiff(changes, lim); len(why) > 0 {
 		return r, errorf("%s", strings.Join(why, "; "))
 	}
-	if res := check(repo, base, changes, filepath.Join(dataDir(), "runs", r.ID)); !res.ok {
+	res := check(repo, base, changes, filepath.Join(dataDir(), "runs", r.ID))
+	if !res.ok {
 		return r, errorf("its checks: %s", firstLine(res.feedback))
 	}
 	var it Item
@@ -221,10 +226,21 @@ func retryCI(cfg Config, r Run, logs string) (Run, error) {
 	if _, err := cmd(repo, 10*time.Minute, msg, "git", unsigned("commit", "--quiet", "-F", "-")...); err != nil {
 		return r, err
 	}
+	// The change is another one: what let the first merge on its own may not
+	// hold for it (it touches what agents may do now).
+	auto := autoMergeWhy(cfg, changes, r.Feature || res.unsure) != ""
+	if r.AutoMerge && !auto {
+		if _, err := gh("pr", "merge", fmt.Sprint(r.PR), "--repo", ghRepo(cfg.Repo), "--disable-auto"); err != nil {
+			return r, errorf("its auto-merge couldn't be turned off: %v", err)
+		}
+	}
 	if _, err := gitNet(repo, "push", "--force", "origin", "HEAD:refs/heads/"+r.Branch); err != nil {
 		return r, err
 	}
-	return editRun(r.ID, func(x *Run) { x.Files, x.Title, x.CI = changes, firstLine(msg), "pending" })
+	return editRun(r.ID, func(x *Run) {
+		x.Files, x.Title, x.CI = changes, firstLine(msg), "pending"
+		x.Sensitive, x.Unsure, x.AutoMerge = anySensitive(changes), res.unsure, auto
+	})
 }
 
 // merge: a rebase merge, as every PR of nixbook, with the token.
@@ -283,10 +299,6 @@ func drop(cfg Config, r Run) (map[string]any, error) {
 
 type checkRun struct{ Name, Status, Conclusion string }
 
-// notChecks: jobs that test nothing of a change (build.yaml's upload to the
-// binary cache): their failure is never a regression.
-var notChecks = []string{"push-cache"}
-
 // checkRuns: the check runs on a commit, false while there are none.
 func checkRuns(repo, sha string) ([]checkRun, bool) {
 	var runs []checkRun
@@ -298,11 +310,12 @@ func checkRuns(repo, sha string) ([]checkRun, bool) {
 }
 
 // failedChecks: the names of the failed ones (cancelled: superseded by a
-// newer push, not failed).
-func failedChecks(runs []checkRun) []string {
+// newer push, not failed), but those the user has ignored (ciIgnoreJobs: the
+// upload to the binary cache tests nothing of a change).
+func failedChecks(cfg Config, runs []checkRun) []string {
 	var failed []string
 	for _, c := range runs {
-		if (c.Conclusion == "failure" || c.Conclusion == "timed_out") && !slices.Contains(notChecks, c.Name) {
+		if (c.Conclusion == "failure" || c.Conclusion == "timed_out") && !slices.Contains(cfg.CIIgnoreJobs, c.Name) {
 			failed = append(failed, c.Name)
 		}
 	}
@@ -326,7 +339,7 @@ func watchMain(cfg Config, id string) (map[string]any, error) {
 		if slices.ContainsFunc(runs, func(c checkRun) bool { return c.Status != "completed" }) {
 			continue
 		}
-		if failed := failedChecks(runs); len(failed) > 0 {
+		if failed := failedChecks(cfg, runs); len(failed) > 0 {
 			editRun(id, func(x *Run) { x.MainCI, x.Stage = "fail", "done" })
 			// Failing on the commit before it too: not this change's doing
 			// (#3137 was blamed for the cache upload, broken since the day
@@ -335,7 +348,7 @@ func watchMain(cfg Config, id string) (map[string]any, error) {
 			if err := ghJSON(&parent, "api", fmt.Sprintf("repos/%s/commits/%s", repo, r.Merged),
 				"--jq", ".parents[0].sha | tojson"); err == nil && parent != "" {
 				if before, ok := checkRuns(repo, parent); ok {
-					was := failedChecks(before)
+					was := failedChecks(cfg, before)
 					if !slices.ContainsFunc(failed, func(n string) bool { return !slices.Contains(was, n) }) {
 						logEvent("done", fmt.Sprintf("Main's checks fail after #%d, as they did before it (%s): not its doing",
 							r.PR, strings.Join(failed, ", ")))

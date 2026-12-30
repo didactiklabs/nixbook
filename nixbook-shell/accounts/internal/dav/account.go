@@ -116,8 +116,10 @@ func asError(a registry.Account, err error) error {
 		return nil
 	}
 	// The library says the status in its error ("HTTP 401 Unauthorized").
-	if msg := err.Error(); strings.Contains(msg, "401 Unauthorized") || strings.Contains(msg, "403 Forbidden") {
+	if msg := err.Error(); strings.Contains(msg, "401 Unauthorized") {
 		return refused(a)
+	} else if strings.Contains(msg, "403 Forbidden") {
+		return core.Errorf("%s doesn't allow that (read-only for you, perhaps)", a.Name)
 	}
 	var urlErr *url.Error
 	if errors.As(err, &urlErr) {

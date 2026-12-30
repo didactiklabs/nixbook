@@ -363,6 +363,18 @@ func (g *googleCalendar) Apply(sec *calendar.Section, op obj) (any, error) {
 		return obj{"deleted": e.ID, "summary": e.Summary}, nil
 	case "update":
 		b := body(fields, len(e.Recurrence) > 0)
+		if fields.HasTime && fields.AllDay != e.AllDay {
+			// A PATCH merges what is given: the other form emptied, or
+			// Google finds an event with both.
+			for _, k := range []string{"start", "end"} {
+				t, _ := b[k].(obj)
+				if fields.AllDay {
+					t["dateTime"], t["timeZone"] = nil, nil
+				} else {
+					t["date"] = nil
+				}
+			}
+		}
 		to := str(op, "calendar")
 		if len(b) == 0 && (to == "" || to == e.CalendarID) {
 			return nil, core.Errorf("nothing to change: give the fields to set")

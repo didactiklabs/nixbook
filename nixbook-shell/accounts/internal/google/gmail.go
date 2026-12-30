@@ -248,15 +248,22 @@ func (m *Mailbox) labelID(name string, create bool) (string, error) {
 	if want == "" {
 		return "", core.Errorf("a label needs a name")
 	}
+	// The user's own labels first: one may be called "Personal" or
+	// "Updates", as Gmail's tabs are here.
+	labels, err := m.Labels()
+	if err != nil {
+		return "", err
+	}
+	for _, l := range labels {
+		if _, system := systemLabels[l.ID]; !system && strings.EqualFold(l.Name, want) {
+			return l.ID, nil
+		}
+	}
 	norm := strings.ToLower(strings.TrimPrefix(strings.TrimPrefix(strings.ToLower(want), "category "), "category_"))
 	for id, n := range systemLabels {
 		if strings.EqualFold(id, want) || strings.ToLower(n) == norm || strings.ToLower(strings.TrimPrefix(id, "CATEGORY_")) == norm {
 			return id, nil
 		}
-	}
-	labels, err := m.Labels()
-	if err != nil {
-		return "", err
 	}
 	for _, l := range labels {
 		if l.ID == want || strings.EqualFold(l.Name, want) {

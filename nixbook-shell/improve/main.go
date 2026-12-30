@@ -317,8 +317,7 @@ func status() (any, error) {
 
 // guardCmd checks BASE..HEAD of the repository in the working directory as
 // run() checks a change before pushing it: a fix's limits, a feature's with
-// --feature (CI passes it for agent/feature- branches). A branch of reverts
-// this program made is only checked for its paths.
+// --feature (CI passes it for agent/feature- branches).
 func guardCmd(args []string) (any, error) {
 	files, err := flag(&args, "--max-files")
 	if err != nil {
@@ -344,11 +343,11 @@ func guardCmd(args []string) (any, error) {
 		head = args[1]
 	}
 	rng := base + "..." + head
-	num, err := git(".", "diff", "--numstat", "--no-renames", rng)
+	num, err := git(".", "diff", "-z", "--numstat", "--no-renames", rng)
 	if err != nil {
 		return nil, err
 	}
-	names, err := git(".", "diff", "--name-status", "--no-renames", rng)
+	names, err := git(".", "diff", "-z", "--name-status", "--no-renames", rng)
 	if err != nil {
 		return nil, err
 	}
@@ -357,33 +356,15 @@ func guardCmd(args []string) (any, error) {
 		return nil, err
 	}
 	var why []string
-	reverts := 0
-	var msgs []string
 	for _, msg := range strings.Split(log, "\x00") {
-		if msg = strings.TrimSpace(msg); msg != "" {
-			msgs = append(msgs, msg)
+		if msg = strings.TrimSpace(msg); msg == "" {
+			continue
 		}
-	}
-	for _, msg := range msgs {
-		var bad []string
-		if revertTitleRe.MatchString(msg) {
-			// A revert this program made: its trailer only.
-			reverts++
-			if !anyTrailerRe.MatchString(msg) {
-				bad = []string{"no Agent-Fix: or Agent-Feature: trailer"}
-			}
-		} else {
-			bad = checkMessage(msg, feature)
-		}
-		for _, b := range bad {
+		for _, b := range checkMessage(msg, feature) {
 			why = append(why, fmt.Sprintf("commit %q: %s", firstLine(msg), b))
 		}
 	}
-	if changes := parseDiff(num, names); len(msgs) > 0 && reverts == len(msgs) {
-		why = append(checkReverts(changes), why...)
-	} else {
-		why = append(checkDiff(changes, lim), why...)
-	}
+	why = append(checkDiff(parseDiff(num, names), lim), why...)
 	if len(why) > 0 {
 		emit(map[string]any{"ok": false, "why": why})
 		os.Exit(1)

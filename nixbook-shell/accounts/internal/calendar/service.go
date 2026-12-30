@@ -510,8 +510,15 @@ func apply(c *Cache, op map[string]any) (any, error) {
 		// The whole series changed from one of its occurrences ("all"): its
 		// times move as that occurrence's did.
 		if all, _ := op["all"].(bool); all {
-			if err := seriesTimes(e, op); err != nil {
+			if err := seriesTimes(c, e, op); err != nil {
 				return nil, err
+			}
+		}
+		// It goes on repeating in its own zone. ("UTC" is what a series made
+		// here was given before 2026-12-30, by mistake: this computer's.)
+		if tz, _ := op["timeZone"].(string); tz == "" && op["start"] != nil && e.TimeZone != "UTC" {
+			if _, ok := zone(e.TimeZone); ok && e.TimeZone != "" {
+				op["timeZone"] = e.TimeZone
 			}
 		}
 		if cal, ok := calendarOf(c, e.CalendarID); ok && cal.ReadOnly {
@@ -555,8 +562,9 @@ func apply(c *Cache, op map[string]any) (any, error) {
 }
 
 // seriesTimes turns an occurrence's new start and end (op's, with its
-// original start in "occurrence") into the series' own: shifted alike.
-func seriesTimes(series Event, op map[string]any) error {
+// original start in "occurrence") into the series' own: moved alike. The
+// times left as that occurrence has them aren't a change of the series'.
+func seriesTimes(c *Cache, series Event, op map[string]any) error {
 	occ, _ := op["occurrence"].(string)
 	delete(op, "occurrence")
 	delete(op, "all")
@@ -573,39 +581,56 @@ func seriesTimes(series Event, op map[string]any) error {
 	if err != nil {
 		return err
 	}
-	first, _, ok := span(series)
+	first, last, ok := span(series)
 	if !ok {
 		return core.Errorf("the series' start can't be read")
+	}
+	wasEnd := EndOf(was, first, last, series.AllDay)
+	// One moved on its own before: it is from there that it moves now.
+	for _, o := range c.Events {
+		if o.RecurringID == series.ID && !o.Cancelled && sameStart(o.OriginalStart, was, series.AllDay) {
+			if s, e, ok := span(o); ok {
+				was, wasEnd = s, e
+			}
+		}
 	}
 	allDay, given := op["allDay"].(bool)
 	if !given {
 		allDay = nowDate
 	}
+	was, now = was.In(time.Local), now.In(time.Local)
+	until := EndOf(now, was, wasEnd, allDay && series.AllDay)
+	if end != "" {
+		if until, _, err = InputTime(end); err != nil {
+			return err
+		}
+		if allDay {
+			until = until.AddDate(0, 0, 1) // given as the last day
+		}
+	}
+	minute := func(t time.Time) string { return t.In(time.Local).Format("2006-01-02T15:04") }
+	if allDay == series.AllDay && minute(now) == minute(was) && minute(until) == minute(wasEnd) {
+		delete(op, "start")
+		delete(op, "end")
+		delete(op, "allDay")
+		return nil
+	}
+	newFirst := Moved(first, was, now, allDay || series.AllDay, time.Local)
+	if !allDay && series.AllDay {
+		// An all-day series given hours: its first day at that time.
+		newFirst = time.Date(newFirst.Year(), newFirst.Month(), newFirst.Day(), now.Hour(), now.Minute(), 0, 0, time.Local)
+	}
 	layout := "2006-01-02T15:04"
 	if allDay {
 		layout = "2006-01-02"
 	}
-	shift := now.Sub(was)
-	if allDay || series.AllDay {
-		// Whole days.
-		shift = time.Duration(int(now.Sub(time.Date(was.Year(), was.Month(), was.Day(), 0, 0, 0, 0, time.Local)).Hours()/24)) * 24 * time.Hour
-	}
-	newFirst := first.Add(shift)
-	if !allDay && series.AllDay {
-		// An all-day series given hours: its first day at that time.
-		newFirst = time.Date(first.Year(), first.Month(), first.Day(), now.Hour(), now.Minute(), 0, 0, time.Local)
-	}
-	op["start"] = newFirst.In(time.Local).Format(layout)
+	op["start"] = newFirst.Format(layout)
 	if end != "" {
-		e, _, err := InputTime(end)
-		if err != nil {
-			return err
-		}
-		length := e.Sub(now)
+		newLast := EndOf(newFirst, now, until, allDay)
 		if allDay {
-			length = e.Sub(time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local))
+			newLast = newLast.AddDate(0, 0, -1)
 		}
-		op["end"] = newFirst.Add(length).In(time.Local).Format(layout)
+		op["end"] = newLast.In(time.Local).Format(layout)
 	}
 	return nil
 }

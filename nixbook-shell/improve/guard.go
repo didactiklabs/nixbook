@@ -22,6 +22,8 @@ var forbidden = []string{
 	"npins/**", "nixbook-shell/npins/**", "**/*.age", "**/*.lock",
 	"hive.nix", "base.nix", "default.nix", "devenv.nix", "devenv.yaml",
 	"**/AGENTS.md", "**/CLAUDE.md",
+	// What the documentation's build installs and runs.
+	"docs/package.json", "docs/pnpm-lock.yaml", "docs/pnpm-workspace.yaml",
 }
 
 // sensitive: a fix may change them, but the user always merges it: what
@@ -34,6 +36,14 @@ var sensitive = []string{
 	"nixbook-shell/src/services/Initiative.qml", "nixbook-shell/src/services/Routines.qml",
 	"nixbook-shell/src/modules/common/Config.qml", "nixbook-shell/builtin-defaults.json",
 	"nixbook-shell/src/modules/ii/settings/pages/DesktopAgentsConfig.qml",
+	// The user's answers to agents, their pause switch, their lock screen;
+	// the bridges into the browser and the apps; the accounts and their mail.
+	"nixbook-shell/src/services/Trust.qml", "nixbook-shell/src/services/DesktopControl.qml",
+	"nixbook-shell/src/services/DesktopHelper.qml", "nixbook-shell/src/services/ai/**",
+	"nixbook-shell/src/modules/common/panels/lock/**", "nixbook-shell/src/modules/ii/lock/**",
+	"nixbook-shell/scripts/electron-bridge.py", "nixbook-shell/scripts/zen-bridge.py",
+	"nixbook-shell/electron/**", "nixbook-shell/zen/**", "nixbook-shell/zen-youtube/**",
+	"nixbook-shell/accounts/**",
 	"nixbook-shell/*.nix", "customPkgs/**", "homeManagerModules/**",
 }
 
@@ -126,19 +136,6 @@ func checkDiff(changes []Change, lim Limits) []string {
 	return why
 }
 
-// checkReverts: a revert this program made only takes a change back, so
-// only its paths are checked (it deletes what a feature added, and may be
-// as big).
-func checkReverts(changes []Change) []string {
-	var why []string
-	for _, c := range changes {
-		if matchAny(forbidden, c.Path) {
-			why = append(why, c.Path+" is off limits to agents")
-		}
-	}
-	return why
-}
-
 func anySensitive(changes []Change) bool {
 	for _, c := range changes {
 		if matchAny(sensitive, c.Path) {
@@ -184,7 +181,6 @@ var (
 	trailerRe     = regexp.MustCompile(`(?m)^Agent-Fix: [0-9a-f]{8}$`)
 	featTrailerRe = regexp.MustCompile(`(?m)^Agent-Feature: [0-9a-f]{8}$`)
 	anyTrailerRe  = regexp.MustCompile(`(?m)^Agent-(Fix|Feature): [0-9a-f]{8}$`)
-	revertTitleRe = regexp.MustCompile(`^Revert "(fix|polish|feat)\(`)
 )
 
 // checkMessage: a fix's commit says what it does, so the commits read as a

@@ -124,9 +124,12 @@ func threadChange(kind string, op map[string]any) (any, error) {
 	if len(ids) == 0 || len(ids) > 100 {
 		return nil, core.Errorf("%s needs ids: 1 to 100 threads' ids (from search)", kind)
 	}
-	add := append([]string{}, threadOps[kind][0]...)
-	remove := append([]string{}, threadOps[kind][1]...)
-	boxes := map[string]*Mailbox{}
+	// Each account's mailbox and, for label, its own labels' ids.
+	type mailbox struct {
+		*Mailbox
+		add, remove []string
+	}
+	boxes := map[string]*mailbox{}
 	done := []string{}
 	for _, global := range ids {
 		acct, tid, err := registry.SplitID(global)
@@ -135,28 +138,28 @@ func threadChange(kind string, op map[string]any) (any, error) {
 		}
 		box := boxes[acct]
 		if box == nil {
-			if box, err = OneMailbox(acct); err != nil {
+			m, err := OneMailbox(acct)
+			if err != nil {
 				return nil, err
 			}
+			box = &mailbox{m, append([]string{}, threadOps[kind][0]...), append([]string{}, threadOps[kind][1]...)}
 			boxes[acct] = box
 			if kind == "label" {
-				// The labels are each account's own.
-				add, remove = []string{}, []string{}
 				for _, name := range opList(op, "add", false) {
 					id, err := box.labelID(name, true)
 					if err != nil {
 						return nil, err
 					}
-					add = append(add, id)
+					box.add = append(box.add, id)
 				}
 				for _, name := range opList(op, "remove", false) {
 					id, err := box.labelID(name, false)
 					if err != nil {
 						return nil, err
 					}
-					remove = append(remove, id)
+					box.remove = append(box.remove, id)
 				}
-				if len(add)+len(remove) == 0 {
+				if len(box.add)+len(box.remove) == 0 {
 					return nil, core.Errorf("label needs add or remove: label names")
 				}
 			}
@@ -166,7 +169,7 @@ func threadChange(kind string, op map[string]any) (any, error) {
 		case "trash", "untrash":
 			err = box.call("POST", path+"/"+kind, nil, nil)
 		default:
-			err = box.call("POST", path+"/modify", map[string]any{"addLabelIds": add, "removeLabelIds": remove}, nil)
+			err = box.call("POST", path+"/modify", map[string]any{"addLabelIds": box.add, "removeLabelIds": box.remove}, nil)
 		}
 		if err != nil {
 			if len(done) > 0 {

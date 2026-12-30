@@ -268,6 +268,7 @@ func stream(dir string, limit time.Duration, stdin string, onLine func(string), 
 	c.Stdin = strings.NewReader(stdin)
 	var errb bytes.Buffer
 	c.Stderr = &errb
+	endsWhole(c)
 	pipe, err := c.StdoutPipe()
 	if err != nil {
 		return "", err

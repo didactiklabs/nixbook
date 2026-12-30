@@ -97,6 +97,10 @@ func (in *Inbox) add(kind, key, text, where string, times int, now int64) *Item 
 	}
 	if i := slices.IndexFunc(in.Items, func(it Item) bool { return it.Key == key }); i >= 0 {
 		it := &in.Items[i]
+		if it.Status == "gone" {
+			// Back after it had gone by itself: as new.
+			it.Status, it.Note, it.Count, it.First, it.Attempts = "new", "", 0, now, 0
+		}
 		it.Count += times
 		it.Last = now
 		// The latest words: a failed unit's last log lines, CI's last run.
@@ -115,21 +119,32 @@ func (in *Inbox) add(kind, key, text, where string, times int, now int64) *Item 
 		Where: where, Count: times, First: now, Last: now, Status: "new",
 	})
 	if len(in.Items) > inboxMax {
-		// The oldest finished ones go first, then the oldest.
+		// The least worth keeping go first, the oldest of them before.
 		slices.SortStableFunc(in.Items, func(a, b Item) int {
-			fa, fb := a.Status != "new" && a.Status != "working" && a.Status != "pr",
-				b.Status != "new" && b.Status != "working" && b.Status != "pr"
-			if fa != fb {
-				if fa {
-					return -1
-				}
-				return 1
-			}
-			return int(a.Last - b.Last)
+			return cmp.Or(cmp.Compare(a.worth(), b.worth()), cmp.Compare(a.Last, b.Last))
 		})
 		in.Items = in.Items[len(in.Items)-inboxMax:]
 	}
-	return &in.Items[len(in.Items)-1]
+	// Itself, wherever the sort put it.
+	if it := in.find(itemID(key)); it != nil {
+		return it
+	}
+	return &Item{ID: itemID(key), Key: key, Kind: kind, Count: times}
+}
+
+// worth: what stays when the inbox is full. What is only told (info) and
+// what is finished goes first; what the user asked for, waits in the queue
+// or is being made, last.
+func (it Item) worth() int {
+	switch {
+	case it.Queued > 0 || it.Status == "working" || it.Status == "pr":
+		return 3
+	case it.Status != "new" && it.Status != "unable", it.Kind == "info":
+		return 0
+	case it.Kind == "user" || it.feature() || it.Kind == "regression":
+		return 2
+	}
+	return 1
 }
 
 func (in *Inbox) find(id string) *Item {
