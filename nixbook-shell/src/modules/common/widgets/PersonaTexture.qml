@@ -25,5 +25,6 @@ Image {
     asynchronous: true
     cache: true
     smooth: true
-    opacity: 0.75
+    // Felt, not read: text is over it.
+    opacity: 0.22
 }

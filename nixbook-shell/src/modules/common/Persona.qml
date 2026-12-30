@@ -7,9 +7,10 @@ import Quickshell
  * "Persona" theme (Atlus' modern Persona art direction) — Settings →
  * Appearance → Theme, `appearance.theme: "persona"` (Themes.qml). Central
  * tokens consumed by Appearance (rounding, fonts, animation curves),
- * StyledRectangularShadow / StyledDropShadow (hard offset shadows),
- * PersonaFrame (slanted frames, accent stripe, halftone) and StyledPopup
- * (slam-in entrance). Its palettes are in themes.json (applied by
+ * StyledRectangularShadow / StyledDropShadow (short hard shadows),
+ * PersonaFrame (straight panels, hairline edge, accent stripe, faint art)
+ * and StyledPopup. The slant is for small things (the bar's groups, the edge
+ * handles) and the cut-ins; what is read stands straight. Its palettes are in themes.json (applied by
  * MaterialThemeLoader through Themes.palette).
  *
  * Variants (themes.json):
@@ -36,9 +37,9 @@ Singleton {
     // Slant of frames (degrees, negative leans right like P5 menus).
     readonly property real skewDeg: root.variant === "p5" ? -7 : root.variant === "p3r" ? -4 : -5
     readonly property real skew: Math.tan(root.skewDeg * Math.PI / 180)
-    readonly property real shadowOffset: root.variant === "p3r" ? 5 : 7
-    readonly property int corner: root.variant === "p3r" ? 3 : 1
-    readonly property int borderWidth: root.variant === "p3r" ? 2 : 3
+    readonly property real shadowOffset: 3
+    readonly property int corner: 6
+    readonly property int borderWidth: 1
     // Outline of panels: a variant with an `edge` colour (p5: Royal gold)
     // outlines in it, the others in their border colour.
     readonly property color outlineColor: root.spec.edge ?? root.frameBorderColor
@@ -52,7 +53,10 @@ Singleton {
             specs[v.id] = v.palette;
         return specs;
     }
-    readonly property var spec: root.specs[root.variant] ?? ({})
+    // Another theme on: the first variant's, never an empty one. A Shape built
+    // with no colour stayed undrawn after a live switch to Persona (the
+    // cut-in without its box).
+    readonly property var spec: root.specs[root.variant] ?? Object.values(root.specs)[0] ?? ({})
 
     // Frame colors (PersonaFrame / hard shadows)
     readonly property color frameColor: root.spec.frame
@@ -93,11 +97,11 @@ Singleton {
     readonly property string titleFont: "Oswald"
 
     // --------------------------------------------------------------- motion
-    // Snappy, overshooting curves: things slam in and settle.
+    // Snappy: things arrive fast and settle, with barely an overshoot.
     readonly property var curves: ({
-        "slam": [0.12, 1.45, 0.3, 1, 1, 1],
-        "snap": [0.2, 1.18, 0.32, 1, 1, 1],
-        "quick": [0.25, 1.05, 0.3, 1, 1, 1],
-        "exit": [0.55, 0, 0.9, 0.3, 1, 1]
+        "slam": [0.14, 1.08, 0.3, 1, 1, 1],
+        "snap": [0.2, 1.05, 0.32, 1, 1, 1],
+        "quick": [0.25, 1, 0.3, 1, 1, 1],
+        "exit": [0.4, 0, 0.7, 1, 1, 1]
     })
 }

@@ -77,7 +77,7 @@ Item {
                 anchors.bottomMargin: 12
                 width: 30
                 height: 4
-                radius: height / 2
+                radius: Math.min(height / 2, Appearance.rounding.full)
                 color: Appearance.colors.colSurfaceContainerHighest
                 opacity: 0.6
             }

@@ -20,7 +20,7 @@ import Quickshell.Widgets
  * One layout, drawn in the current theme's own style:
  *   Material — frosted card over the wallpaper, avatar ring, accent colon,
  *              expressive rise-in
- *   Persona  — slanted PersonaFrame card with its hard shadow and halftone,
+ *   Persona  — PersonaFrame card with its hard shadow and halftone,
  *              italic outlined clock over an accent shadow, the variant's
  *              diagonal slash across the screen, slam-in
  *   Chiikawa — bubbly frosted card with the variant's character peeking
@@ -289,11 +289,10 @@ Item {
             idle: false
         }
 
-        // Persona: the slanted frame with its hard shadow and art.
+        // Persona: the frame with its hard shadow and art.
         PersonaFrame {
             visible: root.persona
             anchors.fill: card
-            maxLean: 16
         }
         StyledRectangularShadow {
             visible: !root.persona

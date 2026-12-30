@@ -240,7 +240,6 @@ Item { // Wrapper
         // Persona style background art
         PersonaTexture {
             anchors.fill: parent
-            opacity: 0.5
         }
         anchors {
             top: parent.top

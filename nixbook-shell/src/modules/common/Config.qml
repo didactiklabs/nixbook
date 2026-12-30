@@ -703,7 +703,7 @@ Singleton {
                     property bool palette: true   // the character's pastel palette
                     property bool motion: true    // bouncy animations
                     property bool shapes: true    // extra round corners
-                    property bool fonts: true     // rounded font (Nunito)
+                    property bool fonts: true     // rounded titles (Nunito)
                     property bool mascot: true    // the character on panels and the loading screen
                 }
                 // Cyberpunk 2077 theme: see modules/common/Cyberpunk.qml.
@@ -712,7 +712,7 @@ Singleton {
                     property bool palette: true   // the neon-on-black palette
                     property bool motion: true    // sharp, snappy animations
                     property bool shapes: true    // near-square corners
-                    property bool fonts: true     // condensed tech font (Rajdhani)
+                    property bool fonts: true     // condensed tech titles (Rajdhani)
                     property bool glitch: true    // RGB-split glitch and scanlines in the cut-in
                     property bool frames: true    // HUD frames behind the panels (CyberpunkFrame.qml)
                 }
@@ -722,7 +722,7 @@ Singleton {
                     property bool palette: true   // the film's watercolour palette
                     property bool motion: true    // gentle, floating animations
                     property bool shapes: true    // soft rounded corners
-                    property bool fonts: true     // storybook fonts (Zen Maru Gothic, Klee One)
+                    property bool fonts: true     // soft rounded titles (Zen Maru Gothic)
                     property bool spirits: true   // the spirit on panels, the loading screen and the cut-in
                 }
                 property bool extraBackgroundTint: true

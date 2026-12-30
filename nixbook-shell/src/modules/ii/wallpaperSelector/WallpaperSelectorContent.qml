@@ -281,7 +281,7 @@ MouseArea {
                             opacity: enabled ? 1 : 0.4
                             implicitWidth: 36
                             implicitHeight: 36
-                            buttonRadius: height / 2
+                            buttonRadius: Math.min(height / 2, Appearance.rounding.full)
                             colBackground: Appearance.colors.colSecondaryContainer
                             onClicked: {
                                 Wallpapers.navigateBack();
@@ -325,7 +325,7 @@ MouseArea {
                                         id: dirBtn
                                         required property var modelData
                                         implicitHeight: 38
-                                        buttonRadius: height / 2
+                                        buttonRadius: Math.min(height / 2, Appearance.rounding.full)
                                         visible: modelData.alwaysVisible
                                         toggled: Wallpapers.directory === Qt.resolvedUrl(modelData.path)
                                         colBackgroundToggled: Appearance.colors.colSecondaryContainer
@@ -363,7 +363,7 @@ MouseArea {
                                     delegate: RippleButton {
                                         required property string modelData
                                         implicitHeight: 38
-                                        buttonRadius: height / 2
+                                        buttonRadius: Math.min(height / 2, Appearance.rounding.full)
                                         toggled: root.selectedResolution === modelData
                                         colBackgroundToggled: Appearance.colors.colSecondaryContainer
                                         colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
@@ -430,7 +430,7 @@ MouseArea {
                         RippleButton {
                             implicitWidth: 36
                             implicitHeight: 36
-                            buttonRadius: height / 2
+                            buttonRadius: Math.min(height / 2, Appearance.rounding.full)
                             toggled: root.toolbarVisible
                             colBackground: Appearance.colors.colSecondaryContainer
                             onClicked: {

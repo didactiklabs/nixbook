@@ -6,7 +6,7 @@ import Quickshell
 /**
  * "Studio Ghibli" theme — Settings → Themes, `appearance.theme:
  * "ghibli"` (Themes.qml). Its watercolour palettes, soft corners, storybook
- * fonts (Zen Maru Gothic, Klee One titles) and unhurried motion are data in
+ * titles (Zen Maru Gothic) and unhurried motion are data in
  * themes.json (`style`, applied by Appearance and MaterialThemeLoader); this
  * singleton adds what data can't: the variant's spirit (GhibliSpirit: the
  * sidebars' corner, the loading screen, the cut-in), the scatter behind the

@@ -351,7 +351,7 @@ Item {
             RippleButton {
                 Layout.alignment: Qt.AlignHCenter
                 implicitHeight: 36
-                buttonRadius: height / 2
+                buttonRadius: Math.min(height / 2, Appearance.rounding.full)
                 colBackground: Appearance.colors.colSecondaryContainer
                 onClicked: OnlineWallpapers.fetch()
                 contentItem: RowLayout {

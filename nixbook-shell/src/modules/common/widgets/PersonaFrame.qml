@@ -19,7 +19,8 @@ Item {
     property color shadowColor: Persona.shadowColor
     property color accentColor: Persona.stripeColor
     // Lean is capped in pixels so a tall frame stays inside its window margin.
-    property real maxLean: 12
+    // 0: straight (the cut-ins draw their own).
+    property real maxLean: 0
     readonly property real skew: {
         const half = Math.max(1, root.height / 2);
         const k = Persona.skew;
@@ -56,7 +57,7 @@ Item {
         radius: Persona.corner
         color: root.color
         border.width: root.borderWidth
-        border.color: root.borderColor
+        border.color: Qt.alpha(root.borderColor, 0.45)
 
         // No `clip`: the art already fills the body exactly (a cropped
         // Image), and a clip under the shear is a stencil pass every frame.
@@ -72,11 +73,11 @@ Item {
         anchors {
             top: parent.top
             left: parent.left
-            topMargin: -Math.max(root.borderWidth, 1)
-            leftMargin: parent.width * 0.08
+            topMargin: 0
+            leftMargin: 20
         }
-        width: Math.max(28, parent.width * 0.28)
-        height: Math.max(root.borderWidth, 1) * 2 + 2
+        width: Math.min(72, Math.max(28, parent.width * 0.2))
+        height: 3
         color: root.accentColor
     }
 }

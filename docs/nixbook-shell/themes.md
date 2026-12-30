@@ -9,13 +9,13 @@ The theme is `appearance.theme`. Switch it from:
 - the **launcher's theme mode** — **Mod+X**, or type the `@` prefix: every theme and variant, type to filter, Enter applies;
 - an AI agent (`set_theme`: "switch to Persona 3 Reload").
 
-| Theme       | Variants                                                  | Look                                                                                                                                                                   |
-| ----------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `material`  | —                                                         | The default: colours from the wallpaper on Liquid Glass panels (below)                                                                                                 |
-| `persona`   | `p5` (Royal, default), `p3r` (3 Reload), `p4` (4 Revival) | Slanted black panels with bold outlines, hard unblurred offset shadows, accent slashes and halftone art; notifications as the in-game phone chat                       |
-| `chiikawa`  | `chiikawa` (default), `usagi`, `momonga`                  | Pastel light palettes, bubbly corners, bouncy motion and an animated Momonga                                                                                           |
-| `cyberpunk` | `yellow` (default), `red`, `cyan`                         | Cyberpunk 2077, after its UI art: hairline HUD frames with cut corners, notched edges, rulers and caps tags; in-world screen wallpapers, glitch effects, Rajdhani type |
-| `ghibli`    | `totoro` (default), `spirited`, `mononoke`                | Studio Ghibli: painted wallpapers, the films' spirits in the corners, Zen Maru Gothic and Klee One type                                                                |
+| Theme       | Variants                                                  | Look                                                                                                                                                                                       |
+| ----------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `material`  | —                                                         | The default: colours from the wallpaper on Liquid Glass panels (below)                                                                                                                     |
+| `persona`   | `p5` (Royal, default), `p3r` (3 Reload), `p4` (4 Revival) | Black (navy, dark amber) and one loud colour: straight, sharp panels with an accent slash, a hairline edge and a short hard shadow, Oswald titles; notifications as the in-game phone chat |
+| `chiikawa`  | `chiikawa` (default), `usagi`, `momonga`                  | Soft off-white and a muted pastel of the character: rounded titles, a wash of its colour and the character, small, in the side panels' corner                                              |
+| `cyberpunk` | `yellow` (default), `red`, `cyan`                         | Cyberpunk 2077, after its UI art: near-black, one neon colour, hairline frames with cut corners, Rajdhani titles; in-world screen wallpapers and glitch effects in the cut-ins             |
+| `ghibli`    | `totoro` (default), `spirited`, `mononoke`                | Studio Ghibli: painted wallpapers and the films' natural colours, soft Zen Maru Gothic titles, the film's spirit, small, in the side panels' corner                                        |
 
 ```nix
 programs.nixbook-shell.settings.appearance = {
@@ -25,6 +25,10 @@ programs.nixbook-shell.settings.appearance = {
 ```
 
 Each theme keeps its own variant (`appearance.<theme>.variant`), so switching away and back restores it. Themes with variants also have per-part switches — `palette`, `motion`, `shapes`, `fonts`, and theme extras such as Persona's `halftone`, Chiikawa's `mascot`, Cyberpunk's `glitch` and `frames` (the HUD frames behind the panels) or Ghibli's `spirits` — to take only part of a theme.
+
+## Calm where you work
+
+In every theme what you read and work in stays clean: straight panels, plain backgrounds, text in a face made for reading. A theme speaks through its colours, its titles, one signature line and small touches; its art is on the wallpaper, the loading screen and the cut-ins.
 
 ## Liquid Glass
 
@@ -40,7 +44,7 @@ Panels open and leave quickly, content that changes slides in from the side it c
 
 ## Corners
 
-Settings > Appearance > Corners > **Corner roundness** sets how round the corners of panels, popups, cards and buttons are, whatever the theme: 0 square, 1 the theme's own (Chiikawa and Ghibli rounder, Cyberpunk near-square), up to 1.5. A theme's own switch (Ghibli's **Soft rounded corners**, Chiikawa's shapes) only moves between its radii and the plain ones, which are still round; this slider is the one for square corners. Pills, round buttons and switches stay round.
+Settings > Appearance > Corners > **Corner roundness** sets how round the corners of panels, popups, cards and buttons are, whatever the theme: 0 square, 1 the theme's own (Chiikawa and Ghibli rounder, Cyberpunk near-square), up to 1.5. A theme's own switch (Ghibli's **Soft rounded corners**, Chiikawa's shapes) only moves between its radii and the plain ones, which are still round; this slider is the one for square corners. Pills, round buttons and switches stay round, except in Persona and Cyberpunk, where they follow the theme's tight corners.
 
 ## Wallpapers per theme
 

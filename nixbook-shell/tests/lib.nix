@@ -250,7 +250,7 @@ lib.runTests {
       (shellLib.themeOf (evalSettings {
         appearance.theme = "chiikawa";
       })).palette.background;
-    expected = "#fffaf6";
+    expected = "#fdfaf9";
   };
   testThemeOfCyberpunk = {
     expr =

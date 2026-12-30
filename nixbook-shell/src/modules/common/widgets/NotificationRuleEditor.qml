@@ -90,7 +90,7 @@ ColumnLayout {
                     Rectangle {
                         anchors.fill: parent
                         visible: appChip.chosen && !appChip.enabled
-                        radius: height / 2
+                        radius: Math.min(height / 2, Appearance.rounding.full)
                         color: "transparent"
                         border.width: 2
                         border.color: Appearance.colors.colPrimary

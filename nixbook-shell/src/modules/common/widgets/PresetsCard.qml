@@ -157,8 +157,8 @@ Rectangle {
                 id: removeBtn
                 bounce: false
                 toggled: false
-                leftRadius: height / 2
-                rightRadius: height / 2
+                leftRadius: Math.min(height / 2, Appearance.rounding.full)
+                rightRadius: Math.min(height / 2, Appearance.rounding.full)
                 Layout.fillWidth: false
                 Layout.fillHeight: false
                 implicitHeight: 36
@@ -180,8 +180,8 @@ Rectangle {
                 id: applyBtn
                 bounce: false
                 toggled: false
-                leftRadius: height / 2
-                rightRadius: height / 2
+                leftRadius: Math.min(height / 2, Appearance.rounding.full)
+                rightRadius: Math.min(height / 2, Appearance.rounding.full)
                 Layout.fillWidth: false
                 Layout.fillHeight: false
                 implicitHeight: 36

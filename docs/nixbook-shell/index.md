@@ -128,17 +128,17 @@ Arguments: `pkgs`, `duxQtRuntimeSrc` (another pin of the runtime), `withTailscal
 
 ## Source layout
 
-| Path                              | What                                                                                       |
-| --------------------------------- | ------------------------------------------------------------------------------------------ |
-| `default.nix`                     | Entry point                                                                                |
-| `package.nix`                     | The launcher: runtime `PATH`, QML import path, `config` CLI                                |
-| `qml.nix`                         | The installed QML tree, with theme art and sounds built at build time                      |
-| `dux-runtime.nix`                 | The runtime: dux-qt-runtime from its pin plus `patches/dux-*`                              |
-| `accounts.nix`                    | `nixbook-accounts`: the accounts, contacts, tasks and calendars                            |
-| `fonts.nix`                       | Fonts nixpkgs lacks (Google Sans Flex, Space Grotesk, Rajdhani, Zen Maru Gothic, Klee One) |
-| `lib.nix`                         | Typed settings options generated from `builtin-defaults.json`                              |
-| `hm-module.nix`                   | `programs.nixbook-shell`                                                                   |
-| `nixos-module.nix`, `greeter.nix` | NixOS side: system facts, the login screen                                                 |
-| `scripts/`                        | `config` CLI, assistant facts, desktop control MCP server, greeter theme…                  |
-| `src/`                            | The QML tree                                                                               |
-| `tests/`                          | Script tests, lib unit tests, the self-containment check                                   |
+| Path                              | What                                                                             |
+| --------------------------------- | -------------------------------------------------------------------------------- |
+| `default.nix`                     | Entry point                                                                      |
+| `package.nix`                     | The launcher: runtime `PATH`, QML import path, `config` CLI                      |
+| `qml.nix`                         | The installed QML tree, with theme art and sounds built at build time            |
+| `dux-runtime.nix`                 | The runtime: dux-qt-runtime from its pin plus `patches/dux-*`                    |
+| `accounts.nix`                    | `nixbook-accounts`: the accounts, contacts, tasks and calendars                  |
+| `fonts.nix`                       | Fonts nixpkgs lacks (Google Sans Flex, Space Grotesk, Rajdhani, Zen Maru Gothic) |
+| `lib.nix`                         | Typed settings options generated from `builtin-defaults.json`                    |
+| `hm-module.nix`                   | `programs.nixbook-shell`                                                         |
+| `nixos-module.nix`, `greeter.nix` | NixOS side: system facts, the login screen                                       |
+| `scripts/`                        | `config` CLI, assistant facts, desktop control MCP server, greeter theme…        |
+| `src/`                            | The QML tree                                                                     |
+| `tests/`                          | Script tests, lib unit tests, the self-containment check                         |

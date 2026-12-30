@@ -12,7 +12,7 @@ GroupButton {
     baseWidth: content.implicitWidth + (buttonText !== "" ? 20 : 12)
     clickedWidth: baseWidth + 6
 
-    buttonRadius: baseHeight / 2
+    buttonRadius: Math.min(baseHeight / 2, Appearance.rounding.full)
     buttonRadiusPressed: Appearance.rounding.small
     colBackground: "transparent"
     colBackgroundHover: Appearance.colors.colLayer2Hover

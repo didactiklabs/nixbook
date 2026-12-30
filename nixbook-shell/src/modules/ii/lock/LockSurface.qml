@@ -243,7 +243,7 @@ MouseArea {
         }
         implicitWidth: keyCueRow.implicitWidth + 32
         implicitHeight: keyCueRow.implicitHeight + 16
-        radius: height / 2
+        radius: Math.min(height / 2, Appearance.rounding.full)
         color: Appearance.colors.colPrimaryContainer
         opacity: shown ? 1 : 0
         scale: shown ? 1 : 0.9
@@ -398,7 +398,7 @@ MouseArea {
                 maskSource: Rectangle {
                     width: passwordBox.width - 8
                     height: passwordBox.height
-                    radius: height / 2
+                    radius: Math.min(height / 2, Appearance.rounding.full)
                 }
             }
 

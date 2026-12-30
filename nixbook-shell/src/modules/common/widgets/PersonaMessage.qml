@@ -11,7 +11,7 @@ import Quickshell.Widgets
 import Quickshell.Services.Notifications
 
 /**
- * Persona-style notification popup: the in-game phone chat. A tilted mugshot
+ * Persona-style notification popup: the in-game phone chat. A mugshot
  * (the notification's image — contact photo, avatar — else the app icon) in a
  * bold frame with the variant's hard shadow, a slanted name tag (sender =
  * summary, app name beside it) and speech bubbles with a tail, one per
@@ -120,7 +120,6 @@ MouseArea {
             Layout.topMargin: 4
             implicitWidth: root.mugSize
             implicitHeight: root.mugSize
-            rotation: -6
             Rectangle { // hard shadow
                 x: Persona.shadowOffset; y: Persona.shadowOffset
                 width: parent.width; height: parent.height
@@ -134,7 +133,6 @@ MouseArea {
                 y: -height / 2 + 2
                 width: 20
                 height: 20
-                rotation: 6
                 color: Persona.shadowColor
                 border.width: 2
                 border.color: root.spec.mugBorder
@@ -347,7 +345,6 @@ MouseArea {
                     Layout.leftMargin: 8
                     visible: text.length > 0
                     implicitHeight: bubble.height
-                    rotation: bubbleItem.index % 2 === 0 ? -1.2 : 0.8
 
                     // tail toward the mugshot
                     Canvas {
@@ -369,7 +366,7 @@ MouseArea {
                         }
                     }
                     Rectangle { // hard shadow
-                        x: 4; y: 4
+                        x: 3; y: 3
                         width: bubble.width; height: bubble.height
                         radius: bubble.radius
                         color: Persona.shadowColor
@@ -379,7 +376,7 @@ MouseArea {
                         id: bubble
                         width: Math.min(parent.width, bodyText.contentWidth + 28)
                         height: bodyText.implicitHeight + 18
-                        radius: 16
+                        radius: 10
                         color: root.spec.bubble
                         StyledText {
                             id: bodyText
