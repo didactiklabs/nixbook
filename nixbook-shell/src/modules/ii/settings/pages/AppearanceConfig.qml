@@ -213,6 +213,39 @@ ContentPage {
         }
 
         ContentSection {
+            icon: "accessibility_new"
+            shape: MaterialShape.Shape.Cookie6Sided
+            title: Translation.tr("Text and motion")
+            GroupedList {
+                ConfigSelectionArray {
+                    configKey: "appearance.textScale";
+                    enabled: !nixManaged
+                    icon: "format_size"
+                    text: Translation.tr("Text size")
+                    currentValue: Config.options.appearance.textScale
+                    onSelected: newValue => { Config.options.appearance.textScale = newValue }
+                    options: [
+                        { displayName: Translation.tr("Small"), value: 0.9 },
+                        { displayName: Translation.tr("Normal"), value: 1 },
+                        { displayName: Translation.tr("Large"), value: 1.12 },
+                        { displayName: Translation.tr("Larger"), value: 1.25 }
+                    ]
+                }
+                ConfigSwitch {
+                    configKey: "appearance.reduceMotion";
+                    enabled: !nixManaged
+                    buttonIcon: "animation"
+                    text: Translation.tr("Reduce motion")
+                    checked: Config.options.appearance.reduceMotion
+                    onCheckedChanged: { Config.options.appearance.reduceMotion = checked }
+                    StyledToolTip {
+                        text: Translation.tr("Things fade in instead of sliding, growing or bouncing; windows and apps that support it too")
+                    }
+                }
+            }
+        }
+
+        ContentSection {
             icon: "motion_mode"
             shape: MaterialShape.Shape.Cookie6Sided
             title: Translation.tr("Transparency")

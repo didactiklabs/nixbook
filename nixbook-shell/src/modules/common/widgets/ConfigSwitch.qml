@@ -63,6 +63,8 @@ RippleButton {
         StyledSwitch {
             id: switchWidget
             down: root.down
+            // The row is what Tab goes to.
+            focusPolicy: Qt.NoFocus
             Layout.fillWidth: false
             checked: root.checked
             onClicked: root.clicked()

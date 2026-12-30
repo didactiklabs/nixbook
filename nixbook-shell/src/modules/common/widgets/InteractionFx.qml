@@ -77,7 +77,7 @@ Item {
     // A group of separate buttons (ownHoverFeedback) doesn't move as one: its
     // growing took the hovered button's edge from under a still pointer, and
     // gave it back, so that button's hover card blinked without end.
-    readonly property bool moves: root.target?.ownHoverFeedback !== true
+    readonly property bool moves: root.target?.ownHoverFeedback !== true && !Appearance.still
     readonly property bool active: root.target !== null && (root.target?.enabled ?? true) && (root.target?.visible ?? true)
     readonly property bool hovered: hover.hovered && root.active
     readonly property bool pressed: press.active && root.active
@@ -117,7 +117,7 @@ Item {
     }
 
     // ---- lift + bounce (only when used: the target's transform is replaced)
-    property real liftY: (root.hovered && !root.pressed) ? root.hoverLiftPx : 0
+    property real liftY: (root.hovered && !root.pressed && root.moves) ? root.hoverLiftPx : 0
     Behavior on liftY {
         NumberAnimation {
             duration: 300
@@ -139,7 +139,7 @@ Item {
     }
     // Hop `times` times (dock: 2 when launching an app, 1 when activating it).
     function bounce(times = 1) {
-        if (root.hoverLiftPx === 0) return;
+        if (root.hoverLiftPx === 0 || Appearance.still) return;
         bounceAnim.loops = Math.max(1, times);
         bounceAnim.restart();
     }

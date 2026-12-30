@@ -730,6 +730,10 @@ Singleton {
                 // How round corners are, every theme (its own style on top):
                 // 0 square, 1 the theme's; pills and circles stay round.
                 property real cornerRoundness: 1
+                // The size of the shell's text and icons, times this.
+                property real textScale: 1
+                // Nothing slides, grows or bounces: what appears fades in.
+                property bool reduceMotion: false
                 property JsonObject fonts: JsonObject {
                     property string main: "Inter Variable"
                     property string numbers: "Inter Variable"

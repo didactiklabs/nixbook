@@ -58,7 +58,7 @@ Scope {
             Rectangle {
                 id: pill
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 20 + (window.open ? 0 : 14)
+                y: 20 + (window.open || Appearance.still ? 0 : 14)
                 Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                 width: Math.min(560, row.implicitWidth + 32)
                 height: 46

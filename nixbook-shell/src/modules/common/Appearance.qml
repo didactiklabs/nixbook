@@ -328,15 +328,15 @@ Singleton {
             })
         }
         property QtObject pixelSize: QtObject {
-            property int smallest: 10
-            property int smaller: 12
-            property int smallie: 13
-            property int small: 15
-            property int normal: 16
-            property int large: 17
-            property int larger: 19
-            property int huge: 22
-            property int hugeass: 23
+            property int smallest: Math.round(10 * root.textScale)
+            property int smaller: Math.round(12 * root.textScale)
+            property int smallie: Math.round(13 * root.textScale)
+            property int small: Math.round(15 * root.textScale)
+            property int normal: Math.round(16 * root.textScale)
+            property int large: Math.round(17 * root.textScale)
+            property int larger: Math.round(19 * root.textScale)
+            property int huge: Math.round(22 * root.textScale)
+            property int hugeass: Math.round(23 * root.textScale)
             property int title: huge
         }
     }
@@ -361,9 +361,12 @@ Singleton {
         readonly property real expressiveEffectsDuration: 150
     }
 
+    // Settings > Appearance > Text and motion.
+    readonly property real textScale: Math.max(0.8, Math.min(1.5, Config.options?.appearance?.textScale ?? 1))
+    readonly property bool still: Config.options?.appearance?.reduceMotion ?? false
     animation: QtObject {
         property QtObject elementMove: QtObject {
-            property int duration: Persona.motion ? 420 : (animationCurves.expressiveDefaultSpatialDuration)
+            property int duration: root.still ? 1 : (Persona.motion ? 420 : (animationCurves.expressiveDefaultSpatialDuration))
             property int type: Easing.BezierSpline
             property list<real> bezierCurve: Persona.motion ? Persona.curves.slam : (Themes.curves?.slam ?? animationCurves.expressiveDefaultSpatial)
             property int velocity: 650
@@ -377,7 +380,7 @@ Singleton {
         }
 
         property QtObject elementMoveSmall: QtObject {
-            property int duration: Persona.motion ? 300 : (animationCurves.expressiveFastSpatialDuration)
+            property int duration: root.still ? 1 : (Persona.motion ? 300 : (animationCurves.expressiveFastSpatialDuration))
             property int type: Easing.BezierSpline
             property list<real> bezierCurve: Persona.motion ? Persona.curves.snap : (Themes.curves?.snap ?? animationCurves.expressiveFastSpatial)
             property int velocity: 650
@@ -391,7 +394,7 @@ Singleton {
         }
 
         property QtObject elementMoveEnter: QtObject {
-            property int duration: Persona.motion ? 380 : (300)
+            property int duration: root.still ? 1 : (Persona.motion ? 380 : (300))
             property int type: Easing.BezierSpline
             property list<real> bezierCurve: Persona.motion ? Persona.curves.slam : (Themes.curves?.slam ?? animationCurves.emphasizedDecel)
             property int velocity: 650
@@ -406,7 +409,7 @@ Singleton {
         }
 
         property QtObject elementMoveExit: QtObject {
-            property int duration: Persona.motion ? 150 : (150)
+            property int duration: root.still ? 1 : (Persona.motion ? 150 : (150))
             property int type: Easing.BezierSpline
             property list<real> bezierCurve: Persona.motion ? Persona.curves.exit : (Themes.curves?.exit ?? animationCurves.exit)
             property int velocity: 650
@@ -421,7 +424,7 @@ Singleton {
         }
 
         property QtObject elementMoveFast: QtObject {
-            property int duration: Persona.motion ? 170 : (animationCurves.expressiveEffectsDuration)
+            property int duration: root.still ? 100 : (Persona.motion ? 170 : (animationCurves.expressiveEffectsDuration))
             property int type: Easing.BezierSpline
             property list<real> bezierCurve: Persona.motion ? Persona.curves.quick : (Themes.curves?.quick ?? animationCurves.expressiveEffects)
             property int velocity: 850
@@ -439,7 +442,7 @@ Singleton {
         }
 
         property QtObject elementResize: QtObject {
-            property int duration: Persona.motion ? 280 : (240)
+            property int duration: root.still ? 1 : (Persona.motion ? 280 : (240))
             property int type: Easing.BezierSpline
             property list<real> bezierCurve: Persona.motion ? Persona.curves.snap : (Themes.curves?.snap ?? animationCurves.emphasizedDecel)
             property int velocity: 650
@@ -454,7 +457,7 @@ Singleton {
         }
 
         property QtObject clickBounce: QtObject {
-            property int duration: Persona.motion ? 420 : (320)
+            property int duration: root.still ? 1 : (Persona.motion ? 420 : (320))
             property int type: Easing.BezierSpline
             property list<real> bezierCurve: Persona.motion ? Persona.curves.slam : (Themes.curves?.slam ?? animationCurves.expressiveDefaultSpatial)
             property int velocity: 850
@@ -467,13 +470,13 @@ Singleton {
         }
         
         property QtObject scroll: QtObject {
-            property int duration: 200
+            property int duration: root.still ? 1 : (200)
             property int type: Easing.BezierSpline
             property list<real> bezierCurve: root.animationCurves.standardDecel
         }
 
         property QtObject sidebarSlideEnter: QtObject {
-            property int duration: Persona.motion ? 360 : (280)
+            property int duration: root.still ? 1 : (Persona.motion ? 360 : (280))
             property int type: Easing.BezierSpline
             property list<real> bezierCurve: Persona.motion ? Persona.curves.slam : (Themes.curves?.slam ?? animationCurves.emphasizedDecel)
             property int velocity: 650
@@ -488,7 +491,7 @@ Singleton {
         }
 
         property QtObject sidebarSlideExit: QtObject {
-            property int duration: Persona.motion ? 180 : (170)
+            property int duration: root.still ? 1 : (Persona.motion ? 180 : (170))
             property int type: Easing.BezierSpline
             property list<real> bezierCurve: Persona.motion ? Persona.curves.exit : (Themes.curves?.exit ?? animationCurves.exit)
             property int velocity: 650

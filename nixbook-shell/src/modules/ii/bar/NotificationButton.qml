@@ -68,7 +68,7 @@ RippleButton {
             }
             StyledText {
                 Layout.fillWidth: true
-                Layout.preferredWidth: 250
+                Layout.preferredWidth: Math.round(250 * Math.max(1, Appearance.textScale))
                 text: Notifications.dndStatusText()
                 wrapMode: Text.Wrap
                 font.pixelSize: Appearance.font.pixelSize.smaller

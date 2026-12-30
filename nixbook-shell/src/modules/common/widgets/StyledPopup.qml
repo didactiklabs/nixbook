@@ -204,7 +204,7 @@ LazyLoader {
                 if (!at) return (root.barVertical ? height : width) / 2;
                 return root.barVertical ? at.y - popupWindow.centerOffsetY : at.x - popupWindow.centerOffsetX;
             }
-            readonly property real grown: Math.min(slamLayer.t, slamLayer.rise)
+            readonly property real grown: Appearance.still ? 1 : Math.min(slamLayer.t, slamLayer.rise)
             transform: Scale {
                 origin.x: root.barEdge === "left" ? 0 : root.barEdge === "right" ? slamLayer.width : slamLayer.along
                 origin.y: root.barEdge === "top" ? 0 : root.barEdge === "bottom" ? slamLayer.height : slamLayer.along

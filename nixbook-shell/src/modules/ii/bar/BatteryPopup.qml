@@ -12,7 +12,7 @@ StyledPopup {
     id: root
 
     // Content width: the two cards, and room for three labelled buttons.
-    readonly property real panelWidth: 420
+    readonly property real panelWidth: Math.round(420 * Math.max(1, Appearance.textScale))
     readonly property var limitChoices: {
         const choices = [60, 80, 100];
         const current = Battery.chargeLimit;

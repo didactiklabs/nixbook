@@ -208,6 +208,10 @@ Slider {
 
     handle: Rectangle {
         id: handle
+        FocusRing {
+            shown: root.visualFocus
+            around: Appearance.rounding.full
+        }
 
         implicitWidth: root.handleWidth
         implicitHeight: root.handleHeight

@@ -19,6 +19,7 @@ Rectangle {
     radius: Appearance.rounding.small + (Appearance.rounding.large - Appearance.rounding.small) * root.t
     opacity: 0.7 * (1 - root.t)
     function play(from, to, color) {
+        if (Appearance.still) return;
         grow.stop();
         root.from = from;
         root.to = to;
