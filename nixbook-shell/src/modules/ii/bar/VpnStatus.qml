@@ -256,7 +256,7 @@ MouseArea {
             // overwritten (the panel collapsed to its narrowest row and cut
             // names off); a zero-height spacer with a minimum width sticks.
             Item {
-                Layout.minimumWidth: 460
+                Layout.minimumWidth: Math.round(460 * Math.max(1, Appearance.textScale))
                 implicitHeight: 0
             }
 

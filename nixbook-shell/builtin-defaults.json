@@ -180,6 +180,8 @@
       "variant": "yellow"
     },
     "cornerRoundness": 1,
+    "textScale": 1,
+    "reduceMotion": false,
     "extraBackgroundTint": true,
     "fakeScreenRounding": 2,
     "fonts": {

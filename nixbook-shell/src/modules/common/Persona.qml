@@ -28,7 +28,7 @@ Singleton {
     readonly property string variant: Themes.variantOf("persona")
 
     readonly property bool palette: root.enabled && (root.opts.palette ?? true)
-    readonly property bool motion: root.enabled && (root.opts.motion ?? true)
+    readonly property bool motion: root.enabled && (root.opts.motion ?? true) && !(Config.options?.appearance?.reduceMotion ?? false)
     readonly property bool shapes: root.enabled && (root.opts.shapes ?? true)
     readonly property bool halftone: root.enabled && (root.opts.halftone ?? true)
     readonly property bool fonts: root.enabled && (root.opts.fonts ?? true)

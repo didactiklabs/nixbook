@@ -36,6 +36,17 @@ Button {
     property color colRippleToggled: Appearance?.colors.colPrimaryActive ?? "#D6CEE2"
 
     opacity: root.enabled ? 1 : 0.4
+    // Reached with Tab: outlined, and Enter does what Space does.
+    FocusRing {
+        shown: root.visualFocus
+        around: root.buttonEffectiveRadius
+    }
+    Keys.onReturnPressed: event => root.keyClick(event)
+    Keys.onEnterPressed: event => root.keyClick(event)
+    function keyClick(event) {
+        event.accepted = root.visualFocus && root.enabled;
+        if (event.accepted) root.click();
+    }
     // Without a ripple, the press shows as the ripple's colour.
     readonly property bool pressTint: root.down && !root.rippleEnabled
     property color buttonColor: ColorUtils.transparentize(root.toggled ?

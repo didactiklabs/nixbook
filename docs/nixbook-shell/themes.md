@@ -42,6 +42,13 @@ The shell's own windows (Settings, Calendar, Notes, Tasks, Contacts) are nearly 
 
 Panels open and leave quickly, content that changes slides in from the side it comes from, and buttons give under the click. Nothing moves while you do nothing, so this costs no battery.
 
+## Text and motion
+
+**Settings → Appearance → Text and motion**:
+
+- **Text size** (`appearance.textScale`): the shell's text and icons, from 90 % to 125 %; cards and panels grow with it.
+- **Reduce motion** (`appearance.reduceMotion`): what appears fades in instead of sliding, growing or bouncing. Niri's window animations stop, and GTK apps and websites that ask the desktop (`prefers-reduced-motion`) follow.
+
 ## Corners
 
 Settings > Appearance > Corners > **Corner roundness** sets how round the corners of panels, popups, cards and buttons are, whatever the theme: 0 square, 1 the theme's own (Chiikawa and Ghibli rounder, Cyberpunk near-square), up to 1.5. A theme's own switch (Ghibli's **Soft rounded corners**, Chiikawa's shapes) only moves between its radii and the plain ones, which are still round; this slider is the one for square corners. Pills, round buttons and switches stay round, except in Persona and Cyberpunk, where they follow the theme's tight corners.

@@ -37,7 +37,8 @@ Singleton {
         const template = templateFile.text();
         if (!template)
             return;
-        const kdl = template.split("@ACCENT@").join(root.vec3(root.accent)).split("@INK@").join(root.vec3(root.ink));
+        // Reduced motion: niri's own animations off too.
+        const kdl = Appearance.still ? "animations {\n    off\n}\n" : template.split("@ACCENT@").join(root.vec3(root.accent)).split("@INK@").join(root.vec3(root.ink));
         // Unchanged: don't make niri reload its config for nothing.
         if (kdl === outputFile.text())
             return;
@@ -48,6 +49,12 @@ Singleton {
     // once it has settled.
     onAccentChanged: settle.restart()
     onInkChanged: settle.restart()
+    readonly property bool still: Appearance.still
+    onStillChanged: {
+        settle.restart();
+        // GTK apps and web pages (prefers-reduced-motion) follow the desktop's switch.
+        if (Config.ready) Quickshell.execDetached(["gsettings", "set", "org.gnome.desktop.interface", "enable-animations", root.still ? "false" : "true"]);
+    }
     Timer {
         id: settle
         interval: 500

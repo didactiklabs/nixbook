@@ -71,7 +71,10 @@ Scope {
                 anchors.fill: parent
                 focus: true
 
+                // Ctrl+Tab: the next page. Tab alone goes from control to control
+                // (FocusRing).
                 Keys.onTabPressed: (event) => {
+                    if (!(event.modifiers & Qt.ControlModifier)) { event.accepted = false; return; }
                     // The next page shown in the sidebar (some are machine-only).
                     const count = settingsContent.pages.length;
                     let i = settingsContent.currentPage;
@@ -82,6 +85,7 @@ Scope {
                 }
 
                 Keys.onBacktabPressed: (event) => {
+                    if (!(event.modifiers & Qt.ControlModifier)) { event.accepted = false; return; }
                     // The next page shown in the sidebar (some are machine-only).
                     const count = settingsContent.pages.length;
                     let i = settingsContent.currentPage;

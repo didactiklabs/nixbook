@@ -18,8 +18,8 @@ Translate {
         // Not from nothing: a heavy page takes a frame or two to build, and
         // an empty window for that long is a flash.
         root.item.opacity = 0.4;
-        root.x = root.dx;
-        root.y = root.dy;
+        root.x = Appearance.still ? 0 : root.dx;
+        root.y = Appearance.still ? 0 : root.dy;
         motion.start();
     }
     property ParallelAnimation motion: ParallelAnimation {

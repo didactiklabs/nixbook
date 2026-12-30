@@ -125,7 +125,7 @@ MouseArea {
             // width is set here, via the header's minimum width.
             RowLayout {
                 Layout.fillWidth: true
-                Layout.minimumWidth: 400
+                Layout.minimumWidth: Math.round(400 * Math.max(1, Appearance.textScale))
                 spacing: 6
                 MaterialSymbol {
                     text: "devices"

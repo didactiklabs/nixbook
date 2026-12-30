@@ -202,8 +202,8 @@ Item {
                 transform: Scale {
                     origin.x: card.width / 2
                     origin.y: card.height
-                    xScale: 0.88 + 0.12 * card.t
-                    yScale: 0.88 + 0.12 * card.t
+                    xScale: Appearance.still ? 1 : 0.88 + 0.12 * card.t
+                    yScale: xScale
                 }
 
                 ColumnLayout {

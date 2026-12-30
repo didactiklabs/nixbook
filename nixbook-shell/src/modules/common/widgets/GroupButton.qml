@@ -118,7 +118,14 @@ Button {
         };
     }
 
-    property bool tabbedTo: root.focus && (focusReason === Qt.TabFocusReason || focusReason === Qt.BacktabFocusReason)
+    FocusRing {
+        shown: root.visualFocus
+        around: Math.max(root.leftRadius, root.rightRadius)
+    }
+    Keys.onReturnPressed: event => {
+        event.accepted = root.visualFocus;
+        if (event.accepted) root.click();
+    }
     background: Rectangle {
         id: buttonBackground
         topLeftRadius: root.leftRadius
@@ -132,8 +139,6 @@ Button {
             animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
         }
 
-        border.width: root.tabbedTo ? 2 : 0
-        border.color: Appearance.colors.colSecondary
     }
 
     contentItem: StyledText {

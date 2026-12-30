@@ -63,8 +63,8 @@ Rectangle {
         transform: Scale {
             origin.x: root.origin.x - dialogBackground.x
             origin.y: root.origin.y - dialogBackground.y
-            xScale: 0.35 + 0.65 * root.t
-            yScale: 0.35 + 0.65 * root.t
+            xScale: Appearance.still ? 1 : 0.35 + 0.65 * root.t
+            yScale: xScale
         }
         // A content that grows (the list of networks arriving) glides.
         Behavior on height {

@@ -4,6 +4,8 @@ nixbook-shell's settings live in `~/.config/nixbook-shell/config.json` and are e
 
 > **Every key set in Nix is locked; every other key stays editable.**
 
+**Keyboard**: Tab goes from one control to the next, outlined and scrolled into view; Space or Enter uses it, the arrows move a slider. Ctrl+Tab and Ctrl+Shift+Tab change page, Ctrl+F searches, Escape closes.
+
 ## The Settings window
 
 Open it with **Mod+Escape**, the sidebar's settings button, the _Shell settings_ launcher entry, or `nixbook-shell ipc call settings toggle`. It is a normal application window (move, resize, tile, close with Mod+Q).

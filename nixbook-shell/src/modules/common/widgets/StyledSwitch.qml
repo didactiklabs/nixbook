@@ -20,6 +20,10 @@ Switch {
     property color knobColor: "#ffffff"
 
     PointingHandInteraction {}
+    FocusRing {
+        shown: root.visualFocus
+        around: Appearance.rounding.full
+    }
 
     background: Rectangle {
         width: parent.width

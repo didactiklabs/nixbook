@@ -16,6 +16,10 @@ ComboBox {
     property color colBackgroundHover: Appearance.colors.colSecondaryContainerHover
     property color colBackgroundActive: Appearance.colors.colSecondaryContainerActive
 
+    FocusRing {
+        shown: root.visualFocus
+        around: root.buttonRadius
+    }
     implicitHeight: Translation.roomFor(40, buttonLayout.implicitHeight + 12)
     Layout.fillWidth: true
 

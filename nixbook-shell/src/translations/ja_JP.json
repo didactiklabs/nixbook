@@ -2813,5 +2813,12 @@
     "%1 removed from the dock": "%1をドックから外しました",
     "Notification cleared": "通知を消しました",
     "%1 notifications cleared": "通知を%1件消しました",
-    "Task deleted": "削除しました"
+    "Task deleted": "削除しました",
+    "Text and motion": "文字と動き",
+    "Text size": "文字の大きさ",
+    "Small": "小",
+    "Large": "大",
+    "Larger": "特大",
+    "Reduce motion": "動きを減らす",
+    "Things fade in instead of sliding, growing or bouncing; windows and apps that support it too": "動かさずにふわっと表示します。対応するウィンドウやアプリも同じです"
 }
