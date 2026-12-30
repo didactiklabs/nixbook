@@ -59,19 +59,6 @@
       "url": "https://github.com/RPCU/party/archive/4d057c93e761306bf6fb79551114eca5a5baef7b.tar.gz",
       "hash": "sha256-/a9bHxX1+pU9MKDoLYQDcVdIYGsNZN51xna4OFA7grg="
     },
-    "quickshell": {
-      "type": "Git",
-      "repository": {
-        "type": "GitHub",
-        "owner": "quickshell-mirror",
-        "repo": "quickshell"
-      },
-      "branch": "master",
-      "submodules": false,
-      "revision": "41651d7dcd62a9400eb6f4f8a8580efe00901efb",
-      "url": "https://github.com/quickshell-mirror/quickshell/archive/41651d7dcd62a9400eb6f4f8a8580efe00901efb.tar.gz",
-      "hash": "sha256-dLtjYGr1sTihGhsISR71LB17E6m0r18JhF+6BNAHy0M="
-    },
     "dux-qt-runtime": {
       "type": "Git",
       "repository": {

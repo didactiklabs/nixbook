@@ -1066,8 +1066,8 @@ in
         }).package;
       defaultText = lib.literalExpression "(import ./nixbook-shell { inherit pkgs; }).package";
       description = ''
-        The `nixbook-shell` launcher. Build it with your own quickshell pin
-        through `import ./nixbook-shell { inherit pkgs quickshellSrc; }`.
+        The `nixbook-shell` launcher. Build it with your own runtime pin
+        through `import ./nixbook-shell { inherit pkgs duxQtRuntimeSrc; }`.
         Under NixOS, the tailscale / netbird CLIs are only bundled when the
         system enables `services.tailscale` / `services.netbird`
         (`withTailscale` / `withNetbird`); standalone, both are.

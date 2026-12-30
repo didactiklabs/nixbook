@@ -36,8 +36,8 @@ nixbook repository, so it can be used on its own (nixbook's
 }
 ```
 
-`import ./nixbook-shell { }` (or `{ inherit pkgs; }`, and `quickshellSrc` for
-another quickshell pin; `withTailscale = false` / `withNetbird = false` leave
+`import ./nixbook-shell { }` (or `{ inherit pkgs; }`, and `duxQtRuntimeSrc` for
+another dux-qt-runtime pin; `withTailscale = false` / `withNetbird = false` leave
 that VPN CLI out of the shell's PATH — the module's default package does so
 under NixOS when the system doesn't enable `services.tailscale` /
 `services.netbird`) gives:
@@ -1564,7 +1564,6 @@ ignored.
 | `qml.nix`          | the QML tree as installed (store-path fixups, Persona, Chiikawa, Cyberpunk and Ghibli art and sounds, emoji list)            |
 | `fonts.nix`        | the faces `appearance.fonts` names that nixpkgs lacks (Google Sans Flex, Space Grotesk, Rajdhani, Zen Maru Gothic, Klee One) |
 | `dux-runtime.nix`  | the runtime: dux-qt-runtime (a Quickshell fork) plus `patches/dux-*`                                                         |
-| `quickshell.nix`   | the previous runtime (`runtime = "quickshell"`): Quickshell from `quickshellSrc` plus `patches/`                             |
 | `lib.nix`          | typed settings options generated from `builtin-defaults.json`                                                                |
 | `hm-module.nix`    | the Home Manager module `programs.nixbook-shell`                                                                             |
 | `nixos-module.nix` | optional NixOS module: the system's toggles for the assistant                                                                |
