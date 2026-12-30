@@ -30,6 +30,7 @@
 | [kdeconnect-mcp](#kdeconnect-mcp)             | MCP server for your phone through KDE Connect: texts, sharing, notifications    | `nixbookShellConfig`           |
 | [jellyfin-mcp](#jellyfin-mcp)                 | MCP server for your Jellyfin library, played in mpv through jellyfin-mpv-shim   | `nixbookShellConfig`           |
 | [paperless-mcp](#paperless-mcp)               | MCP server for your Paperless-ngx documents                                     | `nixbookShellConfig`           |
+| [komelia](#komelia)                           | Komga client: comics, manga, books (AppImage)                                   | `desktopApps`                  |
 | [moonfin](#moonfin)                           | Jellyfin & Emby media client (AppImage)                                         | profiles                       |
 | [meru](#meru)                                 | Gmail as a desktop app (AppImage), its Pro features on                          | profiles                       |
 | [cerbos](#cerbos)                             | Stateless authorization policy decision point (PDP)                             | profiles                       |
@@ -243,6 +244,16 @@ An MCP server for your self-hosted [Paperless-ngx](https://docs.paperless-ngx.co
 - **The CLI**: `configured`, `credentials status|save URL|test URL|forget` (the key on stdin, checked on the server first), `tools`, `call TOOL [JSON]`.
 
 The server is `PAPERLESS_URL`, else the address `credentials save` kept (`$XDG_STATE_HOME/paperless-mcp/login.json`); the key `PAPERLESS_API_KEY`, else the file `PAPERLESS_API_KEY_FILE` names, else the keyring (`service=paperless-mcp`). It is never printed, logged or put in a tool result. Downloads go to `~/Downloads/Paperless`. The package's check runs both programs against a fake Paperless.
+
+## komelia
+
+[Komelia](https://github.com/Snd-R/Komelia), a desktop client for a [Komga](https://komga.org) server (comics, manga, EPUB books, offline reading), packaged from its release AppImage. Installed by `desktopApps` on Linux, with the server's address already filled in on its sign-in page:
+
+```nix
+customHomeManagerModules.desktopApps.komgaUrl = "https://komga.example.org"; # default: https://komga.rpcu.io
+```
+
+An address typed there is remembered and wins. It signs in with your Komga **username (email) and password**; it can't use the server's "Sign in with…" button nor an API key. If you only ever used that button, set a password for your account in Komga's web page first.
 
 ## moonfin
 
