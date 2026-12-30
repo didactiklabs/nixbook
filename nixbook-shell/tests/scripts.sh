@@ -422,7 +422,7 @@ printf 'user_pref("browser.startup.page", 3);\n' >"$zen_profile/prefs.js"
 echo '{"enabledThemes":["other.css"]}' >"$home/.config/vesktop/settings/settings.json"
 ytm_css="$home/.local/state/quickshell/user/generated/apps/youtube-music.css"
 jq -n --arg css "$ytm_css" '{options: {themes: ["mine.css", $css]}}' >"$home/.config/YouTube Music/config.json"
-in_home() { HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_STATE_HOME="$home/.local/state" XDG_DATA_HOME="$home/.local/share" XDG_RUNTIME_DIR="$tmp" "$@"; }
+in_home() { HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_STATE_HOME="$home/.local/state" XDG_DATA_HOME="$home/.local/share" XDG_CACHE_HOME="$home/.cache" XDG_RUNTIME_DIR="$tmp" "$@"; }
 
 expect_eq "zen-theme.py: profiles from profiles.ini" "$(realpath "$zen_profile")" "$(in_home "$colors/zen-theme.py" profiles)"
 
@@ -448,7 +448,14 @@ for _ in $(seq 50); do
   [ -S "$tmp/nixbook-zen/bridge.sock" ] && break
   sleep 0.1
 done
-in_home "$colors/apply-app-colors.sh" "$full_palette" vesktop,youtube-music,gmail,zen,zen-pages,anki
+mkdir -p "$home/.config/nixbook-shell"
+echo '{"appearance":{"fonts":{"main":"Test Sans","monospace":"Test Mono"}}}' >"$home/.config/nixbook-shell/config.json"
+dux="$home/.cache/dms"
+in_home "$colors/apply-app-colors.sh" "$full_palette" vesktop,youtube-music,gmail,zen,zen-pages,anki,dux
+expect_eq "apply-app-colors.sh: the Dux apps' colours, dark and light, every one filled" "#abcdef #abcdef false" \
+  "$(jq -r '.colors.dark.surface + " " + .colors.light.surface' "$dux/dms-colors.json") $(grep -q '{{' "$dux/dms-colors.json" && echo true || echo false)"
+expect_eq "apply-app-colors.sh: ...and the shell's fonts" "Test Sans Test Mono" \
+  "$(jq -r '.fontFamily + " " + .monoFontFamily' "$dux/dms-typography.json")"
 expect_eq "apply-app-colors.sh: Anki's colours rendered (JSON, Anki's names, every colour filled)" "light #abcdef false" \
   "$(jq -r '.mode + " " + .colors.CANVAS' "$anki_json") $(grep -q '{{' "$anki_json" && echo true || echo false)"
 expect_eq "apply-app-colors.sh: Zen's web pages: their colours rendered" "light #abcdef" \
@@ -485,6 +492,7 @@ expect_eq "apply-app-colors.sh: switched off, Vesktop theme turned off" '["other
 expect_eq "apply-app-colors.sh: ...YouTube Music CSS removed" "false" "$([ -e "$ytm_css" ] && echo true || echo false)"
 expect_eq "apply-app-colors.sh: ...Gmail CSS removed" "false" "$([ -e "$gmail_css" ] && echo true || echo false)"
 expect_eq "apply-app-colors.sh: ...Anki's colours removed (Anki's own again)" "false" "$([ -e "$anki_json" ] && echo true || echo false)"
+expect_eq "apply-app-colors.sh: ...the Dux apps' files removed" "" "$(ls "$dux")"
 expect_eq "apply-app-colors.sh: ...Zen's web pages turned off in the running Zen" '{"cmd":"theme","theme":null}' "$(tail -1 "$tmp/zen-bridge.log")"
 expect_eq "apply-app-colors.sh: ...their colours removed" "false" "$([ -e "$zen_pages" ] && echo true || echo false)"
 kill "$zen_bridge_pid" 2>/dev/null || true
@@ -494,6 +502,26 @@ if [ -e "$zen_profile/chrome/nixbook-shell.css" ] || [ -e "$home/.config/vesktop
 else
   pass "apply-app-colors.sh: ...generated files removed"
 fi
+
+# -- pick-file.py: the filters' three spellings, as the portal takes them ------
+
+filters=$(python3 - "$colors/../../../scripts/pick-file.py" <<'EOF'
+import sys, types
+gi = types.ModuleType("gi"); gi.require_version = lambda *_: None
+repo = types.ModuleType("gi.repository"); repo.Gio = repo.GLib = None
+sys.modules.update({"gi": gi, "gi.repository": repo})
+ns = {"__name__": "pick_file"}
+exec(open(sys.argv[1], encoding="utf-8").read(), ns)
+for text in ("", "image/png image/webp", "*.zip | Preset ZIP", "Audio (*.mp3 *.ogg)"):
+    print(ns["parse_filter"](text))
+print(ns["parse_args"](["--getopenfilename", "/tmp", "--title", "Choose"]))
+EOF
+)
+expect_eq "pick-file.py: filters and arguments" "[]
+[('PNG, WEBP', [(1, 'image/png'), (1, 'image/webp')])]
+[('Preset ZIP', [(0, '*.zip')])]
+[('Audio', [(0, '*.mp3'), (0, '*.ogg')])]
+('Choose', '/tmp', '')" "$filters"
 
 # -- least_busy_region.py: background widget placement -------------------------
 

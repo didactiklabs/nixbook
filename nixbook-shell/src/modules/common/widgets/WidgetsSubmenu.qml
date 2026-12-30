@@ -24,6 +24,7 @@ Item {
         { key: "calendar",    icon: "calendar_month",     name: Translation.tr("Calendar") },
         { key: "nextEvent",   icon: "event_upcoming",     name: Translation.tr("Next Event") },
         { key: "anki",         icon: "style",             name: "Anki" },
+        { key: "screenTime",  icon: "hourglass_bottom",   name: Translation.tr("Screen time") },
         { key: "activity",    icon: "fitness_center",     name: Translation.tr("Activity") },
         { key: "nutrition",   icon: "nutrition",          name: Translation.tr("Nutrition") },
         { key: "contacts",    icon: "contacts",           name: Translation.tr("Contacts") },

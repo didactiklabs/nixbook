@@ -210,6 +210,7 @@
     "wallpaperTheming": {
       "apps": {
         "anki": true,
+        "dux": true,
         "gmail": true,
         "qt": true,
         "vesktop": true,
@@ -441,6 +442,13 @@
       },
       "rounded": true,
       "shadow": true,
+      "screenTime": {
+        "enable": false,
+        "placementStrategy": "free",
+        "x": 460,
+        "y": 440,
+        "z": 0
+      },
       "sticker": {
         "enable": false,
         "outlineColor": "#ffffff",
@@ -661,7 +669,7 @@
     "hoverToReveal": true,
     "ignoredAppRegexes": [],
     "monochromeIcons": false,
-    "pinnedApps": ["org.kde.dolphin", "kitty", "zen-twilight"],
+    "pinnedApps": ["dev.duxlabs.files", "kitty", "zen-twilight"],
     "pinnedOnStartup": false,
     "showAppsButton": false,
     "showBackground": true,
@@ -706,7 +714,7 @@
     "ui": "auto"
   },
   "launcher": {
-    "pinnedApps": ["org.kde.dolphin", "kitty", "cmake-gui"]
+    "pinnedApps": ["dev.duxlabs.files", "kitty", "cmake-gui"]
   },
   "light": {
     "night": {
@@ -732,7 +740,8 @@
     "showLockedText": true,
     "showMedia": true,
     "showToolbars": true,
-    "showWidgets": false
+    "showWidgets": false,
+    "unlockFade": true
   },
   "media": {
     "filterDuplicatePlayers": true,
@@ -825,9 +834,6 @@
     "onlinePresets": false
   },
   "regionSelector": {
-    "annotation": {
-      "useSatty": false
-    },
     "circle": {
       "padding": 10,
       "strokeWidth": 6

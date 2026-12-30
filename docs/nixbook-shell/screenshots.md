@@ -8,12 +8,15 @@
 | ----------- | ------------------------------------------------------------------------------ |
 | Drag        | Select a rectangle (or a circle — toolbar tabs)                                |
 | Left click  | Copy the selection to the clipboard                                            |
-| Right click | Annotate the selection (swappy / satty)                                        |
+| `A`         | Annotate (also the pen in the toolbar): draw on the capture before it is taken |
+| Right click | Annotate this selection                                                        |
 | `W`         | Window mode: hover highlights a window, click captures it whole and borderless |
 | `S`         | Screen mode: hover highlights a monitor, click captures it                     |
 | `Esc`       | Cancel                                                                         |
 
 Every capture is copied to the clipboard, shown in a notification with the image, and saved as `Screenshot-YYYY-MM-DD-HH-MM-SS.png` in `screenSnip.savePath` (default `~/Pictures/Screenshots`; empty = clipboard only; Settings → Services → Screenshot path).
+
+**Annotate**: the capture opens in [satty](https://github.com/gabm/Satty) (arrows, boxes, text, numbers, highlighter, blur, crop). **Enter** copies the result, saves it like any other screenshot and closes.
 
 **QR codes**: when a copied capture holds a QR code, a second notification shows what it says, with **Open link** (web links only, in your browser) and **Copy text** (e.g. a Wi-Fi code). Nothing is opened or copied until you click; the buttons stay on the notification in the side panel. It reads the first QR code in the capture (with `zbarimg`, on this computer).
 

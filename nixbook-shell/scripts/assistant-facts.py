@@ -109,6 +109,16 @@ IPC = {
         "voir les widgets du bureau par-dessus les fenêtres (à nouveau, Échap ou un clic dans le vide : retour derrière)",
         "die Desktop-Widgets über den Fenstern ansehen (noch einmal, Escape oder ein Klick ins Leere: wieder dahinter)",
         "xem nhanh các widget màn hình nền trên các cửa sổ (nhấn lại, Escape hoặc nhấp vào chỗ trống: trở về phía sau)"),
+    ("scratchpad", "toggle"): t(
+        "show the scratchpad's windows over the workspace in use, or hide them (windows put aside)",
+        "montrer les fenêtres du scratchpad par-dessus l'espace de travail, ou les cacher (fenêtres mises de côté)",
+        "die Fenster des Scratchpads über dem aktuellen Arbeitsbereich zeigen oder verbergen (beiseitegelegte Fenster)",
+        "hiện các cửa sổ của scratchpad trên không gian làm việc hiện tại, hoặc ẩn chúng (cửa sổ được cất sang bên)"),
+    ("scratchpad", "move"): t(
+        "put the focused window aside in the scratchpad, or take it out for good",
+        "mettre la fenêtre active de côté dans le scratchpad, ou l'en sortir pour de bon",
+        "das aktive Fenster ins Scratchpad beiseitelegen, oder es endgültig herausnehmen",
+        "cất cửa sổ đang dùng vào scratchpad, hoặc đưa nó ra hẳn"),
     ("region", "screenshot"): t(
         "take a screenshot of a screen region",
         "faire une capture d'écran d'une zone",

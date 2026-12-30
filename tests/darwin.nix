@@ -29,7 +29,6 @@ let
     "gtkConfig"
     "fcitx5Config"
     "desktopEntriesConfig"
-    "dolphinConfig"
     "moonlightCompanion"
     "foxblatConfig"
     "oversteerConfig"

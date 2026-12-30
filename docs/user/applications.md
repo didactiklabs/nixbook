@@ -13,7 +13,7 @@
 | Creation           | **OBS Studio**, **Pinta**                                                                                                                      |
 | Displays           | **wdisplays** (arrange monitors)                                                                                                               |
 | Browser            | **Firefox** (default for web links unless Zen is enabled)                                                                                      |
-| Files              | **Dolphin** with plugins, Ark, kio-admin, thumbnails, GParted (`dolphinConfig`)                                                                |
+| Files              | [**Dux Files**](#files), GParted (`filesConfig`)                                                                                               |
 | Video              | **mpv** with thumbfast, MPRIS and modernx; yt-dlp, [ytui](/packages/#ytui) (YouTube) and [jtui](/packages/#jtui) (Jellyfin) TUIs (`mpvConfig`) |
 
 **mpv** plays at its high-quality profile (sharper upscaling, debanding, chroma from luma for cleaner colour edges) with a deep network cache for direct play. **On battery** it uses mpv's default scaler (spline36) without the chroma shader, as long as no picture mode below is chosen: on a Radeon 680M, a 1080p film filling a 2880×1800 screen draws 4 W less (20 → 16 W, a fifth more battery). Back on the charger the high-quality settings return within 30 s. modernx's control bar has menus: the **audio** and **subtitle** buttons open the track menu (right click: the next track), and the **HD** button opens the picture menu, everything off until asked:
@@ -46,7 +46,17 @@ How `cast-to-tv` sends each thing:
 
 The first time, an LG TV asks whether to allow this computer: accept on the TV. The chosen TV or phone is remembered in `~/.local/state/cast-to-tv/`. A machine with the [firewall](/system/security) on must let the TV reach go2tv's port (3500), and the phone the file's (a random port).
 
-Default applications (MIME): PDF → zathura, images → imv, video → mpv, folders → Dolphin, text → VS Code when installed, else NixVim in kitty.
+Default applications (MIME): PDF → zathura, images → imv, video → mpv, folders and archives → Dux Files, text → VS Code when installed, else NixVim in kitty.
+
+## Files
+
+[Dux Files](https://github.com/duxlabs-dev/dux-files) (`dfiles`, from the makers of Dux Shell, formerly DankMaterialShell) is the file manager: tabs, a split view, list/grid/column views, archives browsed like folders (zip, 7z, rar, tar…), network shares (sftp, smb, WebDAV, nfs…), the trash, previews with PDFs, search by name or content, and undo.
+
+- With nixbook-shell it takes the shell's **colours and font**, live (Settings > Appearance > Color generation > **Files (Dux)**, `appearance.wallpaperTheming.apps.dux`).
+- It also serves the **open and save dialogs** of the apps that go through the desktop portal (Zen, Flatpak apps, nixbook-shell's own pickers…), with GTK's behind it, and "show in folder" (`nixosModules/files.nix`, on machines with a user who has `desktopApps`).
+- It starts hidden with the session (`dfiles` user service, ~80 MB) so windows and dialogs open at once.
+- Its settings are its own, in its menu (`~/.config/dfiles/ui-settings.json`).
+- A phone's files (Phone Connect in the bar, **Browse**) are mounted by KDE Connect and open in it.
 
 ## Zen Browser
 

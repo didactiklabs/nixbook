@@ -20,7 +20,11 @@ Toolbar {
     property var action
     // Shared by every screen: shown here, changed through selectionModeSelected
     property var selectionMode
+    // Draw on the capture before it is copied (screenshots only).
+    property bool canAnnotate: false
+    property bool annotate: false
     // Signals
+    signal annotateSelected(bool on)
     signal dismiss()
     signal selectionModeSelected(var mode)
 
@@ -37,6 +41,16 @@ Toolbar {
         onCurrentIndexChanged: {
             if (currentIndex !== root.selectionMode)
                 root.selectionModeSelected(currentIndex);
+        }
+    }
+
+    IconToolbarButton {
+        visible: root.canAnnotate
+        text: "ink_pen"
+        toggled: root.annotate
+        onClicked: root.annotateSelected(!root.annotate)
+        StyledToolTip {
+            text: Translation.tr("Annotate: draw on it, then Enter copies it (A)")
         }
     }
 }

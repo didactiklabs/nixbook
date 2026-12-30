@@ -94,7 +94,11 @@ Singleton {
     function sendClipboard(id) { root.call("clipboard", id, "clipboard", "org.kde.kdeconnect.device.clipboard", "sendClipboard") }
     function shareUrl(id, url) { root.call("share", id, "share", "org.kde.kdeconnect.device.share", "shareUrl", "s", [url]) }
     function shareText(id, text) { root.call("shareText", id, "share", "org.kde.kdeconnect.device.share", "shareText", "s", [text]) }
-    function browse(id) { root.call("browse", id, "sftp", "org.kde.kdeconnect.device.sftp", "startBrowsing") }
+    // Mounted, then opened as a folder: KDE Connect's startBrowsing opens a
+    // kdeconnect:// address only Dolphin knows.
+    function browse(id) {
+        Quickshell.execDetached([`${FileUtils.trimFileProtocol(Directories.scriptPath)}/kdeconnect/kdeconnect-browse.sh`, id]);
+    }
     function openSms(id) { root.call("sms", id, "sms", "org.kde.kdeconnect.device.sms", "launchApp") }
     function requestPairing(id) { root.call("pair", id, "", "org.kde.kdeconnect.device", "requestPairing") }
     function acceptPairing(id) { root.call("acceptPair", id, "", "org.kde.kdeconnect.device", "acceptPairing") }
@@ -121,7 +125,7 @@ Singleton {
         }
     }
 
-    // File picker, then share. kdialog is part of the shell's runtime deps.
+    // File picker, then share. nixbook-pick-file is part of the shell's runtime deps.
     function pickAndShareFile(id) {
         filePickProc.deviceId = id;
         filePickProc.running = true;
@@ -141,7 +145,7 @@ Singleton {
     Process {
         id: filePickProc
         property string deviceId: ""
-        command: ["kdialog", "--getopenfilename", FileUtils.trimFileProtocol(`${Directories.home}`)]
+        command: ["nixbook-pick-file", "--getopenfilename", FileUtils.trimFileProtocol(`${Directories.home}`)]
         stdout: StdioCollector {
             id: pickedFile
             onStreamFinished: {

@@ -2783,6 +2783,8 @@ expect_eq "brief: the usual start, a button that sets it up" "setup work org.gno
 expect_contains "habits tool: week" "$(call habits '{"what":"week"}')" "last 7 days"
 expect_contains "habits tool: no timeline unless shared" "$(call habits '{"what":"day"}')" "doesn't share their day by day timeline"
 expect_contains "habits report" "$(python3 "$mcp" habits report 29)" "- Calculator: 1h40"
+expect_eq "habits screen-time: a day per bar, oldest first, the apps used most first" "8 2370 Calculator,Firefox" \
+  "$(python3 "$mcp" habits screen-time 8 | jq -r '"\(.days | length) \(.days[0].seconds) \([.days[0].apps[].name] | join(","))"')"
 day=$(python3 -c 'import time; print(time.strftime("%Y-%m-%d", time.localtime(time.time() - 7 * 86400)))')
 echo '{"habits":true,"habitsAgents":"timeline"}' >"$mcpcfg"
 expect_contains "habits tool: the timeline when shared" "$(call habits "{\"what\":\"day\",\"date\":\"$day\"}")" \

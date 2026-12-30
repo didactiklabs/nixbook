@@ -155,6 +155,17 @@ Singleton {
             }
             done.barDockDefaults = true;
         }
+        // Dux Files took Dolphin's place: its dock pin too, wherever it was
+        // in the row (not when the pins are set in Nix).
+        if (!done.duxFiles) {
+            const pins = Array.from(root.options.dock?.pinnedApps ?? []);
+            const at = pins.indexOf("org.kde.dolphin");
+            if (at >= 0 && !NixManaged.isPinned("dock.pinnedApps")) {
+                pins[at] = "dev.duxlabs.files";
+                root.options.dock.pinnedApps = pins.filter((p, i) => pins.indexOf(p) === i);
+            }
+            done.duxFiles = true;
+        }
         // The bar's built-in look became Hug with no group backgrounds (the
         // Liquid Glass bar, khoa's choice, 2026-11-28): a config.json still at
         // the former built-ins (Float, pills) moves to it once; a value
@@ -741,6 +752,7 @@ Singleton {
                     // services/AppTheming.qml.
                     property JsonObject apps: JsonObject {
                         property bool anki: true
+                        property bool dux: true
                         property bool gmail: true
                         property bool qt: true
                         property bool vesktop: true
@@ -935,6 +947,15 @@ Singleton {
                         property string placementStrategy: "free"
                         property real x: 780
                         property real y: 420
+                        property real z: 0
+                    }
+                    // Time per app this week, from the usage habits
+                    // (services/ScreenTime.qml).
+                    property JsonObject screenTime: JsonObject {
+                        property bool enable: false
+                        property string placementStrategy: "free"
+                        property real x: 460
+                        property real y: 440
                         property real z: 0
                     }
                     // The next calendar events (the accounts' calendars).
@@ -1236,7 +1257,7 @@ Singleton {
                 property bool pinnedOnStartup: false
                 property bool hoverToReveal: true // When false, only reveals on empty workspace
                 property list<string> pinnedApps: [ // IDs of pinned entries
-                    "org.kde.dolphin", "kitty", "zen-twilight"]
+                    "dev.duxlabs.files", "kitty", "zen-twilight"]
                 property list<string> ignoredAppRegexes: []
             }
 
@@ -1336,7 +1357,7 @@ Singleton {
             }
 
             property JsonObject launcher: JsonObject {
-                property list<string> pinnedApps: [ "org.kde.dolphin", "kitty", "cmake-gui"]
+                property list<string> pinnedApps: [ "dev.duxlabs.files", "kitty", "cmake-gui"]
             }
 
             property JsonObject light: JsonObject {
@@ -1350,6 +1371,8 @@ Singleton {
 
             property JsonObject lock: JsonObject {
                 property bool launchOnStartup: false
+                // The lock screen's picture fades to the desktop on unlock.
+                property bool unlockFade: true
                 property bool showWidgets: false
                 property bool showMedia: true
                 property bool showToolbars: true
@@ -1523,9 +1546,6 @@ Singleton {
                 property JsonObject circle: JsonObject {
                     property int strokeWidth: 6
                     property int padding: 10
-                }
-                property JsonObject annotation: JsonObject {
-                    property bool useSatty: false
                 }
             }
 

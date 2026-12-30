@@ -19,6 +19,9 @@
 #     nixbook-shell's Anki add-on (anki-addon/theme.py) watches: Anki's
 #     windows and pages take it live, light or dark as the palette is;
 #     removed, Anki's own colours again.
+#   dux: the palette and the shell's font where the Dux apps (Dux Files…)
+#     look for Dux Shell's (~/.cache/dms), which they watch; removed, their
+#     own colours and font again.
 #   zen: the CSS imported by each profile's userChrome.css (zen-theme.py);
 #     Zen only reads it at startup, so a running Zen offers a restart.
 #   zen-pages: web pages in the palette's colours (Dark Reader's library in
@@ -50,6 +53,8 @@ ytm_socket="$XDG_RUNTIME_DIR/nixbook-electron/youtube-music.sock"
 gmail_css="$APPS_DIR/gmail.css"
 gmail_socket="$XDG_RUNTIME_DIR/nixbook-electron/gmail.sock"
 anki_json="$APPS_DIR/anki.json"
+dux_colors="${XDG_CACHE_HOME:-$HOME/.cache}/dms/dms-colors.json"
+dux_fonts="${XDG_CACHE_HOME:-$HOME/.cache}/dms/dms-typography.json"
 zen_pages="$APPS_DIR/zen-pages.json"
 zen_socket="$XDG_RUNTIME_DIR/nixbook-zen/bridge.sock"
 
@@ -81,6 +86,7 @@ on vesktop && pairs+=("$TEMPLATES/vesktop.css" "$vesktop_css")
 on youtube-music && pairs+=("$TEMPLATES/youtube-music.css" "$ytm_css")
 on gmail && pairs+=("$TEMPLATES/gmail.css" "$gmail_css")
 on anki && pairs+=("$TEMPLATES/anki.json" "$anki_json")
+on dux && pairs+=("$TEMPLATES/dux.json" "$dux_colors")
 on zen-pages && pairs+=("$TEMPLATES/zen-pages.json" "$zen_pages")
 if on zen; then
   while IFS= read -r profile; do
@@ -146,6 +152,19 @@ style_app gmail "$gmail_css" "$gmail_socket"
 
 # Anki: its add-on follows the file (gone: Anki's own colours).
 on anki || rm -f "$anki_json"
+
+# The Dux apps: the fonts beside the colours; both files gone, their own look.
+if on dux; then
+  fonts=$(jq -c '.appearance.fonts // {}
+    | {fontFamily: (.main // ""), monoFontFamily: (.monospace // ""), displayFontFamily: (.title // .main // ""),
+       fontWeight: 400, fontScale: 1}' "$XDG_CONFIG_HOME/nixbook-shell/config.json" 2>/dev/null)
+  if [ -n "$fonts" ] && [ "$fonts" != "$(cat "$dux_fonts" 2>/dev/null)" ]; then
+    mkdir -p "${dux_fonts%/*}"
+    printf '%s\n' "$fonts" >"$dux_fonts.new" && mv "$dux_fonts.new" "$dux_fonts"
+  fi
+else
+  rm -f "$dux_colors" "$dux_fonts"
+fi
 
 # Zen's web pages: the colours to the running Zen (null: pages left as they
 # are).

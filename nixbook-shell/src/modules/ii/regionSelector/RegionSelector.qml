@@ -17,6 +17,9 @@ Scope {
 
     property var action: RegionSelection.SnipAction.Copy
     property var selectionMode: RegionSelection.SelectionMode.RectCorners
+    // Draw on the capture before it is copied (the toolbar's pen, A): shared
+    // by every screen, off again at each open.
+    property bool annotate: false
     // The screen being recorded: only its selector stays (drawing the border).
     property string recordingScreen: ""
 
@@ -32,6 +35,7 @@ Scope {
         function onRegionSelectorOpenChanged() {
             if (!GlobalStates.regionSelectorOpen) return;
             root.recordingScreen = "";
+            root.annotate = false;
             niriConfigFile.reload();
             // The previous copies' files, kept for their notification image.
             Quickshell.execDetached(["bash", "-c", `rm -f '${StringUtils.shellSingleQuoteEscape(Directories.screenshotTemp)}'/{window-,snip-}*.png`]);
@@ -52,6 +56,8 @@ Scope {
                 action: root.action
                 selectionMode: root.selectionMode
                 niriLayout: RegionFunctions.parseNiriLayout(niriConfigFile.text())
+                annotate: root.annotate
+                onAnnotateRequested: on => root.annotate = on
                 onSelectionModeRequested: mode => root.selectionMode = mode
                 onRecordingStarted: root.recordingScreen = regionSelectorLoader.modelData.name
             }

@@ -259,6 +259,11 @@ let
     # ~70 ms of each run, the shell's commands and every MCP server start).
     exec ${desktopMcpPython}/bin/python3 -P ${desktopMcpPyc} "$@"
   '';
+  # The shell's open file dialogs, through the desktop portal.
+  pickFile = pkgs.writeShellScriptBin "nixbook-pick-file" ''
+    export GI_TYPELIB_PATH=${lib.makeSearchPathOutput "out" "lib/girepository-1.0" [ pkgs.glib ]}
+    exec ${desktopMcpPython}/bin/python3 ${./scripts/pick-file.py} "$@"
+  '';
   desktopMcpPython = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
   # Its source is split by area (scripts/desktop-mcp/NN-area.py, which
   # scripts/desktop-mcp.py runs in order in one namespace): joined here into
@@ -420,6 +425,7 @@ let
       cliphist
       grim
       slurp
+      satty # drawing on a screenshot (ScreenshotAction's Edit)
       wf-recorder
       ydotool
       wtype # desktop-mcp keyboard input (virtual keyboard, no uinput)
@@ -436,7 +442,7 @@ let
       ddcutil
       networkmanager # nmcli
       translate-shell # trans
-      kdePackages.kdialog
+      kdePackages.kdialog # pick-file.py without a desktop portal
 
       easyeffects # EasyEffects quick toggle and the shell's EQ panel
       lm_sensors # `sensors` — temperatures in ResourceUsage
@@ -458,6 +464,7 @@ let
       anthropicUsage # `anthropic-usage` — AnthropicUsage bar widget
       ankiFetch # `nixbook-anki-fetch` — a deck from a GitHub release (services/Anki.qml)
       ankiRead # `nixbook-anki-read` — the Anki collection while Anki is closed
+      pickFile # `nixbook-pick-file` — the open file dialogs
       chargeLimit # `nixbook-charge-limit` — the battery panel's charge limit (services/Battery.qml)
       echoCancel # `nixbook-echo-cancel rest on|off` — the canceller resting while nothing records (services/EchoCancel.qml)
       desktopMcp # `nixbook-desktop-mcp` — desktop tools of the AI chat

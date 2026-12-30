@@ -15,7 +15,7 @@ ContentPage {
 
     // A sound setting (Audio.soundFor `kind`: sounds.<kind>Ringtone, or
     // sounds.notificationFile): a sound theme name, or an audio file picked
-    // with kdialog. Locked on themes with their own sounds (Themes.themeSounds).
+    // with the desktop's dialog. Locked on themes with their own sounds (Themes.themeSounds).
     component RingtoneSetting: ColumnLayout {
         id: ringtone
         required property string kind
@@ -92,7 +92,7 @@ ContentPage {
         }
         Process {
             id: ringtonePicker
-            command: ["kdialog", "--title", ringtone.text, "--getopenfilename",
+            command: ["nixbook-pick-file", "--title", ringtone.text, "--getopenfilename",
                 FileUtils.trimFileProtocol(Directories.music), "Audio (*.mp3 *.ogg *.oga *.opus *.flac *.wav *.m4a)"]
             stdout: StdioCollector {
                 id: ringtonePickerOut

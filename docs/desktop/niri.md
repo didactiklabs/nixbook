@@ -73,6 +73,12 @@ Set it to `{ }` to turn the service off.
 
 Per-user and per-machine overrides (monitor layout, scales, extra binds) live in the profile, e.g. `profiles/totoro/khoa/niriConfig.nix`.
 
+## Scratchpad
+
+niri has no scratchpad; nixbook-shell gives it one (as Dux Shell does). **Mod+Shift+S** puts the focused window aside; **Mod+S** calls the windows put aside over the workspace you are on, floating, and hides them again. **Mod+Shift+S** on one of them takes it out for good, at the width it had among the tiles.
+
+They wait on a workspace named `scratchpad`, which exists only while it holds some. From scripts: `nixbook-shell ipc call scratchpad toggle|move|status`.
+
 ## Concepts
 
 | Term      | Meaning                                                         |

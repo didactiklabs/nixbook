@@ -65,7 +65,7 @@ Item {
 
     Process {
         id: pickProc
-        command: ["kdialog", "--getopenfilename", root.pickFolder, root.pickFilter]
+        command: ["nixbook-pick-file", "--getopenfilename", root.pickFolder, root.pickFilter]
         stdout: StdioCollector {
             id: pickOutput
         }

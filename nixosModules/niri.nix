@@ -59,7 +59,8 @@ in
             "gtk"
           ];
           "org.freedesktop.impl.portal.Access" = [ "gtk" ];
-          "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ];
+          # Dux Files instead where it is installed (files.nix).
+          "org.freedesktop.impl.portal.FileChooser" = lib.mkDefault [ "gtk" ];
           "org.freedesktop.impl.portal.Notification" = [ "gtk" ];
           "org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
         };

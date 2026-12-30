@@ -44,6 +44,8 @@ Only at login: when the shell restarts later in the same niri session (an update
 
 The lock is **crash-safe**: while locked, a marker file exists; if the shell ever crashes, systemd restarts it and it locks again at once, so the real lock screen comes back within seconds (Niri keeps the session locked meanwhile).
 
+On unlock the lock screen's picture **fades to the desktop** while the bar and the widgets come back under it (`lock.unlockFade`, Settings > Lock screen).
+
 ## Polkit prompts
 
 The shell is the session's **polkit agent** (set `customNixOSModules.niri.polkitAgent = false` so polkit-gnome doesn't take the registration): privilege prompts are themed and take the keyboard immediately.

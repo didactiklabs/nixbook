@@ -334,6 +334,10 @@ in
             "privacy.clearOnShutdown_v2.formdata" = true;
             "signon.rememberSignons" = cfg.zenBrowserConfig.offerToSaveLogins;
 
+            # Open and save dialogs through the desktop portal: the file
+            # manager's (nixosModules/files.nix).
+            "widget.use-xdg-desktop-portal.file-picker" = 1;
+
             # Content blocking
             "browser.contentblocking.category" = "custom";
 

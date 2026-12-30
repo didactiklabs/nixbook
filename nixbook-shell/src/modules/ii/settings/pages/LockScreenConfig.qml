@@ -55,6 +55,14 @@ ContentPage {
                     onCheckedChanged: { Config.options.lock.launchOnStartup = checked }
                 }
                 ConfigSwitch {
+                    configKey: "lock.unlockFade";
+                    enabled: !nixManaged;
+                    buttonIcon: "gradient"
+                    text: Translation.tr("Fade to the desktop when unlocked")
+                    checked: Config.options.lock.unlockFade
+                    onCheckedChanged: { Config.options.lock.unlockFade = checked }
+                }
+                ConfigSwitch {
                     configKey: "lock.showToolbars";
                     enabled: !nixManaged;
                     buttonIcon: "tools_installation_kit"

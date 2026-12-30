@@ -337,7 +337,7 @@ main() {
     else
       cd "$(xdg-user-dir PICTURES)/Wallpapers/showcase" 2>/dev/null || cd "$(xdg-user-dir PICTURES)/Wallpapers" 2>/dev/null || cd "$(xdg-user-dir PICTURES)" || return 1
     fi
-    imgpath="$(kdialog --getopenfilename . --title 'Choose wallpaper')"
+    imgpath="$(nixbook-pick-file --getopenfilename . --title 'Choose wallpaper')"
   fi
 
   if [[ -n $imgpath && -z $noswitch_flag ]]; then

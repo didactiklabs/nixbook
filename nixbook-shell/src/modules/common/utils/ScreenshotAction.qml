@@ -51,7 +51,6 @@ Singleton {
         const uploadAndGetUrl = (filePath) => {
             return `curl -sSf --max-time 30 -F 'files[]=@${StringUtils.shellSingleQuoteEscape(filePath)}' ${root.fileUploadApiEndpoint} | jq -r '.files[0].url // empty'`
         }
-        const annotationCommand = `${Config.options.regionSelector.annotation.useSatty ? "satty" : "swappy"} -f -`;
         switch (action) {
             case ScreenshotAction.Action.Copy: {
                 // Written to a file first, which the notification shows; a QR
@@ -59,8 +58,12 @@ Singleton {
                 return ["bash", "-c", `${root.outputFileCommand(saveDir)} && ${cropBase} "$out" && wl-copy --type image/png < "$out" && ${cleanup} && ${root.notifyCommand} && ${root.qrCommand('"$out"')}`]
             }
             case ScreenshotAction.Action.Edit:
-                return ["bash", "-c", `${cropToStdout} | ${annotationCommand} && ${cleanup}`]
-                break;
+                // Drawn on in satty; Enter copies the result (and saves it
+                // where screenshots go) and closes. Both in the copy command:
+                // satty exits after the first of its own actions.
+                return ["bash", "-c", `${root.outputFileCommand(saveDir)} && export out && ${cropToStdout} | satty --filename - `
+                    + `--copy-command '${saveDir !== "" ? 'tee -- "$out" | ' : ""}wl-copy --type image/png' `
+                    + `--early-exit --actions-on-enter save-to-clipboard --initial-tool arrow --app-id com.gabm.satty; ${cleanup}`]
             case ScreenshotAction.Action.Search: {
                 // Uploaded for the search engine to fetch; a failed upload used
                 // to open the engine with an empty (or "null") image URL, silently.
@@ -123,7 +126,7 @@ Singleton {
             const save = saveDir === "" ? "" : ` && ${root.outputFileCommand(saveDir)} && cp "$win" "$out"`;
             return ["bash", "-c", `${capture}${save} && ${root.qrCommand('"$win"')}`];
         }
-        const command = root.getCommand(0, 0, 0, 0, workPath, action, "");
+        const command = root.getCommand(0, 0, 0, 0, workPath, action, saveDir);
         if (!command) return;
         return ["bash", "-c", `${capture} && cp "$win" '${StringUtils.shellSingleQuoteEscape(workPath)}' && ${command[2]}`];
     }

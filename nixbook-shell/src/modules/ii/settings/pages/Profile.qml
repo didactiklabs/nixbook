@@ -373,7 +373,7 @@ ContentPage {
 
                     Process {
                         id: avatarPicker
-                        command: ["kdialog", "--title", Translation.tr("Account picture"), "--getopenfilename",
+                        command: ["nixbook-pick-file", "--title", Translation.tr("Account picture"), "--getopenfilename",
                             FileUtils.trimFileProtocol(Directories.pictures), "Images (*.png *.jpg *.jpeg *.webp *.svg)"]
                         stdout: StdioCollector {
                             id: avatarPickerOut
@@ -415,7 +415,7 @@ ContentPage {
                     onConfirmClicked: {
                         GlobalStates.settingsOpen = false
                         if (Config.options.profile.avatarPath !== "") {
-                            AppLaunch.spawn(["dolphin", Config.options.profile.avatarPath])
+                            AppLaunch.spawn(["xdg-open", Config.options.profile.avatarPath])
                         }
                     }
                 }
@@ -643,10 +643,10 @@ ContentPage {
                 id: importDialogLoader
                 active: false
                 sourceComponent: Item {
-                    // Use kdialog like wallpaper selector for consistency, fallback to Qt dialog
+                    // The desktop's dialog, as the wallpaper selector
                     Component.onCompleted: {
                         const proc = importFilePicker
-                        proc.command = ["kdialog", "--getopenfilename", Quickshell.env("HOME"), "*.zip | Preset ZIP"]
+                        proc.command = ["nixbook-pick-file", "--getopenfilename", Quickshell.env("HOME"), "*.zip | Preset ZIP"]
                         proc.running = true
                     }
                     Process {

@@ -18,6 +18,7 @@ import qs.modules.ii.background.widgets.calendar
 import qs.modules.ii.background.widgets.nextevent
 import qs.modules.ii.background.widgets.anki
 import qs.modules.ii.background.widgets.fitness
+import qs.modules.ii.background.widgets.screentime
 import qs.modules.ii.background.widgets.contacts
 import qs.modules.ii.background.widgets.worldclock
 import qs.modules.ii.background.widgets.usercard
@@ -121,6 +122,7 @@ Item {
         case "anki":        return ankiComp
         case "activity":    return activityComp
         case "nutrition":   return nutritionComp
+        case "screenTime":  return screenTimeComp
         case "contacts":    return contactsComp
         case "weather":     return weatherComp
         case "clock":       return clockComp
@@ -147,6 +149,7 @@ Item {
             { key: "anki" },
             { key: "activity" },
             { key: "nutrition" },
+            { key: "screenTime" },
             { key: "contacts" },
             { key: "weather" },
             { key: "clock", alwaysOnLock: true },
@@ -374,6 +377,18 @@ Item {
     Component {
         id: activityComp
         ActivityWidget {
+            screenName: root.screen?.name ?? ""
+            screenWidth: root.screen.width
+            screenHeight: root.screen.height
+            scaledScreenWidth: root.screen.width
+            scaledScreenHeight: root.screen.height
+            wallpaperScale: 1
+            wallpaperItem: root.wallpaperItem
+        }
+    }
+    Component {
+        id: screenTimeComp
+        ScreenTimeWidget {
             screenName: root.screen?.name ?? ""
             screenWidth: root.screen.width
             screenHeight: root.screen.height

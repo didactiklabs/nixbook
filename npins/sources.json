@@ -115,6 +115,51 @@
       "url": "https://github.com/Banh-Canh/ds4drv/archive/e9984f669221ede46f295acd0d215b148c4ff5e3.tar.gz",
       "hash": "sha256-uBstNX/Jph9z12x0xltY/1nyFPbzVam1g57xPDTcevI="
     },
+    "dux-files": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "duxlabs-dev",
+        "repo": "dux-files"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v2.2.2",
+      "revision": "ec1c7170cc76f7db6a36dbe0b6e292f109cbd76e",
+      "url": "https://api.github.com/repos/duxlabs-dev/dux-files/tarball/refs/tags/v2.2.2",
+      "hash": "sha256-OkkmZPfhptDaV6RIn0QaNXXBYj3IlsPcJvLLO6ZKqb4=",
+      "frozen": true
+    },
+    "dux-qml-common": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "duxlabs-dev",
+        "repo": "dux-qml-common"
+      },
+      "branch": "master",
+      "submodules": false,
+      "revision": "ea26fe53eb3ab0d1ceb3b72c9bc12fe4b528cacc",
+      "url": "https://github.com/duxlabs-dev/dux-qml-common/archive/ea26fe53eb3ab0d1ceb3b72c9bc12fe4b528cacc.tar.gz",
+      "hash": "sha256-3uy9kpTv9tZMyziHnnTmjm8pfJVt3uGEVhS9Yeqwg4g=",
+      "frozen": true
+    },
+    "dux-qt-runtime": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "duxlabs-dev",
+        "repo": "dux-qt-runtime"
+      },
+      "branch": "master",
+      "submodules": false,
+      "revision": "46e7e9d27ab3d12aef480b71084545b0ed2d98d2",
+      "url": "https://github.com/duxlabs-dev/dux-qt-runtime/archive/46e7e9d27ab3d12aef480b71084545b0ed2d98d2.tar.gz",
+      "hash": "sha256-AEsh801KLoJNgz1kHNE1107Luw0hVWtvSa66/la6k1g=",
+      "frozen": true
+    },
     "fcitx5-lotus": {
       "type": "GitRelease",
       "repository": {
