@@ -35,6 +35,10 @@ Widgets live on the desktop, behind your windows, and never take a click there; 
 
 AI agents can read and edit notes and tasks, set timers and alarms and arrange widgets through the [`widget` tool](./desktop-agents#what-agents-can-do).
 
+### Notes
+
+The Notes card and the **Notes** window (launcher) hold the same notes, in Markdown: the first line is the title, `## ` a heading, `- ` a list, `- [ ] ` a checklist, `**bold**`, links. In the window, a note with any of these opens **as it reads**, its items to tick; **Ctrl+E** (or a double click) edits it. While editing, the buttons at the top or Ctrl+B / Ctrl+I format the selection and Enter goes on with a list (twice ends it). Ctrl+N new, Ctrl+F search, Ctrl+P pin, Up / Down the other notes while reading. They can be [synced with Google Keep](./keep).
+
 ### Screen time
 
 Today's total against your other days, the last seven days as bars (click one for that day's apps) and the four apps used most. It reads the [usage habits](./desktop-agents) recorded on this computer: app names and times only, kept here. Where they are off, the widget offers to turn them on; Settings > AI assistant > Memory pauses or clears them. Read when the widget comes on screen and every 10 minutes while it is, never otherwise.

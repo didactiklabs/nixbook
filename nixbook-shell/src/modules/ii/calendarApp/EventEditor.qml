@@ -18,6 +18,8 @@ Item {
     property var event: null
     property bool creating: false
     property var newStart: null
+    // Its end when a length was dragged; else an hour.
+    property var newEnd: null
     property bool narrow: false
     signal closed()
 
@@ -70,9 +72,10 @@ Item {
             titleField.text = draft?.title ?? ""
             root.allDay = false
             root.startDay = new Date(s.getFullYear(), s.getMonth(), s.getDate())
-            root.endDay = root.startDay
+            const end = root.newEnd ?? new Date(s.getTime() + 3600000)
+            root.endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate())
             startTime.text = root.hhmm(s)
-            endTime.text = root.hhmm(new Date(s.getTime() + 3600000))
+            endTime.text = root.hhmm(end)
             root.calendarId = (CalendarEvents.writableCalendars.find(c => c.primary) ?? CalendarEvents.writableCalendars[0])?.id ?? ""
             root.repeat = "none"
             root.reminders = null

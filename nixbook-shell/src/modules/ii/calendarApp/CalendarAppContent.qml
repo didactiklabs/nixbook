@@ -5,37 +5,51 @@ import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.ii.tasks
 import qs.modules.ii.accounts
+import "../../common/functions/calendar_layout.js" as Cal
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 
-// The Calendar window's content: the month (each day's events, the
-// selected day marked) and, beside it, the selected day's events, the
-// event editor or the calendars (each turned on or off). Ctrl+N new event,
-// T today, Page Up/Down months, F5 sync, Escape closes the editor or the
-// calendars. Narrow: the month, then the day or the editor
-// full width with a back arrow. Before an account is added: the accounts
-// (AccountsContent).
+// The Calendar window's content: the calendars and a small month on the
+// left, the day, week, month or agenda in the middle, and on the right,
+// when asked for, a day's events, an event or its editor. Events are moved
+// by dragging them (with Undo) and made by dragging over the hours.
+// Keys: D W M A the views, T today, arrows a day or a week, Page Up/Down
+// (or J K) a period, N new, E edit, Del delete, / search, F5 sync, Escape
+// back. Narrow: the left side slides over the view, the right one replaces
+// it. Before an account is added: the accounts (AccountsContent).
 Rectangle {
     id: root
     color: Appearance.colors.colLayer0Base
     clip: true
 
-    property var month: new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-    property var selectedDay: root._today()
-    // The event in the editor (an item of CalendarEvents), or null; a new
-    // one starts at `newStart`.
-    property var editing: null
+    readonly property var views: [
+        { key: "day", name: Translation.tr("Day"), icon: "calendar_view_day", hint: "D" },
+        { key: "week", name: Translation.tr("Week"), icon: "calendar_view_week", hint: "W" },
+        { key: "month", name: Translation.tr("Month"), icon: "calendar_view_month", hint: "M" },
+        { key: "agenda", name: Translation.tr("Agenda"), icon: "view_agenda", hint: "A" },
+    ]
+    // The view last used, kept.
+    readonly property string view: root.views.some(v => v.key === Persistent.states.calendar.view) ? Persistent.states.calendar.view : "week"
+    property var selectedDay: Cal.midnight(new Date())
+    // What the right side shows: "" (closed), "day", "event" or "edit".
+    property string side: ""
+    property var event: null
     property bool creating: false
     property var newStart: null
-    // The calendars, each with its switch, in place of the day.
-    property bool showingCalendars: false
-    readonly property bool narrow: root.width < 900
-    // Narrow: the side (day or editor) instead of the month.
-    property bool sidePage: false
+    property var newEnd: null
+    readonly property string selectedKey: root.event && root.side !== "day" && root.side !== "" ? Cal.key(root.event) : ""
+
+    readonly property bool narrow: root.width < 820
+    readonly property bool sidebarFits: root.width >= (root.side !== "" ? 1120 : 900)
+    readonly property bool sidebarShown: root.sidebarFits ? Persistent.states.calendar.sidebar : root.drawer
+    // Too narrow for it: opened over the view.
+    property bool drawer: false
+    onSidebarFitsChanged: root.drawer = false
+
     readonly property bool ready: Accounts.connected
-    // Ticks so "today" and the agenda's "now" follow the clock.
+    // Ticks so "today" and the line at now follow the clock.
     property var now: new Date()
     Timer {
         interval: 60000
@@ -46,97 +60,189 @@ Rectangle {
         onTriggered: root.now = new Date()
     }
 
-    function _today() {
-        const d = new Date()
-        return new Date(d.getFullYear(), d.getMonth(), d.getDate())
+    // Changes on their way to the account: the event's key -> its new
+    // times, shown at once instead of jumping back until it answers.
+    property var pending: ({})
+    readonly property var events: CalendarEvents.events.map(e => {
+        const p = root.pending[Cal.key(e)]
+        return p ? Object.assign({}, e, { start: p.start, end: p.end }) : e
+    })
+
+    // The days of the day and week views (a narrow week: three days).
+    readonly property var days: {
+        if (root.view === "day") return [root.selectedDay]
+        if (root.width < 620) return [0, 1, 2].map(i => Cal.addDays(root.selectedDay, i))
+        const first = Cal.weekStart(root.selectedDay, Qt.locale().firstDayOfWeek)
+        return [0, 1, 2, 3, 4, 5, 6].map(i => Cal.addDays(first, i))
+    }
+    readonly property string title: {
+        const text = (d, f) => Translation.locale.toString(d, f)
+        if (root.view === "day") return text(root.selectedDay, root.narrow ? "ddd d MMM" : "dddd d MMMM yyyy")
+        if (root.width < 620) return text(root.selectedDay, "MMM")
+        if (root.view !== "week") return text(root.selectedDay, "MMMM yyyy")
+        const a = root.days[0], b = root.days[root.days.length - 1]
+        if (a.getMonth() === b.getMonth()) return text(a, "MMMM yyyy")
+        return `${text(a, "MMM")} – ${text(b, "MMM yyyy")}`
     }
 
     function opened(date, mode) {
-        const d = date ?? root._today()
-        root.selectDay(new Date(d.getFullYear(), d.getMonth(), d.getDate()))
+        root.closeSearch()
+        root.selectDay(date ?? new Date())
+        root.side = date && !mode && root.view !== "day" ? "day" : ""
         if (mode === "new") root.newEvent(date)
+        grid.reveal()
+        root.forceActiveFocus()
+    }
+    function setView(key) {
+        root.closeSearch()
+        Persistent.states.calendar.view = key
+        if (root.side === "day" && key !== "month") root.side = ""
+        if (key === "day" || key === "week") grid.reveal()
+    }
+    function selectDay(day) {
+        root.selectedDay = Cal.midnight(day)
+        CalendarEvents.ensureMonth(root.selectedDay)
+    }
+    // The next or previous day, week or month.
+    function move(delta) {
+        const d = root.selectedDay
+        if (root.view === "day") root.selectDay(Cal.addDays(d, delta))
+        else if (root.view === "week") root.selectDay(Cal.addDays(d, delta * root.days.length))
+        else {
+            // The same day, or the month's last one.
+            const last = new Date(d.getFullYear(), d.getMonth() + delta + 1, 0).getDate()
+            root.selectDay(new Date(d.getFullYear(), d.getMonth() + delta, Math.min(d.getDate(), last)))
+        }
+    }
+    function openEvent(event) {
+        root.event = event
+        root.creating = false
+        root.side = "event"
+    }
+    function closeSide() {
+        root.side = ""
+        root.event = null
+        root.creating = false
         root.forceActiveFocus()
     }
 
-    function selectDay(day) {
-        root.selectedDay = day
-        // A new Date always notifies: same month, keep the grid's model.
-        if (root.month.getFullYear() !== day.getFullYear() || root.month.getMonth() !== day.getMonth())
-            root.month = new Date(day.getFullYear(), day.getMonth(), 1)
-        CalendarEvents.ensureMonth(root.month)
-        root.editing = null
-        root.creating = false
-        root.showingCalendars = false
-        root.sidePage = true
-    }
-
-    function showMonth(delta) {
-        root.month = new Date(root.month.getFullYear(), root.month.getMonth() + delta, 1)
-        CalendarEvents.ensureMonth(root.month)
-    }
-
-    function openEvent(event) {
-        root.editing = event
-        root.creating = false
-        root.showingCalendars = false
-        root.sidePage = true
-    }
-
-    // A new event at `date`: its time when it has one, else 9:00 on that
-    // day (the next half hour today).
-    function newEvent(date) {
-        let start = date ? new Date(date) : new Date(root.selectedDay)
-        if (!date || (start.getHours() === 0 && start.getMinutes() === 0)) {
+    // A new event from `start` (to `end`, else an hour): a date without a
+    // time gets 9:00, or the next half hour today.
+    function newEvent(start, end) {
+        let from = start ? new Date(start) : new Date(root.selectedDay)
+        if (!end && (!start || (from.getHours() === 0 && from.getMinutes() === 0))) {
             const now = new Date()
-            if (CalendarEvents.dayKey(start) === CalendarEvents.dayKey(now)) {
-                start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes() < 30 ? 30 : 60)
-            } else {
-                start.setHours(9, 0, 0, 0)
-            }
+            if (CalendarEvents.dayKey(from) === CalendarEvents.dayKey(now))
+                from = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes() < 30 ? 30 : 60)
+            else
+                from.setHours(9, 0, 0, 0)
         }
-        root.newStart = start
-        root.editing = null
+        root.event = null
+        root.creating = false
+        root.newEnd = end ?? null
+        root.newStart = from
         root.creating = true
-        root.showingCalendars = false
-        root.sidePage = true
+        root.side = "edit"
     }
 
-    // The 42 days the month grid shows (weeks start on the locale's day).
-    readonly property var days: {
-        const first = root.month
-        const shift = (first.getDay() - Qt.locale().firstDayOfWeek % 7 + 7) % 7
-        const out = []
-        for (let i = 0; i < 42; i++)
-            out.push(new Date(first.getFullYear(), first.getMonth(), 1 - shift + i))
-        return out
+    // An event dragged: shown there at once, sent, and undone on demand. An
+    // occurrence of a series moves alone.
+    function change(event, start, end, undoing) {
+        const key = Cal.key(event)
+        root.pending = Object.assign({}, root.pending, { [key]: { start: start, end: end } })
+        const iso = d => event.allDay ? CalendarEvents.dayKey(d) : CalendarEvents.localIso(d)
+        const op = { op: "update", id: event.id, start: iso(start), end: iso(end), allDay: event.allDay }
+        if (event.recurring && event.occurrence) op.occurrence = event.occurrence
+        CalendarEvents.apply(op, results => {
+            const settle = () => {
+                const rest = Object.assign({}, root.pending)
+                delete rest[key]
+                root.pending = rest
+            }
+            if (!results[0].ok) {
+                settle()
+                return
+            }
+            // Until the calendar is read again with the change.
+            root._settling = root._settling.concat([settle])
+            if (root.side === "event" && root.event && Cal.key(root.event) === key) root.closeSide()
+            if (undoing) {
+                snack.hide()
+                return
+            }
+            const day = Translation.locale.toString(start, "ddd d MMM")
+            const text = event.allDay ? Translation.tr("Moved to %1").arg(day)
+                : Translation.tr("Moved to %1").arg(`${day}, ${Translation.locale.toString(start, Config.options?.time.format ?? "hh:mm")} – ${Translation.locale.toString(end, Config.options?.time.format ?? "hh:mm")}`)
+            snack.show(text, () => root.change(event, event.start, event.end, true))
+        })
+    }
+    property var _settling: []
+    Connections {
+        target: CalendarEvents
+        function onRefreshed() {
+            const done = root._settling
+            root._settling = []
+            done.forEach(settle => settle())
+        }
+    }
+    function remove(event, all) {
+        const op = { op: "delete", id: event.id }
+        if (event.recurring && !all && event.occurrence) op.occurrence = event.occurrence
+        root.closeSide()
+        CalendarEvents.apply(op)
     }
 
-    function timeText(e) {
-        const fmt = Config.options?.time.format ?? "hh:mm"
-        if (e.allDay) return Translation.tr("All day")
-        return `${Translation.locale.toString(e.start, fmt)} – ${Translation.locale.toString(e.end, fmt)}`
+    // Searching: the field in place of the title, what is found as an agenda.
+    property bool searching: false
+    property var found: []
+    function openSearch() {
+        root.searching = true
+        searchField.forceActiveFocus()
+    }
+    function closeSearch() {
+        root.searching = false
+        searchField.text = ""
+        root.found = []
+    }
+    Timer {
+        id: searchTimer
+        interval: 250
+        onTriggered: CalendarEvents.search(searchField.text, events => root.found = root.searching ? events : [])
     }
 
     Keys.onPressed: event => {
-        if (!root.ready) return
-        if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_N) {
-            root.newEvent(null)
-        } else if (event.key === Qt.Key_F5) {
-            CalendarEvents.sync()
-        } else if (event.key === Qt.Key_PageUp) {
-            root.showMonth(-1)
-        } else if (event.key === Qt.Key_PageDown) {
-            root.showMonth(1)
-        } else if (event.key === Qt.Key_T && !(event.modifiers & Qt.ControlModifier)) {
-            root.selectDay(root._today())
-        } else if (event.key === Qt.Key_Escape && (root.editing || root.creating || root.showingCalendars)) {
-            root.editing = null
-            root.creating = false
-            root.showingCalendars = false
-        } else {
-            return
+        if (!root.ready || root.side === "edit") return
+        const ctrl = event.modifiers & Qt.ControlModifier
+        const key = event.key
+        if (ctrl && key === Qt.Key_N) root.newEvent(null)
+        else if (ctrl && key === Qt.Key_F) root.openSearch()
+        else if (ctrl) return
+        else if (key === Qt.Key_F5) CalendarEvents.sync()
+        else if (key === Qt.Key_PageUp || key === Qt.Key_K) root.move(-1)
+        else if (key === Qt.Key_PageDown || key === Qt.Key_J) root.move(1)
+        else if (key === Qt.Key_Left) root.selectDay(Cal.addDays(root.selectedDay, -1))
+        else if (key === Qt.Key_Right) root.selectDay(Cal.addDays(root.selectedDay, 1))
+        else if (key === Qt.Key_Up && root.view === "month") root.selectDay(Cal.addDays(root.selectedDay, -7))
+        else if (key === Qt.Key_Down && root.view === "month") root.selectDay(Cal.addDays(root.selectedDay, 7))
+        else if (key === Qt.Key_T) root.today()
+        else if (key === Qt.Key_N) root.newEvent(null)
+        else if (key === Qt.Key_Slash) root.openSearch()
+        else if (key === Qt.Key_E && root.side === "event" && !root.event.readOnly) root.side = "edit"
+        else if (key === Qt.Key_Delete && root.side === "event" && !root.event.readOnly) details.confirming = true
+        else if (key === Qt.Key_Return && root.view === "month") root.side = "day"
+        else if (key === Qt.Key_Escape && root.side !== "") root.closeSide()
+        else if (key === Qt.Key_Escape && root.searching) root.closeSearch()
+        else if (key === Qt.Key_Escape && root.drawer) root.drawer = false
+        else {
+            const v = root.views.find(v => v.hint === event.text.toUpperCase())
+            if (!v) return
+            root.setView(v.key)
         }
         event.accepted = true
+    }
+    function today() {
+        root.selectDay(new Date())
+        if (root.view === "day" || root.view === "week") grid.reveal()
     }
 
     AccountsContent {
@@ -144,538 +250,450 @@ Rectangle {
         visible: Accounts.statusKnown && !root.ready
     }
 
-    RowLayout {
+    Item {
+        id: app
         anchors.fill: parent
-        spacing: 0
         visible: root.ready
 
-        // The month
+        // The middle, over the left side (which slides under it).
         ColumnLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.margins: 14
-            visible: !root.narrow || !root.sidePage
-            spacing: 10
+            id: main
+            visible: !root.narrow || root.side === ""
+            anchors {
+                fill: parent
+                leftMargin: root.sidebarFits && root.sidebarShown ? sidebar.width : 0
+                rightMargin: root.side !== "" && !root.narrow ? sidePanel.width : 0
+            }
+            Behavior on anchors.leftMargin { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            spacing: 6
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
-                MaterialSymbol {
-                    Layout.leftMargin: 6
-                    text: "calendar_month"
-                    iconSize: 28
-                    color: Appearance.colors.colPrimary
+                Layout.margins: 12
+                Layout.bottomMargin: 2
+                spacing: 6
+                CalendarButton {
+                    icon: "menu"
+                    tip: Translation.tr("Calendars and accounts")
+                    toggled: root.drawer
+                    onClicked: {
+                        if (root.sidebarFits) Persistent.states.calendar.sidebar = !Persistent.states.calendar.sidebar
+                        else root.drawer = !root.drawer
+                    }
+                }
+                PanelButton {
+                    visible: !root.searching
+                    compact: true
+                    text: Translation.tr("Today")
+                    onClicked: root.today()
+                }
+                CalendarButton {
+                    visible: !root.searching
+                    icon: "chevron_left"
+                    tip: Translation.tr("Before (Page Up)")
+                    onClicked: root.move(-1)
+                }
+                CalendarButton {
+                    visible: !root.searching
+                    icon: "chevron_right"
+                    tip: Translation.tr("After (Page Down)")
+                    onClicked: root.move(1)
                 }
                 StyledText {
+                    visible: !root.searching
                     Layout.fillWidth: true
-                    text: Translation.locale.toString(root.month, "MMMM yyyy")
-                    font.pixelSize: Appearance.font.pixelSize.hugeass
+                    Layout.leftMargin: 4
+                    text: root.title
+                    font.pixelSize: Appearance.font.pixelSize.huge
+                    font.weight: Font.Medium
                     color: Appearance.colors.colOnLayer0
                     elide: Text.ElideRight
                 }
-                PanelButton {
-                    compact: true
-                    text: Translation.tr("Today")
-                    onClicked: root.selectDay(root._today())
+                Rectangle {
+                    visible: root.searching
+                    Layout.fillWidth: true
+                    implicitHeight: 38
+                    radius: 19
+                    color: Appearance.colors.colLayer1Base
+                    border.width: 1
+                    border.color: searchField.activeFocus ? Appearance.colors.colPrimary : Appearance.colors.colOutlineVariant
+                    MaterialSymbol {
+                        id: searchIcon
+                        anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                        text: "search"
+                        iconSize: Appearance.font.pixelSize.larger
+                        color: Appearance.colors.colSubtext
+                    }
+                    TextInput {
+                        id: searchField
+                        anchors { left: searchIcon.right; right: parent.right; leftMargin: 8; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                        clip: true
+                        color: Appearance.colors.colOnLayer1
+                        selectionColor: Appearance.colors.colSecondaryContainer
+                        selectedTextColor: Appearance.colors.colOnSecondaryContainer
+                        font.family: Appearance.font.family.main
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        onTextChanged: searchTimer.restart()
+                        Keys.onEscapePressed: {
+                            root.closeSearch()
+                            root.forceActiveFocus()
+                        }
+                        StyledText {
+                            visible: searchField.text === ""
+                            text: Translation.tr("Search events")
+                            color: Appearance.colors.colSubtext
+                        }
+                    }
                 }
-                CalButton {
-                    icon: "chevron_left"
-                    tip: Translation.tr("Previous month (Page Up)")
-                    onClicked: root.showMonth(-1)
+                CalendarButton {
+                    icon: root.searching ? "close" : "search"
+                    tip: root.searching ? Translation.tr("Close (Escape)") : Translation.tr("Search events (/)")
+                    onClicked: root.searching ? root.closeSearch() : root.openSearch()
                 }
-                CalButton {
-                    icon: "chevron_right"
-                    tip: Translation.tr("Next month (Page Down)")
-                    onClicked: root.showMonth(1)
-                }
-                CalButton {
+                CalendarButton {
+                    visible: !root.narrow
                     icon: CalendarEvents.syncing ? "hourglass_top" : "sync"
                     tip: Translation.tr("Sync now (F5)")
                     onClicked: CalendarEvents.sync()
                 }
-                CalButton {
-                    icon: "visibility"
-                    tip: Translation.tr("Calendars shown")
-                    onClicked: {
-                        root.editing = null
-                        root.creating = false
-                        root.showingCalendars = !root.showingCalendars
-                        root.sidePage = root.showingCalendars || !root.narrow
+                // The views
+                Rectangle {
+                    implicitHeight: 38
+                    implicitWidth: tabs.implicitWidth + 6
+                    radius: 19
+                    color: Appearance.colors.colLayer1Base
+                    Row {
+                        id: tabs
+                        x: 3
+                        y: 3
+                        Repeater {
+                            model: root.views
+                            delegate: Rectangle {
+                                id: tab
+                                required property var modelData
+                                readonly property bool current: root.view === modelData.key && !root.searching
+                                readonly property bool named: main.width >= 760
+                                height: 32
+                                width: tab.named ? tabText.implicitWidth + 28 : 38
+                                radius: 16
+                                color: tab.current ? Appearance.colors.colSecondaryContainer
+                                    : tabMouse.containsMouse ? Appearance.colors.colLayer1Hover : "transparent"
+                                Behavior on color { ColorAnimation { duration: 140 } }
+                                StyledText {
+                                    id: tabText
+                                    visible: tab.named
+                                    anchors.centerIn: parent
+                                    text: tab.modelData.name
+                                    font.pixelSize: Appearance.font.pixelSize.smallie
+                                    font.weight: tab.current ? Font.Medium : Font.Normal
+                                    color: tab.current ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer1
+                                }
+                                MaterialSymbol {
+                                    visible: !tab.named
+                                    anchors.centerIn: parent
+                                    text: tab.modelData.icon
+                                    iconSize: Appearance.font.pixelSize.larger
+                                    color: tab.current ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer1
+                                }
+                                MouseArea {
+                                    id: tabMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.setView(tab.modelData.key)
+                                }
+                                PopupToolTip {
+                                    text: `${tab.modelData.name} (${tab.modelData.hint})`
+                                    extraVisibleCondition: tabMouse.containsMouse
+                                }
+                            }
+                        }
                     }
-                }
-                CalButton {
-                    icon: "manage_accounts"
-                    tip: Translation.tr("Accounts")
-                    onClicked: Accounts.openWindow()
-                }
-                PanelButton {
-                    filled: true
-                    icon: "add"
-                    text: Translation.tr("New")
-                    onClicked: root.newEvent(null)
                 }
             }
 
-            // Week days
-            RowLayout {
+            // A failed change, or the last sync's failure.
+            Rectangle {
                 Layout.fillWidth: true
-                spacing: 4
-                Repeater {
-                    model: root.days.slice(0, 7)
-                    delegate: StyledText {
-                        required property var modelData
+                Layout.leftMargin: 12
+                Layout.rightMargin: 12
+                visible: messageText.text !== ""
+                implicitHeight: messageRow.implicitHeight + 12
+                radius: Appearance.rounding.normal
+                color: Appearance.colors.colErrorContainer
+                RowLayout {
+                    id: messageRow
+                    anchors { fill: parent; margins: 6; leftMargin: 14 }
+                    StyledText {
+                        id: messageText
                         Layout.fillWidth: true
-                        Layout.preferredWidth: 1
-                        horizontalAlignment: Text.AlignHCenter
-                        text: Translation.locale.toString(modelData, "ddd")
-                        font.pixelSize: Appearance.font.pixelSize.smaller
-                        color: Appearance.colors.colSubtext
+                        text: CalendarEvents.lastError?.message ?? CalendarEvents.error
+                        wrapMode: Text.Wrap
+                        color: Appearance.colors.colOnErrorContainer
+                    }
+                    CalendarButton {
+                        icon: "close"
+                        tip: Translation.tr("Dismiss")
+                        onClicked: {
+                            CalendarEvents.lastError = null
+                            CalendarEvents.error = ""
+                        }
                     }
                 }
             }
 
-            GridLayout {
-                id: grid
+            Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                columns: 7
-                rowSpacing: 4
-                columnSpacing: 4
+                Layout.margins: 12
+                Layout.topMargin: 0
 
-                Repeater {
-                    model: root.days
-                    delegate: Rectangle {
-                        id: cell
-                        required property var modelData
-                        readonly property bool inMonth: modelData.getMonth() === root.month.getMonth()
-                        readonly property bool isToday: CalendarEvents.dayKey(modelData) === CalendarEvents.dayKey(root.now)
-                        readonly property bool selected: CalendarEvents.dayKey(modelData) === CalendarEvents.dayKey(root.selectedDay)
-                        readonly property var events: CalendarEvents.eventsOn(modelData)
-                        // As many events as fit, then "+N more".
-                        readonly property int fits: Math.max(0, Math.floor((height - 30) / 20))
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        Layout.preferredWidth: 1
-                        Layout.preferredHeight: 1
-                        radius: Appearance.rounding.small
-                        color: cell.selected ? Appearance.colors.colSecondaryContainer
-                            : cellMouse.containsMouse ? Appearance.colors.colLayer1Hover : Appearance.colors.colLayer1Base
-                        opacity: cell.inMonth ? 1 : 0.55
-                        clip: true
-
-                        MouseArea {
-                            id: cellMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.selectDay(cell.modelData)
-                            onDoubleClicked: root.newEvent(cell.modelData)
-                        }
-
-                        ColumnLayout {
-                            anchors { fill: parent; margins: 4 }
-                            spacing: 2
-                            Rectangle {
-                                implicitWidth: 24
-                                implicitHeight: 24
-                                radius: 12
-                                color: cell.isToday ? Appearance.colors.colPrimary : "transparent"
-                                StyledText {
-                                    anchors.centerIn: parent
-                                    text: cell.modelData.getDate()
-                                    font.pixelSize: Appearance.font.pixelSize.smaller
-                                    font.weight: cell.isToday ? Font.Bold : Font.Normal
-                                    color: cell.isToday ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
-                                }
-                            }
-                            Repeater {
-                                model: cell.events.length > cell.fits ? cell.events.slice(0, Math.max(0, cell.fits - 1)) : cell.events
-                                delegate: Rectangle {
-                                    id: chip
-                                    required property var modelData
-                                    Layout.fillWidth: true
-                                    implicitHeight: 18
-                                    radius: 4
-                                    color: chip.modelData.allDay ? (chip.modelData.color || Appearance.colors.colPrimary)
-                                        : chipMouse.containsMouse ? Appearance.colors.colLayer2Hover : "transparent"
-                                    RowLayout {
-                                        anchors { fill: parent; leftMargin: 4; rightMargin: 4 }
-                                        spacing: 4
-                                        Rectangle {
-                                            visible: !chip.modelData.allDay
-                                            implicitWidth: 6
-                                            implicitHeight: 6
-                                            radius: 3
-                                            color: chip.modelData.color || Appearance.colors.colPrimary
-                                        }
-                                        StyledText {
-                                            Layout.fillWidth: true
-                                            text: (chip.modelData.allDay ? "" : Translation.locale.toString(chip.modelData.start, Config.options?.time.format ?? "hh:mm") + " ")
-                                                + chip.modelData.summary
-                                            elide: Text.ElideRight
-                                            font.pixelSize: Appearance.font.pixelSize.smallest
-                                            color: chip.modelData.allDay ? "white" : Appearance.colors.colOnLayer1
-                                        }
-                                    }
-                                    MouseArea {
-                                        id: chipMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            root.selectDay(cell.modelData)
-                                            root.openEvent(chip.modelData)
-                                        }
-                                    }
-                                }
-                            }
-                            StyledText {
-                                visible: cell.events.length > cell.fits && cell.fits > 0
-                                Layout.leftMargin: 4
-                                text: Translation.tr("+%1 more").arg(cell.events.length - Math.max(0, cell.fits - 1))
-                                font.pixelSize: Appearance.font.pixelSize.smallest
-                                color: Appearance.colors.colSubtext
-                            }
-                            Item { Layout.fillHeight: true }
-                        }
+                TimeGrid {
+                    id: grid
+                    anchors.fill: parent
+                    visible: !root.searching && (root.view === "day" || root.view === "week")
+                    days: visible ? root.days : []
+                    events: visible ? root.events : []
+                    now: root.now
+                    selectedDay: root.selectedDay
+                    selectedKey: root.selectedKey
+                    onEventClicked: event => root.openEvent(event)
+                    onEventChanged: (event, start, end) => root.change(event, start, end, false)
+                    onCreateRequested: (start, end) => root.newEvent(start, end)
+                    onDaySelected: day => {
+                        root.selectDay(day)
+                        if (root.side === "event") root.closeSide()
+                        root.forceActiveFocus()
                     }
+                    onDayOpened: day => {
+                        root.selectDay(day)
+                        root.setView("day")
+                    }
+                }
+                MonthView {
+                    anchors.fill: parent
+                    visible: !root.searching && root.view === "month"
+                    month: new Date(root.selectedDay.getFullYear(), root.selectedDay.getMonth(), 1)
+                    now: root.now
+                    selectedDay: root.selectedDay
+                    selectedKey: root.selectedKey
+                    onScrolled: delta => root.move(delta)
+                    onDaySelected: day => {
+                        root.selectDay(day)
+                        root.event = null
+                        root.creating = false
+                        root.side = "day"
+                        root.forceActiveFocus()
+                    }
+                    onCreateRequested: day => {
+                        root.selectDay(day)
+                        root.newEvent(day)
+                    }
+                    onEventClicked: (event, day) => root.openEvent(event)
+                    onEventChanged: (event, start, end) => root.change(event, start, end, false)
+                }
+                AgendaView {
+                    anchors.fill: parent
+                    visible: root.searching || root.view === "agenda"
+                    from: root.selectedDay
+                    now: root.now
+                    searching: root.searching
+                    found: root.found
+                    selectedKey: root.selectedKey
+                    onEventClicked: event => root.openEvent(event)
+                    onCreateRequested: root.newEvent(null)
                 }
             }
         }
 
+        // The left side
         Rectangle {
-            visible: !root.narrow
-            Layout.fillHeight: true
-            implicitWidth: 1
-            color: Appearance.colors.colOutlineVariant
+            anchors.fill: parent
+            visible: root.drawer
+            color: "#50000000"
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.drawer = false
+            }
+        }
+        Rectangle {
+            id: sidebar
+            width: 244
+            height: parent.height
+            x: root.sidebarShown ? 0 : -width
+            visible: x > -width
+            Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            color: Appearance.colors.colLayer1Base
+            CalendarSidebar {
+                anchors.fill: parent
+                day: root.selectedDay
+                now: root.now
+                onDayPicked: day => {
+                    root.drawer = false
+                    root.closeSearch()
+                    root.selectDay(day)
+                }
+                onCreateRequested: {
+                    root.drawer = false
+                    root.newEvent(null)
+                }
+            }
         }
 
-        // The day, or the editor
+        // The right side: a day, an event, its editor
         Rectangle {
-            Layout.fillHeight: true
-            Layout.fillWidth: root.narrow
-            Layout.preferredWidth: root.narrow ? -1 : 400
-            visible: !root.narrow || root.sidePage
+            id: sidePanel
+            width: root.narrow ? parent.width : 372
+            height: parent.height
+            x: parent.width - (root.side !== "" ? width : 0)
+            visible: x < parent.width
+            Behavior on x {
+                enabled: !root.narrow
+                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            }
             color: Appearance.colors.colLayer1Base
 
             ColumnLayout {
-                anchors.fill: parent
-                spacing: 0
-
-                // A failed change, or the last sync's failure.
-                Rectangle {
+                anchors { fill: parent; margins: 14 }
+                visible: root.side === "day"
+                spacing: 8
+                RowLayout {
                     Layout.fillWidth: true
-                    Layout.margins: 10
-                    visible: messageText.text !== ""
-                    implicitHeight: messageRow.implicitHeight + 16
-                    radius: Appearance.rounding.normal
-                    color: Appearance.colors.colErrorContainer
-                    RowLayout {
-                        id: messageRow
-                        anchors { fill: parent; margins: 8; leftMargin: 12 }
-                        StyledText {
-                            id: messageText
-                            Layout.fillWidth: true
-                            text: CalendarEvents.lastError?.message ?? CalendarEvents.error
-                            wrapMode: Text.Wrap
-                            color: Appearance.colors.colOnErrorContainer
-                        }
-                        CalButton {
-                            icon: "close"
-                            tip: Translation.tr("Dismiss")
-                            onClicked: {
-                                CalendarEvents.lastError = null
-                                CalendarEvents.error = ""
-                            }
-                        }
-                    }
-                }
-
-                EventEditor {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    visible: root.editing !== null || root.creating
-                    event: root.editing
-                    creating: root.creating
-                    newStart: root.newStart
-                    narrow: root.narrow
-                    onClosed: {
-                        root.editing = null
-                        root.creating = false
-                        root.forceActiveFocus()
-                    }
-                }
-
-                // The calendars, each turned on or off
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.margins: 14
-                    visible: root.showingCalendars && root.editing === null && !root.creating
-                    spacing: 8
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 4
-                        CalButton {
-                            visible: root.narrow
-                            icon: "arrow_back"
-                            tip: Translation.tr("The month")
-                            onClicked: {
-                                root.showingCalendars = false
-                                root.sidePage = false
-                            }
-                        }
-                        StyledText {
-                            Layout.fillWidth: true
-                            Layout.leftMargin: 6
-                            text: Translation.tr("Calendars")
-                            font.pixelSize: Appearance.font.pixelSize.larger
-                            font.weight: Font.Medium
-                            color: Appearance.colors.colOnLayer1
-                        }
-                        CalButton {
-                            visible: !root.narrow
-                            icon: "close"
-                            tip: Translation.tr("Back to the day (Escape)")
-                            onClicked: root.showingCalendars = false
-                        }
+                    spacing: 2
+                    CalendarButton {
+                        visible: root.narrow
+                        icon: "arrow_back"
+                        tip: Translation.tr("Back")
+                        onClicked: root.closeSide()
                     }
                     StyledText {
                         Layout.fillWidth: true
                         Layout.leftMargin: 6
-                        text: Translation.tr("Turned off, a calendar's events aren't shown or reminded.")
-                        wrapMode: Text.Wrap
-                        font.pixelSize: Appearance.font.pixelSize.smaller
-                        color: Appearance.colors.colSubtext
+                        text: Translation.locale.toString(root.selectedDay, "dddd d MMMM")
+                        font.pixelSize: Appearance.font.pixelSize.larger
+                        font.weight: Font.Medium
+                        color: Appearance.colors.colOnLayer1
+                        elide: Text.ElideRight
                     }
-
-                    StyledListView {
-                        id: calendarList
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        clip: true
-                        spacing: 2
-                        // Each account's name, then its calendars.
-                        model: {
-                            const rows = []
-                            for (const c of CalendarEvents.calendars) {
-                                if (rows.length === 0 || rows[rows.length - 1].account !== c.account)
-                                    rows.push({ header: Accounts.nameOf(c.account) || c.account, account: c.account })
-                                rows.push(c)
-                            }
-                            return rows
-                        }
-                        delegate: Rectangle {
-                            id: calRow
-                            required property var modelData
-                            readonly property bool header: calRow.modelData.header !== undefined
-                            width: calendarList.width
-                            implicitHeight: calRow.header ? 34 : 44
-                            StyledText {
-                                visible: calRow.header
-                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 6; bottomMargin: 4 }
-                                text: calRow.modelData.header ?? ""
-                                font.weight: Font.DemiBold
-                                color: Appearance.colors.colPrimary
-                                elide: Text.ElideRight
-                            }
-                            radius: Appearance.rounding.normal
-                            color: calMouse.containsMouse ? Appearance.colors.colLayer2Hover : "transparent"
-                            MouseArea {
-                                id: calMouse
-                                anchors.fill: parent
-                                visible: !calRow.header
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: CalendarEvents.setShown(calRow.modelData.id, calRow.modelData.hidden)
-                            }
-                            RowLayout {
-                                visible: !calRow.header
-                                anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
-                                spacing: 10
-                                Rectangle {
-                                    implicitWidth: 14
-                                    implicitHeight: 14
-                                    radius: 4
-                                    color: calRow.modelData.color || Appearance.colors.colPrimary
-                                    opacity: calRow.modelData.hidden ? 0.35 : 1
-                                }
-                                StyledText {
-                                    Layout.fillWidth: true
-                                    text: calRow.modelData.name ?? ""
-                                    elide: Text.ElideRight
-                                    color: calRow.modelData.hidden ? Appearance.colors.colSubtext : Appearance.colors.colOnLayer1
-                                }
-                                MaterialSymbol {
-                                    visible: calRow.modelData.readOnly ?? false
-                                    text: "lock"
-                                    iconSize: Appearance.font.pixelSize.normal
-                                    color: Appearance.colors.colSubtext
-                                }
-                                StyledSwitch {
-                                    checked: !calRow.modelData.hidden
-                                    onToggled: CalendarEvents.setShown(calRow.modelData.id, checked)
-                                }
-                            }
-                        }
+                    CalendarButton {
+                        icon: "add"
+                        tip: Translation.tr("New event this day")
+                        onClicked: root.newEvent(root.selectedDay)
+                    }
+                    CalendarButton {
+                        visible: !root.narrow
+                        icon: "close"
+                        tip: Translation.tr("Close (Escape)")
+                        onClicked: root.closeSide()
                     }
                 }
-
-                // The day's events
-                ColumnLayout {
+                StyledListView {
+                    id: dayList
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.margins: 14
-                    visible: root.editing === null && !root.creating && !root.showingCalendars
+                    clip: true
+                    spacing: 6
+                    model: CalendarEvents.eventsByDay[CalendarEvents.dayKey(root.selectedDay)] ?? []
+                    delegate: EventCard {
+                        required property var modelData
+                        width: dayList.width
+                        event: modelData
+                        past: modelData.end <= root.now
+                        onClicked: root.openEvent(modelData)
+                    }
+                }
+                ColumnLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.bottomMargin: parent.height / 3
+                    visible: dayList.count === 0
                     spacing: 8
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 4
-                        CalButton {
-                            visible: root.narrow
-                            icon: "arrow_back"
-                            tip: Translation.tr("The month")
-                            onClicked: root.sidePage = false
-                        }
-                        StyledText {
-                            Layout.fillWidth: true
-                            Layout.leftMargin: 6
-                            text: Translation.locale.toString(root.selectedDay, "dddd d MMMM")
-                            font.pixelSize: Appearance.font.pixelSize.larger
-                            font.weight: Font.Medium
-                            color: Appearance.colors.colOnLayer1
-                            elide: Text.ElideRight
-                        }
-                        CalButton {
-                            icon: "add"
-                            tip: Translation.tr("New event this day")
-                            onClicked: root.newEvent(root.selectedDay)
-                        }
-                    }
-
-                    StyledListView {
-                        id: dayList
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        clip: true
-                        spacing: 6
-                        model: CalendarEvents.eventsOn(root.selectedDay)
-                        delegate: Rectangle {
-                            id: item
-                            required property var modelData
-                            readonly property bool past: item.modelData.end <= root.now
-                            width: dayList.width
-                            implicitHeight: itemColumn.implicitHeight + 20
-                            radius: Appearance.rounding.normal
-                            color: itemMouse.containsMouse ? Appearance.colors.colLayer2Hover : Appearance.colors.colLayer2Base
-                            opacity: item.past ? 0.6 : 1
-                            MouseArea {
-                                id: itemMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.openEvent(item.modelData)
-                            }
-                            Rectangle {
-                                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 8 }
-                                width: 4
-                                radius: 2
-                                color: item.modelData.color || Appearance.colors.colPrimary
-                            }
-                            ColumnLayout {
-                                id: itemColumn
-                                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 20; rightMargin: 10 }
-                                spacing: 2
-                                StyledText {
-                                    text: root.timeText(item.modelData) + (item.modelData.recurring ? "  ↻" : "")
-                                    font.pixelSize: Appearance.font.pixelSize.smaller
-                                    font.weight: Font.DemiBold
-                                    color: Appearance.colors.colPrimary
-                                }
-                                StyledText {
-                                    Layout.fillWidth: true
-                                    text: item.modelData.summary
-                                    wrapMode: Text.Wrap
-                                    font.weight: Font.Medium
-                                    color: Appearance.colors.colOnLayer2
-                                }
-                                StyledText {
-                                    Layout.fillWidth: true
-                                    visible: text !== ""
-                                    text: [item.modelData.location, item.modelData.calendarName].filter(s => !!s).join(" · ")
-                                    elide: Text.ElideRight
-                                    font.pixelSize: Appearance.font.pixelSize.smaller
-                                    color: Appearance.colors.colSubtext
-                                }
-                                PanelButton {
-                                    visible: item.modelData.meetingUrl !== "" && !item.past
-                                    Layout.topMargin: 4
-                                    compact: true
-                                    filled: true
-                                    icon: "videocam"
-                                    text: Translation.tr("Join")
-                                    onClicked: Qt.openUrlExternally(item.modelData.meetingUrl)
-                                }
-                            }
-                        }
-                    }
-
-                    ColumnLayout {
+                    MaterialSymbol {
                         Layout.alignment: Qt.AlignHCenter
-                        Layout.bottomMargin: 40
-                        visible: dayList.count === 0
-                        spacing: 8
-                        MaterialSymbol {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: "event_available"
-                            iconSize: 48
-                            color: Appearance.colors.colSubtext
-                        }
-                        StyledText {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: CalendarEvents.loading ? Translation.tr("Loading…") : Translation.tr("Nothing this day")
-                            color: Appearance.colors.colSubtext
-                        }
-                        PanelButton {
-                            Layout.alignment: Qt.AlignHCenter
-                            icon: "add"
-                            text: Translation.tr("New event")
-                            onClicked: root.newEvent(root.selectedDay)
+                        text: "event_available"
+                        iconSize: 48
+                        color: Appearance.colors.colSubtext
+                    }
+                    StyledText {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: CalendarEvents.loading ? Translation.tr("Loading…") : Translation.tr("Nothing this day")
+                        color: Appearance.colors.colSubtext
+                    }
+                }
+            }
+            EventDetails {
+                id: details
+                anchors.fill: parent
+                visible: root.side === "event"
+                event: root.event
+                now: root.now
+                narrow: root.narrow
+                onClosed: root.closeSide()
+                onEditRequested: root.side = "edit"
+                onRemoved: (event, all) => root.remove(event, all)
+            }
+            EventEditor {
+                anchors.fill: parent
+                visible: root.side === "edit"
+                event: root.side === "edit" ? root.event : null
+                creating: root.creating
+                newStart: root.newStart
+                newEnd: root.newEnd
+                narrow: root.narrow
+                onClosed: root.closeSide()
+            }
+        }
+
+        // What a drag did, with Undo.
+        Rectangle {
+            id: snack
+            property string text: ""
+            property var undo: null
+            property bool shown: false
+            function show(text, undo) {
+                snack.text = text
+                snack.undo = undo
+                snack.shown = true
+                snackTimer.restart()
+            }
+            function hide() { snack.shown = false }
+            Timer {
+                id: snackTimer
+                interval: 6000
+                onTriggered: snack.hide()
+            }
+            anchors.horizontalCenter: main.horizontalCenter
+            y: parent.height - (snack.shown ? height + 22 : 0)
+            opacity: snack.shown ? 1 : 0
+            visible: opacity > 0
+            Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            width: snackRow.implicitWidth + 28
+            height: 46
+            radius: 23
+            color: Appearance.m3colors.m3inverseSurface
+            RowLayout {
+                id: snackRow
+                anchors.centerIn: parent
+                spacing: 14
+                StyledText {
+                    text: snack.text
+                    color: Appearance.m3colors.m3inverseOnSurface
+                }
+                StyledText {
+                    text: Translation.tr("Undo")
+                    font.weight: Font.DemiBold
+                    color: Appearance.m3colors.m3inversePrimary
+                    MouseArea {
+                        anchors { fill: parent; margins: -10 }
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            snack.hide()
+                            snack.undo?.()
                         }
                     }
                 }
             }
-        }
-    }
-
-    // A round icon button of the Calendar window, with its tooltip.
-    component CalButton: Rectangle {
-        id: button
-        property string icon
-        property string tip
-        signal clicked()
-        implicitWidth: 38
-        implicitHeight: 38
-        radius: 19
-        color: buttonMouse.containsMouse ? Appearance.colors.colLayer1Hover : "transparent"
-        MaterialSymbol {
-            anchors.centerIn: parent
-            text: button.icon
-            iconSize: Appearance.font.pixelSize.larger
-            color: Appearance.colors.colOnLayer1
-        }
-        MouseArea {
-            id: buttonMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: button.clicked()
-        }
-        PopupToolTip {
-            text: button.tip
-            extraVisibleCondition: buttonMouse.containsMouse
         }
     }
 }

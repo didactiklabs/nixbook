@@ -423,8 +423,8 @@ func runCalendar(argv []string) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !to.After(from) || to.Sub(from) > 400*24*time.Hour {
-			return nil, core.Errorf("--to must be after --from, at most 400 days")
+		if !to.After(from) || to.Sub(from) > 800*24*time.Hour {
+			return nil, core.Errorf("--to must be after --from, at most 800 days")
 		}
 		c := calendar.Load()
 		return map[string]any{

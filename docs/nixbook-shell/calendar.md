@@ -10,11 +10,26 @@ Every calendar widget has the same button: it opens the Calendar window; right-c
 
 Open it from the launcher (**Calendar**), a click on the bar clock or on a day of the desktop calendar, a calendar widget's button, or `nixbook-shell ipc call calendar launch` (`open YYYY-MM-DD` for a day).
 
-- **The month** on the left: each day's events (all-day ones as bars), today circled, "+N more" when a day is full. A click selects the day, a double-click adds an event on it. **Today** (T), the arrows (Page Up/Down), **Sync** (F5), **New** (Ctrl+N).
-- **The selected day** on the right: its events with their time, place and calendar, and **Join** for a meeting.
-- **An event** opens in the editor: title, all day, start and end (a date picker and the time), calendar (several accounts: which one), repeat (daily, weekdays, weekly, monthly, yearly), reminders (none, at the start, 5, 10, 30 minutes, 1 hour, 1 day before; or the calendar's own), place or meeting link, notes. For a recurring event, choose **This event** or **All events**: changing all of them from one occurrence moves every occurrence the way that one moved. **Delete** asks first. Events of a read-only calendar (holidays, someone's shared calendar) open without editing.
+- **Four views**, the last one used kept: **Day** (D), **Week** (W), **Month** (M) and **Agenda** (A). Events have their calendar's colour as a tint under readable text; a red line marks now, all-day events and trips are bars above the hours (three rows, then "+N").
+- **Drag** over the empty hours to make an event of that length (a double click makes an hour). Drag an event to **move** it, to another day too, or its lower edge to change its **end**; in the month, drag it to another day. It moves at once and **Undo** stays for 6 seconds. An occurrence of a series moves alone.
+- **Click an event** to read it on the right: when, place (opens the map), notes, reminders, calendar, and **Join** for a meeting. **Edit** (E) opens the editor: title, all day, start and end, calendar, repeat, reminders (or the calendar's own), place or meeting link, notes; for a recurring event, **This event** or **All events** (changing all from one occurrence moves each the same way). **Delete** (Del) asks first. Events of a read-only calendar can't be moved nor edited.
+- **Search** (/ or Ctrl+F): title, place, notes and calendar, accents aside, from a year back to a year ahead; what is to come first.
+- **The left side** (the menu button hides it): **New event**, a small month to jump to a day, and every calendar of every account, Google's subscribed ones included. A click turns a calendar off: its events are hidden everywhere (the window, the widgets, the next events), it has no reminders, and Google's aren't fetched any more. Each starts as in Google Calendar; your choice is kept on this computer and Google Calendar's own selection doesn't change.
 
-- **Calendars shown** (the eye button): every calendar of every account, Google's subscribed calendars included (holidays, birthdays, a colleague's), each with a switch. A calendar turned off has its events hidden everywhere (the window, the widgets, the next events) and no reminders, and Google's aren't fetched any more. Each starts as in Google Calendar (unticked or hidden there: off); your choice is kept on this computer and Google Calendar's own selection doesn't change. New events go to a shown calendar.
+| Key                     | Action                                                       |
+| ----------------------- | ------------------------------------------------------------ |
+| `D` `W` `M` `A`         | Day, week, month, agenda                                     |
+| `T`                     | Today                                                        |
+| `Page Up` / `Page Down` | The day, week or month before / after (`K` / `J` too)        |
+| `Left` / `Right`        | The day before / after (`Up` / `Down`: a week, in the month) |
+| `N`                     | New event                                                    |
+| `Enter`                 | The day's events (in the month)                              |
+| `E` / `Del`             | Edit / delete the event shown                                |
+| `/`                     | Search                                                       |
+| `F5`                    | Sync                                                         |
+| `Esc`                   | Close the right side, then the search                        |
+
+In a narrow window the left side slides over the view, the week shows three days, and an event takes the whole width.
 
 Changes go to the event's account at once. The shell syncs every `calendar.refreshMinutes` (30), and on demand.
 
