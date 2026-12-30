@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQml
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import qs.services
 import "../"
@@ -33,17 +34,16 @@ NestableObject {
     function applyMonitor(m) {
         if (!m.name) return
         if (m.disabled) {
-            applyProc.command = ["niri", "msg", "output", m.name, "off"]
-            applyProc.running = true
+            Quickshell.execDetached(["niri", "msg", "output", m.name, "off"])
             return
         }
         const mode = m.currentMode.replace(/Hz$/, "")
         // Values as arguments, not spliced into the script.
-        applyProc.command = ["sh", "-c",
+        // Each on its own: several monitors move at once (MonitorCanvas).
+        Quickshell.execDetached(["sh", "-c",
             'niri msg output "$1" on && niri msg output "$1" mode "$2" && niri msg output "$1" scale "$3"'
             + ' && niri msg output "$1" transform "$4" && niri msg output "$1" position set "$5" "$6"',
-            "_", m.name, mode, String(m.scale), root.transformNames[m.transform] ?? "normal", String(m.x), String(m.y)]
-        applyProc.running = true
+            "_", m.name, mode, String(m.scale), root.transformNames[m.transform] ?? "normal", String(m.x), String(m.y)])
     }
 
     function applyAndSave(index) {
@@ -81,8 +81,8 @@ NestableObject {
                             transform:     Math.max(0, root.transformNames.indexOf(o.logical?.transform ?? "normal")),
                             disabled:      o.logical === null,
                             vrr:           o.vrr_enabled ?? false,
-                            availableModes: (o.modes ?? []).map(mode => `${mode.width}x${mode.height}@${(mode.refresh_rate / 1000).toFixed(2)}Hz`),
-                            currentMode:   current ? `${current.width}x${current.height}@${refresh.toFixed(2)}Hz` : ""
+                            availableModes: (o.modes ?? []).map(mode => `${mode.width}x${mode.height}@${(mode.refresh_rate / 1000).toFixed(3)}Hz`),
+                            currentMode:   current ? `${current.width}x${current.height}@${refresh.toFixed(3)}Hz` : ""
                         }
                     })
                 } catch (e) {
@@ -92,5 +92,4 @@ NestableObject {
         }
     }
 
-    Process { id: applyProc }
 }

@@ -28,8 +28,6 @@ Item {
         if (style === "separated") return Appearance.glass.enabled ? 4 : (root.isPanel ? 4 : 2);
         return root.isPanel ? 4 : (Appearance.glass.enabled ? 3 : 2);
     }
-    readonly property var diLeftWidgets:  filterLayout(Config.options.bar.dynamicIsland.leftWidgets ?? [])
-    readonly property var diRightWidgets: filterLayout(Config.options.bar.dynamicIsland.rightWidgets ?? [])
 
     readonly property bool trayHasItems: SystemTray.items.values.length > 0
 
@@ -299,24 +297,6 @@ Item {
                     }
                 }
 
-                Component {
-                    id: leftNoGroupDelegate
-                    Loader {
-                        id: barWidget3
-                        Layout.fillHeight: false
-                        Layout.topMargin: Config.options.bar.bottom ? -5 : 3
-                        Layout.alignment: Qt.AlignVCenter
-                        active: !root.isMaterial
-                        source: root.getWidgetUrl(modelData)
-                        InteractionFx {} // hover lift / press squish
-                        Binding {
-                            target: barWidget3.item
-                            property: "barMirrored"
-                            value: root.getMirroredForIndex(root.effectiveLeftLayout, index)
-                            when: barWidget3.item?.barMirrored !== undefined
-                        }
-                    }
-                }
             }
         }
 
@@ -445,23 +425,6 @@ Item {
                     }
                 }
 
-                Component {
-                    id: middleNoGroupDelegate
-                    Loader {
-                        id: barWidget6
-                        Layout.fillHeight: false
-                        Layout.topMargin: Config.options.bar.bottom ? -5 : 3
-                        active: !root.isMaterial
-                        source: root.getWidgetUrl(modelData)
-                        InteractionFx {} // hover lift / press squish
-                        Binding {
-                            target: barWidget6.item
-                            property: "barMirrored"
-                            value: root.getMirroredForIndex(root.effectiveMiddleLayout, index)
-                            when: barWidget6.item?.barMirrored !== undefined
-                        }
-                    }
-                }
             }
         }
 
@@ -560,23 +523,6 @@ Item {
                     }
                 }
 
-                Component {
-                    id: rightNoGroupDelegate
-                    Loader {
-                        id: barWidget9
-                        Layout.fillHeight: false
-                        Layout.topMargin: Config.options.bar.bottom ? -5 : 3
-                        active: !root.isMaterial
-                        source: root.getWidgetUrl(modelData)
-                        InteractionFx {} // hover lift / press squish
-                        Binding {
-                            target: barWidget9.item
-                            property: "barMirrored"
-                            value: root.getMirroredForIndex(root.effectiveRightLayout, index)
-                            when: barWidget9.item?.barMirrored !== undefined
-                        }
-                    }
-                }
             }
         }
     }

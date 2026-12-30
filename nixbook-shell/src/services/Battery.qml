@@ -94,7 +94,6 @@ Singleton {
     property int chargeLimit: 0
     property bool chargeLimitSettable: false
     property string chargeLimitError: ""
-    readonly property bool chargeLimitBusy: chargeLimitProc.running
     property int _limitWanted: 0
     // On the charger and not charging because the limit is reached.
     readonly property bool heldAtLimit: available && isPluggedIn && !isCharging

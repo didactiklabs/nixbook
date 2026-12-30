@@ -30,7 +30,6 @@ Item {
     property real shadowOpacity: 1
     property real borderWidth: Persona.borderWidth
     property bool showStripe: true
-    property bool showHalftone: Persona.halftone
 
     // Shear around the vertical center so the frame leans without drifting.
     transform: Matrix4x4 {

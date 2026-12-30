@@ -76,7 +76,9 @@ Singleton {
             });
     }
     function substitutedPrompt(substitutions) {
-        let prompt = Config.options?.ai?.systemPrompt ?? "";
+        // (The former default asked for LaTeX, which is not drawn here.)
+        let prompt = (Config.options?.ai?.systemPrompt ?? "")
+            .replace(/^- Use LaTeX formatting for .*$/m, "- Write mathematical notations in plain text with Unicode symbols (x², √2, ½, ∫, →): LaTeX isn't rendered here.");
         for (let key in substitutions) {
             // prompt = prompt.replaceAll(key, root.promptSubstitutions[key]);
             // QML/JS doesn't support replaceAll, so use split/join
@@ -1064,7 +1066,10 @@ Singleton {
                 Trust.enabled && DesktopHelper.hookUrl.length > 0 ? {
                     NIXBOOK_DESKTOP_MCP_TRUST_URL: DesktopHelper.hookUrl.replace(/\/hook$/, "/trust"),
                     NIXBOOK_DESKTOP_MCP_TRUST_TOKEN: DesktopHelper.hookToken,
-                    NIXBOOK_DESKTOP_MCP_SESSION: chat.claudeSessionId ?? "",
+                    // The tab, not Claude Code's session: that one is only
+                    // known after the first answer, and a command line that
+                    // changes starts Claude Code again (Trust._chatFor).
+                    NIXBOOK_DESKTOP_MCP_SESSION: `slot-${chat.slot}`,
                 } : {}),
         } } : {});
         if (Object.keys(mcpServers).length > 0)
@@ -1141,10 +1146,6 @@ Singleton {
     }
     function removeMessage(index) {
         root.current?.removeMessage(index);
-    }
-
-    function getModel() {
-        return models[currentModelId];
     }
 
     function setModel(modelId, feedback = true, setPersistentState = true) {

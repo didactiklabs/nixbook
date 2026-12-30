@@ -57,16 +57,7 @@ Scope {
             }
         }
 
-        onUnlocked: (targetAction) => {
-            // Perform the target action if it's not just unlocking
-            if (targetAction == LockContext.ActionEnum.Poweroff) {
-                Session.poweroff();
-                return;
-            } else if (targetAction == LockContext.ActionEnum.Reboot) {
-                Session.reboot();
-                return;
-            }
-
+        onUnlocked: {
             // Unlock the keyring if configured to do so
             if (Config.options.lock.security.unlockKeyring) root.unlockKeyring(); // Async
 

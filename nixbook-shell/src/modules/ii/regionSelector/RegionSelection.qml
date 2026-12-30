@@ -68,8 +68,7 @@ PanelWindow {
     property color imageBorderColor: brightTertiary
     property color imageFillColor: ColorUtils.transparentize(imageBorderColor, 0.85)
     property color onBorderColor: "#ff000000"
-    property real targetRegionOpacity: Config.options.regionSelector.targetRegions.opacity
-    property bool contentRegionOpacity: Config.options.regionSelector.targetRegions.contentRegionOpacity
+    property real contentRegionOpacity: Config.options.regionSelector.targetRegions.contentRegionOpacity
 
     // Vars for indicators
     readonly property real falsePositivePreventionRatio: 0.5
@@ -235,16 +234,17 @@ PanelWindow {
     Process {
         id: imageDetectionProcess
         // Arguments, not a script: no shell between the paths and the script.
+        // In the screenshot's pixels; the regions here are logical.
         command: [FileUtils.trimFileProtocol(`${Directories.scriptPath}/images/find-regions-venv.sh`),
             "--image", root.screenshotPath,
-            "--max-width", String(Math.round(root.screen.width * root.falsePositivePreventionRatio)),
-            "--max-height", String(Math.round(root.screen.height * root.falsePositivePreventionRatio))]
+            "--max-width", String(Math.round(root.screen.width * root.monitorScale * root.falsePositivePreventionRatio)),
+            "--max-height", String(Math.round(root.screen.height * root.monitorScale * root.falsePositivePreventionRatio))]
         stdout: StdioCollector {
             id: imageDimensionCollector
             onStreamFinished: {
                 try {
                     imageRegions = RegionFunctions.filterOverlappingImageRegions(
-                        JSON.parse(imageDimensionCollector.text).map(r => ({ at: [r.x, r.y], size: [r.width, r.height] }))
+                        JSON.parse(imageDimensionCollector.text).map(r => ({ at: [r.x, r.y].map(v => v / root.monitorScale), size: [r.width, r.height].map(v => v / root.monitorScale) }))
                     );
                 } catch (e) {
                     // No regions (the detector failed or printed nothing).

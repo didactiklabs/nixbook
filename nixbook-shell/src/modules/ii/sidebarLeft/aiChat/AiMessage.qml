@@ -509,42 +509,6 @@ Rectangle {
                 }
             }
         }
-
-        Flow { // Annotations
-            visible: root.messageData?.annotationSources?.length > 0
-            spacing: 5
-            Layout.fillWidth: true
-            Layout.alignment: Qt.AlignLeft
-
-            Repeater {
-                model: ScriptModel {
-                    values: root.messageData?.annotationSources || []
-                }
-                delegate: AnnotationSourceButton {
-                    required property var modelData
-                    displayText: modelData.text
-                    url: modelData.url
-                }
-            }
-        }
-
-        Flow { // Search queries
-            visible: root.messageData?.searchQueries?.length > 0
-            spacing: 5
-            Layout.fillWidth: true
-            Layout.alignment: Qt.AlignLeft
-
-            Repeater {
-                model: ScriptModel {
-                    values: root.messageData?.searchQueries || []
-                }
-                delegate: SearchQueryButton {
-                    required property var modelData
-                    query: modelData
-                }
-            }
-        }
-
     }
 }
 

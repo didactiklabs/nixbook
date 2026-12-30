@@ -63,12 +63,19 @@ Item {
     // shown; null for the shelf.
     property var detail: null
     property bool detailLoading: false
+    property string detailWanted: ""
     property int season: 0
     function openEpisodes(item) {
         const id = item.seriesId || item.id;
         root.detailLoading = true;
         root.detail = { series: item.title ?? "", seasons: [] };
+        root.detailWanted = id;
         Jellyfin.episodes(id, (ok, answer) => {
+            // Left, or another opened, before it came.
+            if (root.detail === null || root.detailWanted !== id) {
+                if (root.detail === null) root.detailLoading = false;
+                return;
+            }
             root.detailLoading = false;
             if (!ok) {
                 root.detail = null;
@@ -100,18 +107,20 @@ Item {
     }
 
     function shown() {
-        Jellyfin.offlineShown = root.visible;
-        if (!root.visible) return;
+        Jellyfin.offlineShown = root.onScreen;
+        if (!root.onScreen) return;
         Jellyfin.refreshShelf(false);
         Jellyfin.refreshOffline(true);
     }
-    onVisibleChanged: root.shown()
+    // On screen: the panel stays mapped while closed, its tabs "visible".
+    readonly property bool onScreen: ObjectUtils.shown(root)
+    onOnScreenChanged: root.shown()
     Component.onCompleted: root.shown()
     Component.onDestruction: Jellyfin.offlineShown = false
     Timer {
         interval: 10 * 60 * 1000
         repeat: true
-        running: root.visible
+        running: root.onScreen
         onTriggered: Jellyfin.refreshShelf(true)
     }
 

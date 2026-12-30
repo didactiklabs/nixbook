@@ -6,6 +6,7 @@ import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Quickshell
 
 // The Tasks window's content: the side bar (Create, Deadlines, the lists to
 // show), a column per shown list, the selected task's details on the right,
@@ -192,7 +193,12 @@ Rectangle {
                 }
 
                 Repeater {
-                    model: root.shownLists
+                    // By id: each sync makes new lists, and a column made anew
+                    // lost the task being typed in it, its place, its sort.
+                    model: ScriptModel {
+                        values: root.shownLists
+                        objectProp: "id"
+                    }
                     delegate: TaskListColumn {
                         required property var modelData
                         height: columnsRow.height

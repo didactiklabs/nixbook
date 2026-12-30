@@ -92,13 +92,12 @@ ColumnLayout {
                         // The language comes from the AI's answer: only a
                         // plain extension, and both passed as arguments.
                         const ext = /^[A-Za-z0-9_+-]{1,16}$/.test(segmentLang ?? "") ? segmentLang : "txt"
-                        const filePath = `${FileUtils.trimFileProtocol(Directories.downloads)}/code.${ext}`
-                        Quickshell.execDetached(["bash", "-c", 'printf "%s\\n" "$1" > "$2"', "_", String(segmentContent), filePath])
-                        Quickshell.execDetached(["notify-send", 
-                            Translation.tr("Code saved to file"), 
-                            Translation.tr("Saved to %1").arg(filePath),
-                            "-a", "Shell"
-                        ])
+                        // A free name: one saved before is kept.
+                        Quickshell.execDetached(["bash", "-c",
+                            't="$2/code.$3"; i=1; while [ -e "$t" ]; do t="$2/code-$i.$3"; i=$((i+1)); done; '
+                            + 'printf "%s\\n" "$1" > "$t" && notify-send "$4" "${5/\\%1/"$t"}" -a Shell',
+                            "_", String(segmentContent), FileUtils.trimFileProtocol(Directories.downloads), ext,
+                            Translation.tr("Code saved to file"), Translation.tr("Saved to %1")])
                         saveCodeButton.activated = true
                         saveIconTimer.restart()
                     }

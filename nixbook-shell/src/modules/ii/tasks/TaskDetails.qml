@@ -35,8 +35,14 @@ Rectangle {
     // Another task: reload the fields (not when a sync hands back the same
     // task, so what is being typed stays).
     readonly property string taskKey: root.task ? (root.task.id || `local:${Todo.list.indexOf(root.task)}`) : ""
+    property var loadedTask: null
     onTaskKeyChanged: {
+        // Typed less than a moment ago in the task left: saved there (unless
+        // it is gone).
+        if (saveTimer.running && root.loadedTask && Todo.list.some(t => t === root.loadedTask || (t.id && t.id === root.loadedTask.id)))
+            Todo.updateTask(root.loadedTask, { content: titleField.text.trim(), notes: notesField.text })
         saveTimer.stop()
+        root.loadedTask = root.task
         titleField.text = root.task?.content ?? ""
         notesField.text = root.task?.notes ?? ""
     }
@@ -45,6 +51,12 @@ Rectangle {
         saveTimer.stop()
         if (!root.task) return
         Todo.updateTask(root.task, { content: titleField.text.trim(), notes: notesField.text })
+    }
+
+    // A field left: saved a moment later, not at once. The click that takes
+    // the focus is on a row, and saving makes the rows anew under it.
+    function leftField(focused) {
+        if (!focused && saveTimer.running) saveTimer.restart()
     }
 
     Timer {
@@ -151,7 +163,7 @@ Rectangle {
                 wrapMode: TextEdit.Wrap
                 background: null
                 onTextChanged: if (activeFocus) saveTimer.restart()
-                onActiveFocusChanged: if (!activeFocus) root.save()
+                onActiveFocusChanged: root.leftField(activeFocus)
                 // A title is one line: Enter moves on to the details.
                 Keys.onReturnPressed: notesField.forceActiveFocus()
             }
@@ -187,7 +199,7 @@ Rectangle {
                     wrapMode: TextEdit.Wrap
                     background: null
                     onTextChanged: if (activeFocus) saveTimer.restart()
-                    onActiveFocusChanged: if (!activeFocus) root.save()
+                    onActiveFocusChanged: root.leftField(activeFocus)
                 }
             }
         }

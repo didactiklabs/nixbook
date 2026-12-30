@@ -478,16 +478,14 @@ prepare() { # <current video|-> <folder>...
 
 # This video (or its copy) playing on every output, on the Bottom layer (one
 # left on the Background layer by an older version would sit under the still
-# frame and look frozen), each answering on its socket (one started by an
-# older version has none). `[m]` keeps the pattern from matching this
-# script's own command line (the process itself is named `.mpvpaper-wrapp`,
-# Nix wrapper).
+# frame and look frozen). Each player is asked what it plays: `switch`
+# changes the video inside it, its command line still names the first one.
 running() {
-  local procs want have name
-  procs=$(pgrep -af "/bin/[m]pvpaper ") || return 1
-  grep -qF -- " $video" <<<"$procs" || grep -qF -- "$CACHE/$(key "$video")-" <<<"$procs" || return 1
+  local want have name path copy
+  copy="$CACHE/$(key "$video")-"
   while read -r name _; do
-    [ -S "$(sock "$name")" ] || return 1
+    path=$(mpv_cmd "$name" '{"command":["get_property","path"]}' | jq -r '.data // empty')
+    [ "$path" = "$video" ] || [[ "$path" == "$copy"* ]] || return 1
   done < <(outputs)
   want=$(outputs | wc -l)
   have=$(niri msg --json layers | jq '[.[] | select(.namespace == "mpvpaper" and .layer == "Bottom") | .output] | unique | length')

@@ -550,7 +550,6 @@ Singleton {
     readonly property var keybindAsk: /shortcut|keybind|keymap|mapping|hotkey|keyboard|\bkeys?\b|\bpress|\bbind|raccourci|touche|clavier|tastenk|kurzel|\btaste|tastatur|belegung|phim tat|\bphim\b/
     // About Neovim ("vim shortcut to find files", "what does <leader>ff do").
     readonly property var vimAsk: /\b(n?vim|neovim|nixvim)\b|<leader>|<localleader>/i
-    readonly property var howAsk: /^\s*(how|what should|can i|is there a way|comment|wie|lam sao|lam the nao|cach)\b/
     readonly property var whyAsk: /^\s*(why|what could|what can cause|pourquoi|warum|wieso|tai sao|vi sao)\b|\bcause\b/
     readonly property var enableAsk: /enabled|\benable|\bactive|\bturned on|\bon this machine|\busing\b|\bon\b|\bhave\b|\bactiv|\baktiv|\bbat\b|kich hoat|\bdung\b/
     readonly property var installAsk: /\binstall|\bhave\b|\bknow\b|\bavailable\b|\bconnai|\bkenn|\bbiet\b|\bcai\b|\bco\b.*\bkhong\b/

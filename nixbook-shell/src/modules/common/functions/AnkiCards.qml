@@ -7,7 +7,6 @@ import "anki_cards.js" as Cards
  * node by tests/japanese.sh), for services/Anki.qml.
  */
 Singleton {
-    readonly property string kanaModel: Cards.KANA_MODEL
     readonly property string wordModel: Cards.WORD_MODEL
     function kana() { return Cards.kana() }
     function models() { return Cards.models() }

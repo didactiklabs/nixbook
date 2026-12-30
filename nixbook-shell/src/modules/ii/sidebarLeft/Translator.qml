@@ -231,11 +231,7 @@ Item {
                     color: searchButton.enabled ? Appearance.colors.colOnLayer1 : Appearance.colors.colSubtext
                 }
                 onClicked: {
-                    let url = Config.options.search.engineBaseUrl + outputCanvas.displayedText;
-                    for (let site of Config.options.search.excludedSites) {
-                        url += ` -site:${site}`;
-                    }
-                    AppLaunch.openUrl(url);
+                    AppLaunch.searchWeb(outputCanvas.displayedText);
                 }
             }
         }

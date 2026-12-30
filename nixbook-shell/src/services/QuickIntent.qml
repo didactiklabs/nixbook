@@ -177,9 +177,6 @@ Singleton {
     readonly property bool jellyfinOn: root.jellyfinBin !== ""
         && !(Config.options.ai.claudeCode.mcpServersOff ?? []).includes("jellyfin")
     readonly property bool jellyfinReady: root.jellyfinOn && Jellyfin.ready
-    function refreshJellyfin() {
-        Jellyfin.refresh()
-    }
     readonly property var _videoVerb: /^(?:play|watch|put on|stream|lance|mets|regarde|joue|spiel(?:e)?|schau(?:e)?(?: mir)?|xem|m[oở]|ph[aá]t|b[aậ]t|cho (?:t[oô]i|m[iì]nh|em) xem) (.+)$/
     readonly property var _episodeWords: /\bs\d{1,2} ?e\d{1,3}\b|\b\d{1,2}x\d{1,3}\b|(?:season|saison|staffel|m[uù]a) \d{1,2}\b|(?:episode|[eé]pisode|ep|folge|t[aậ]p) \d{1,3}\b/
     readonly property var _musicWords: /(?:^|[^\wÀ-ỹ])(music|songs?|albums?|playlists?|artists?|tracks?|radio|podcasts?|spotify|youtube|musique|chansons?|musik|lied(?:er)?|nh[aạ]c|b[aà]i h[aá]t)(?![\wÀ-ỹ])/

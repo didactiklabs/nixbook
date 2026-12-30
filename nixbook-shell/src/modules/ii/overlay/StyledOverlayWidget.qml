@@ -105,6 +105,11 @@ AbstractOverlayWidget {
         reportPinnedState();
         reportClickableState();
     }
+    // Closed: the overlay's window goes with its last pinned widget.
+    Component.onDestruction: {
+        OverlayContext.pin(identifier, false);
+        OverlayContext.registerClickableWidget(contentItem, false);
+    }
 
     Connections {
         target: OverlayContext

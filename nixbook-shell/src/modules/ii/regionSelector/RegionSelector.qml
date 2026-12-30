@@ -64,6 +64,16 @@ Scope {
         }
     }
 
+    // A recording the session (or the shell) ended with: its state stayed on,
+    // and the next Shift+Print "stopped" it instead of opening the selector.
+    Process {
+        running: Persistent.ready
+        command: ["pgrep", "wf-recorder"]
+        onExited: exitCode => {
+            if (exitCode === 1) Persistent.states.record.enable = false;
+        }
+    }
+
     function screenshot() {
         if (Persistent.states.record.enable) {
             // Recording: the selector would show in the video, so slurp picks the region.

@@ -127,6 +127,7 @@ PanelWindow {
             sourceComponent: ScreenTextOverlay {
                 screenshotPath: root.screenshotPath
                 scaleFactor: root.scale
+                imageScale: WM.monitorGeometry(root.screen).scale
             }
         }
     }

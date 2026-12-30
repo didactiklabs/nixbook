@@ -272,18 +272,6 @@ Variants {
                     }
                 }
 
-                Timer {
-                    id: wallpaperChangeTimer
-                    interval: Config.options.wallpaperSelector.changeInterval
-                    running: Config.options.wallpaperSelector.changeInterval > 0
-                    repeat: true
-                    onTriggered: {
-                        if (Wallpapers.folderModel.count > 0) {
-                            Wallpapers.randomFromCurrentFolder()
-                        }
-                    }
-                }
-
                 Connections {
                     target: Config
                     function onReadyChanged() {
@@ -363,6 +351,8 @@ Variants {
                             && !centeredWallpaper.centeredHidesFullWallpaper
                         opacity: centeredWallpaper.centeredFullWallpaperOpacity()
                         onStatusChanged: {
+                            // A picture that can't be read: nothing to go to.
+                            if (status === Image.Error) bgRoot.transitionPending = false
                             if (status === Image.Ready && !bgRoot.shownNow) settleTimer.restart()
                             if (status === Image.Ready && bgRoot.transitionPending) {
                                 bgRoot.transitionPending = false

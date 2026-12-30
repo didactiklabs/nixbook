@@ -84,6 +84,7 @@ Scope {
             Greetd.cancelSession();
         root.busy = false;
         root.answered = false;
+        root.pendingPrompt = false;
         root.message = "";
     }
 

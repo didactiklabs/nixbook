@@ -541,7 +541,10 @@ Singleton {
     Connections {
         target: Network
         function onNetworkNameChanged() {
-            if (Network.networkName && Network.networkName !== root._network)
+            // The first answer after a start is no event (nor for the VPN
+            // and the audio output below).
+            if (!Network.networkNameKnown) {}
+            else if (Network.networkName && Network.networkName !== root._network)
                 root.happen({ event: "wifi_connected", name: Network.networkName })
             else if (!Network.networkName && root._network)
                 root.happen({ event: "wifi_disconnected", name: root._network })
@@ -549,9 +552,14 @@ Singleton {
         }
     }
     readonly property bool vpnUp: VpnState.tsConnected || VpnState.nbConnected
-    onVpnUpChanged: root.happen({ event: root.vpnUp ? "vpn_connected" : "vpn_disconnected" })
+    onVpnUpChanged: if (VpnState.known) root.happen({ event: root.vpnUp ? "vpn_connected" : "vpn_disconnected" })
     readonly property string audioOutput: Audio.sink?.description || Audio.sink?.nickname || Audio.sink?.name || ""
-    onAudioOutputChanged: if (root.audioOutput) root.happen({ event: "audio_output", name: root.audioOutput })
+    property string _audioOutput: ""
+    onAudioOutputChanged: {
+        if (!root.audioOutput || root.audioOutput === root._audioOutput) return
+        if (root._audioOutput) root.happen({ event: "audio_output", name: root.audioOutput })
+        root._audioOutput = root.audioOutput
+    }
     property var _monitors: []
     readonly property var monitorNames: WM.monitors.map(m => m.name)
     onMonitorNamesChanged: {
@@ -570,16 +578,22 @@ Singleton {
         showDirs: false
         showHidden: false
         onCountChanged: downloadTimer.restart()
+        // A rename (Chromium's .crdownload) or a file filled in keeps the count.
+        onDataChanged: downloadTimer.restart()
+        onModelReset: downloadTimer.restart()
         // Read once even when empty: else the first file is taken for what was there.
         onStatusChanged: if (status === FolderListModel.Ready) downloadTimer.restart()
     }
-    // A finished file only: partial ones are renamed when done.
+    // A finished file only: partial ones are renamed when done, and Firefox's
+    // family puts an empty file under the final name beside its .part.
     Timer {
         id: downloadTimer
         interval: 2000
         onTriggered: {
-            const names = []
-            for (let i = 0; i < downloads.count; i++) names.push(downloads.get(i, "fileName"))
+            const all = []
+            for (let i = 0; i < downloads.count; i++) all.push({ name: downloads.get(i, "fileName"), size: downloads.get(i, "fileSize") })
+            const listed = new Set(all.map(f => f.name))
+            const names = all.filter(f => f.size > 0 && !listed.has(`${f.name}.part`)).map(f => f.name)
             // A Set: a folder of thousands made this O(n²) per new file.
             const old = new Set(root._downloads ?? [])
             if (root._downloads !== null)

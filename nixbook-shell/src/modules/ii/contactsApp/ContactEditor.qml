@@ -66,7 +66,10 @@ Item {
         root.starred = !!c?.starred
         givenField.forceActiveFocus()
     }
-    onContactChanged: root.load()
+    // Another contact: a sync hands back the same one as a new object, and
+    // what is being typed stays.
+    readonly property string contactId: root.contact?.id ?? ""
+    onContactIdChanged: root.load()
     Component.onCompleted: root.load()
 
     function clean(list, keys) {

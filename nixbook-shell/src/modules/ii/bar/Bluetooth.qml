@@ -101,7 +101,7 @@ MouseArea {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.leftMargin: 2
                 Layout.bottomMargin: 4
-                visible: true
+                visible: root.hasBattery
                 font.pixelSize: Appearance.font.pixelSize.smallest
                 font.features: { "tnum": 1 }
                 color: root.isLow

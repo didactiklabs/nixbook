@@ -43,6 +43,9 @@ Scope {
     readonly property bool responding: requester.turnActive || chat.preparing > 0
     // A message's personal context and privacy mask being made (DesktopHelper).
     property int preparing: 0
+    // Bumped when a message being prepared is given up (Stop, cleared): what
+    // was asked for it comes back too late.
+    property int sendGeneration: 0
 
     // The tab for what Claude says on its own (services/Initiative.qml): a
     // thread for each, one at a time (Ai.claudeThread).
@@ -117,12 +120,31 @@ Scope {
     function removeMessage(index) {
         if (index < 0 || index >= chat.messageIDs.length) return;
         const id = chat.messageIDs[index];
+        const message = chat.messageByID[id];
         chat.messageIDs.splice(index, 1);
         chat.messageIDs = [...chat.messageIDs];
         delete chat.messageByID[id];
+        chat.dropMessage(message);
+    }
+    // A message no longer in the chat: freed a minute later, once what still
+    // shows it (a delegate fading, the answer being stopped) let go of it.
+    function dropMessage(message) {
+        message?.destroy(60 * 1000);
+    }
+    // Whether an answer is still this conversation's (not one cleared, or
+    // replaced by another opened here, while it was being written).
+    function owns(message) {
+        return !!message && Object.values(chat.messageByID).includes(message);
     }
 
     function clearMessages() {
+        // The answer being written stops, and stays (as far as it got) with
+        // the conversation it is for.
+        if (chat.responding) {
+            chat.stopResponse();
+            Ai.saveHistory(chat);
+        }
+        const dropped = Object.values(chat.messageByID);
         chat.runMemoryPass(); // the chat being left
         chat.memoryReadUpTo = 0;
         chat.claudeSessionId = "";
@@ -132,6 +154,7 @@ Scope {
         chat.tokenCount.input = -1;
         chat.tokenCount.output = -1;
         chat.tokenCount.total = -1;
+        for (const message of dropped) chat.dropMessage(message);
     }
 
     function chatToJson() {
@@ -183,11 +206,6 @@ Scope {
     // cleanupPeriodDays), else the next message sends the conversation so
     // far as context.
     function openSaved(id, saved) {
-        // The answer being written stays with the conversation it is for.
-        if (requester.turnActive) {
-            chat.stopResponse();
-            Ai.saveHistory(chat);
-        }
         chat.setMessages(saved.messages ?? []);
         chat.chatId = id;
         chat.lastActivity = Date.now();
@@ -259,6 +277,15 @@ Scope {
 
     // Stops the answer being written (and, for Claude, what it is doing).
     function stopResponse() {
+        // Not sent yet (the memory and the privacy mask are asked first):
+        // it won't be.
+        if (chat.preparing > 0) {
+            chat.sendGeneration++;
+            if (requester.message && !requester.message.done) {
+                requester.message.done = true;
+                requester.message.thinking = false;
+            }
+        }
         if (!requester.turnActive) return;
         requester.restartPending = false;
         requester.interrupting = true;
@@ -411,7 +438,7 @@ Scope {
             requester.activeMessage.done = true;
             requester.activeMessage.thinking = false;
             // Not when another conversation was opened here meanwhile.
-            if (Object.values(chat.messageByID).includes(requester.activeMessage)) {
+            if (chat.owns(requester.activeMessage)) {
                 if (chat.isCurrent) Ai.saveChat("lastSession");
                 Ai.saveHistory(chat);
             }
@@ -509,11 +536,13 @@ Scope {
             const desktop = Ai.currentTool !== "none"
                 && Ai.desktopTools.some(t => t.name === "recall_about_user" || t.name === "recall");
             if (desktop) {
+                const generation = chat.sendGeneration;
                 chat.preparing++;
                 DesktopHelper.run(["personal", "context", ...(chat.claudeSessionId.length === 0 ? ["--first"] : []),
                     "--exclude", chat.personalShown.join(",") || ",",
                     turns[turns.length - 1]?.rawContent ?? ""], "", (code, out) => {
                     chat.preparing--;
+                    if (generation !== chat.sendGeneration) return;
                     // Without it (an error) the message goes as it is.
                     let found = "";
                     try {
@@ -533,9 +562,11 @@ Scope {
         function sendPrompt(prompt, attached) {
             const content = Ai.messageContext() + prompt;
             if (Config.options.ai.privacy.mask) {
+                const generation = chat.sendGeneration;
                 chat.preparing++;
                 DesktopHelper.run(["privacy", "mask", "--typed"], content, (code, masked) => {
                     chat.preparing--;
+                    if (generation !== chat.sendGeneration) return;
                     if (code === 0 && masked.length > 0) requester.sendContent(masked, attached);
                     else chat.maskFailed();
                 });
@@ -645,6 +676,11 @@ Scope {
                     }
                     const result = chat.strategy.parseResponseLine(data, requester.activeMessage);
 
+                    // A conversation left mid-answer keeps its session to itself.
+                    if (!chat.owns(requester.activeMessage)) {
+                        if (result.finished) requester.markDone();
+                        return;
+                    }
                     if (result.sessionId) {
                         chat.claudeSessionId = result.sessionId;
                         requester.session = result.sessionId;

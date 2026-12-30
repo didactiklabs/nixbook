@@ -30,7 +30,7 @@ Scope {
     function displayPathFor(path) {
         if (!path) return path
         return /\.(mp4|webm|mkv|avi|mov)$/i.test(path)
-            ? Config.options.background.thumbnailPath
+            ? Wallpapers.posterFor(path)
             : path
     }
 
@@ -208,7 +208,9 @@ Scope {
                             anchors.margins: 10
                             model: root.carouselModel
                             onWallpaperSelected: (path) => {
-                                Wallpapers.select(path, Appearance.m3colors.darkmode)
+                                // The first is the current one (a video shows as its still frame).
+                                if (path !== root.carouselModel[0])
+                                    Wallpapers.select(path, Appearance.m3colors.darkmode)
                                 GlobalStates.desktopMenuOpen = false
                             }
                         }

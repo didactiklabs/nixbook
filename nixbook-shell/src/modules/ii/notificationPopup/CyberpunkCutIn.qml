@@ -28,6 +28,8 @@ import Quickshell.Widgets
  */
 Scope {
     id: root
+    // It stays until answered: still while nobody can see it.
+    readonly property bool seen: !GlobalStates.screenLocked && !Idle.screensOff
 
     property var queue: []
     readonly property var current: root.queue.length > 0 ? root.queue[0] : null
@@ -167,6 +169,7 @@ Scope {
             StyledText {
                 id: hudLabel
                 anchors.centerIn: parent
+                textFormat: Text.PlainText
                 text: hud.label.toUpperCase()
                 font.family: Cyberpunk.font
                 font.pixelSize: Appearance.font.pixelSize.normal
@@ -322,7 +325,7 @@ Scope {
             }
         }
         Timer {
-            running: call.shown && Cyberpunk.glitch && call.t >= 1
+            running: call.shown && root.seen && Cyberpunk.glitch && call.t >= 1
             repeat: true
             interval: 1800 + Math.random() * 2200
             onTriggered: {
@@ -514,7 +517,7 @@ Scope {
                                     width: 8; height: 8
                                     color: Cyberpunk.alertColor
                                     SequentialAnimation on opacity {
-                                        running: call.shown
+                                        running: call.shown && root.seen
                                         loops: Animation.Infinite
                                         NumberAnimation { to: 0.15; duration: 420 }
                                         NumberAnimation { to: 1; duration: 420 }
@@ -600,7 +603,7 @@ Scope {
                                         color: Cyberpunk.glitchColor
                                         opacity: 0.85
                                         NumberAnimation on y {
-                                            running: call.shown
+                                            running: call.shown && root.seen
                                             loops: Animation.Infinite
                                             from: 0
                                             to: 98
@@ -657,6 +660,7 @@ Scope {
                                     StyledText {
                                         id: nameText
                                         width: parent.width
+                                        textFormat: Text.PlainText
                                         text: call.speaker.toUpperCase()
                                         elide: Text.ElideRight
                                         font.family: Cyberpunk.font
@@ -678,6 +682,7 @@ Scope {
                                 StyledText {
                                     Layout.fillWidth: true
                                     Layout.topMargin: 4
+                                    textFormat: Text.PlainText
                                     text: call.bodyText.substring(0, call.typed) + (call.typing ? "▌" : "")
                                     wrapMode: Text.Wrap
                                     maximumLineCount: 6

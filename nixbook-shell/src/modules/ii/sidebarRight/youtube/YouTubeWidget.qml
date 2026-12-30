@@ -255,7 +255,6 @@ Item {
         if (feed === "channel") {
             root.loadChannel(true);
         } else if (feed === "search") {
-            root.results = null;
             root.search(true);
         } else {
             root.load(feed, true);
@@ -407,8 +406,10 @@ Item {
         return n ? Translation.tr("%1 views").arg(root.short(n)) : "";
     }
 
-    onVisibleChanged: {
-        if (!root.visible) return;
+    // On screen: the panel stays mapped while closed, its tabs "visible".
+    readonly property bool onScreen: ObjectUtils.shown(root)
+    onOnScreenChanged: {
+        if (!root.onScreen) return;
         YouTubeMusic.refresh();
         Party.refresh();
         root.load(root.feed, false);

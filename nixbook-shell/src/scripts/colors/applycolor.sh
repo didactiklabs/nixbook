@@ -143,11 +143,6 @@ apply_term() {
   apply_anyterm
 }
 
-apply_qt() {
-  sh "$CONFIG_DIR/scripts/kvantum/materialQT.sh"          # generate kvantum theme
-  python "$CONFIG_DIR/scripts/kvantum/changeAdwColors.py" # apply config colors
-}
-
 # Check if terminal theming is enabled in config
 CONFIG_FILE="$XDG_CONFIG_HOME/nixbook-shell/config.json"
 if [ -f "$CONFIG_FILE" ]; then
@@ -159,5 +154,3 @@ else
   echo "Config file not found at $CONFIG_FILE. Applying terminal theming by default."
   apply_term &
 fi
-
-# apply_qt & # Qt theming is already handled by kde-material-colors

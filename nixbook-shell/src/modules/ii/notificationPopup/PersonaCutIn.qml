@@ -73,6 +73,7 @@ Scope {
             anchors.centerIn: parent
             width: Math.min(implicitWidth, cutInButton.width - 30)
             elide: Text.ElideRight
+            textFormat: Text.PlainText
             text: cutInButton.label.toUpperCase()
             font.family: Persona.titleFont
             font.pixelSize: Appearance.font.pixelSize.normal
@@ -493,6 +494,7 @@ Scope {
                     x: dialog.bx + 48
                     y: dialog.by + 26
                     width: dialog.bw - 190
+                    textFormat: Text.PlainText
                     text: cutIn.bodyText.substring(0, cutIn.typed)
                     wrapMode: Text.Wrap
                     maximumLineCount: 5

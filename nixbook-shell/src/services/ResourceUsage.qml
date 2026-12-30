@@ -38,7 +38,6 @@ Singleton {
     property real diskFree: 0
     property real diskUsedPercentage: diskTotal > 0 ? diskUsed / diskTotal : 0
     property list<real> diskUsageHistory: []
-    property string maxAvailableDiskString: kbToGbString(diskTotal)
 
     property string thermalPath: ""
     // `sensors` found no CPU temperature either: stop asking it every tick

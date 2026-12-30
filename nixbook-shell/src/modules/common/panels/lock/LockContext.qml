@@ -8,10 +8,8 @@ import Quickshell.Services.Pam
 Scope {
     id: root
 
-    enum ActionEnum { Unlock, Poweroff, Reboot }
-
     signal shouldReFocus()
-    signal unlocked(targetAction: var)
+    signal unlocked()
     signal failed()
 
     // These properties are in the context and not individual lock surfaces
@@ -20,17 +18,12 @@ Scope {
     property bool unlockInProgress: false
     property bool showFailure: false
     property bool fingerprintsConfigured: false
-    property var targetAction: LockContext.ActionEnum.Unlock
     property bool alsoInhibitIdle: false
 
     // Latest non-prompt PAM message (e.g. pam_u2f's cue, "Touch your security
     // key", sent while it waits for a touch). Cleared when PAM finishes.
     property string pamInfo: ""
     readonly property bool waitingForKey: /touch|security key|presence|tap your|insert your/i.test(root.pamInfo)
-
-    function resetTargetAction() {
-        root.targetAction = LockContext.ActionEnum.Unlock;
-    }
 
     function clearText() {
         root.currentText = "";
@@ -41,7 +34,6 @@ Scope {
     }
 
     function reset() {
-        root.resetTargetAction();
         root.clearText();
         root.unlockInProgress = false;
         root.pamInfo = "";
@@ -52,7 +44,11 @@ Scope {
         id: passwordClearTimer
         interval: 10000
         onTriggered: {
-            root.reset();
+            // PAM may ask for the password later than this (it waits for a
+            // key's touch, or the finger, first): what was typed stays until
+            // it has. And only the text: the finger goes on being read.
+            if (root.unlockInProgress) passwordClearTimer.restart();
+            else root.clearText();
         }
     }
 
@@ -118,7 +114,7 @@ Scope {
         onCompleted: result => {
             root.pamInfo = "";
             if (result == PamResult.Success) {
-                root.unlocked(root.targetAction);
+                root.unlocked();
                 stopFingerPam();
             } else {
                 root.clearText();
@@ -129,6 +125,14 @@ Scope {
         }
     }
 
+    // Not at once: a reader that isn't there (taken, or still waking up)
+    // fails at once too.
+    Timer {
+        id: fingerRetry
+        interval: 1500
+        onTriggered: if (GlobalStates.screenLocked) root.tryFingerUnlock()
+    }
+
     PamContext {
         id: fingerPam
 
@@ -137,10 +141,10 @@ Scope {
 
         onCompleted: result => {
             if (result == PamResult.Success) {
-                root.unlocked(root.targetAction);
+                root.unlocked();
                 stopFingerPam();
             } else if (result == PamResult.Error) { // if timeout or etc..
-                tryFingerUnlock()
+                fingerRetry.restart();
             }
         }
     }

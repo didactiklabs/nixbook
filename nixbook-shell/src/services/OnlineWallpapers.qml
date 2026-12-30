@@ -101,21 +101,6 @@ Singleton {
         _doFetch();
     }
 
-    function prevPage() {
-        if (root.page <= 1) return;
-
-        if (root.provider === "naive" || root.provider === "blapples") {
-            const full = root.provider === "naive" ? root._naiveFullResults : root._blapplesFullResults;
-            root.page -= 1;
-            root.appending = false;
-            root.results = full.slice(0, root.page * root.localPageSize);
-            return;
-        }
-
-        root.page -= 1;
-        _doFetch();
-    }
-
     function _doFetch() {
         root.loading = true;
         if (root.provider === "wallhaven") {
@@ -129,19 +114,6 @@ Singleton {
         } else if (root.provider === "naive") {
             _fetchNaive();
         }
-    }
-
-    function goToPage(n) {
-        root.page = n;
-
-        if (root.provider === "naive" || root.provider === "blapples") {
-            const full = root.provider === "naive" ? root._naiveFullResults : root._blapplesFullResults;
-            root.appending = false;
-            root.results = full.slice(0, root.page * root.localPageSize);
-            return;
-        }
-
-        _doFetch();
     }
 
     function _fetchWallhaven() {
@@ -211,7 +183,6 @@ Singleton {
     function _parseUnsplash(jsonStr) {
         try {
             const data = JSON.parse(jsonStr);
-            const resSuffix = root.resolutionMap["unsplash"][root.resolution] ?? "&w=1920&h=1080&fit=crop";
 
             const newItems = data.map(item => ({
                 id:               item.id,
@@ -239,7 +210,6 @@ Singleton {
     function _parsePexels(jsonStr) {
         try {
             const data = JSON.parse(jsonStr);
-            const resSuffix = root.resolutionMap["pexels"][root.resolution] ?? "&w=1920&h=1080&fit=crop";
 
             root.totalPages = Math.ceil((data.total_results ?? 0) / 24);
             const newItems = data.photos.map(item => ({

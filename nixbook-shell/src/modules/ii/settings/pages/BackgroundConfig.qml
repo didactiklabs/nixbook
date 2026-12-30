@@ -13,31 +13,6 @@ ContentPage {
     id: page
     forceWidth: true
 
-    function goTo(term) {
-        const t = term.toLowerCase().trim()
-
-        function findTarget(rootItem) {
-            for (let i = 0; i < rootItem.children.length; i++) {
-                let child = rootItem.children[i]
-                if (child.title && child.title.toLowerCase().includes(t)) {
-                    return child
-                }
-            }
-
-            for (let i = 0; i < rootItem.children.length; i++) {
-                let found = findTarget(rootItem.children[i])
-                if (found) return found
-            }
-            return null
-        }
-
-        let target = findTarget(mainLayout)
-        if (target) {
-            let pos = target.mapToItem(mainLayout, 0, 0)
-            page.contentY = Math.max(0, pos.y - 0)
-        }
-    }
-
     // The wallpaper each screen really shows ("" falls back along the chain).
     readonly property string lockWallEffective: Config.options.background.lockWall !== ""
         ? Config.options.background.lockWall : Config.options.background.wallpaperPath
@@ -143,9 +118,7 @@ ContentPage {
     }
 
     function displayPathFor(path) {
-        return /\.(mp4|webm|mkv|avi|mov)$/i.test(path)
-            ? Config.options.background.thumbnailPath
-            : path
+        return Wallpapers.posterFor(path)
     }
 
     ColumnLayout {
@@ -477,20 +450,6 @@ ContentPage {
                     stepSize: 1
                     onValueChanged: {
                         Config.options.wallpaperSelector.columns = value;
-                    }
-                }
-
-                ConfigSpinBox {
-                    configKey: "wallpaperSelector.changeInterval";
-                    enabled: !nixManaged;
-                    icon: "timer"
-                    text: Translation.tr("Wallpaper change interval (min)")
-                    value: Config.options.wallpaperSelector.changeInterval / 60000
-                    from: 0
-                    to: 1440
-                    stepSize: 5
-                    onValueChanged: {
-                        Config.options.wallpaperSelector.changeInterval = value * 60000;
                     }
                 }
 

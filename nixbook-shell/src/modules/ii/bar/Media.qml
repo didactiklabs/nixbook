@@ -213,6 +213,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
                 color: Appearance.colors.colOnLayer1
+                textFormat: Text.PlainText
                 text: Config.options.bar.media.onlyTitle ? root.cleanedTitle : `${root.cleanedTitle}${root.activePlayer?.trackArtist ? ' • ' + root.activePlayer.trackArtist : ''}`
             }
         }
@@ -359,6 +360,7 @@ Item {
 
                         StyledText {
                             id: artistText
+                            textFormat: Text.PlainText
                             text: root.trackArtist
                             font.pixelSize: Appearance.font.pixelSize.smaller
                             color: Appearance.colors.colOnSecondaryContainer
@@ -375,6 +377,7 @@ Item {
                         StyledText {
                             id: titleText
                             Layout.topMargin: (!root.activePlayer || root.trackArtist.length === 0) ? -13 : 0
+                            textFormat: Text.PlainText
                             text: StringUtils.cleanMusicTitle(root.trackTitle) || Translation.tr("No media")
                             font.pixelSize: Appearance.font.pixelSize.smallie
                             color: Appearance.colors.colOnSecondaryContainer

@@ -34,7 +34,8 @@ RippleButton {
     implicitHeight: contentItem.implicitHeight + 8 
     font.pixelSize: Appearance.font.pixelSize.small
     
-    onClicked: checked = !checked
+    // (toggle(), not an assignment: the page's `checked:` binding stays.)
+    onClicked: root.toggle()
 
     contentItem: RowLayout {
         spacing: 10

@@ -5,6 +5,7 @@ import Quickshell.Io
 
 Scope {
     id: root
+    readonly property bool underNiri: (Quickshell.env("NIRI_SOCKET") ?? "").length > 0
     property var windowList: []
     property var workspaces: []
     property var workspaceById: ({})
@@ -145,12 +146,6 @@ Scope {
     // The same for tiled windows (a column resized: what a live wallpaper
     // checks to know whether the desktop still shows).
     property int tiledLayoutRevision: 0
-
-    function updateAll() {
-        getWindows.running = true;
-        getWorkspaces.running = true;
-        getOutputs.running = true;
-    }
 
     function publish() {
         root._dirty = true;
@@ -310,19 +305,6 @@ Scope {
     Component.onCompleted: getOutputs.running = true
 
     Process {
-        id: getWindows
-        command: ["niri", "msg", "-j", "windows"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    root.setWindows(JSON.parse(text));
-                    root.publish();
-                } catch (e) { console.log("[NiriBackend] windows parse error: " + e) }
-            }
-        }
-    }
-
-    Process {
         id: getWorkspaces
         command: ["niri", "msg", "-j", "workspaces"]
         stdout: StdioCollector {
@@ -372,7 +354,9 @@ Scope {
 
     Process {
         id: eventStream
-        running: true
+        // Not under another compositor (sway on anya): niri msg ends at once
+        // there, and was started again every second.
+        running: root.underNiri
         command: ["niri", "msg", "-j", "event-stream"]
         stdout: SplitParser {
             splitMarker: "\n"
@@ -383,7 +367,7 @@ Scope {
                 } catch (e) { console.log("[NiriBackend] event parse error: " + e) }
             }
         }
-        onExited: restartTimer.restart()
+        onExited: if (root.underNiri) restartTimer.restart()
     }
     // The stream replays full state on reconnect.
     Timer { id: restartTimer; interval: 1000; onTriggered: eventStream.running = true }

@@ -293,7 +293,7 @@ ContentPage {
             // The names learned (`privacy learned`): × says one isn't private.
             ContentSubsection {
                 title: Translation.tr("Learned private")
-                visible: Config.options.ai.privacy.mask && Config.options.ai.privacy.learn
+                shown: Config.options.ai.privacy.mask && Config.options.ai.privacy.learn
                 Process {
                     id: learnedRead
                     running: true
@@ -1081,8 +1081,7 @@ ContentPage {
         // available (programs.nixbook-shell.selfImprove.enable).
         ContentSection {
             readonly property string tab: "improve"
-            shown: page.tab === tab
-            visible: SelfImprove.available
+            shown: page.tab === tab && SelfImprove.available
             icon: "build"
             title: Translation.tr("Fixes it makes itself")
 
@@ -1469,8 +1468,7 @@ ContentPage {
         // files), never merged on its own.
         ContentSection {
             readonly property string tab: "improve"
-            shown: page.tab === tab
-            visible: SelfImprove.available
+            shown: page.tab === tab && SelfImprove.available
             icon: "lightbulb"
             title: Translation.tr("Features it builds")
 
@@ -1891,7 +1889,7 @@ ContentPage {
             // GroupedList's look: GroupedList lays out fixed items only, not
             // a Repeater's.
             ContentSubsection {
-                visible: Object.keys(Ai.nixMcpServers).length > 0
+                shown: Object.keys(Ai.nixMcpServers).length > 0
                 title: Translation.tr("Apps it can use (this chat only)")
 
                 ColumnLayout {
@@ -1969,7 +1967,7 @@ ContentPage {
                 ConfigSwitch {
                     Layout.fillWidth: true
                     Layout.topMargin: 6
-                    visible: Ai.assistantMcpServers.phone !== undefined
+                    shown: Ai.assistantMcpServers.phone !== undefined
                     configKey: "ai.phone.readMessages"
                     enabled: !nixManaged && !(Config.options.ai.claudeCode.mcpServersOff ?? []).includes("phone")
                     buttonIcon: "sms"
@@ -2514,7 +2512,7 @@ ContentPage {
                 configKey: "ai.claudeThreadIdleMinutes"
                 enabled: !nixManaged
                 icon: "timer_off"
-                text: Translation.tr("Close the \"From V\" tab after (minutes idle, 0: never)")
+                text: Translation.tr("Close the \"From DAI\" tab after (minutes idle, 0: never)")
                 value: Config.options.ai.claudeThreadIdleMinutes
                 from: 0
                 to: 1440
@@ -2866,7 +2864,7 @@ ContentPage {
             }
 
             ConfigSwitch {
-                visible: DesktopControl.habits.enabled ?? false
+                shown: DesktopControl.habits.enabled ?? false
                 buttonIcon: "pause_circle"
                 text: Translation.tr("Record my usage")
                 checked: !(DesktopControl.habits.paused ?? false)
@@ -2874,7 +2872,7 @@ ContentPage {
             }
 
             ContentSubsection {
-                visible: DesktopControl.habits.enabled ?? false
+                shown: DesktopControl.habits.enabled ?? false
                 title: Translation.tr("What it learned")
 
                 StyledText {

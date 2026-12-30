@@ -302,7 +302,7 @@ Item { // Notification item area
                                     (contentItem.implicitWidth + leftPadding + rightPadding)
 
                                 onClicked: {
-                                    Clipboard.copy(notificationObject.body)
+                                    Clipboard.copy(NotificationUtils.plainText(notificationObject.body))
                                     copyIcon.text = "inventory"
                                     copyIconTimer.restart()
                                 }

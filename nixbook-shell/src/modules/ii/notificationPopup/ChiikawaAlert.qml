@@ -25,6 +25,8 @@ import Quickshell.Widgets
  */
 Scope {
     id: root
+    // It stays until answered: still while nobody can see it.
+    readonly property bool seen: !GlobalStates.screenLocked && !Idle.screensOff
 
     property var queue: []
     readonly property var current: root.queue.length > 0 ? root.queue[0] : null
@@ -107,6 +109,7 @@ Scope {
         contentItem: StyledText {
             id: pillLabel
             anchors.centerIn: parent
+            textFormat: Text.PlainText
             text: pill.label
             font.pixelSize: Appearance.font.pixelSize.normal
             font.weight: Font.Bold
@@ -330,6 +333,7 @@ Scope {
                                 spacing: 0
                                 StyledText {
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: alert.speaker
                                     elide: Text.ElideRight
                                     font.pixelSize: Appearance.font.pixelSize.huge
@@ -351,7 +355,7 @@ Scope {
                                 iconSize: 30
                                 color: Appearance.colors.colPrimary
                                 SequentialAnimation on scale {
-                                    running: alert.shown
+                                    running: alert.shown && root.seen
                                     loops: Animation.Infinite
                                     NumberAnimation { from: 1; to: 1.25; duration: 380; easing.type: Easing.OutQuad }
                                     NumberAnimation { from: 1.25; to: 1; duration: 520; easing.type: Easing.OutBounce }
@@ -361,6 +365,7 @@ Scope {
 
                         StyledText {
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: alert.bodyText
                             wrapMode: Text.Wrap
                             maximumLineCount: 6

@@ -1218,7 +1218,7 @@
     "Claude runs a day, at most": "1日あたりのClaude実行上限",
     "Clear notes": "メモを消去",
     "Clear usage, aliases and controls": "使用状況・別名・操作を消去",
-    "Close the \"From V\" tab after (minutes idle, 0: never)": "\"From V\" タブを閉じるまでの時間 (操作なしの分数、0: 閉じない)",
+    "Close the \"From DAI\" tab after (minutes idle, 0: never)": "\"From DAI\" タブを閉じるまでの時間 (操作なしの分数、0: 閉じない)",
     "Command line": "コマンドライン",
     "Connected to %1 (Seerr %2): requests go out as %3": "%1 に接続 (Seerr %2): %3 としてリクエストします",
     "Connected: %1 photos, %2 videos": "接続済み: 写真%1枚、動画%2本",

@@ -14,9 +14,11 @@ Process {
     
     running: true
     // Path, URL and user agent as arguments, not spliced into the script
-    // (a folder with a space broke `mkdir`).
+    // (a folder with a space broke `mkdir`). Downloaded beside, then renamed:
+    // an error page or half a file isn't kept as the image. The size from the
+    // image itself (`file` gives a JPEG's density first).
     command: ["bash", "-c",
-        'mkdir -p "$(dirname "$1")"; [ -f "$1" ] || curl -sSL --url "$2" ${3:+-H "User-Agent: $3"} -o "$1" && file "$1"',
+        'mkdir -p "$(dirname "$1")"; [ -f "$1" ] || { curl -fsSL --url "$2" ${3:+-H "User-Agent: $3"} -o "$1.part" && mv "$1.part" "$1"; } && magick identify -format "%wx%h\\n" "$1[0]"',
         "_", FileUtils.trimFileProtocol(root.filePath), root.sourceUrl, root.downloadUserAgent
     ]
     stdout: StdioCollector {

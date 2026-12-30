@@ -688,6 +688,7 @@ Scope {
                                 StyledText {
                                     id: label
                                     anchors.centerIn: parent
+                                    textFormat: Text.PlainText
                                     text: button.modelData.label
                                     font.family: root.font
                                     font.pixelSize: Appearance.font.pixelSize.small

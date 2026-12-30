@@ -195,7 +195,8 @@ Singleton {
         if (!reader.running) root.nextRead();
     }
     function nextRead() {
-        if (root.readQueue.length === 0) return;
+        // (A callback that reads starts the next one before onExited does.)
+        if (reader.running || root.readQueue.length === 0) return;
         const job = root.readQueue[0];
         root.readQueue = root.readQueue.slice(1);
         reader.job = job;

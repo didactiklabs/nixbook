@@ -191,8 +191,6 @@ Singleton {
         property color colLayer0Base: ColorUtils.mix(m3colors.m3background, m3colors.m3primary, Config.options.appearance.extraBackgroundTint ? 0.99 : 1)
         property color colLayer0: ColorUtils.transparentize(colLayer0Base, root.backgroundTransparency)
         property color colOnLayer0: m3colors.m3onBackground
-        property color colLayer0Hover: ColorUtils.transparentize(ColorUtils.mix(colLayer0, colOnLayer0, 0.9, root.contentTransparency))
-        property color colLayer0Active: ColorUtils.transparentize(ColorUtils.mix(colLayer0, colOnLayer0, 0.8, root.contentTransparency))
         property color colLayer0Border: ColorUtils.mix(root.m3colors.m3outlineVariant, colLayer0, 0.4)
         // Layer 1
         property color colLayer1Base: m3colors.m3surfaceContainerLow
@@ -206,7 +204,6 @@ Singleton {
         property color colLayer2: ColorUtils.solveOverlayColor(colLayer1Base, colLayer2Base, 1 - root.contentTransparency)
         property color colLayer2Hover: ColorUtils.solveOverlayColor(colLayer1Base, ColorUtils.mix(colLayer2Base, colOnLayer2, 0.90), 1 - root.contentTransparency)
         property color colLayer2Active: ColorUtils.solveOverlayColor(colLayer1Base, ColorUtils.mix(colLayer2Base, colOnLayer2, 0.80), 1 - root.contentTransparency);
-        property color colLayer2Disabled: ColorUtils.solveOverlayColor(colLayer1Base, ColorUtils.mix(colLayer2Base, m3colors.m3background, 0.8), 1 - root.contentTransparency);
         property color colOnLayer2: m3colors.m3onSurface;
         property color colOnLayer2Disabled: ColorUtils.mix(colOnLayer2, m3colors.m3background, 0.4);
         // Layer 3
@@ -243,8 +240,6 @@ Singleton {
         property color colOnSecondaryContainer: m3colors.m3onSecondaryContainer
         // Tertiary
         property color colTertiary: m3colors.m3tertiary
-        property color colTertiaryHover: ColorUtils.mix(m3colors.m3tertiary, colLayer1Hover, 0.85)
-        property color colTertiaryActive: ColorUtils.mix(m3colors.m3tertiary, colLayer1Active, 0.4)
         property color colTertiaryContainer: m3colors.m3tertiaryContainer
         property color colTertiaryContainerHover: ColorUtils.mix(m3colors.m3tertiaryContainer, m3colors.m3onTertiaryContainer, 0.90)
         property color colTertiaryContainerActive: ColorUtils.mix(m3colors.m3tertiaryContainer, colLayer1Active, 0.54)
@@ -337,11 +332,8 @@ Singleton {
         // Expressive's big overshoot, and shorter (fewer frames to draw).
         readonly property list<real> expressiveFastSpatial: [0.3, 1.16, 0.4, 1.00, 1, 1] // Default, 320ms
         readonly property list<real> expressiveDefaultSpatial: [0.28, 1.08, 0.36, 1.00, 1, 1] // Default, 420ms
-        readonly property list<real> expressiveSlowSpatial: [0.3, 1.06, 0.36, 1.00, 1, 1] // Default, 560ms
         readonly property list<real> expressiveEffects: [0.3, 0.8, 0.3, 1.00, 1, 1] // Default, 180ms
         readonly property list<real> emphasized: [0.05, 0, 2 / 15, 0.06, 1 / 6, 0.4, 5 / 24, 0.82, 0.25, 1, 1, 1]
-        readonly property list<real> emphasizedFirstHalf: [0.05, 0, 2 / 15, 0.06, 1 / 6, 0.4, 5 / 24, 0.82]
-        readonly property list<real> emphasizedLastHalf: [5 / 24, 0.82, 0.25, 1, 1, 1]
         readonly property list<real> emphasizedAccel: [0.3, 0, 0.8, 0.15, 1, 1]
         readonly property list<real> emphasizedDecel: [0.16, 1, 0.3, 1, 1, 1]
         readonly property list<real> standard: [0.2, 0, 0, 1, 1, 1]
@@ -349,7 +341,6 @@ Singleton {
         readonly property list<real> standardDecel: [0, 0, 0, 1, 1, 1]
         readonly property real expressiveFastSpatialDuration: 320
         readonly property real expressiveDefaultSpatialDuration: 420
-        readonly property real expressiveSlowSpatialDuration: 560
         readonly property real expressiveEffectsDuration: 180
     }
 
@@ -464,11 +455,6 @@ Singleton {
             property list<real> bezierCurve: root.animationCurves.standardDecel
         }
 
-        property QtObject menuDecel: QtObject {
-            property int duration: 350
-            property int type: Easing.OutExpo
-        }
-
         property QtObject sidebarSlideEnter: QtObject {
             property int duration: Persona.motion ? 360 : (300)
             property int type: Easing.BezierSpline
@@ -512,8 +498,6 @@ Singleton {
         property real barShortenScreenWidthThreshold: 1200 // Shorten if screen width is at most this value
         property real barHellaShortenScreenWidthThreshold: 1000 // Shorten even more...
         property real elevationMargin: 12 // room for the soft shadow
-        property real fabShadowRadius: 5
-        property real fabHoveredShadowRadius: 7
         property real gapsOut: 5
         property real mediaControlsWidth: 440
         property real mediaControlsHeight: 160

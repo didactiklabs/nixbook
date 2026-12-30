@@ -17,6 +17,8 @@ Item {
     id: root
 
     property double scaleFactor: 1
+    // The screenshot's pixels (what Vision's boxes are in) per logical one.
+    property real imageScale: 1
     property color overlayColor: "#BB000000"
     property color textColor: "white"
     required property string screenshotPath
@@ -209,34 +211,6 @@ Item {
         }
     }
 
-    // I no longer need these but they were a fucking pain in the ass to figure out so they're staying
-    // GaussianBlur {
-    //     id: blurredImage
-    //     z: 3
-    //     width: root.windowWidth
-    //     height: root.windowHeight
-    //     transformOrigin: Item.TopLeft
-    //     scale: root.scaleFactor
-    //     source: screenshotImage
-    //     radius: 10
-    //     samples: radius * 2 + 1
-    //     visible: false
-    // }
-    // MultiEffect {
-    //     id: blurredImage
-    //     z: 3
-    //     source: screenshotImage
-    //     width: root.windowWidth
-    //     height: root.windowHeight
-    //     transformOrigin: Item.TopLeft
-    //     scale: root.scaleFactor
-
-    //     blurEnabled: true
-    //     blur: 1
-    //     blurMax: 64
-    //     visible: false
-    // }
-
     MaskMultiEffect {
         z: 4
         implicitWidth: parent.width
@@ -274,10 +248,10 @@ Item {
         property real unscaledY: boundingVertices[0].y
         property real unscaledWidth: boundingVertices[1].x - boundingVertices[0].x
         property real unscaledHeight: boundingVertices[3].y - boundingVertices[0].y
-        x: unscaledX * scaleFactor
-        y: unscaledY * scaleFactor
-        width: unscaledWidth * scaleFactor
-        height: unscaledHeight * scaleFactor
+        x: unscaledX * scaleFactor / root.imageScale
+        y: unscaledY * scaleFactor / root.imageScale
+        width: unscaledWidth * scaleFactor / root.imageScale
+        height: unscaledHeight * scaleFactor / root.imageScale
         radius: 4
     }
 

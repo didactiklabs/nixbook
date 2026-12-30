@@ -35,13 +35,29 @@ PopupWindow {
         return result + popupBackground.padding * 2 + root.padding * 2;
     }
 
+    // A click anywhere else, another popup or a workspace switch closes it.
+    property bool opened: false
+    onVisibleChanged: if (!root.visible && root.opened) root.close()
+    Component.onDestruction: GlobalFocusGrab.removeDismissable(root)
+    Connections {
+        target: GlobalFocusGrab
+        function onDismissed() {
+            if (!GlobalFocusGrab.spares(root)) root.close();
+        }
+    }
+
     function open() {
         root.visible = true;
+        root.opened = true;
         root.menuOpened(root);
+        GlobalFocusGrab.addDismissable(root, "tray");
     }
 
     function close() {
+        if (!root.opened) return;
+        root.opened = false;
         root.visible = false;
+        GlobalFocusGrab.removeDismissable(root);
         while (stackView.depth > 1)
             stackView.pop();
         root.menuClosed();

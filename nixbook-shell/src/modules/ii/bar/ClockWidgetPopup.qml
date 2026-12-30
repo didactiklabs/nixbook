@@ -125,7 +125,11 @@ StyledPopup {
         // Next events (the coming week).
         Column {
             id: nextUp
-            readonly property var events: CalendarEvents.upcoming(3)
+            // Again at each opening: it stays built, and events end.
+            readonly property var events: {
+                root.active;
+                return CalendarEvents.upcoming(3);
+            }
             Layout.fillWidth: true
             spacing: 2
             visible: events.length > 0
@@ -241,6 +245,7 @@ StyledPopup {
                                 right: parent.right
                                 rightMargin: 10
                             }
+                            textFormat: Text.PlainText
                             text: `    ${todo.content} `
                             font.pixelSize: Appearance.font.pixelSize.smaller
                             color: Appearance.colors.colOnLayer1

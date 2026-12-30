@@ -23,7 +23,7 @@ NestableObject {
         root.rawData = apiOutputData
 
         // Raw blocks
-        var pages = apiOutputData.responses[0].fullTextAnnotation.pages
+        var pages = apiOutputData.responses?.[0]?.fullTextAnnotation?.pages ?? [] // none: no text found
         var blocks = [];
         for (var i = 0; i < pages.length; i++) {
             // print("this page", JSON.stringify(pages[i]))
@@ -69,13 +69,13 @@ NestableObject {
                     // print("CHAR:", JSON.stringify(sym, null, 2));
                     // Breaks
                     // Reference: https://docs.cloud.google.com/vision/docs/reference/rpc/google.cloud.vision.v1#breaktype
-                    if (sym.property?.detectedBreak.type == "SPACE" || sym.property?.detectedBreak.type == "UNKNOWN") {
+                    if (sym.property?.detectedBreak?.type == "SPACE" || sym.property?.detectedBreak?.type == "UNKNOWN") {
                         strList.push(" ");
-                    } else if (sym.property?.detectedBreak.type == "SURE_SPACE") {
+                    } else if (sym.property?.detectedBreak?.type == "SURE_SPACE") {
                         strList.push("　");
-                    } else if (sym.property?.detectedBreak.type == "EOL_SURE_SPACE" || sym.property?.detectedBreak.type == "LINE_BREAK") {
+                    } else if (sym.property?.detectedBreak?.type == "EOL_SURE_SPACE" || sym.property?.detectedBreak?.type == "LINE_BREAK") {
                         strList.push("\n");
-                    } else if (sym.property?.detectedBreak.type == "HYPHEN") {
+                    } else if (sym.property?.detectedBreak?.type == "HYPHEN") {
                         strList.push("-\n");
                     }
                 }

@@ -11,31 +11,6 @@ ContentPage {
     id: page
     forceWidth: true
 
-    function goTo(term) {
-        const t = term.toLowerCase().trim()
-
-        function findTarget(rootItem) {
-            for (let i = 0; i < rootItem.children.length; i++) {
-                let child = rootItem.children[i]
-                if (child.title && child.title.toLowerCase().includes(t)) {
-                    return child
-                }
-            }
-
-            for (let i = 0; i < rootItem.children.length; i++) {
-                let found = findTarget(rootItem.children[i])
-                if (found) return found
-            }
-            return null
-        }
-
-        let target = findTarget(mainLayout)
-        if (target) {
-            let pos = target.mapToItem(mainLayout, 0, 0)
-            page.contentY = Math.max(0, pos.y - 0)
-        }
-    }
-    
     ColumnLayout {
         id: mainLayout 
         Layout.fillWidth: true   
@@ -284,23 +259,6 @@ ContentPage {
                     currentValue: Config.options.language.ui
                     onSelected: newValue => {
                         Config.options.language.ui = newValue;
-                    }
-                }
-
-                ColumnLayout {
-                    id: translationCol
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    ConfigTextArea {
-                        configKey: "language.ui";
-                        enabled: !nixManaged;
-                        id: localeField
-                        Layout.fillWidth: true
-                        buttonIcon: "translate"
-                        text: Translation.tr("Locale code")
-                        placeholderText: Translation.tr("e.g. fr_FR, de_DE, zh_CN...")
-                        value: Config.options.language.ui === "auto" ? Qt.locale().name : Config.options.language.ui
                     }
                 }
 

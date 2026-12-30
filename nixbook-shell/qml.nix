@@ -8,8 +8,8 @@
 # them (src/LICENSE).
 #
 # What can NOT live in src/ and stays in postPatch below: the transforms that
-# reference Nix store paths (matugen config, the python interpreter, the
-# thumbgen typelib) plus the venv activate/deactivate neutralisation. Runtime
+# reference Nix store paths (matugen config, the python
+# interpreter) plus the venv activate/deactivate neutralisation. Runtime
 # *binaries* are injected via PATH by the `nixbook-shell` launcher
 # (package.nix).
 let
@@ -41,19 +41,9 @@ let
     ps.materialyoucolor # generate_colors_material.py
     ps.numpy # scheme_for_image.py, images/*.py
     ps.opencv4 # scheme_for_image.py, images/*.py
-    ps.click # thumbnails/thumbgen.py
-    ps.loguru # thumbnails/thumbgen.py
-    ps.tqdm # thumbnails/thumbgen.py
-    ps.pygobject3 # thumbnails/thumbgen.py
     ps.google-auth # services/gCloud/token_from_key.py
     ps.requests # services/gCloud/token_from_key.py
   ]);
-
-  # thumbgen.py pulls Gio + GnomeDesktop through gobject-introspection.
-  typelibPath = lib.makeSearchPath "lib/girepository-1.0" [
-    pkgs.glib.out
-    pkgs.gnome-desktop
-  ];
 
   # Trimmed matugen setup.
   #
@@ -191,9 +181,6 @@ pkgs.stdenvNoCC.mkDerivation {
         "$f"
     done
 
-    # 4. thumbgen.py needs gobject-introspection typelibs (Gio, GnomeDesktop).
-    substituteInPlace scripts/thumbnails/thumbgen-venv.sh \
-      --replace-fail 'GIO_USE_VFS=local' 'GI_TYPELIB_PATH=${typelibPath} GIO_USE_VFS=local'
   '';
 
   installPhase = ''

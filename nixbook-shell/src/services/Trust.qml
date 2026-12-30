@@ -53,10 +53,11 @@ Singleton {
         });
     }
 
-    // The chat whose Claude asked: by its session, else the one answering.
+    // The chat whose Claude asked: by its session (or its tab, what a script's
+    // steps give: Ai.claudeCodeScript), else the one answering.
     function _chatFor(session) {
         const chats = Ai.chats ?? [];
-        const bySession = chats.find(c => session && c.claudeSessionId === session);
+        const bySession = chats.find(c => session && (c.claudeSessionId === session || `slot-${c.slot}` === session));
         if (bySession) return bySession;
         const busy = chats.filter(c => c.responding);
         return busy.length === 1 ? busy[0] : (Ai.current ?? null);

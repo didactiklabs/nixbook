@@ -54,6 +54,10 @@ Item {
             const page = root.pageItem(entry?.page ?? -1);
             const target = page ? root.findSettingItem(page, entry) : null;
             if (!target) {
+                // In a folded section: unfolded, then looked for again.
+                const folded = page ? root.findSettingItem(page, entry, true) : null;
+                for (let it = folded; it && it !== page; it = it.parent)
+                    if (it.collapsed === true && typeof it.toggleCollapsed === "function") it.toggleCollapsed();
                 if (++tries < 12) restart();
                 return;
             }
@@ -69,11 +73,11 @@ Item {
             searchHighlight.createObject(page.contentItem, { x: pos.x - 6, y: pos.y - 4, width: target.width + 12, height: target.height + 8 });
         }
     }
-    function findSettingItem(item, entry) {
+    function findSettingItem(item, entry, hiddenToo = false) {
         const label = Translation.tr(entry.label);
         // A section's title, or a settings control's label (Config*
         // controls have a configKey, RingtoneSetting a kind).
-        const matches = it => it.visible && (entry.kind === "section"
+        const matches = it => (it.visible || hiddenToo) && (entry.kind === "section"
             ? (it.title === label || it.title === entry.label)
             : ((it.configKey !== undefined || it.kind !== undefined) && (it.text === label || it.text === entry.label)));
         const walk = it => {
@@ -109,36 +113,39 @@ Item {
     // Icon-only sidebar when the window is narrow (or in the minimal style).
     readonly property bool railExpanded: !isMinimal && root.width > 860
 
+    // A link asked before this window was built is still there.
+    Component.onCompleted: Qt.callLater(root.goToSettingsPage)
     Connections {
         target: GlobalStates
-        function onSettingsPageChanged() {
-            if (GlobalStates.settingsPage === "") return
+        function onSettingsPageChanged() { root.goToSettingsPage() }
+    }
+    function goToSettingsPage() {
+        if (GlobalStates.settingsPage === "") return
 
-            const parts = GlobalStates.settingsPage.split(":");
-            const pageName = parts[0];
-            const searchTerm = parts.slice(1).join(":");
+        const parts = GlobalStates.settingsPage.split(":");
+        const pageName = parts[0];
+        const searchTerm = parts.slice(1).join(":");
 
-            const idx = root.resolvePage(pageName, searchTerm);
+        const idx = root.resolvePage(pageName, searchTerm);
 
-            if (idx >= 0) {
-                root.currentPage = idx;
-                root.showingProfile = false;
+        if (idx >= 0) {
+            root.currentPage = idx;
+            root.showingProfile = false;
 
-                if (searchTerm !== "") {
-                    const loader = pagesRepeater.itemAt(root.fileIndexOf(idx));
-                    if (loader && loader.item && typeof loader.item.goTo === "function") {
-                        loader.item.goTo(searchTerm);
-                    } else if (loader) {
-                        loader.onLoaded.connect(function() {
-                            if (loader.item && typeof loader.item.goTo === "function") {
-                                loader.item.goTo(searchTerm);
-                            }
-                        });
-                    }
+            if (searchTerm !== "") {
+                const loader = pagesRepeater.itemAt(root.fileIndexOf(idx));
+                if (loader && loader.item && typeof loader.item.goTo === "function") {
+                    loader.item.goTo(searchTerm);
+                } else if (loader) {
+                    loader.onLoaded.connect(function() {
+                        if (loader.item && typeof loader.item.goTo === "function") {
+                            loader.item.goTo(searchTerm);
+                        }
+                    });
                 }
             }
-            GlobalStates.settingsPage = "";
         }
+        GlobalStates.settingsPage = "";
     }
 
     onCurrentPageChanged: {
