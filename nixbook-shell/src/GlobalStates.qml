@@ -34,12 +34,17 @@ Singleton {
     property string sidebarRightDialogShown: ""
     // Opens the right panel on that dialog; again while it shows closes
     // the panel (never a pinned one: it stays, the dialog goes).
-    function toggleSidebarRightDialog(name) {
+    // Where it was asked from (a bar icon): how far from the screen's right
+    // edge, for the dialog to grow from there (-1: from the pointer).
+    property real sidebarRightDialogFrom: -1
+    function toggleSidebarRightDialog(name, item) {
         if (root.sidebarRightOpen && root.sidebarRightDialogShown === name) {
             if (root.sidebarRightPinned) root.sidebarRightDialog = "none";
             else root.sidebarRightOpen = false;
             return;
         }
+        const at = item?.QsWindow?.mapFromItem(item, item.width / 2, 0);
+        root.sidebarRightDialogFrom = at ? item.QsWindow.window.width - at.x : -1;
         root.sidebarRightDialog = name;
         root.sidebarRightOpen = true;
     }
