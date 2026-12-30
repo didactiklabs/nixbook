@@ -353,7 +353,7 @@ AbstractBackgroundWidget {
                                 color: Appearance.colors.colOnError
                             }
 
-                            SwipeDelegate.onClicked: Todo.deleteTask(taskCard.modelData)
+                            SwipeDelegate.onClicked: Todo.deleteWithUndo(taskCard.modelData)
                         }
                     }
                 }

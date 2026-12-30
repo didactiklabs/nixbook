@@ -529,6 +529,10 @@ Singleton {
         // re-running the grouping and every model bound to the list each time.
         const remaining = root.list.filter((notif) => !idSet.has(notif.notificationId));
         const discarded = root.list.filter((notif) => idSet.has(notif.notificationId));
+        // Cleared in the panel, one or a group: back on demand. (A popup sent
+        // away is an everyday gesture, and it is in the history.)
+        if (byUser && !expired && root.panelShowsNotifications && discarded.length > 0)
+            root.offerBack(discarded);
         const discardedUnread = discarded.filter((notif) => !notif.read).length;
         if (!expired)
             for (const notif of discarded) {
@@ -641,8 +645,23 @@ Singleton {
         });
     }
 
+    // The app was told it is dismissed: what comes back can be read, without
+    // its buttons.
+    function offerBack(notifs) {
+        const kept = notifs.map(n => root.notifToJSON(n));
+        Undo.offer(kept.length === 1 ? Translation.tr("Notification cleared")
+            : Translation.tr("%1 notifications cleared").arg(kept.length), () => {
+            const there = new Set(root.list.map(n => n.notificationId));
+            const back = kept.filter(n => !there.has(n.notificationId))
+                .map(n => notifComponent.createObject(root, Object.assign({}, n, { "actions": [] })));
+            root.list = [...root.list, ...back].sort((a, b) => a.time - b.time);
+            root.save();
+        });
+    }
+
     function discardAllNotifications() {
         const discarded = root.list.slice(0);
+        if (discarded.length > 0) root.offerBack(discarded);
         root.destroyTimers(discarded);
         root.list = []
         root.retire(discarded);

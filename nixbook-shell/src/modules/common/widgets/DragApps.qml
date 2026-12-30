@@ -142,8 +142,30 @@ Item {
 
                 hoverEnabled: true
 
+                // The feedback of the other apps (DockAppButton).
+                InteractionFx {
+                    id: fx
+                    target: dockBtn
+                    stateLayer: false
+                    hoverGrowPx: 5
+                    maxHoverScale: 1.14
+                    pressShrinkPx: 4
+                    hoverLiftPx: -4
+                }
+                DockAppCard {
+                    id: card
+                    button: dockBtn
+                    pointed: fx.hovered
+                    appId: slotItem.appId
+                    desktopEntry: slotItem.deskEntry
+                    toplevels: slotItem.appEntry?.toplevels ?? []
+                    suspended: root._dragging
+                }
+
                 onClicked: {
+                    card.dismiss()
                     const entry = slotItem.appEntry
+                    fx.bounce(entry && entry.toplevels.length > 0 ? 1 : 2)
                     if (!entry || entry.toplevels.length === 0) {
                         AppLaunch.launchEntry(slotItem.deskEntry)
                         return
@@ -153,8 +175,8 @@ Item {
                     entry.toplevels[next].activate()
                 }
 
-                middleClickAction: () => { AppLaunch.launchEntry(slotItem.deskEntry) }
-                altAction:         () => { TaskbarApps.togglePin(slotItem.appId) }
+                middleClickAction: () => { card.dismiss(); AppLaunch.launchEntry(slotItem.deskEntry) }
+                altAction:         () => { card.openMenu() }
 
                 contentItem: Item {
                     anchors.centerIn: parent

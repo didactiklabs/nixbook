@@ -225,7 +225,7 @@ AbstractBackgroundWidget {
                                 color: Appearance.colors.colOnError
                             }
 
-                            SwipeDelegate.onClicked: Notes.deleteNote(noteCard.modelData.id)
+                            SwipeDelegate.onClicked: Notes.deleteWithUndo(noteCard.modelData.id)
                         }
                     }
                 }

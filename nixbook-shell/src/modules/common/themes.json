@@ -112,7 +112,7 @@
       "defaultVariant": "chiikawa",
       "style": {
         "rounding": 1.1,
-        "glass": { "rim": 1, "edge": 0.8, "sheen": 0.12, "hairline": 0.08, "shadowColor": "line", "shadowAlpha": 0.16 },
+        "glass": { "rim": 1, "edge": 0.8, "sheen": 0.06, "hairline": 0.08, "shadowColor": "line", "shadowAlpha": 0.16 },
         "fonts": { "title": "Nunito" },
         "motion": { "slam": [0.2, 1.1, 0.35, 1, 1, 1], "snap": [0.22, 1.08, 0.36, 1, 1, 1] }
       },

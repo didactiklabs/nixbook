@@ -34,6 +34,7 @@ import qs.modules.ii.contactsApp
 import qs.modules.ii.accounts
 import qs.modules.ii.calendarApp
 import qs.modules.ii.overlay
+import qs.modules.ii.undo
 import qs.modules.ii.verticalBar
 import qs.modules.ii.wallpaperSelector
 import qs.modules.ii.desktopMenu
@@ -79,6 +80,7 @@ PanelLoader { component: AnkiIpc {} }
     PanelLoader { component: LayoutRestoreOverlay {} }
     PanelLoader { component: KiroshiScan {} }
     PanelLoader { component: SmartClipboardChips {} }
+    PanelLoader { component: UndoToast {} }
     // Loading screen while the Preloader builds every popup (last, so it is
     // stacked above the other overlay surfaces mapped during boot).
     PanelLoader { component: BootSplash {} }

@@ -110,7 +110,7 @@ Rectangle {
                         onClicked: {
                             if (headerButton.modelData.icon === "delete") {
                                 saveTimer.stop()
-                                Todo.deleteTask(root.task)
+                                Todo.deleteWithUndo(root.task)
                             } else {
                                 root.save()
                             }

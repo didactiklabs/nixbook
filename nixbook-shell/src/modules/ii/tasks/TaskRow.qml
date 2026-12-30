@@ -177,7 +177,7 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: Todo.deleteTask(root.task)
+            onClicked: Todo.deleteWithUndo(root.task)
         }
     }
 }

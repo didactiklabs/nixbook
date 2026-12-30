@@ -11,7 +11,6 @@ import Quickshell.Widgets
 DockButton {
     id: root
     property var appToplevel
-    property var appListRoot
     property int lastFocused: -1
     property real iconSize: 33
     property real countDotWidth: 10
@@ -53,28 +52,23 @@ DockButton {
         sourceComponent: DockSeparator {}
     }
 
-    Loader {
-        anchors.fill: parent
-        active: appToplevel.toplevels.length > 0
-        sourceComponent: MouseArea {
-            id: mouseArea
-            anchors.fill: parent
-            hoverEnabled: true
-            acceptedButtons: Qt.NoButton
-            onEntered: {
-                appListRoot.lastHoveredButton = root
-                appListRoot.buttonHovered = true
-                lastFocused = appToplevel.toplevels.length - 1
-            }
-            onExited: {
-                if (appListRoot.lastHoveredButton === root) {
-                    appListRoot.buttonHovered = false
-                }
-            }
-        }
+    // (No MouseArea over the button for this: it kept the hover from `fx`, and
+    // a running app never rose under the pointer.)
+    readonly property bool pointed: fx.hovered
+    onPointedChanged: if (root.pointed) lastFocused = appToplevel.toplevels.length - 1
+
+    DockAppCard {
+        id: card
+        button: root
+        pointed: fx.hovered
+        appId: root.isSeparator ? "" : root.appToplevel.appId
+        desktopEntry: root.desktopEntry
+        toplevels: root.appToplevel.toplevels
+        suspended: root.isSeparator
     }
 
     onClicked: {
+        card.dismiss();
         if (appToplevel.toplevels.length === 0) {
             fx.bounce(2);
             AppLaunch.launchEntry(root.desktopEntry);
@@ -86,12 +80,13 @@ DockButton {
     }
 
     middleClickAction: () => {
+        card.dismiss();
         fx.bounce(2);
         AppLaunch.launchEntry(root.desktopEntry);
     }
 
     altAction: () => {
-        TaskbarApps.togglePin(appToplevel.appId);
+        card.openMenu();
     }
 
     contentItem: Loader {

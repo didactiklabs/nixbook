@@ -100,6 +100,14 @@ Singleton {
         notesFileView.setText(JSON.stringify(root.list))
     }
 
+    // From the desktop's notes (the Notes app has its own Undo).
+    function deleteWithUndo(id) {
+        const note = root.list.find(n => n.id === id)
+        root.deleteNote(id)
+        if (note && (note.content ?? "").trim() !== "")
+            Undo.offer(Translation.tr("Note deleted"), () => root.restoreNote(note))
+    }
+
     function deleteNote(id) {
         root.ensureLoaded()
         const idx = list.findIndex(n => n.id === id)

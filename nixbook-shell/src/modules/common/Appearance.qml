@@ -54,7 +54,7 @@ Singleton {
         readonly property real rim: glassTokens.num("rim", 0.32, 0.9)
         readonly property real edge: glassTokens.num("edge", 0.07, 0.55)
         readonly property real hairline: glassTokens.num("hairline", 0.45, 0.1)
-        readonly property real sheen: glassTokens.num("sheen", 0.045, 0.1)
+        readonly property real sheen: glassTokens.num("sheen", 0.045, 0.06)
         readonly property color shadowColor: glassTokens.resolve(glassTokens.spec.shadowColor, "#000000")
         readonly property real shadowAlpha: glassTokens.num("shadowAlpha", 0.42, 0.17)
     }

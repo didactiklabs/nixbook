@@ -2804,5 +2804,14 @@
     "Sign in on the page that opened in your browser.": "ブラウザで開いたページでサインインしてください。",
     "Sign in to use it.": "サインインで使えます",
     "Use an API key": "APIキーを使う",
-    "Use my own OAuth app": "自分のOAuthアプリを使う"
+    "Use my own OAuth app": "自分のOAuthアプリを使う",
+    "New window": "新規窓",
+    "Remove from the dock": "ドックから外す",
+    "Keep in the dock": "ドックに固定",
+    "Close all windows": "全部閉じる",
+    "Close the window": "閉じる",
+    "%1 removed from the dock": "%1をドックから外しました",
+    "Notification cleared": "通知を消しました",
+    "%1 notifications cleared": "通知を%1件消しました",
+    "Task deleted": "削除しました"
 }
