@@ -21,7 +21,7 @@ import Quickshell
 // it. Before an account is added: the accounts (AccountsContent).
 Rectangle {
     id: root
-    color: Appearance.colors.colLayer0Base
+    color: "transparent" // the window's (colWindow)
     clip: true
 
     readonly property var views: [
@@ -306,7 +306,7 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.leftMargin: 4
                     text: root.title
-                    font.pixelSize: Appearance.font.pixelSize.huge
+                    font.pixelSize: Appearance.font.pixelSize.title
                     font.weight: Font.Medium
                     color: Appearance.colors.colOnLayer0
                     elide: Text.ElideRight
@@ -314,8 +314,8 @@ Rectangle {
                 Rectangle {
                     visible: root.searching
                     Layout.fillWidth: true
-                    implicitHeight: 38
-                    radius: 19
+                    implicitHeight: 40
+                    radius: Appearance.rounding.full
                     color: Appearance.colors.colLayer1Base
                     border.width: 1
                     border.color: searchField.activeFocus ? Appearance.colors.colPrimary : Appearance.colors.colOutlineVariant
@@ -360,9 +360,9 @@ Rectangle {
                 }
                 // The views
                 Rectangle {
-                    implicitHeight: 38
+                    implicitHeight: 40
                     implicitWidth: tabs.implicitWidth + 6
-                    radius: 19
+                    radius: Appearance.rounding.full
                     color: Appearance.colors.colLayer1Base
                     Row {
                         id: tabs
@@ -375,9 +375,9 @@ Rectangle {
                                 required property var modelData
                                 readonly property bool current: root.view === modelData.key && !root.searching
                                 readonly property bool named: main.width >= 760
-                                height: 32
+                                height: 34
                                 width: tab.named ? tabText.implicitWidth + 28 : 38
-                                radius: 16
+                                radius: Appearance.rounding.full
                                 color: tab.current ? Appearance.colors.colSecondaryContainer
                                     : tabMouse.containsMouse ? Appearance.colors.colLayer1Hover : "transparent"
                                 Behavior on color { ColorAnimation { duration: 140 } }
@@ -445,10 +445,31 @@ Rectangle {
             }
 
             Item {
+                id: viewArea
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.margins: 12
                 Layout.topMargin: 0
+                clip: true
+                // Another day, week or month comes from the side it is on;
+                // another view rises.
+                transform: SwapMotion {
+                    id: viewMotion
+                    item: viewArea
+                    property string shown: root.view + (root.searching ? "s" : "")
+                    property real at: root.view === "agenda" || root.searching ? 0
+                        : root.view === "month" ? root.selectedDay.getFullYear() * 12 + root.selectedDay.getMonth()
+                        : (root.days[0]?.getTime() ?? 0)
+                    property string lastShown: ""
+                    property real lastAt: 0
+                    key: `${shown}|${at}`
+                    onKeyChanged: {
+                        dx = lastShown === shown ? (at > lastAt ? 36 : -36) : 0
+                        dy = lastShown === shown ? 0 : 10
+                        lastShown = shown
+                        lastAt = at
+                    }
+                }
 
                 TimeGrid {
                     id: grid
@@ -672,7 +693,7 @@ Rectangle {
             Behavior on opacity { NumberAnimation { duration: 160 } }
             width: snackRow.implicitWidth + 28
             height: 46
-            radius: 23
+            radius: Appearance.rounding.full
             color: Appearance.m3colors.m3inverseSurface
             RowLayout {
                 id: snackRow

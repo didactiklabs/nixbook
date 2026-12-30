@@ -61,7 +61,7 @@ Popup {
                     required property var modelData
                     implicitWidth: 32
                     implicitHeight: 32
-                    radius: 16
+                    radius: Appearance.rounding.full
                     color: navMouse.containsMouse ? Appearance.colors.colLayer3Hover : "transparent"
                     MaterialSymbol {
                         anchors.centerIn: parent
@@ -103,7 +103,7 @@ Popup {
                     readonly property bool today: root.sameDay(modelData, new Date())
                     width: 34
                     height: 34
-                    radius: 17
+                    radius: Appearance.rounding.full
                     color: dayCell.chosen ? Appearance.colors.colPrimary
                         : dayMouse.containsMouse ? Appearance.colors.colLayer3Hover : "transparent"
                     border.width: dayCell.today && !dayCell.chosen ? 1 : 0

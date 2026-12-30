@@ -228,7 +228,6 @@ in
           "net.ipv4.ip_forward" = 1;
         };
       };
-      tmp.cleanOnBoot = true;
       kernelParams = [
         "intel_iommu=on"
         "iommu=pt"

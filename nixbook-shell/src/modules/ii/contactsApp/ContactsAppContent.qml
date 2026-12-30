@@ -17,7 +17,7 @@ import Quickshell
 // arrow. Before an account is added: the accounts (AccountsContent).
 Rectangle {
     id: root
-    color: Appearance.colors.colLayer0Base
+    color: "transparent" // the window's (colWindow)
     clip: true
 
     property string selectedId: ""
@@ -158,7 +158,7 @@ Rectangle {
                     StyledText {
                         Layout.fillWidth: true
                         text: Translation.tr("Contacts")
-                        font.pixelSize: Appearance.font.pixelSize.hugeass
+                        font.pixelSize: Appearance.font.pixelSize.title
                         color: Appearance.colors.colOnLayer1
                     }
                     PanelButton {
@@ -430,6 +430,11 @@ Rectangle {
             }
 
             ContactDetails {
+                id: contactDetails
+                transform: SwapMotion {
+                    item: contactDetails
+                    key: root.selectedId
+                }
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: root.mode === "view" && root.selected !== null

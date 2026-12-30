@@ -183,37 +183,49 @@ Singleton {
     m3colors: M3Palette {}
 
     colors: QtObject {
-        // outline, pulled toward onSurface where it would read below 4.5:1 on
+        // outline, pulled toward onSurface where it would read below 5:1 on
         // the highest (least contrasting) surface: some wallpaper palettes put
-        // it at ~3.3:1 there.
-        property color colSubtext: ColorUtils.ensureContrast(m3colors.m3outline, m3colors.m3surfaceContainerHighest, 4.5, m3colors.m3onSurface)
+        // it at ~3:1 there. Small text everywhere, so a little more than 4.5.
+        property color colSubtext: ColorUtils.ensureContrast(m3colors.m3outline, colLayer4Base, 5, m3colors.m3onSurface)
         // Layer 0
         property color colLayer0Base: ColorUtils.mix(m3colors.m3background, m3colors.m3primary, Config.options.appearance.extraBackgroundTint ? 0.99 : 1)
         property color colLayer0: ColorUtils.transparentize(colLayer0Base, root.backgroundTransparency)
         property color colOnLayer0: m3colors.m3onBackground
+        // The shell's own app windows (Settings, Calendar, Notes, Tasks…):
+        // read for long, so nearly solid. A third of the panels' transparency
+        // (niri draws these windows with no opacity of its own).
+        property color colWindow: ColorUtils.transparentize(colLayer0Base, Math.max(0, root.backgroundTransparency) / 3)
         property color colLayer0Border: ColorUtils.mix(root.m3colors.m3outlineVariant, colLayer0, 0.4)
         // Layer 1
-        property color colLayer1Base: m3colors.m3surfaceContainerLow
+        // Each level is told from the one under it: some palettes set them
+        // 3 % apart and cards melted into the window.
+        property color colLayer1Base: ColorUtils.ensureContrast(m3colors.m3surfaceContainerLow, colLayer0Base, 1.1, m3colors.m3onSurface)
         property color colLayer1: ColorUtils.solveOverlayColor(colLayer0Base, colLayer1Base, 1 - root.contentTransparency);
         property color colOnLayer1: m3colors.m3onSurfaceVariant;
         property color colOnLayer1Inactive: ColorUtils.mix(colOnLayer1, colLayer1, 0.45);
+        // Hover of a solid colLayer1Base card: solid too (blending it with
+        // colLayer1Hover, a light veil, flashed on the way).
+        property color colLayer1BaseHover: ColorUtils.mix(colLayer1Base, colOnLayer1, 0.93)
         property color colLayer1Hover: ColorUtils.transparentize(ColorUtils.mix(colLayer1, colOnLayer1, 0.92), root.contentTransparency)
         property color colLayer1Active: ColorUtils.transparentize(ColorUtils.mix(colLayer1, colOnLayer1, 0.85), root.contentTransparency);
         // Layer 2
-        property color colLayer2Base: m3colors.m3surfaceContainer
+        property color colLayer2Base: ColorUtils.ensureContrast(m3colors.m3surfaceContainer, colLayer1Base, 1.08, m3colors.m3onSurface)
         property color colLayer2: ColorUtils.solveOverlayColor(colLayer1Base, colLayer2Base, 1 - root.contentTransparency)
         property color colLayer2Hover: ColorUtils.solveOverlayColor(colLayer1Base, ColorUtils.mix(colLayer2Base, colOnLayer2, 0.90), 1 - root.contentTransparency)
         property color colLayer2Active: ColorUtils.solveOverlayColor(colLayer1Base, ColorUtils.mix(colLayer2Base, colOnLayer2, 0.80), 1 - root.contentTransparency);
+        // A notification over other windows, with no blur of its own: nearly
+        // solid, or what is under it reads through its text.
+        property color colPopup: ColorUtils.transparentize(colLayer2Base, Math.max(0, root.backgroundTransparency) / 4)
         property color colOnLayer2: m3colors.m3onSurface;
         property color colOnLayer2Disabled: ColorUtils.mix(colOnLayer2, m3colors.m3background, 0.4);
         // Layer 3
-        property color colLayer3Base: m3colors.m3surfaceContainerHigh
+        property color colLayer3Base: ColorUtils.ensureContrast(m3colors.m3surfaceContainerHigh, colLayer2Base, 1.08, m3colors.m3onSurface)
         property color colLayer3: ColorUtils.solveOverlayColor(colLayer2Base, colLayer3Base, 1 - root.contentTransparency)
         property color colLayer3Hover: ColorUtils.solveOverlayColor(colLayer2Base, ColorUtils.mix(colLayer3Base, colOnLayer3, 0.90), 1 - root.contentTransparency)
         property color colLayer3Active: ColorUtils.solveOverlayColor(colLayer2Base, ColorUtils.mix(colLayer3Base, colOnLayer3, 0.80), 1 - root.contentTransparency);
         property color colOnLayer3: m3colors.m3onSurface;
         // Layer 4
-        property color colLayer4Base: m3colors.m3surfaceContainerHighest
+        property color colLayer4Base: ColorUtils.ensureContrast(m3colors.m3surfaceContainerHighest, colLayer3Base, 1.08, m3colors.m3onSurface)
         property color colLayer4: ColorUtils.solveOverlayColor(colLayer3Base, colLayer4Base, 1 - root.contentTransparency)
         property color colLayer4Hover: ColorUtils.solveOverlayColor(colLayer3Base, ColorUtils.mix(colLayer4Base, colOnLayer4, 0.90), 1 - root.contentTransparency)
         property color colLayer4Active: ColorUtils.solveOverlayColor(colLayer3Base, ColorUtils.mix(colLayer4Base, colOnLayer4, 0.80), 1 - root.contentTransparency);
@@ -234,9 +246,11 @@ Singleton {
         property color colSecondaryHover: ColorUtils.mix(m3colors.m3secondary, colLayer1Hover, 0.85)
         property color colSecondaryActive: ColorUtils.mix(m3colors.m3secondary, colLayer1Active, 0.4)
         property color colOnSecondary: m3colors.m3onSecondary
-        property color colSecondaryContainer: m3colors.m3secondaryContainer
-        property color colSecondaryContainerHover: ColorUtils.mix(m3colors.m3secondaryContainer, m3colors.m3onSecondaryContainer, 0.90)
-        property color colSecondaryContainerActive: ColorUtils.mix(m3colors.m3secondaryContainer, m3colors.m3onSecondaryContainer, 0.54)
+        // What is selected in a list: told from the card it is on (a pale theme's
+        // melted into it).
+        property color colSecondaryContainer: ColorUtils.ensureContrast(m3colors.m3secondaryContainer, colLayer1Base, 1.18, m3colors.m3secondary)
+        property color colSecondaryContainerHover: ColorUtils.mix(colSecondaryContainer, m3colors.m3onSecondaryContainer, 0.90)
+        property color colSecondaryContainerActive: ColorUtils.mix(colSecondaryContainer, m3colors.m3onSecondaryContainer, 0.54)
         property color colOnSecondaryContainer: m3colors.m3onSecondaryContainer
         // Tertiary
         property color colTertiary: m3colors.m3tertiary
@@ -246,13 +260,13 @@ Singleton {
         property color colOnTertiary: m3colors.m3onTertiary
         property color colOnTertiaryContainer: m3colors.m3onTertiaryContainer
         // Surface
-        property color colBackgroundSurfaceContainer: ColorUtils.transparentize(m3colors.m3surfaceContainer, root.backgroundTransparency)
-        property color colSurfaceContainerLow: ColorUtils.solveOverlayColor(m3colors.m3background, m3colors.m3surfaceContainerLow, 1 - root.contentTransparency)
-        property color colSurfaceContainer: ColorUtils.solveOverlayColor(m3colors.m3surfaceContainerLow, m3colors.m3surfaceContainer, 1 - root.contentTransparency)
-        property color colSurfaceContainerHigh: ColorUtils.solveOverlayColor(m3colors.m3surfaceContainer, m3colors.m3surfaceContainerHigh, 1 - root.contentTransparency)
-        property color colSurfaceContainerHighest: ColorUtils.solveOverlayColor(m3colors.m3surfaceContainerHigh, m3colors.m3surfaceContainerHighest, 1 - root.contentTransparency)
-        property color colSurfaceContainerHighestHover: ColorUtils.mix(m3colors.m3surfaceContainerHighest, m3colors.m3onSurface, 0.95)
-        property color colSurfaceContainerHighestActive: ColorUtils.mix(m3colors.m3surfaceContainerHighest, m3colors.m3onSurface, 0.85)
+        property color colBackgroundSurfaceContainer: ColorUtils.transparentize(colLayer2Base, root.backgroundTransparency)
+        property color colSurfaceContainerLow: ColorUtils.solveOverlayColor(m3colors.m3background, colLayer1Base, 1 - root.contentTransparency)
+        property color colSurfaceContainer: ColorUtils.solveOverlayColor(colLayer1Base, colLayer2Base, 1 - root.contentTransparency)
+        property color colSurfaceContainerHigh: ColorUtils.solveOverlayColor(colLayer2Base, colLayer3Base, 1 - root.contentTransparency)
+        property color colSurfaceContainerHighest: ColorUtils.solveOverlayColor(colLayer3Base, colLayer4Base, 1 - root.contentTransparency)
+        property color colSurfaceContainerHighestHover: ColorUtils.mix(colLayer4Base, m3colors.m3onSurface, 0.95)
+        property color colSurfaceContainerHighestActive: ColorUtils.mix(colLayer4Base, m3colors.m3onSurface, 0.85)
         property color colOnSurface: m3colors.m3onSurface
         property color colOnSurfaceVariant: m3colors.m3onSurfaceVariant
         // Misc
@@ -339,9 +353,12 @@ Singleton {
         readonly property list<real> standard: [0.2, 0, 0, 1, 1, 1]
         readonly property list<real> standardAccel: [0.3, 0, 1, 1, 1, 1]
         readonly property list<real> standardDecel: [0, 0, 0, 1, 1, 1]
-        readonly property real expressiveFastSpatialDuration: 320
-        readonly property real expressiveDefaultSpatialDuration: 420
-        readonly property real expressiveEffectsDuration: 180
+        // Leaving: under way at once (an accelerating curve starts slow, and
+        // a panel seemed to wait before it went).
+        readonly property list<real> exit: [0.4, 0, 0.7, 1, 1, 1]
+        readonly property real expressiveFastSpatialDuration: 260
+        readonly property real expressiveDefaultSpatialDuration: 340
+        readonly property real expressiveEffectsDuration: 150
     }
 
     animation: QtObject {
@@ -374,7 +391,7 @@ Singleton {
         }
 
         property QtObject elementMoveEnter: QtObject {
-            property int duration: Persona.motion ? 380 : (400)
+            property int duration: Persona.motion ? 380 : (300)
             property int type: Easing.BezierSpline
             property list<real> bezierCurve: Persona.motion ? Persona.curves.slam : (Themes.curves?.slam ?? animationCurves.emphasizedDecel)
             property int velocity: 650
@@ -389,9 +406,9 @@ Singleton {
         }
 
         property QtObject elementMoveExit: QtObject {
-            property int duration: Persona.motion ? 150 : (200)
+            property int duration: Persona.motion ? 150 : (150)
             property int type: Easing.BezierSpline
-            property list<real> bezierCurve: Persona.motion ? Persona.curves.exit : (Themes.curves?.exit ?? animationCurves.emphasizedAccel)
+            property list<real> bezierCurve: Persona.motion ? Persona.curves.exit : (Themes.curves?.exit ?? animationCurves.exit)
             property int velocity: 650
             property Component numberAnimation: Component {
                 NumberAnimation {
@@ -422,9 +439,9 @@ Singleton {
         }
 
         property QtObject elementResize: QtObject {
-            property int duration: Persona.motion ? 280 : (300)
+            property int duration: Persona.motion ? 280 : (240)
             property int type: Easing.BezierSpline
-            property list<real> bezierCurve: Persona.motion ? Persona.curves.snap : (Themes.curves?.snap ?? animationCurves.emphasized)
+            property list<real> bezierCurve: Persona.motion ? Persona.curves.snap : (Themes.curves?.snap ?? animationCurves.emphasizedDecel)
             property int velocity: 650
             property Component numberAnimation: Component {
                 NumberAnimation {
@@ -437,7 +454,7 @@ Singleton {
         }
 
         property QtObject clickBounce: QtObject {
-            property int duration: Persona.motion ? 420 : (400)
+            property int duration: Persona.motion ? 420 : (320)
             property int type: Easing.BezierSpline
             property list<real> bezierCurve: Persona.motion ? Persona.curves.slam : (Themes.curves?.slam ?? animationCurves.expressiveDefaultSpatial)
             property int velocity: 850
@@ -456,9 +473,9 @@ Singleton {
         }
 
         property QtObject sidebarSlideEnter: QtObject {
-            property int duration: Persona.motion ? 360 : (300)
+            property int duration: Persona.motion ? 360 : (280)
             property int type: Easing.BezierSpline
-            property list<real> bezierCurve: Persona.motion ? Persona.curves.slam : (Themes.curves?.slam ?? animationCurves.standardDecel)
+            property list<real> bezierCurve: Persona.motion ? Persona.curves.slam : (Themes.curves?.slam ?? animationCurves.emphasizedDecel)
             property int velocity: 650
             property Component numberAnimation: Component {
                 NumberAnimation {
@@ -471,9 +488,9 @@ Singleton {
         }
 
         property QtObject sidebarSlideExit: QtObject {
-            property int duration: Persona.motion ? 180 : (250)
+            property int duration: Persona.motion ? 180 : (170)
             property int type: Easing.BezierSpline
-            property list<real> bezierCurve: Persona.motion ? Persona.curves.exit : (Themes.curves?.exit ?? animationCurves.standardAccel)
+            property list<real> bezierCurve: Persona.motion ? Persona.curves.exit : (Themes.curves?.exit ?? animationCurves.exit)
             property int velocity: 650
             property Component numberAnimation: Component {
                 NumberAnimation {

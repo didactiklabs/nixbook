@@ -25,6 +25,7 @@ Item {
         radius: Appearance.rounding.normal
         color: root.selected ? Appearance.colors.colSecondaryContainer
             : rowMouse.containsMouse ? Appearance.colors.colLayer1Hover : "transparent"
+        Behavior on color { ColorAnimation { duration: 120 } }
     }
 
     MouseArea {
@@ -52,6 +53,11 @@ Item {
             Layout.alignment: Qt.AlignTop
             implicitWidth: 24
             implicitHeight: 24
+            transform: PressMotion {
+                item: checkMouse.parent
+                down: checkMouse.pressed
+                depth: 4
+            }
             Rectangle {
                 anchors.fill: parent
                 radius: width / 2
@@ -158,7 +164,7 @@ Item {
         visible: rowMouse.containsMouse || deleteMouse.containsMouse
         implicitWidth: 34
         implicitHeight: 34
-        radius: 17
+        radius: Appearance.rounding.full
         color: deleteMouse.containsMouse ? Appearance.colors.colErrorContainer : "transparent"
         MaterialSymbol {
             anchors.centerIn: parent

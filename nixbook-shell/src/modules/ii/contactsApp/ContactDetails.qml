@@ -122,7 +122,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 text: Contacts.displayName(root.contact)
                 wrapMode: Text.Wrap
-                font.pixelSize: Appearance.font.pixelSize.hugeass
+                font.pixelSize: Appearance.font.pixelSize.title
                 color: Appearance.colors.colOnLayer0
             }
             StyledText {

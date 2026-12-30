@@ -13,7 +13,7 @@ Rectangle {
 
     implicitWidth: 32
     implicitHeight: 32
-    radius: 16
+    radius: Appearance.rounding.full
     color: menuMouse.containsMouse || menu.opened ? Appearance.colors.colLayer1Hover : "transparent"
 
     MaterialSymbol {

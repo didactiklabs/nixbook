@@ -70,7 +70,7 @@ Item {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 text: Translation.tr("Accounts")
-                font.pixelSize: Appearance.font.pixelSize.hugeass
+                font.pixelSize: Appearance.font.pixelSize.title
                 color: Appearance.colors.colOnLayer0
             }
             StyledText {
@@ -106,7 +106,7 @@ Item {
                             Rectangle {
                                 implicitWidth: 40
                                 implicitHeight: 40
-                                radius: 20
+                                radius: Appearance.rounding.full
                                 color: Appearance.colors.colSecondaryContainer
                                 MaterialSymbol {
                                     anchors.centerIn: parent
@@ -403,7 +403,7 @@ Item {
         signal clicked()
         implicitWidth: 40
         implicitHeight: 40
-        radius: 20
+        radius: Appearance.rounding.full
         color: buttonMouse.containsMouse ? Appearance.colors.colLayer1Hover : "transparent"
         MaterialSymbol {
             anchors.centerIn: parent

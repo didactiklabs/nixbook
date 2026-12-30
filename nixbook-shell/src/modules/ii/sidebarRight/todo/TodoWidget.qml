@@ -186,7 +186,7 @@ Item {
                     selectedTextColor: Appearance.m3colors.m3onSecondaryContainer
                     selectionColor: Appearance.colors.colSecondaryContainer
                     placeholderText: Translation.tr("Task description")
-                    placeholderTextColor: Appearance.m3colors.m3outline
+                    placeholderTextColor: Appearance.colors.colSubtext
                     focus: root.showAddDialog
                     onAccepted: dialog.addTask()
 

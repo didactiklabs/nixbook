@@ -69,7 +69,18 @@ Scope {
             WlrLayershell.namespace: "quickshell:session"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-            color: shown ? ColorUtils.transparentize(Appearance.m3colors.m3background, Appearance.m3colors.darkmode ? 0.05 : 0.12) : "transparent"
+            color: "transparent"
+            Rectangle {
+                anchors.fill: parent
+                color: ColorUtils.transparentize(Appearance.m3colors.m3background, Appearance.m3colors.darkmode ? 0.05 : 0.12)
+                opacity: sessionRoot.reveal
+            }
+            // Opening: the screen dims as the buttons settle; closed at once.
+            property real reveal: shown ? 1 : 0
+            Behavior on reveal {
+                enabled: sessionRoot.shown
+                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            }
 
             anchors {
                 top: shown
@@ -92,7 +103,8 @@ Scope {
 
             ColumnLayout { // Content column
                 id: contentColumn
-                opacity: sessionRoot.shown ? 1 : (Preloader.prerender ? 0.004 : 0)
+                opacity: sessionRoot.shown ? sessionRoot.reveal : (Preloader.prerender ? 0.004 : 0)
+                scale: 0.94 + 0.06 * sessionRoot.reveal
                 anchors.centerIn: parent
                 spacing: 15
 

@@ -66,6 +66,10 @@ Rectangle {
         }
     }
 
+    transform: PressMotion {
+        item: root
+        down: mouse.pressed
+    }
     MouseArea {
         id: mouse
         anchors.fill: parent

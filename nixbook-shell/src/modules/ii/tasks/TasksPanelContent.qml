@@ -19,7 +19,7 @@ import Quickshell
 // wider than the window.
 Rectangle {
     id: root
-    color: Appearance.colors.colLayer0Base
+    color: "transparent" // the window's (colWindow)
     clip: true
 
     // The selected task (one of Todo.list's items), its details shown.
@@ -109,7 +109,8 @@ Rectangle {
             leftMargin: root.compact ? 0 : sideBar.width
             rightMargin: root.selected && !root.detailsOver ? details.width : 0
         }
-        color: Appearance.colors.colLayer1Base
+        color: "transparent"
+        Behavior on anchors.rightMargin { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
         RowLayout {
             id: topBar
@@ -123,9 +124,9 @@ Rectangle {
             height: root.compact ? 48 : 0
             spacing: 8
             Rectangle {
-                implicitWidth: 44
-                implicitHeight: 44
-                radius: 22
+                implicitWidth: 40
+                implicitHeight: 40
+                radius: Appearance.rounding.full
                 color: menuMouse.containsMouse ? Appearance.colors.colLayer1Hover : "transparent"
                 MaterialSymbol {
                     anchors.centerIn: parent
@@ -250,7 +251,7 @@ Rectangle {
         }
         x: !root.compact || root.sideOpen ? 0 : -width
         visible: !root.compact || x > -width
-        color: Appearance.colors.colLayer0Base
+        color: Appearance.colors.colLayer1Base
         Behavior on x {
             NumberAnimation {
                 duration: 180
@@ -273,12 +274,12 @@ Rectangle {
                 spacing: 10
                 MaterialSymbol {
                     text: "task_alt"
-                    iconSize: 28
+                    iconSize: 26
                     color: Appearance.colors.colPrimary
                 }
                 StyledText {
                     text: Translation.tr("Tasks")
-                    font.pixelSize: Appearance.font.pixelSize.hugeass
+                    font.pixelSize: Appearance.font.pixelSize.title
                     color: Appearance.colors.colOnLayer0
                 }
             }
@@ -288,7 +289,7 @@ Rectangle {
                 icon: "add_task"
                 text: Translation.tr("Create")
                 filled: true
-                implicitHeight: 52
+                implicitHeight: 44
                 onClicked: {
                     root.sideOpen = false
                     root.creating = true
@@ -391,11 +392,20 @@ Rectangle {
         anchors {
             top: parent.top
             bottom: parent.bottom
-            right: parent.right
         }
         width: Math.min(380, root.width)
-        visible: root.selected !== null
-        task: root.selected
+        // Slides in from the side; the task stays on it while it leaves.
+        x: parent.width - (root.selected !== null ? width : 0)
+        visible: x < parent.width
+        Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        property var last: null
+        readonly property var picked: root.selected
+        onPickedChanged: {
+            if (picked) last = picked
+            else flush()
+        }
+        onVisibleChanged: if (!visible) last = null
+        task: root.selected ?? last
         onCloseRequested: root.selected = null
     }
 

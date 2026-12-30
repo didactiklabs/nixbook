@@ -96,7 +96,7 @@ Item {
                 height: grid.cellHeight - 4
                 radius: Appearance.rounding.small
                 color: cell.target ? Appearance.colors.colPrimaryContainer
-                    : cellMouse.containsMouse ? Appearance.colors.colLayer1Hover : Appearance.colors.colLayer1Base
+                    : cellMouse.containsMouse ? Appearance.colors.colLayer1BaseHover : Appearance.colors.colLayer1Base
                 border.width: cell.selected ? 1.5 : 1
                 border.color: cell.selected ? Appearance.colors.colPrimary : ColorUtils.transparentize(Appearance.colors.colOutlineVariant, 0.6)
                 opacity: cell.inMonth ? 1 : 0.5
@@ -135,7 +135,7 @@ Item {
                         delegate: EventBlock {
                             id: chip
                             required property var modelData
-                            width: parent.width
+                            width: parent?.width ?? 0 // (none while it is dropped)
                             height: 21
                             event: modelData
                             hovered: chipMouse.containsMouse

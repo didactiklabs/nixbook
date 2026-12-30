@@ -98,7 +98,7 @@ Item {
                         anchors.centerIn: parent
                         width: 27
                         height: 27
-                        radius: 14
+                        radius: Appearance.rounding.full
                         color: small.today ? Appearance.colors.colPrimary : small.selected ? Appearance.colors.colSecondaryContainer
                             : small.containsMouse ? Appearance.colors.colLayer1Hover : "transparent"
                         StyledText {

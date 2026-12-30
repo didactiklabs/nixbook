@@ -126,13 +126,13 @@ Item {
             MaterialSymbol {
                 Layout.alignment: Qt.AlignHCenter
                 iconSize: 55
-                color: Appearance.m3colors.m3outline
+                color: Appearance.colors.colSubtext
                 text: emptyPlaceholderIcon
             }
             StyledText {
                 Layout.alignment: Qt.AlignHCenter
                 font.pixelSize: Appearance.font.pixelSize.normal
-                color: Appearance.m3colors.m3outline
+                color: Appearance.colors.colSubtext
                 horizontalAlignment: Text.AlignHCenter
                 text: emptyPlaceholderText
             }

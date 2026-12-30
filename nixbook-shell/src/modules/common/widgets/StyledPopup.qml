@@ -105,6 +105,15 @@ LazyLoader {
             id: slamLayer
             anchors.fill: parent
             property real t: Persona.motion ? 0 : 1
+            // The other styles: out of the bar, a few pixels, as it fades in.
+            property real rise: Persona.motion ? 1 : 0
+            NumberAnimation on rise {
+                running: !Persona.motion
+                to: 1
+                duration: 200
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.emphasizedDecel
+            }
             // Input only arrives inside the mask, so this is hover over hoverArea.
             HoverHandler {
                 id: popupHover
@@ -120,7 +129,7 @@ LazyLoader {
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Persona.curves.slam
             }
-            opacity: Math.min(1, slamLayer.t * 2.5)
+            opacity: Math.min(1, slamLayer.t * 2.5, slamLayer.rise * 1.6)
             transform: [
                 Scale {
                     origin.x: slamLayer.width / 2
@@ -134,7 +143,8 @@ LazyLoader {
                     angle: -4 * (1 - slamLayer.t)
                 },
                 Translate {
-                    x: -18 * (1 - slamLayer.t)
+                    x: -18 * (1 - slamLayer.t) + (root.barEdge === "left" ? -10 : root.barEdge === "right" ? 10 : 0) * (1 - slamLayer.rise)
+                    y: (root.barEdge === "top" ? -10 : root.barEdge === "bottom" ? 10 : 0) * (1 - slamLayer.rise)
                 }
             ]
 

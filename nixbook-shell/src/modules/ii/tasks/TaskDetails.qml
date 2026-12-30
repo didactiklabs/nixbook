@@ -14,7 +14,7 @@ Rectangle {
     property var task: null
     signal closeRequested()
 
-    color: Appearance.colors.colLayer0Base
+    color: Appearance.colors.colLayer1Base
     Rectangle {
         anchors {
             left: parent.left
@@ -53,6 +53,10 @@ Rectangle {
         Todo.updateTask(root.task, { content: titleField.text.trim(), notes: notesField.text })
     }
 
+    // The panel closing: what was just typed, now.
+    function flush() {
+        if (saveTimer.running) root.save()
+    }
     // A field left: saved a moment later, not at once. The click that takes
     // the focus is on a row, and saving makes the rows anew under it.
     function leftField(focused) {
@@ -90,7 +94,7 @@ Rectangle {
                     required property var modelData
                     implicitWidth: 36
                     implicitHeight: 36
-                    radius: 18
+                    radius: Appearance.rounding.full
                     color: headerMouse.containsMouse ? Appearance.colors.colLayer1Hover : "transparent"
                     MaterialSymbol {
                         anchors.centerIn: parent
@@ -157,7 +161,7 @@ Rectangle {
                 placeholderText: Translation.tr("Title")
                 placeholderTextColor: Appearance.colors.colSubtext
                 color: Appearance.colors.colOnLayer0
-                font.pixelSize: Appearance.font.pixelSize.hugeass
+                font.pixelSize: Appearance.font.pixelSize.title
                 font.family: Appearance.font.family.main
                 font.strikeout: root.info?.done ?? false
                 wrapMode: TextEdit.Wrap

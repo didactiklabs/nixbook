@@ -21,9 +21,7 @@ Rectangle {
     signal listAction(string action)
 
     radius: Appearance.rounding.large
-    color: Appearance.colors.colLayer0Base
-    border.width: 1
-    border.color: Appearance.colors.colOutlineVariant
+    color: Appearance.colors.colLayer1Base
 
     readonly property var tasks: root.deadlines
         ? Todo.list.filter(t => !t.done && t.due)
@@ -99,7 +97,7 @@ Rectangle {
                 visible: !root.deadlines
                 implicitWidth: 32
                 implicitHeight: 32
-                radius: 16
+                radius: Appearance.rounding.full
                 color: root.sortByDeadline ? Appearance.colors.colSecondaryContainer
                     : sortMouse.containsMouse ? Appearance.colors.colLayer1Hover : "transparent"
                 MaterialSymbol {

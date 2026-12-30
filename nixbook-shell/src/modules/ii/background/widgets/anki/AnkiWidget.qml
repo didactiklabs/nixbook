@@ -27,7 +27,7 @@ AbstractBackgroundWidget {
     property int columnsDragged: 0
     readonly property int shownColumns: root.columnsDragged || root.columns
     implicitWidth: DesktopWidgets.spanWidth(root.shownColumns)
-    implicitHeight: DesktopWidgets.cardHeight(widgetContent.implicitHeight + 32)
+    implicitHeight: DesktopWidgets.cardHeight(widgetContent.implicitHeight + 32, root.known ? 2 : 1)
 
     readonly property var counts: Anki.counts
     readonly property int total: root.counts["new"] + root.counts.learn + root.counts.review

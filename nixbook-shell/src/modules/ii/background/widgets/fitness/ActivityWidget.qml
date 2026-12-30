@@ -23,7 +23,7 @@ AbstractBackgroundWidget {
     property int columnsDragged: 0
     readonly property int shownColumns: root.columnsDragged || root.columns
     implicitWidth: DesktopWidgets.spanWidth(root.shownColumns)
-    implicitHeight: DesktopWidgets.cardHeight(content.implicitHeight + 32)
+    implicitHeight: DesktopWidgets.cardHeight(content.implicitHeight + 32, root.known ? 2 : 1)
 
     readonly property var activity: SparkyFitness.data?.activity ?? null
     readonly property var days: (SparkyFitness.data?.days ?? []).slice(-84)

@@ -40,7 +40,7 @@ Scope {
             implicitWidth: 1240
             implicitHeight: 820
             minimumSize: Qt.size(360, 420)
-            color: Appearance.colors.colLayer0Base
+            color: Appearance.colors.colWindow
 
             onClosed: GlobalStates.calendarAppOpen = false
             onVisibleChanged: {

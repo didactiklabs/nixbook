@@ -33,7 +33,7 @@ Scope {
             implicitWidth: 720
             implicitHeight: 780
             minimumSize: Qt.size(360, 420)
-            color: Appearance.colors.colLayer0Base
+            color: Appearance.colors.colWindow
 
             onClosed: GlobalStates.accountsOpen = false
             onVisibleChanged: {

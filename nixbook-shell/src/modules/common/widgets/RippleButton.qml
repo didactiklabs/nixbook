@@ -99,6 +99,11 @@ Button {
         }
     }
 
+    transform: PressMotion {
+        item: root
+        down: root.down && root.enabled
+    }
+
     RippleAnim {
         id: rippleFadeAnim
         duration: rippleDuration * 2

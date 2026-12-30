@@ -598,7 +598,7 @@ Scope { // Scope
             Rectangle {
                 id: detachedSidebarBackground
                 anchors.fill: parent
-                color: Appearance.colors.colLayer0
+                color: Appearance.colors.colWindow
 
                 Keys.onPressed: (event) => {
                     if (GlobalStates.sidebarLeftKey(event)) event.accepted = true;
