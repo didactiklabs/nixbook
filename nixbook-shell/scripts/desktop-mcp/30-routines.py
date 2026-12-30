@@ -1041,7 +1041,7 @@ def habit_actions(data):
             out.append((t, f"layout:{value}", {"tool": "restore_layout", "args": {"name": value}, "server": "desktop"},
                         f"restore the {value!r} layout"))
         elif kind == "theme" and value:
-            theme, _, variant = str(value).partition(":")
+            theme, _, variant = str(value).partition("/")
             args = {"theme": theme} | ({"variant": variant} if variant else {})
             out.append((t, f"theme:{value}", {"tool": "set_theme", "args": args, "server": "desktop"},
                         f"switch to the {variant or theme} theme"))

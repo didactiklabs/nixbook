@@ -1259,7 +1259,7 @@ WATCH_HOURS = 12
 WATCH_NET_GAP = 120
 WATCH_PARTIAL = (".part", ".crdownload", ".download", ".partial")
 REPO = r"[\w.-]{1,100}/[\w.-]{1,100}"
-UNIT = r"[\w@:.\\-]{1,200}"
+UNIT = r"[\w@:.][\w@:.\\-]{0,199}"  # (never an option: -H… connects elsewhere)
 
 
 def watch_state(w):
@@ -1268,10 +1268,10 @@ def watch_state(w):
     if kind == "pid":
         return "running" if os.path.exists(f"/proc/{w['pid']}") else "done"
     if kind == "process":
-        return "running" if run(["pgrep", "-x", w["process"]], check=False).returncode == 0 else "done"
+        return "running" if run(["pgrep", "-x", "--", w["process"]], check=False).returncode == 0 else "done"
     if kind == "unit":
         out = run(["systemctl", *([] if w.get("system") else ["--user"]), "show", "-p", "ActiveState,Result",
-                   "--value", w["unit"]], check=False).stdout.split()
+                   "--value", "--", w["unit"]], check=False).stdout.split()
         active, result = (out + ["", ""])[:2]
         if active in ("active", "activating", "reloading", "deactivating"):
             return "running"

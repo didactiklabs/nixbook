@@ -336,10 +336,14 @@ def t_mail_edit(ctx, args):
                 details.append("Attached: " + ", ".join(os.path.basename(f) for f in op["attachments"]))
             single = (op.get("to") or [None])[0] if len(op.get("to") or []) == 1 and not (
                 op.get("cc") or op.get("bcc") or op.get("replyAll") or files) else None
-            addr = re.search(r"[^<\s]+@[^>\s]+", single or "")
+            # The address it goes to: the one in <…> when there is one, and
+            # none to remember when the text holds several.
+            addr = re.search(r"<([^<>\s]+@[^<>\s]+)>\s*$", single or "") or re.fullmatch(r"\s*([^<>\s]+@[^<>\s]+)\s*", single or "")
+            if (single or "").count("@") != 1:
+                addr = None
             ask_user_yes(ctx, "Send this email?", "\n".join(details) + "\n\n" + short(body, 400),
-                         key=f"mail:send:{addr.group(0).lower()}" if addr else None,
-                         label=f"Sending email to {addr.group(0)}" if addr else None)
+                         key=f"mail:send:{addr.group(1).lower()}" if addr else None,
+                         label=f"Sending email to {addr.group(1)}" if addr else None)
         return [text(mail_apply(op))]
     if action in ("send_draft", "delete_draft"):
         op["id"] = mail_id(args)

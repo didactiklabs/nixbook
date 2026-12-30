@@ -658,7 +658,7 @@ It learns the way a person does, mostly in plain code, without spending a token:
 
 Each kind of action DAI takes in the side panel or the bubble (a tool, its action and the app it acts on: `close_window@firefox`, `media_control:pause`, `seerr__cancel_request` for another server's tool) is at one of three levels:
 
-- **Ask**: DAI asks first, **Allow** / **Always** / **No** in the bubble or in a bar above the side panel's message box. The default for what deletes, sends, pays or cancels. Unanswered in 2 minutes: not done.
+- **Ask**: DAI asks first, **Allow** / **Always** / **No** in the bubble or in a bar above the side panel's message box. The default for what deletes, sends, pays or cancels. A few tools ask in a notification instead, with what they are about to do (mail, Discord, Slack, a web page's or an app's Send, Pay or Delete button by its whole name). Unanswered in 2 minutes: not done.
 - **Tell after**: done, then a **Did: …** line. The default for the other steps that change something.
 - **Silent**: just done. Reading never asks.
 

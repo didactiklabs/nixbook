@@ -4,11 +4,11 @@
 #
 # nixbook-improve: the fixes and the features asked for.
 
-# An inbox item's status (inbox.go) and its run's CI, in words.
-IMPROVE_STATUS = {"new": "queued", "working": "being made", "pr": "pull request open", "merged": "merged",
-                  "skipped": "skipped", "too_big": "too big", "feature": "moved to the feature requests",
-                  "failed": "failed"}
-IMPROVE_CI = {"pending": "CI running", "pass": "CI passed", "fail": "CI failed"}
+# An inbox item's status (inbox.go) in words; the ones the user is done
+# with (dropped, ignored, gone) aren't listed.
+IMPROVE_STATUS_SHORT = {"new": "queued", "working": "being made", "pr": "pull request open", "merged": "merged",
+                        "skipped": "skipped", "too_big": "too big", "feature": "moved to the feature requests",
+                        "failed": "failed", "unable": "given up"}
 
 
 @tool(
@@ -32,11 +32,11 @@ def t_list_improvements(ctx, args):
     items = []
     for it in st.get("inbox") or []:
         s = it.get("status")
-        if s not in IMPROVE_STATUS:
+        if s not in IMPROVE_STATUS_SHORT:
             continue
         r = next((r for r in runs if r.get("item") == it.get("id")), {})
         e = {"id": it.get("id"), "kind": "feature" if it.get("kind") == "feature" else "fix",
-             "text": it.get("text"), "status": IMPROVE_STATUS[s]}
+             "text": it.get("text"), "status": IMPROVE_STATUS_SHORT[s]}
         if it.get("where"):
             e["where"] = it["where"]
         if s == "working":
@@ -46,7 +46,7 @@ def t_list_improvements(ctx, args):
         if s == "pr":
             e["pr"] = it.get("pr") or r.get("pr")
             e["ci"] = IMPROVE_CI.get(r.get("ci"), r.get("ci"))
-        if s in ("skipped", "too_big", "failed") and it.get("note"):
+        if s in ("skipped", "too_big", "failed", "unable") and it.get("note"):
             e["why"] = it["note"]
         items.append(e)
     return [text({"items": items[:30], "busy": improve_running(st) is not None})]

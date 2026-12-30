@@ -514,7 +514,7 @@ class Bridge:
         if len(value) > 20000:
             raise Refused("refused: text too long")
         o = {"ref": req.get("ref"), "name": req.get("name"), "action": action, "value": value,
-             "append": bool(req.get("append")), "host": action in ("type", "press")}
+             "append": bool(req.get("append")), "host": action in ("type", "press"), "ask": str(req.get("ask") or "")}
         sid = self.session(page)
         # Focus as if the window had it, for the time of the action only (a
         # page that thinks it is in front marks messages read).
@@ -523,6 +523,8 @@ class Bridge:
             self.cdp.call("Emulation.setFocusEmulationEnabled", {"enabled": True}, session=sid)
         try:
             r = self.in_page(page, "act", o)
+            if r.get("confirm"):
+                return r
             if r.get("host") == "insert":
                 if value:
                     self.cdp.call("Input.insertText", {"text": value}, session=sid)

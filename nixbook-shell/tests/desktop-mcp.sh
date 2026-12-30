@@ -2677,6 +2677,10 @@ fake_tree() {
 uicall() { FAKE_ATSPI_TREE="$tree" PYTHONPATH="$tmp/fakegi" call "$@"; }
 fake_tree false
 : >"$calls"
+expect_contains "ui_act: a Send button asked first, not without the yes" "$(uicall ui_act '{"target":"send","action":"click"}')" "not done: the user said no"
+expect_eq "ui_act: ...and not pressed" "" "$(grep 'atspi press' "$calls" || true)"
+echo allow >"$tmp/ui-yes"
+export STUB_ASK="$tmp/ui-yes"
 expect_contains "ui_act target: found without ui_read" "$(uicall ui_act '{"target":"send","action":"click"}')" "done (found): push button 'Send'"
 expect_contains "ui_act target: the app's own action" "$(cat "$calls")" "atspi press Send"
 expect_eq "ui_act target: learned, its place in the window" "push button [0,0]" \
@@ -2686,6 +2690,7 @@ fake_tree true
 expect_contains "ui_act target: moved, found again" "$(uicall ui_act '{"target":"Send","action":"click"}')" "done (found)"
 expect_eq "ui_act target: its new place learned" "[0,1] 3" \
   "$(jq -r '.targets.firefox[] | select(.name=="Send") | "\(.path | tojson) \(.uses)"' "$mem")"
+unset STUB_ASK
 expect_contains "ui_act target: content isn't learned" "$(uicall ui_act '{"target":"re: secret project","action":"click"}')" "done (found): list item"
 expect_eq "ui_act target: no content in the memory" 0 "$(grep -c "secret" "$mem" || true)"
 out=$(uicall ui_act '{"target":"Close","action":"click"}')

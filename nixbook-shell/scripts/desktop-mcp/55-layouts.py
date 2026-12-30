@@ -928,7 +928,7 @@ def project_pause_now(ctx, name, user=False, create=False):
     except ToolError:
         if not create:
             raise
-        doc = {"name": name, "onPause": "keep", "dnd": None, "focus": None, "created": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+        doc = new_project(name)
     doc, tabs = project_snapshot(ctx, doc)
     report = [f"saved project {name!r}: {len(doc.get('apps') or [])} apps, {len(doc.get('tabs') or [])} tabs"]
     rule = doc.get("onPause") or "keep"

@@ -238,7 +238,6 @@ INSTRUCTIONS = (
     "time); update a note on the same topic (its id) rather than adding "
     "another, and fix or forget notes that turned out wrong or slow."
 )
-INSTRUCTIONS_MAX = 4000
 # Once per conversation: every subject remembered about the user, by name.
 SESSION_INDEX_EXTRA = 1200
 

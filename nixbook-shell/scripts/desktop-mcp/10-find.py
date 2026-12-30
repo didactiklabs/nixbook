@@ -777,6 +777,9 @@ def doc_pages_arg(value, count):
     return first, min(last, count)
 
 
+DOC_XML_MAX = 24 * 1024 * 1024  # of one part's XML (markup is most of it)
+
+
 def doc_zip_text(path, ext):
     import zipfile
     import html as html_mod
@@ -788,7 +791,9 @@ def doc_zip_text(path, ext):
              or (ext == "epub" and n.lower().endswith((".xhtml", ".html", ".htm")))),
             key=lambda n: [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", n)])
         for n in names:
-            xml = z.read(n).decode("utf-8", errors="replace").replace(para, "\n")
+            # A small file can unpack to hundreds of MB.
+            with z.open(n) as f:
+                xml = f.read(DOC_XML_MAX).decode("utf-8", errors="replace").replace(para, "\n")
             xml = re.sub(r"<(w:tab|text:tab)\b[^>]*/>", "\t", xml)
             parts.append(html_mod.unescape(re.sub(r"<[^>]+>", "", xml)))
             if sum(map(len, parts)) > DOC_TEXT_MAX * 4:
@@ -890,9 +895,12 @@ def t_read_document(ctx, args):
         body = data.decode("utf-8", errors="replace")
     else:
         raise ToolError(f"read_document reads PDF, docx, odt/odp/ods, pptx, epub and text files, not .{ext or name}")
+    whole = len(body)
+    if ext != "pdf":
+        body = body[:limit * 2]  # what is shown, and what a secret at the cut needs
     body = redact_secrets(body)
-    if ext != "pdf" and len(body) > limit:
-        notes.append(f"cut at {limit} characters of {len(body)}")
+    if ext != "pdf" and (whole > limit * 2 or len(body) > limit):
+        notes.append(f"cut at {limit} characters of {whole}")
         body = body[:limit]
     if not body.strip():
         notes.append("no text found" + ("" if ocr or ext != "pdf" else " (ocr: true reads scanned pages)"))

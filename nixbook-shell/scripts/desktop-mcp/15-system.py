@@ -922,7 +922,6 @@ NOTE_THRESHOLD = -2.5
 # Days unused before a note fades: by the tasks it helped (0, 1-2, 3+).
 NOTE_FADE_DAYS = (90, 180, 365)
 NOTE_TENTATIVE_DAYS = 60
-NOTE_SOURCES = ("seen", "user", "read", "inferred")
 ARCHIVE_MAX = 200
 
 
@@ -933,6 +932,25 @@ def memory_path():
 def empty_memory():
     return {"version": 4, "notes": [], "aliases": {}, "usage": {"apps": {}, "layouts": {}, "tools": {}},
             "targets": {}, "triggers": [], "archive": [], "routines": []}
+
+
+def load_state(path):
+    """A state file's dict; None when there is none. A damaged one is put
+    aside (…corrupt-<time>), never written over; one that can't be read
+    now (too many open files…) raises OSError: empty would be saved."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            return data
+        raise ValueError("not an object")
+    except FileNotFoundError:
+        return None
+    except ValueError as e:
+        aside = f"{path}.corrupt-{int(time.time())}"
+        os.replace(path, aside)
+        log(f"{os.path.basename(path)} was damaged ({e}): kept as {aside}, started again")
+        return None
 
 
 class Memory:
@@ -948,12 +966,10 @@ class Memory:
         self.lockfd = os.open(path + ".lock", os.O_WRONLY | os.O_CREAT, 0o600)
         fcntl.flock(self.lockfd, fcntl.LOCK_EX)
         try:
-            with open(path, encoding="utf-8") as f:
-                self.data = json.load(f)
-            if not isinstance(self.data, dict):
-                raise ValueError
-        except (OSError, ValueError):
-            self.data = self.empty()
+            self.data = load_state(path) or self.empty()
+        except OSError:
+            os.close(self.lockfd)
+            raise
         for k, v in self.empty().items():
             self.data.setdefault(k, v)
         self.changed = False
