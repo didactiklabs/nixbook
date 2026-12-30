@@ -1563,7 +1563,8 @@ ignored.
 | `improve.nix`      | `nixbook-improve` (`improve/`, Go): the desktop agent's fixes to nixbook (inbox, confined session, checks, PR, revert)       |
 | `qml.nix`          | the QML tree as installed (store-path fixups, Persona, Chiikawa, Cyberpunk and Ghibli art and sounds, emoji list)            |
 | `fonts.nix`        | the faces `appearance.fonts` names that nixpkgs lacks (Google Sans Flex, Space Grotesk, Rajdhani, Zen Maru Gothic, Klee One) |
-| `quickshell.nix`   | Quickshell from `quickshellSrc` plus `patches/`                                                                              |
+| `dux-runtime.nix`  | the runtime: dux-qt-runtime (a Quickshell fork) plus `patches/dux-*`                                                         |
+| `quickshell.nix`   | the previous runtime (`runtime = "quickshell"`): Quickshell from `quickshellSrc` plus `patches/`                             |
 | `lib.nix`          | typed settings options generated from `builtin-defaults.json`                                                                |
 | `hm-module.nix`    | the Home Manager module `programs.nixbook-shell`                                                                             |
 | `nixos-module.nix` | optional NixOS module: the system's toggles for the assistant                                                                |
@@ -1572,7 +1573,7 @@ ignored.
 | `zen/`             | the Zen extension (`page.js`: the page code, shared with the Electron bridge)                                                |
 | `electron/`        | the Electron apps' own operations for the bridge (`discord.js`)                                                              |
 | `scripts/`         | `config` CLI, its jq library, assistant facts, Anthropic usage, login screen theme, emoji list, desktop control MCP server   |
-| `npins/`           | default nixpkgs and quickshell pins                                                                                          |
+| `npins/`           | default nixpkgs and runtime pins                                                                                             |
 | `src/`             | the QML tree                                                                                                                 |
 | `tests/`           | script tests, lib unit tests, the self-containment check, the shell started headless (`shell-loads.sh`)                      |
 

@@ -1,0 +1,112 @@
+One mutex around every theme icon lookup: QIconLoader isn't thread-safe.
+The port to dux-qt-runtime of quickshell-icon-loader-mutex.patch.
+
+diff --git a/src/core/iconimageprovider.cpp b/src/core/iconimageprovider.cpp
+index 9b0e50b..fb844d8 100644
+--- a/src/core/iconimageprovider.cpp
++++ b/src/core/iconimageprovider.cpp
+@@ -13,6 +13,7 @@
+ #include <qimagereader.h>
+ #include <qlogging.h>
+ #include <qmath.h>
++#include <qmutex.h>
+ #include <qnamespace.h>
+ #include <qpainter.h>
+ #include <qpixmap.h>
+@@ -22,6 +23,11 @@
+ #include <qstringview.h>
+ #include <qtypes.h>
+ 
++QRecursiveMutex& iconLoaderMutex() {
++	static QRecursiveMutex mutex;
++	return mutex;
++}
++
+ // "rev" only changes the string to get past Qt Quick's pixmap cache. It is read as the last
+ // parameter only, and "color" as the last one before it; a name or path that ends like a valid
+ // one of them is the one exception.
+@@ -154,6 +160,7 @@ QIcon themeIcon(const QString& name, const QString& color, const QSize& size, qr
+ 
+ QPixmap
+ IconImageProvider::requestPixmap(const QString& id, QSize* size, const QSize& requestedSize) {
++	const QMutexLocker locker(&iconLoaderMutex());
+ 	const auto request = IconImageProvider::parseRequest(id);
+ 
+ 	QString path;
+diff --git a/src/core/iconimageprovider.hpp b/src/core/iconimageprovider.hpp
+index 78345bd..1dc7f9e 100644
+--- a/src/core/iconimageprovider.hpp
++++ b/src/core/iconimageprovider.hpp
+@@ -1,5 +1,6 @@
+ #pragma once
+ 
++#include <qmutex.h>
+ #include <qpixmap.h>
+ #include <qquickimageprovider.h>
+ #include <qsize.h>
+@@ -32,3 +33,8 @@ public:
+ 	    const QString& fallback = QString()
+ 	);
+ };
++
++// QIconLoader (QIcon::fromTheme, the theme's icon entries) is not thread-safe, and Qt Quick
++// calls this provider from its pixmap reader thread for asynchronous Images while the GUI
++// thread looks icons up itself. Every theme icon lookup holds this.
++QRecursiveMutex& iconLoaderMutex();
+diff --git a/src/core/qmlglobal.cpp b/src/core/qmlglobal.cpp
+index ca9cfa6..ec82cf5 100644
+--- a/src/core/qmlglobal.cpp
++++ b/src/core/qmlglobal.cpp
+@@ -10,6 +10,7 @@
+ #include <qjsengine.h>
+ #include <qlist.h>
+ #include <qlogging.h>
++#include <qmutex.h>
+ #include <qobject.h>
+ #include <qprocess.h>
+ #include <qqmlcontext.h>
+@@ -400,8 +401,10 @@ QString QuickshellGlobal::iconPath(const QString& icon) {
+ }
+ 
+ QString QuickshellGlobal::iconPath(const QString& icon, bool check) {
+-	if (check && (IconThemeIndex::instance()->rulesOut(icon) || QIcon::fromTheme(icon).isNull())) {
+-		return "";
++	if (check) {
++		if (IconThemeIndex::instance()->rulesOut(icon)) return "";
++		const QMutexLocker locker(&iconLoaderMutex());
++		if (QIcon::fromTheme(icon).isNull()) return "";
+ 	}
+ 
+ 	return IconImageProvider::requestString(icon);
+@@ -412,7 +415,9 @@ QString QuickshellGlobal::iconPath(const QString& icon, const QString& fallback)
+ }
+ 
+ bool QuickshellGlobal::hasThemeIcon(const QString& icon) {
+-	return !IconThemeIndex::instance()->rulesOut(icon) && QIcon::hasThemeIcon(icon);
++	if (IconThemeIndex::instance()->rulesOut(icon)) return false;
++	const QMutexLocker locker(&iconLoaderMutex());
++	return QIcon::hasThemeIcon(icon);
+ }
+ 
+ QString QuickshellGlobal::iconFile(const QString& icon) {
+diff --git a/src/services/status_notifier/item.cpp b/src/services/status_notifier/item.cpp
+index 5059be4..d5e0b0d 100644
+--- a/src/services/status_notifier/item.cpp
++++ b/src/services/status_notifier/item.cpp
+@@ -8,6 +8,7 @@
+ #include <qicon.h>
+ #include <qlogging.h>
+ #include <qloggingcategory.h>
++#include <qmutex.h>
+ #include <qnamespace.h>
+ #include <qobject.h>
+ #include <qpainter.h>
+@@ -141,6 +142,8 @@ bool StatusNotifierItem::isValid() const { return this->item->isValid(); }
+ bool StatusNotifierItem::isReady() const { return this->mReady; }
+ 
+ QPixmap StatusNotifierItem::createPixmap(const QSize& size) const {
++	// Runs on Qt Quick's pixmap reader thread: see iconLoaderMutex().
++	const QMutexLocker locker(&iconLoaderMutex());
+ 	const auto needsAttention = this->bStatus.value() == Status::NeedsAttention;
+ 
+ 	// Sizes are device pixels; chosen pixmaps point into these copies.

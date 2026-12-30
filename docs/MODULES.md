@@ -884,6 +884,13 @@ Whether to offer the nixbook-shell AI chat (DAI in the side panel, and nothing e
 
 Whether to install `customPkgs.paperless-mcp` for nixbook-shell's AI chat (DAI): the user's self-hosted [Paperless-ngx](https://docs.paperless-ngx.com) (3.5 or newer), their documents found, read, filed, tagged and downloaded, with the API key kept in the keyring. It isn't used until it is turned on in Settings > Apps & accounts > Paperless (the shell setting `paperless.enable`), with its address and an API key.
 
+### `customHomeManagerModules.nixbookShellConfig.runtime`
+
+- **Type:** `one of "dux-qt-runtime", "quickshell"`
+- **Default:** `"dux-qt-runtime"`
+
+What the shell runs on: `dux-qt-runtime`, Dux Labs' fork of Quickshell (faster to start, less memory; nixbook-shell/dux-runtime.nix), or `quickshell`, Quickshell itself with nixbook's patches (nixbook-shell/quickshell.nix), to go back to should the fork misbehave on a machine. The login screen runs on the same one.
+
 ### `customHomeManagerModules.nixbookShellConfig.seerrMcp.enable`
 
 - **Type:** `null or boolean`

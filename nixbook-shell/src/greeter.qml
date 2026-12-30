@@ -1,3 +1,5 @@
+//@ pragma RenderControl
+//@ pragma DiskCache
 //@ pragma Env QS_NO_RELOAD_POPUP=1
 //@ pragma Env QT_QUICK_CONTROLS_STYLE=Basic
 // The login screen (`nixbook-shell greeter`, started by greetd through the

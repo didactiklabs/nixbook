@@ -1,6 +1,9 @@
 {
   pkgs,
   quickshellSrc,
+  # "dux-qt-runtime" or "quickshell" (default.nix).
+  runtime,
+  duxQtRuntimeSrc,
   # The Google Keep client for the notes' sync with Keep (an npins pin).
   gkeepapiSrc,
   partySrc,
@@ -27,7 +30,13 @@ let
   inherit (pkgs) lib;
 
   shell = import ./qml.nix { inherit pkgs; };
-  quickshell = import ./quickshell.nix { inherit pkgs quickshellSrc; };
+  quickshell =
+    if runtime == "dux-qt-runtime" then
+      import ./dux-runtime.nix { inherit pkgs duxQtRuntimeSrc; }
+    else if runtime == "quickshell" then
+      import ./quickshell.nix { inherit pkgs quickshellSrc; }
+    else
+      throw "nixbook-shell: runtime must be \"dux-qt-runtime\" or \"quickshell\", not \"${runtime}\"";
   accounts = import ./accounts.nix { inherit pkgs; };
   # The desktop agent's fixes to nixbook (`nixbook-improve`, services/SelfImprove.qml).
   improve = import ./improve.nix { inherit pkgs; };

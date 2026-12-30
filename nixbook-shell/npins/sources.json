@@ -71,6 +71,20 @@
       "revision": "41651d7dcd62a9400eb6f4f8a8580efe00901efb",
       "url": "https://github.com/quickshell-mirror/quickshell/archive/41651d7dcd62a9400eb6f4f8a8580efe00901efb.tar.gz",
       "hash": "sha256-dLtjYGr1sTihGhsISR71LB17E6m0r18JhF+6BNAHy0M="
+    },
+    "dux-qt-runtime": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "duxlabs-dev",
+        "repo": "dux-qt-runtime"
+      },
+      "branch": "master",
+      "submodules": false,
+      "revision": "46e7e9d27ab3d12aef480b71084545b0ed2d98d2",
+      "url": "https://github.com/duxlabs-dev/dux-qt-runtime/archive/46e7e9d27ab3d12aef480b71084545b0ed2d98d2.tar.gz",
+      "hash": "sha256-AEsh801KLoJNgz1kHNE1107Luw0hVWtvSa66/la6k1g=",
+      "frozen": true
     }
   },
   "version": 8

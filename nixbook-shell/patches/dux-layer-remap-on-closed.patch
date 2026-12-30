@@ -1,0 +1,144 @@
+A window whose surface the compositor closes (its screen unplugged) is mapped
+again a second later instead of staying hidden with `visible` still true in QML.
+The port to dux-qt-runtime of quickshell-layer-remap-on-closed.patch.
+
+diff --git a/src/wayland/wlr_layershell/wlr_layershell.cpp b/src/wayland/wlr_layershell/wlr_layershell.cpp
+index eef1edd..0981851 100644
+--- a/src/wayland/wlr_layershell/wlr_layershell.cpp
++++ b/src/wayland/wlr_layershell/wlr_layershell.cpp
+@@ -108,6 +108,10 @@ void WlrLayershell::connectBridge(LayerSurfaceBridge* bridge) {
+ 
+ void WlrLayershell::onBridgeDestroyed() { this->bridge = nullptr; }
+ 
++bool WlrLayershell::closedByCompositor() const {
++	return this->bridge && this->bridge->isClosed();
++}
++
+ // The stock render loop can attach a buffer to a reused surface before its role is configured.
+ bool WlrLayershell::deleteOnInvisible() const {
+ 	if (!qs::window::WindowRenderControl::enabled()) return true;
+diff --git a/src/wayland/wlr_layershell/wlr_layershell.hpp b/src/wayland/wlr_layershell/wlr_layershell.hpp
+index 20d6826..da12f1e 100644
+--- a/src/wayland/wlr_layershell/wlr_layershell.hpp
++++ b/src/wayland/wlr_layershell/wlr_layershell.hpp
+@@ -202,6 +202,7 @@ private slots:
+ 
+ protected:
+ 	void polishItems() override;
++	[[nodiscard]] bool closedByCompositor() const override;
+ 
+ private:
+ 	[[nodiscard]] LayerSurfaceState computeState() const;
+diff --git a/src/window/proxywindow.cpp b/src/window/proxywindow.cpp
+index 9d4cc8e..d3ce9a6 100644
+--- a/src/window/proxywindow.cpp
++++ b/src/window/proxywindow.cpp
+@@ -28,6 +28,7 @@
+ #include <qsurfaceformat.h>
+ #include <qtenvironmentvariables.h>
+ #include <qthread.h>
++#include <qtimer.h>
+ #include <qtmetamacros.h>
+ #include <qtversionchecks.h>
+ #include <qtypes.h>
+@@ -302,6 +303,19 @@ void ProxyWindowBase::onSceneGraphError(
+ }
+ 
+ void ProxyWindowBase::onVisibleChanged() {
++	// Hidden below: still visible as far as QML is concerned.
++	if (this->mCompositorClosed) return;
++
++	if (this->mVisible && !this->window->isVisible() && this->closedByCompositor()) {
++		this->mCompositorClosed = true;
++		const auto generation = ++this->mCompositorRemapGeneration;
++		this->setVisibleDirect(false);
++
++		// Give Qt time to move the window off the output that went away.
++		QTimer::singleShot(1000, this, [this, generation]() { this->onCompositorRemap(generation); });
++		return;
++	}
++
+ 	if (this->mVisible && !this->window->isVisible()) {
+ 		this->mVisible = false;
+ 		this->setVisibleDirect(false);
+@@ -311,13 +325,28 @@ void ProxyWindowBase::onVisibleChanged() {
+ 	emit this->visibleChanged();
+ }
+ 
++void ProxyWindowBase::onCompositorRemap(quint32 generation) {
++	if (!this->mCompositorClosed || generation != this->mCompositorRemapGeneration) return;
++	this->mCompositorClosed = false;
++
++	if (!this->mVisible) {
++		emit this->visibleChanged();
++		return;
++	}
++
++	// Closed again (no output to show it on yet): onVisibleChanged retries.
++	this->setVisibleDirect(true);
++}
++
++bool ProxyWindowBase::closedByCompositor() const { return false; }
++
+ bool ProxyWindowBase::deleteOnInvisible() const { return false; }
+ 
+ QQuickWindow* ProxyWindowBase::backingWindow() const { return this->window; }
+ QQuickItem* ProxyWindowBase::contentItem() const { return this->mContentItem; }
+ 
+ bool ProxyWindowBase::isVisible() const {
+-	if (this->window == nullptr) return this->mVisible;
++	if (this->window == nullptr || this->mCompositorClosed) return this->mVisible;
+ 	else return this->isVisibleDirect();
+ }
+ 
+@@ -327,8 +356,18 @@ bool ProxyWindowBase::isVisibleDirect() const {
+ }
+ 
+ void ProxyWindowBase::setVisible(bool visible) {
++	const auto wasCompositorClosed = this->mCompositorClosed;
++	if (wasCompositorClosed) {
++		// Whatever QML wants now replaces the pending remap.
++		this->mCompositorClosed = false;
++		this->mCompositorRemapGeneration++;
++	}
++
+ 	this->mVisible = visible;
+ 	if (this->reloadComplete) this->setVisibleDirect(visible);
++
++	// The window was already hidden, so hiding it again emits nothing.
++	if (wasCompositorClosed && !visible) emit this->visibleChanged();
+ }
+ 
+ void ProxyWindowBase::setVisibleDirect(bool visible) {
+diff --git a/src/window/proxywindow.hpp b/src/window/proxywindow.hpp
+index bede6a3..4481b45 100644
+--- a/src/window/proxywindow.hpp
++++ b/src/window/proxywindow.hpp
+@@ -201,6 +201,10 @@ private slots:
+ protected:
+ 	virtual void polishItems();
+ 
++	// If the compositor closed the window's surface (its output went away). The window is then
++	// hidden without changing `visible`, and shown again a moment later on a remaining output.
++	[[nodiscard]] virtual bool closedByCompositor() const;
++
+ 	bool mVisible = true;
+ 	QScreen* mScreen = nullptr;
+ 	QColor mColor = Qt::white;
+@@ -211,6 +215,8 @@ protected:
+ 	bool ranLints = false;
+ 	bool mUpdatesEnabled = true;
+ 	bool mInputOnly = false;
++	bool mCompositorClosed = false;
++	quint32 mCompositorRemapGeneration = 0;
+ 	QsSurfaceFormat qsSurfaceFormat;
+ 	QSurfaceFormat mSurfaceFormat;
+ 
+@@ -243,6 +249,7 @@ protected:
+ 
+ private:
+ 	void updateMask();
++	void onCompositorRemap(quint32 generation);
+ };
+ 
+ class ProxyWindowAttached: public QsWindowAttached {

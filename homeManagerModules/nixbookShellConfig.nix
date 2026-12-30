@@ -279,6 +279,21 @@ in
     '';
   };
 
+  options.customHomeManagerModules.nixbookShellConfig.runtime = lib.mkOption {
+    type = lib.types.enum [
+      "dux-qt-runtime"
+      "quickshell"
+    ];
+    default = "dux-qt-runtime";
+    description = ''
+      What the shell runs on: `dux-qt-runtime`, Dux Labs' fork of Quickshell
+      (faster to start, less memory; nixbook-shell/dux-runtime.nix),
+      or `quickshell`, Quickshell itself with nixbook's patches
+      (nixbook-shell/quickshell.nix), to go back to should the fork misbehave
+      on a machine. The login screen runs on the same one.
+    '';
+  };
+
   options.customHomeManagerModules.nixbookShellConfig.selfImprove.enable = lib.mkEnableOption ''
     the desktop agent fixing nixbook itself on this machine
     (programs.nixbook-shell.selfImprove.enable): fixes and polish, and apart
@@ -612,7 +627,9 @@ in
       package =
         (import ../nixbook-shell {
           inherit pkgs;
+          inherit (cfg) runtime;
           quickshellSrc = sources.quickshell;
+          duxQtRuntimeSrc = sources.dux-qt-runtime;
           # The VPN CLIs of the VpnStatus widget, only where the machine runs
           # that VPN (standalone Home Manager: both).
           withTailscale = os == null || (os.services.tailscale.enable or false);

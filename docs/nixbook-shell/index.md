@@ -62,7 +62,23 @@ The IPC targets include `ai`, `bar`, `background`, `brightness`, `calendar`, `de
 
 See the [keybindings](/desktop/keybindings#applications-shell) for what is bound by default.
 
+### The runtime
+
+The shell's QML runs on [dux-qt-runtime](https://github.com/duxlabs-dev/dux-qt-runtime), Dux Labs' fork of [Quickshell](https://quickshell.outfoxxed.me) with a renderer of its own: it redraws only the part of a window that changed, in step with the screen, and keeps the compiled QML on disk. Against the patched Quickshell nixbook-shell used before, on the same machine: the bar shows after about 3 s instead of 4.5, and the shell holds about 30 % less memory. It uses 50 to 120 MB more graphics memory, and about the same CPU.
+
+To go back to the previous runtime:
+
+```nix
+customHomeManagerModules.nixbookShellConfig.runtime = "quickshell";
+```
+
+To turn off only the new renderer or the QML cache, set `QS_DISABLE_RENDER_CONTROL=1` or `QS_DISABLE_DISK_CACHE=1` in the shell's environment (`systemctl --user edit nixbook-shell`).
+
+If the shell crashes while the screen is locked, it starts again and locks again by itself. The screen may be plain red for a few seconds: that is niri keeping it locked meanwhile.
+
 ### Animations follow the screen's frames
+
+This section is about the `quickshell` runtime; dux-qt-runtime's renderer does the same on its own.
 
 Qt Quick steps animations with the frames of a window only while a single window is shown. A shell keeps dozens of surfaces mapped, so Qt fell back to a 16 ms timer on a 60 Hz screen: 62.5 steps a second for 60 frames, a double step about twice a second, animations 4% too fast, and every mapped surface redrawn each time an animation started from rest. nixbook-shell's Quickshell is patched (`patches/quickshell-frame-synced-animations.patch`) to step animations once after each frame a window was drawn for, and by a timer only while nothing is drawn. Only the surfaces that change are redrawn, and an animation that starts (a hover, a panel opening) shows in the very next frame.
 
@@ -74,15 +90,14 @@ systemctl --user edit nixbook-shell   # [Service] Environment=QS_FRAME_SYNCED_AN
 
 ### Memory
 
-A shell that keeps its panels ready holds a lot of surfaces: about 27 on one screen. Each costs memory twice: in the shell's process, and in graphics memory, which on an integrated GPU is ordinary RAM that no process's own figure shows (`drm-resident-gtt` in `/proc/<pid>/fdinfo/*`). What nixbook-shell does about it, none of which changes what is drawn or how fast a panel opens:
+A shell that keeps its panels ready holds a lot of surfaces: about 27 on one screen. Each costs memory twice: in the shell's process, and in graphics memory, which on an integrated GPU is ordinary RAM that no process's own figure shows (`drm-resident-gtt` in `/proc/<pid>/fdinfo/*`). What nixbook-shell does about it (the allocator is the `quickshell` runtime's; dux-qt-runtime uses glibc's, trimmed), none of which changes what is drawn or how fast a panel opens:
 
 - **One OpenGL context per surface, not two.** Qt's Wayland plugin keeps a second context for every window, to draw a title bar of its own. The launcher sets `QT_WAYLAND_DISABLE_WINDOWDECORATION=1` (niri draws no client-side title bars): 75 fewer driver threads.
 - **An allocator set for a desktop.** Quickshell's allocator (jemalloc) defaults to four arenas per CPU core and only hands freed memory back when the thread that freed it allocates again. nixbook-shell's Quickshell is built with 4 arenas, a background thread that returns freed memory, and smaller per-thread caches (`patches/quickshell-malloc-conf.patch`; the `MALLOC_CONF` environment variable still overrides them).
 - **Wallpapers decoded at the screen's real size.** Qt rounds a fractional scale up (1.6 becomes 2), so a 2880×1800 panel was treated as 3600×2250 and every wallpaper was decoded 56% larger than the screen, then scaled down while drawing. The shell asks niri for the real scale; the picture is resized once, to the pixels of the screen.
-- **No depth and stencil buffers behind a picture.** Every window gets both, at its own size (28 MB for a 2880×1800 surface). The two wallpaper layers niri blurs and shows in the overview draw a single picture: they do without (`surfaceFormat.depthStencil: false`, added by `patches/quickshell-surface-no-depth-stencil.patch`).
 - **Smaller icon atlases.** Qt Quick keeps one texture per window for its small images, sized from the window: 32 MB for a full-screen surface holding a dozen icons. They are 1024×512 (2 MB) here (`QSG_ATLAS_WIDTH`, `QSG_ATLAS_HEIGHT` in `shell.qml`).
 
-Measured on a 2880×1800 screen at scale 1.6, two minutes after start: 552 → 429 MB in the shell's process and 717 → 578 MB of graphics memory. Panels open in the same time (first frame after 55–60 ms before and after).
+Measured with the `quickshell` runtime on a 2880×1800 screen at scale 1.6, two minutes after start: 552 → 429 MB in the shell's process and 717 → 578 MB of graphics memory. Panels open in the same time (first frame after 55–60 ms before and after).
 
 To see where the graphics memory of a process goes on an AMD GPU, buffer by buffer:
 
@@ -118,7 +133,7 @@ The `nixbook-shell/` directory is **self-contained** — nothing in it refers to
 | `nixosModules.default`       | Optional NixOS module: the login screen, and system facts for the assistant |
 | `lib`                        | The settings helpers                                                        |
 
-Arguments: `pkgs`, `quickshellSrc` (another Quickshell pin), `withTailscale` / `withNetbird` (leave a VPN CLI out of the shell's PATH — done automatically on NixOS when the service is off).
+Arguments: `pkgs`, `runtime` (`"dux-qt-runtime"` or `"quickshell"`), `duxQtRuntimeSrc` / `quickshellSrc` (another pin of either), `withTailscale` / `withNetbird` (leave a VPN CLI out of the shell's PATH — done automatically on NixOS when the service is off).
 
 ### Home Manager options
 
@@ -139,7 +154,8 @@ Arguments: `pkgs`, `quickshellSrc` (another Quickshell pin), `withTailscale` / `
 | `default.nix`                     | Entry point                                                                                |
 | `package.nix`                     | The launcher: runtime `PATH`, QML import path, `config` CLI                                |
 | `qml.nix`                         | The installed QML tree, with theme art and sounds built at build time                      |
-| `quickshell.nix`                  | Quickshell from its pin plus `patches/`                                                    |
+| `dux-runtime.nix`                 | The runtime: dux-qt-runtime from its pin plus `patches/dux-*`                              |
+| `quickshell.nix`                  | The previous runtime: Quickshell from its pin plus `patches/`                              |
 | `accounts.nix`                    | `nixbook-accounts`: the accounts, contacts, tasks and calendars                            |
 | `fonts.nix`                       | Fonts nixpkgs lacks (Google Sans Flex, Space Grotesk, Rajdhani, Zen Maru Gothic, Klee One) |
 | `lib.nix`                         | Typed settings options generated from `builtin-defaults.json`                              |

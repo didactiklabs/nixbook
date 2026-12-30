@@ -1,0 +1,23 @@
+diff --git a/src/launch/main.cpp b/src/launch/main.cpp
+index 03bc59e..fc201ab 100644
+--- a/src/launch/main.cpp
++++ b/src/launch/main.cpp
+@@ -57,12 +57,15 @@ void checkCrashRelaunch(char** argv) {
+ 		RelaunchInfo info;
+ 
+ 		{
+-			QFile file;
+-			if (!file.open(lastInfoFd, QFile::ReadOnly, QFile::AutoCloseHandle)) {
++			// The crash reporter reads the same memfd at this moment, and an inherited fd
++			// shares its offset: opened again, the file has one of its own. Without it one of
++			// the two sometimes read nothing and the shell came back with an empty config path.
++			QFile file(QStringLiteral("/proc/self/fd/%1").arg(lastInfoFd));
++			if (!file.open(QFile::ReadOnly)) {
+ 				qFatal() << "Failed to open crash info fd. Cannot restart.";
+ 			}
+ 
+-			file.seek(0);
++			close(lastInfoFd);
+ 
+ 			auto ds = QDataStream(&file);
+ 			ds >> info;
