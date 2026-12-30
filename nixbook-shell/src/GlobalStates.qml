@@ -86,6 +86,7 @@ Singleton {
     property bool notesAppOpen: false
     property string notesAppNoteId: ""
     function openNotesApp(noteId) {
+        root.notesAppNoteId = "" // the same one clicked again counts too
         root.notesAppNoteId = noteId ?? ""
         root.notesAppOpen = true
     }
@@ -113,12 +114,14 @@ Singleton {
     property bool contactsAppOpen: false
     property string contactsAppContactId: ""
     function openContactsApp(contactId) {
+        root.contactsAppContactId = "" // the same one clicked again counts too
         root.contactsAppContactId = contactId ?? ""
         root.contactsAppOpen = true
     }
     property bool tasksPanelOpen: false
     property string tasksPanelTaskId: ""
     function openTasksPanel(taskId) {
+        root.tasksPanelTaskId = "" // the same one clicked again counts too
         root.tasksPanelTaskId = taskId ?? ""
         root.tasksPanelOpen = true
     }

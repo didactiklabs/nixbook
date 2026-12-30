@@ -154,7 +154,6 @@ Singleton {
     // at a pause (no input for a few seconds), never while the user is busy
     // or deep in something (`inFocus`), then together at the next break.
     property var _arrivals: []
-    property var _known: null
     function _feed(item) {
         if (!item?.id || item.id === root.speaking?.id) return
         root._fed[item.id] = true
@@ -355,10 +354,6 @@ Singleton {
         root.markRead(item)
         if (root.speaking && root.speaking === item) return
         root._notify(item)
-    }
-    function openLatest() {
-        if (root.parked) root.resume()
-        else root.open(root.live[root.live.length - 1])
     }
     // Called up (Mod+C, the bar's robot): its bubble, to ask
     // anything; the conversation put away comes back instead.
@@ -749,9 +744,6 @@ Singleton {
                 // A word written by something else (the memory pass, a
                 // routine's report, a watch), or waiting since before the
                 // shell started: a small bubble too, unless already read.
-                const ids = {}
-                for (const p of root.pending) ids[p.id] = true
-                root._known = ids
                 root._loadRead()
                 root._feedUnread()
             } catch (e) {

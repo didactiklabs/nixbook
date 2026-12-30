@@ -658,7 +658,7 @@ Scope {
                         case "remind": return Translation.tr("Reminder: %1 · %2").arg(a.text ?? "").arg(String(a.at ?? a.app ?? a.title ?? "").replace("T", " "));
                         case "widget": return Translation.tr("A note on the desktop");
                         case "clipboard_set": return Translation.tr("Ready to paste (clipboard)");
-                        case "browser_open": return Translation.tr("Open %1 in Zen, in the background").arg(a.url ?? "");
+                        case "page_go": return Translation.tr("Open %1 in Zen, in the background").arg(a.url ?? "");
                         }
                         return o?.tool ?? "";
                     }

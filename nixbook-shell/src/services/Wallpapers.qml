@@ -17,7 +17,6 @@ pragma ComponentBehavior: Bound
 Singleton {
     id: root
 
-    property string thumbgenScriptPath: `${FileUtils.trimFileProtocol(Directories.scriptPath)}/thumbnails/thumbgen-venv.sh`
     property string generateThumbnailsMagickScriptPath: `${FileUtils.trimFileProtocol(Directories.scriptPath)}/thumbnails/generate-thumbnails-magick.sh`
     function getCleanDirPath(path) {
         if (!path) return "";
@@ -110,11 +109,14 @@ Singleton {
         root.posters = next;
     }
     // Makes (or finds) a video's still frame, then calls back; the newest
-    // request wins (hovering through a folder of videos).
+    // request wins (hovering through a folder of videos), but one to apply
+    // (keep) is taken up again after it.
+    property var _posterWaiting: []
     Process {
         id: posterProc
         property string video: ""
         property var callbacks: []
+        property var kept: []
         stdout: StdioCollector {
             onStreamFinished: {
                 const poster = text.trim();
@@ -128,17 +130,29 @@ Singleton {
                 for (const cb of callbacks) cb(poster);
             }
         }
+        onExited: Qt.callLater(() => {
+            if (posterProc.running || root._posterWaiting.length === 0) return;
+            const next = root._posterWaiting.shift();
+            root.withPoster(next.video, next.callback, true);
+        })
     }
-    function withPoster(video, callback) {
+    function withPoster(video, callback, keep = false) {
         const clean = FileUtils.trimFileProtocol(video);
         if (root.posters[clean]) { callback(root.posters[clean]); return; }
         if (posterProc.running && posterProc.video === clean) {
             posterProc.callbacks = posterProc.callbacks.concat([callback]);
+            if (keep) posterProc.kept = posterProc.kept.concat([callback]);
             return;
+        }
+        if (posterProc.running) {
+            // Replaced: asked again when next needed.
+            delete root._posterAsked[posterProc.video];
+            for (const kept of posterProc.kept) root._posterWaiting.push({ video: posterProc.video, callback: kept });
         }
         posterProc.running = false;
         posterProc.video = clean;
         posterProc.callbacks = [callback];
+        posterProc.kept = keep ? [callback] : [];
         posterProc.exec([root.liveScript, "poster", clean]);
     }
 
@@ -446,6 +460,15 @@ Singleton {
         root.previewPath = "";
     }
 
+    // A new wallpaper every changeInterval (Settings > Wallpaper): one timer
+    // for the whole desktop (each screen had its own, and each picked one).
+    Timer {
+        interval: Math.max(1000, Config.options.wallpaperSelector.changeInterval)
+        running: Config.ready && Config.options.wallpaperSelector.changeInterval > 0 && !Idle.screensOff
+        repeat: true
+        onTriggered: if (folderModel.count > 0) root.randomFromCurrentFolder()
+    }
+
     // Executions
     Process {
         id: applyProc
@@ -471,7 +494,7 @@ Singleton {
         if (!path || path.length === 0) return;
         if (root.isVideo(path) && !root.posters[FileUtils.trimFileProtocol(path)]) {
             // Its still frame first, so the transition goes to it at once.
-            root.withPoster(path, () => root.apply(path, darkMode));
+            root.withPoster(path, () => root.apply(path, darkMode), true);
             return;
         }
         if (root.playingPath !== "") {
@@ -559,22 +582,6 @@ Singleton {
         if (filePath) root.select(filePath, darkMode);
     }
 
-    function getRandomWallpaperPath(excludePath = "") {
-        const count = wallpaperModel.count > 0 ? wallpaperModel.count : folderModel.count;
-        if (count === 0) return "";
-        const excludeClean = FileUtils.trimFileProtocol(excludePath);
-        const candidates = [];
-        for (let i = 0; i < count; i++) {
-            const item = wallpaperModel.count > 0 ? wallpaperModel.get(i) : null;
-            const path = item ? item.filePath : (folderModel.get(i, "filePath") || FileUtils.trimFileProtocol(folderModel.get(i, "fileURL")));
-            if (path && path.length && FileUtils.trimFileProtocol(path) !== excludeClean) {
-                candidates.push(path);
-            }
-        }
-        if (candidates.length === 0) return "";
-        return candidates[Math.floor(Math.random() * candidates.length)];
-    }
-
     Process {
         id: validateDirProc
         property string nicePath: ""
@@ -622,7 +629,7 @@ Singleton {
         id: folderModel
         folder: Qt.resolvedUrl(root.defaultFolder)
         caseSensitive: false
-        nameFilters: root.extensions.map(ext => `*${searchQuery.split(" ").filter(s => s.length > 0).map(s => `*${s}*`)}*.${ext}`)
+        nameFilters: root.extensions.map(ext => `*${root.searchQuery.split(" ").filter(s => s.length > 0).join("*")}*.${ext}`)
         showDirs: true
         showDotAndDotDot: false
         showOnlyReadable: true
@@ -698,16 +705,13 @@ Singleton {
                 console.log("[Wallpapers] Failed to save wallpaper_order.json:", e);
             }
         }
-        const filePath = `${Directories.shellConfig}/wallpaper_order.json`;
-        // Path and JSON (wallpaper file names) go in as arguments: in the
-        // script, a quote in either broke it.
-        Quickshell.execDetached(["bash", "-c", 'mkdir -p "$(dirname "$1")" && printf \'%s\\n\' "$2" > "$1.tmp" && mv "$1.tmp" "$1"',
-            "_", filePath, jsonStr]);
     }
 
     function moveWallpaper(fromIndex, toIndex) {
         if (fromIndex < 0 || toIndex < 0 || fromIndex >= wallpaperModel.count || toIndex >= wallpaperModel.count || fromIndex === toIndex)
             return;
+        // Only what the search found is listed: its order isn't the folder's.
+        if (root.searchQuery.trim().length > 0) return;
 
         wallpaperModel.move(fromIndex, toIndex, 1);
         root.sortMode = "custom";
@@ -862,7 +866,7 @@ Singleton {
 
     // Missing thumbnails: a grid item whose thumbnail fails to load reports it
     // here; reports are batched (400 ms) and the folder is regenerated once per
-    // folder + size each time it is listed (thumbgen skips existing thumbnails,
+    // folder + size each time it is listed (the script skips existing thumbnails,
     // and a file that can't be thumbnailed doesn't loop).
     property var _missingThumbTried: ({})
     property var _missingThumbPending: ({})
@@ -909,10 +913,7 @@ Singleton {
     function startThumbgen(size, dir) {
         thumbgenProc.directory = dir
         thumbgenProc.command = [
-            "bash", "-c",
-            // Arguments, not interpolated: folders with spaces or quotes got no thumbnails.
-            '"$1" --size "$3" --machine_progress -d "$4" || "$2" --size "$3" -d "$4"',
-            "_", thumbgenScriptPath, generateThumbnailsMagickScriptPath, String(size), FileUtils.trimFileProtocol(dir),
+            root.generateThumbnailsMagickScriptPath, "--size", String(size), "-d", FileUtils.trimFileProtocol(dir),
         ]
         // console.log("[Wallpapers] Updating thumbnails with command ", thumbgenProc.command.join(" "))
         root.thumbnailGenerationProgress = 0

@@ -71,6 +71,7 @@ Item {
         StyledText {
             id: trackTitleMetrics
             visible: false
+            textFormat: Text.PlainText
             text: root.activePlayer?.trackTitle ?? ""
             font.pixelSize: Appearance.font.pixelSize.smaller
             font.weight: Font.DemiBold
@@ -78,6 +79,7 @@ Item {
         StyledText {
             id: trackArtistMetrics
             visible: false
+            textFormat: Text.PlainText
             text: root.activePlayer?.trackArtist ?? ""
             font.pixelSize: Appearance.font.pixelSize.smallest
         }
@@ -102,6 +104,7 @@ Item {
 
             StyledText {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: root.activePlayer?.trackTitle ?? ""
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 font.weight: Font.DemiBold
@@ -112,6 +115,7 @@ Item {
             }
             StyledText {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: root.activePlayer?.trackArtist ?? ""
                 font.pixelSize: Appearance.font.pixelSize.smallest
                 color: Appearance.colors.colOnLayer0

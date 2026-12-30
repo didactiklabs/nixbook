@@ -74,7 +74,7 @@ var _pauseRe = _compile(_pause);
 function projectIntent(text, names) {
     var t = _clean(text);
     if (t.length === 0 || t.length > 100 || t.indexOf("\n") >= 0) return null;
-    var byKey = {};
+    var byKey = Object.create(null);
     for (var i = 0; i < (names || []).length; i++) byKey[_key(names[i])] = names[i];
     // Pausing first: "close the hackathon project" isn't opening it.
     var lists = [["pause", _pauseRe], ["open", _openRe]];

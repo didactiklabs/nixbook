@@ -11,6 +11,24 @@ StyledFlickable {
 
     default property alias data: contentColumn.data
 
+    // Scrolls to the section (or subsection) whose title has these words
+    // (GlobalStates.settingsPage "Page:section").
+    function goTo(term) {
+        const t = String(term).toLowerCase().trim();
+        const find = item => {
+            const children = Array.from(item.children);
+            const here = children.find(c => c.title && String(c.title).toLowerCase().includes(t));
+            if (here) return here;
+            for (const c of children) {
+                const found = find(c);
+                if (found) return found;
+            }
+            return null;
+        };
+        const target = find(contentColumn);
+        if (target) root.contentY = Math.max(0, Math.min(target.mapToItem(contentColumn, 0, 0).y, root.contentHeight - root.height));
+    }
+
     clip: true
     contentHeight: contentColumn.implicitHeight + root.bottomContentPadding // Add some padding at the bottom
     implicitWidth: contentColumn.implicitWidth

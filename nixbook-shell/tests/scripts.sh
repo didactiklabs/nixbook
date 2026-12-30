@@ -478,13 +478,25 @@ expect_eq "zen-theme.py: sync is idempotent" 1 "$(grep -c '@import' "$zen_profil
 
 # Running (its lock points at a live pid): prefs.js untouched, a restart
 # needed only when its CSS changed.
-ln -s "127.0.0.1:+$$" "$zen_profile/lock"
+(exec -a zen bash -c 'read -rt 60 <> <(:)') >/dev/null 2>&1 &
+zen_pid=$!
+for _ in $(seq 40); do
+  ! grep -qz '^zen$' "/proc/$zen_pid/cmdline" || break
+  sleep 0.05
+done
+ln -s "127.0.0.1:+$zen_pid" "$zen_profile/lock"
 status=0
 in_home "$colors/zen-theme.py" sync || status=$?
 expect_eq "zen-theme.py: running, CSS unchanged: no restart" 0 "$status"
 status=0
 in_home "$colors/zen-theme.py" sync "$zen_profile/chrome/nixbook-shell.css" || status=$?
 expect_eq "zen-theme.py: running, CSS changed: restart (exit 3)" 3 "$status"
+kill "$zen_pid"
+# A Zen that was killed leaves its lock; the pid may be another program's.
+ln -sfn "127.0.0.1:+$$" "$zen_profile/lock"
+status=0
+in_home "$colors/zen-theme.py" sync "$zen_profile/chrome/nixbook-shell.css" || status=$?
+expect_eq "zen-theme.py: a stale lock on another program: not running" 0 "$status"
 rm "$zen_profile/lock"
 
 in_home "$colors/apply-app-colors.sh" "$full_palette" ""
@@ -1137,6 +1149,31 @@ expect_eq "cliphist image: a big one as a JPEG that fits (92 and 85 too big)" "7
 ci_run 2000 sensitive
 expect_eq "cliphist image: a sensitive one goes to cliphist untouched" "2000 store sensitive" "$(stat -c %s "$ci/stored") $(cat "$ci/args")"
 expect_eq "cliphist image: no temporary file left" "" "$(find "$ci" -maxdepth 1 -name 'cliphist-image.*')"
+
+# Presets: the look only, never where a server is nor a command.
+pr="$tmp/presets"
+mkdir -p "$pr/.config/nixbook-shell/presets"
+echo '{"appearance":{"theme":"mine"},"paperless":{"url":"https://mine"},"apps":{"terminal":"kitty"},"notifications":{"timeout":1}}' \
+  >"$pr/.config/nixbook-shell/config.json"
+HOME=$pr bash "$root/src/scripts/presets.sh" --save shared
+expect_eq "presets: a saved one holds the look only" '{"appearance":{"theme":"mine"}}' \
+  "$(jq -c . "$pr/.config/nixbook-shell/presets/shared.json")"
+
+# Thumbnails: named as ThumbnailImage.qml looks for them (encodeURIComponent).
+th="$tmp/thumbs"
+mkdir -p "$th/bin" "$th/w"
+cat >"$th/bin/magick" <<'EOF'
+#!/usr/bin/env bash
+out=${!#}
+echo x >"${out#png:}"
+EOF
+chmod +x "$th/bin/magick"
+touch "$th/w/été 初.png" "$th/w/don't!.png"
+HOME=$th PATH="$th/bin:$PATH" bash "$root/src/scripts/thumbnails/generate-thumbnails-magick.sh" -s large -d "$th/w" >/dev/null
+for name in "%C3%A9t%C3%A9%20%E5%88%9D.png" "don't!.png"; do
+  hash=$(printf '%s' "file://$(realpath "$th/w")/$name" | md5sum | cut -c1-32)
+  expect_eq "thumbnails: $name" yes "$([ -f "$th/.cache/thumbnails/large/$hash.png" ] && echo yes)"
+done
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures nixbook-shell test(s) failed" >&2

@@ -56,6 +56,10 @@ Singleton {
     signal operationFinished(kind: string, ok: bool)
 
     property bool probeDone: false
+    // Each installed one answered once: before, "not connected" is a guess.
+    property bool tsKnown: false
+    property bool nbKnown: false
+    readonly property bool known: root.probeDone && (!root.tsAvailable || root.tsKnown) && (!root.nbAvailable || root.nbKnown)
     property int openPanels: 0
     property bool fastPoll: false
     readonly property bool busy: op !== ""
@@ -286,6 +290,7 @@ Singleton {
                 root.tsParseStatus(tsStatusCollector.text)
             else
                 root.tsReset()
+            root.tsKnown = true
             root.settle(tsStatusProc)
         }
     }
@@ -491,6 +496,7 @@ Singleton {
                 root.nbParseStatus(nbStatusCollector.text)
             else
                 root.nbReset()
+            root.nbKnown = true
             root.settle(nbStatusProc)
         }
     }

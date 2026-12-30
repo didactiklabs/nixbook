@@ -260,11 +260,6 @@ Singleton {
         GlobalStates.openCalendarApp(date ?? null, "new")
     }
 
-    // Adding an account (Accounts').
-    function connectGoogle() {
-        Accounts.connect()
-    }
-
     // Changes ({ op: create | update | delete, … } or a list); onDone(results)
     // with [{ ok, result | error }], a failure also in lastError.
     function apply(ops, onDone) {

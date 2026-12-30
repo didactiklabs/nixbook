@@ -14,7 +14,6 @@ RowLayout {
     property alias value: textArea.text
     property alias textArea: textArea
     property bool filled: true
-    property bool showBorder: !filled
     property bool rounded: false
     property real fieldWidth: 220
     property real fieldHeight: 40

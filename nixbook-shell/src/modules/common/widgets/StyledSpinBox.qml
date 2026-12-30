@@ -13,6 +13,12 @@ SpinBox {
     property real radius: Appearance.rounding.small
     property real innerButtonRadius: Appearance.rounding.unsharpen
     editable: true
+    // What is typed counts once it is finished: Enter, or leaving the field.
+    // Not at each key: 30 → 60 went through 3, and "keep 3 days" deleted the
+    // rest at once. Qt itself reads contentItem.text then, which leaves the
+    // `value:` binding of the page in place (assigning value here removed it).
+    onActiveFocusChanged: if (!root.activeFocus) labelText.showValue()
+    onVisibleChanged: if (!root.visible) root.focus = false
 
     opacity: root.enabled ? 1 : 0.4
 
@@ -22,6 +28,7 @@ SpinBox {
     }
 
     contentItem: Item {
+        property alias text: labelText.text
         implicitHeight: root.baseHeight
         implicitWidth: Math.max(labelText.implicitWidth, 40)
 
@@ -34,8 +41,10 @@ SpinBox {
             font.variableAxes: Appearance.font.variableAxes.numbers
             font.pixelSize: Appearance.font.pixelSize.small
             validator: root.validator
-            onTextChanged: {
-                root.value = parseFloat(text);
+            onAccepted: root.focus = false
+            // The value again (an entry refused or cut to the range).
+            function showValue() {
+                labelText.text = Qt.binding(() => root.value);
             }
         }
     }

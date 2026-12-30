@@ -38,17 +38,17 @@ RowLayout {
     enum SearchPrefixType { Action, App, Clipboard, Emojis, Symbols, Themes, Layouts, Math, ShellCommand, WebSearch, Find, DefaultSearch }
 
     property var searchPrefixType: {
-        if (root.searchingText.startsWith(Config.options.search.prefix.action)) return SearchBar.SearchPrefixType.Action;
-        if (root.searchingText.startsWith(Config.options.search.prefix.app)) return SearchBar.SearchPrefixType.App;
-        if (root.searchingText.startsWith(Config.options.search.prefix.clipboard)) return SearchBar.SearchPrefixType.Clipboard;
-        if (root.searchingText.startsWith(Config.options.search.prefix.emojis)) return SearchBar.SearchPrefixType.Emojis;
-        if (root.searchingText.startsWith(Config.options.search.prefix.symbols)) return SearchBar.SearchPrefixType.Symbols;
-        if (root.searchingText.startsWith(Config.options.search.prefix.themes)) return SearchBar.SearchPrefixType.Themes;
-        if (root.searchingText.startsWith(Config.options.search.prefix.layouts)) return SearchBar.SearchPrefixType.Layouts;
-        if (root.searchingText.startsWith(Config.options.search.prefix.math)) return SearchBar.SearchPrefixType.Math;
-        if (root.searchingText.startsWith(Config.options.search.prefix.shellCommand)) return SearchBar.SearchPrefixType.ShellCommand;
-        if (root.searchingText.startsWith(Config.options.search.prefix.webSearch)) return SearchBar.SearchPrefixType.WebSearch;
-        if ((Config.options.search.prefix.find ?? "") !== "" && root.searchingText.startsWith(Config.options.search.prefix.find)) return SearchBar.SearchPrefixType.Find;
+        if (LauncherSearch.hasPrefix(Config.options.search.prefix.action, root.searchingText)) return SearchBar.SearchPrefixType.Action;
+        if (LauncherSearch.hasPrefix(Config.options.search.prefix.app, root.searchingText)) return SearchBar.SearchPrefixType.App;
+        if (LauncherSearch.hasPrefix(Config.options.search.prefix.clipboard, root.searchingText)) return SearchBar.SearchPrefixType.Clipboard;
+        if (LauncherSearch.hasPrefix(Config.options.search.prefix.emojis, root.searchingText)) return SearchBar.SearchPrefixType.Emojis;
+        if (LauncherSearch.hasPrefix(Config.options.search.prefix.symbols, root.searchingText)) return SearchBar.SearchPrefixType.Symbols;
+        if (LauncherSearch.hasPrefix(Config.options.search.prefix.themes, root.searchingText)) return SearchBar.SearchPrefixType.Themes;
+        if (LauncherSearch.hasPrefix(Config.options.search.prefix.layouts, root.searchingText)) return SearchBar.SearchPrefixType.Layouts;
+        if (LauncherSearch.hasPrefix(Config.options.search.prefix.math, root.searchingText)) return SearchBar.SearchPrefixType.Math;
+        if (LauncherSearch.hasPrefix(Config.options.search.prefix.shellCommand, root.searchingText)) return SearchBar.SearchPrefixType.ShellCommand;
+        if (LauncherSearch.hasPrefix(Config.options.search.prefix.webSearch, root.searchingText)) return SearchBar.SearchPrefixType.WebSearch;
+        if (LauncherSearch.hasPrefix(Config.options.search.prefix.find, root.searchingText)) return SearchBar.SearchPrefixType.Find;
         return SearchBar.SearchPrefixType.DefaultSearch;
     }
     

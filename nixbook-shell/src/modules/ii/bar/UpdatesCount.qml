@@ -35,8 +35,11 @@ MouseArea {
     // so stopping the check always snaps them back upright (a per-icon
     // RotationAnimation would freeze at its last angle).
     property real spin: 0
-    onBusyChanged: {
-        if (!busy) spin = 0
+    // While it checks (seconds), not while it updates (minutes, an hour): a
+    // moving icon in the bar has the whole screen drawn 60 times a second.
+    readonly property bool spinning: UpdateState.checking
+    onSpinningChanged: {
+        if (!spinning) spin = 0
     }
 
     NumberAnimation on spin {
@@ -44,7 +47,7 @@ MouseArea {
         to: 360
         duration: 1000
         loops: Animation.Infinite
-        running: root.busy
+        running: root.spinning
     }
 
     // When the panel resizes (a check finished: Execute + changelog appear),

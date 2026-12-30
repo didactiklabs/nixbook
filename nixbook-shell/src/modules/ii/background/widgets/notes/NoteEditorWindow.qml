@@ -54,6 +54,10 @@ PanelWindow {
         root.initialText = text
     }
 
+    // Its widget gone (the desktop's widgets are made again on a peek, a
+    // lock, a live wallpaper): what was typed is kept.
+    Component.onDestruction: if (!root.closing) root.save()
+
     function close() {
         if (root.closing) return
         root.save()

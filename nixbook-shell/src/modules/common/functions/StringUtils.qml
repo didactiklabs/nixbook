@@ -41,6 +41,10 @@ Singleton {
             || /url\(\s*["']?\s*(?:https?:)?\/\//i.test(s);
     }
 
+    function fenceLanguage(info) {
+        return (info ?? "").trim().split(/\s+/)[0];
+    }
+
     /**
      * Splits markdown blocks into three different types: text, think, and code.
      * @param { string } markdown
@@ -48,7 +52,8 @@ Singleton {
      */
     function splitMarkdownBlocks(markdown) {
         markdown = markdown ?? ""; // a message being cleared can render once more
-        const regex = /```(\w+)?\n([\s\S]*?)```|<think>([\s\S]*?)<\/think>/g;
+        // (The fence's language is anything: c++, objective-c, "bash title=x".)
+        const regex = /```([^\n`]*)\n([\s\S]*?)```|<think>([\s\S]*?)<\/think>/g;
         /**
          * @type {{type: "text" | "think" | "code"; content: string; lang: string | undefined; completed: boolean | undefined}[]}
          */
@@ -69,7 +74,7 @@ Singleton {
                 if (match[2] && match[2].trim()) {
                     result.push({
                         type: "code",
-                        lang: match[1] || "",
+                        lang: fenceLanguage(match[1]),
                         content: match[2],
                         completed: true
                     });
@@ -116,11 +121,11 @@ Singleton {
                     });
                 }
                 // Try to detect language after ```
-                const codeLangMatch = text.slice(codeStart + 3).match(/^(\w+)?\n/);
+                const codeLangMatch = text.slice(codeStart + 3).match(/^([^\n`]*)\n/);
                 let lang = "";
                 let codeContentStart = codeStart + 3;
                 if (codeLangMatch) {
-                    lang = codeLangMatch[1] || "";
+                    lang = fenceLanguage(codeLangMatch[1]);
                     codeContentStart += codeLangMatch[0].length;
                 } else if (text[codeStart + 3] === '\n') {
                     codeContentStart += 1;
@@ -235,7 +240,12 @@ Singleton {
         const re = /(?:https?:\/\/|www\.)[^\s<>"]+/gi;
         let m;
         while ((m = re.exec(s)) !== null) {
-            const text = m[0].replace(/[.,;:!?')\]]+$/, "");
+            // The sentence's own punctuation after it; a ")" stays when the
+            // link opened it (…/wiki/Nix_(package_manager)).
+            let text = m[0];
+            while (/[.,;:!?')\]]$/.test(text)
+                    && !(text.endsWith(")") && text.split("(").length >= text.split(")").length))
+                text = text.slice(0, -1);
             if (text.length === 0)
                 continue;
             found.push({

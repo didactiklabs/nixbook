@@ -59,7 +59,19 @@ Singleton {
     readonly property int alarmMissedSeconds: 3600
 
     // General
-    Component.onCompleted: {
+    // Once the saved states are read: before, the duration is still 0, and a
+    // countdown set but not started rang at its start.
+    Component.onCompleted: if (Persistent.ready) root.restore()
+    Connections {
+        target: Persistent
+        enabled: !root.restored
+        function onReadyChanged() {
+            if (Persistent.ready) root.restore();
+        }
+    }
+    property bool restored: false
+    function restore() {
+        root.restored = true;
         if (!stopwatchRunning)
             stopwatchReset();
         if (!countdownRunning)

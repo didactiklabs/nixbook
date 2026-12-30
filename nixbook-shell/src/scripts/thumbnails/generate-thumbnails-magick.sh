@@ -29,14 +29,17 @@ md5() {
 }
 
 urlencode() {
-  # Percent-encode a string for use in a URI, but do not encode slashes
+  # Percent-encode a string for use in a URI, but do not encode slashes.
+  # Byte by byte (LC_ALL=C), the literal characters those of JavaScript's
+  # encodeURIComponent: ThumbnailImage.qml looks for the same file name.
+  local LC_ALL=C
   local str="$1"
   local encoded=""
   local c
   for ((i = 0; i < ${#str}; i++)); do
     c="${str:i:1}"
     case "$c" in
-    [a-zA-Z0-9.~_-] | / | '(' | ')' | '*') encoded+="$c" ;;
+    [a-zA-Z0-9.~_-] | / | '(' | ')' | '*' | '!' | "'") encoded+="$c" ;;
     *)
       printf -v hex '%%%02X' "'${c}'"
       encoded+="$hex"
@@ -136,9 +139,16 @@ dir)
   # thousands of decoders on a big folder and could run out of memory.
   max_jobs="$(nproc 2>/dev/null || echo 4)"
   running=0
+  files=()
   for f in "$TARGET"/*; do
-    [ -f "$f" ] || continue
-    generate_thumbnail "$f" &
+    [ -f "$f" ] && files+=("$f")
+  done
+  started=0
+  for f in "${files[@]}"; do
+    # (Wallpapers.qml: the bar, and that file's tile shown at once.)
+    generate_thumbnail "$f" && echo "FILE $f" &
+    started=$((started + 1))
+    echo "PROGRESS $started/${#files[@]}"
     running=$((running + 1))
     if [ "$running" -ge "$max_jobs" ]; then
       wait -n || true

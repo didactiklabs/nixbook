@@ -279,6 +279,7 @@ Scope {
 
                                     DockMedia {
                                         id: dockMedia
+                                        revealed: dockRoot.reveal
                                         visible: Config.options.dock.showMedia
                                         Layout.fillHeight: true
                                         Layout.topMargin: 12

@@ -13,13 +13,18 @@ import ".."
 Singleton {
     id: root
 
+    // A prefix emptied in Settings starts nothing (every query "starts" with "").
+    function hasPrefix(prefix, text = root.query) {
+        return (prefix ?? "") !== "" && text.startsWith(prefix);
+    }
+
     property string query: ""
 
     // Typing the layouts prefix reads the saved layouts again, like the
     // `layouts` key binding (Overview.toggleLayouts) does: the list loaded at
     // startup misses the ones saved since by agents (desktop MCP), and stays
     // empty if that first read failed.
-    readonly property bool layoutsMode: root.query.startsWith(Config.options.search.prefix.layouts)
+    readonly property bool layoutsMode: root.hasPrefix(Config.options.search.prefix.layouts)
     onLayoutsModeChanged: {
         if (root.layoutsMode) {
             WindowLayouts.refresh();
@@ -27,13 +32,6 @@ Singleton {
         }
     }
 
-    function ensurePrefix(prefix) {
-        if ([Config.options.search.prefix.action, Config.options.search.prefix.app, Config.options.search.prefix.clipboard, Config.options.search.prefix.emojis, Config.options.search.prefix.symbols, Config.options.search.prefix.themes, Config.options.search.prefix.layouts, Config.options.search.prefix.math, Config.options.search.prefix.shellCommand, Config.options.search.prefix.webSearch, Config.options.search.prefix.find,].some(i => i !== "" && root.query.startsWith(i))) {
-            root.query = prefix + root.query.slice(1);
-        } else {
-            root.query = prefix + root.query;
-        }
-    }
     
     // The settings pages' titles, as extra search keywords for each page:
     // one grep over every page (it used to be a bash + grep + sed + tr
@@ -68,18 +66,6 @@ Singleton {
     Component.onCompleted: {
         keywordHarvester.startHarvesting();
     }
-
-
-    // https://specifications.freedesktop.org/menu/latest/category-registry.html
-    property list<string> mainRegisteredCategories: ["AudioVideo", "Development", "Education", "Game", "Graphics", "Network", "Office", "Science", "Settings", "System", "Utility"]
-    property list<string> appCategories: AppSearch.list.reduce((acc, entry) => {
-        for (const category of entry.categories) {
-            if (!acc.includes(category) && mainRegisteredCategories.includes(category)) {
-                acc.push(category);
-            }
-        }
-        return acc;
-    }, []).sort()
 
     property var settingsKeywordsCache: ({})
 
@@ -196,9 +182,7 @@ Singleton {
         },
         {
             action: "wipeclipboard",
-            execute: () => {
-                Quickshell.execDetached(["bash", "-c", "rm -f ~/.cache/cliphist/db"]);
-            }
+            execute: () => Cliphist.wipe()
         },
         {
             action: "unsplash",
@@ -281,7 +265,7 @@ Singleton {
     // prefix): it used to be spawned 30 ms after every keystroke, whatever was
     // typed, and its answer re-ran the whole search below.
     function looksLikeMath(query) {
-        return query.startsWith(Config.options.search.prefix.math) || /\d/.test(query);
+        return root.hasPrefix(Config.options.search.prefix.math, query) || /\d/.test(query);
     }
     onQueryChanged: {
         // Find it: its search runs in desktop-mcp (FindAnything), answered later.
@@ -298,7 +282,7 @@ Singleton {
         interval: Config.options.search.nonAppResultDelay
         onTriggered: {
             let expr = root.query;
-            if (expr.startsWith(Config.options.search.prefix.math)) {
+            if (root.hasPrefix(Config.options.search.prefix.math, expr)) {
                 expr = expr.slice(Config.options.search.prefix.math.length);
             }
             mathProc.calculateExpression(expr);
@@ -492,10 +476,12 @@ Singleton {
             if (DesktopControl.refuseIfAgentInput(Translation.tr("a command from the launcher"))) return;
             let cleanedCommand = root.query.replace("file://", "");
             cleanedCommand = StringUtils.cleanPrefix(cleanedCommand, Config.options.search.prefix.shellCommand);
-            if (cleanedCommand.startsWith(Config.options.search.prefix.shellCommand)) {
+            if (root.hasPrefix(Config.options.search.prefix.shellCommand, cleanedCommand)) {
                 cleanedCommand = cleanedCommand.slice(Config.options.search.prefix.shellCommand.length);
             }
-            AppLaunch.spawnShell(root.query.startsWith('sudo') ? `${Config.options.apps.terminal} fish -C '${cleanedCommand}'` : cleanedCommand);
+            // sudo asks for a password: in a terminal, left open on its output.
+            if (/^\s*sudo\s/.test(cleanedCommand)) AppLaunch.spawnInTerminal(["sh", "-c", `${cleanedCommand}\nexec "\${SHELL:-sh}"`]);
+            else AppLaunch.spawnShell(cleanedCommand);
         }
     }
     LauncherSearchResult {
@@ -506,19 +492,14 @@ Singleton {
         iconName: "travel_explore"
         iconType: LauncherSearchResult.IconType.Material
         execute: () => {
-            let query = StringUtils.cleanPrefix(root.query, Config.options.search.prefix.webSearch);
-            let url = Config.options.search.engineBaseUrl + query;
-            for (let site of Config.options.search.excludedSites) {
-                url += ` -site:${site}`;
-            }
-            AppLaunch.openUrl(url);
+            AppLaunch.searchWeb(StringUtils.cleanPrefix(root.query, Config.options.search.prefix.webSearch));
         }
     }
 
     // Find it (services/FindAnything.qml): "~the PDF from Monday" searches
     // recent files, Zen's history and bookmarks, the clipboard history,
     // notifications and conversations with DAI.
-    readonly property bool findPrefixed: (Config.options.search.prefix.find ?? "") !== "" && root.query.startsWith(Config.options.search.prefix.find)
+    readonly property bool findPrefixed: root.hasPrefix(Config.options.search.prefix.find)
     readonly property string findQuery: root.findPrefixed ? StringUtils.cleanPrefix(root.query, Config.options.search.prefix.find).trim() : ""
     LauncherSearchResult {
         id: findStatusObject
@@ -607,7 +588,7 @@ Singleton {
         ///////////// Special cases ///////////////
         if (root.findPrefixed) {
             return root.findResults();
-        } else if (root.query.startsWith(Config.options.search.prefix.clipboard)) {
+        } else if (root.hasPrefix(Config.options.search.prefix.clipboard)) {
             // Clipboard
             const searchString = StringUtils.cleanPrefix(root.query, Config.options.search.prefix.clipboard);
             const clipEntries = Cliphist.fuzzyQuery(searchString).slice(0, root.maxListResults);
@@ -658,7 +639,7 @@ Singleton {
                 obj.blurImage = shouldBlurImage;
                 return obj;
             });
-        } else if (root.query.startsWith(Config.options.search.prefix.emojis)) {
+        } else if (root.hasPrefix(Config.options.search.prefix.emojis)) {
             // Emojis
             const searchString = StringUtils.cleanPrefix(root.query, Config.options.search.prefix.emojis);
             return Emojis.fuzzyQuery(searchString).slice(0, root.maxListResults).map(entry => {
@@ -675,7 +656,7 @@ Singleton {
                     }
                 });
             });
-        } else if (root.query.startsWith(Config.options.search.prefix.symbols)) {
+        } else if (root.hasPrefix(Config.options.search.prefix.symbols)) {
             // Material Symbols
             const searchString = StringUtils.cleanPrefix(root.query, Config.options.search.prefix.symbols);
             return MaterialSymbolsSearch.fuzzyQuery(searchString).slice(0, root.maxListResults).map(entry => {
@@ -695,7 +676,7 @@ Singleton {
                     }
                 });
             });
-        } else if (root.query.startsWith(Config.options.search.prefix.layouts)) {
+        } else if (root.hasPrefix(Config.options.search.prefix.layouts)) {
             // Saved window layouts (WindowLayouts.qml): restore one, or save
             // the windows under the typed name.
             const typed = StringUtils.cleanPrefix(root.query, Config.options.search.prefix.layouts).trim();
@@ -804,7 +785,7 @@ Singleton {
                 }
             }
             return results;
-        } else if (root.query.startsWith(Config.options.search.prefix.themes)) {
+        } else if (root.hasPrefix(Config.options.search.prefix.themes)) {
             // Themes and their variants (Themes.qml): the ones Nix doesn't pin away
             const terms = StringUtils.cleanPrefix(root.query, Config.options.search.prefix.themes).toLowerCase().split(/\s+/).filter(Boolean);
             const themePinned = NixManaged.isPinned("appearance.theme");
@@ -882,9 +863,9 @@ Singleton {
         //////// Prioritized by prefix /////////
         let result = [];
         const startsWithNumber = /^\d/.test(root.query);
-        const startsWithMathPrefix = root.query.startsWith(Config.options.search.prefix.math);
-        const startsWithShellCommandPrefix = root.query.startsWith(Config.options.search.prefix.shellCommand);
-        const startsWithWebSearchPrefix = root.query.startsWith(Config.options.search.prefix.webSearch);
+        const startsWithMathPrefix = root.hasPrefix(Config.options.search.prefix.math);
+        const startsWithShellCommandPrefix = root.hasPrefix(Config.options.search.prefix.shellCommand);
+        const startsWithWebSearchPrefix = root.hasPrefix(Config.options.search.prefix.webSearch);
         if (startsWithNumber || startsWithMathPrefix) {
             result.push(mathResultObject);
         } else if (startsWithShellCommandPrefix) {

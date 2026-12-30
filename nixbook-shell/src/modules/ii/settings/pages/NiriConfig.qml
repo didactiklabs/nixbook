@@ -15,30 +15,6 @@ ContentPage {
     // "ok" | "misplaced" | "missing"
     property string includeStatus: "ok"
 
-    function goTo(term) {
-        const t = term.toLowerCase().trim()
-
-        function findTarget(rootItem) {
-            for (let i = 0; i < rootItem.children.length; i++) {
-                let child = rootItem.children[i]
-                if (child.title && child.title.toLowerCase().includes(t)) {
-                    return child
-                }
-            }
-            for (let i = 0; i < rootItem.children.length; i++) {
-                let found = findTarget(rootItem.children[i])
-                if (found) return found
-            }
-            return null
-        }
-
-        let target = findTarget(mainLayout)
-        if (target) {
-            let pos = target.mapToItem(mainLayout, 0, 0)
-            page.contentY = Math.max(0, pos.y - 0)
-        }
-    }
-
     Component.onCompleted: includeCheckProc.running = true
 
     Process {
@@ -208,9 +184,9 @@ rm -f "$tmp"`]
                         value: Math.round((monitorConfig.monitors[monitorCanvas.selectedIndex]?.scale ?? 1.0) * 100)
                         from: 50; to: 300; stepSize: 25
                         onValueChanged: {
-                            const newVal = value / 100.0
-                            if (newVal === (monitorConfig.monitors[monitorCanvas.selectedIndex]?.scale ?? 1.0)) return
-                            monitorConfig.updateMonitor(monitorCanvas.selectedIndex, { scale: newVal })
+                            // (Rounded: showing a scale of 1.333 isn't choosing 1.33.)
+                            if (value === Math.round((monitorConfig.monitors[monitorCanvas.selectedIndex]?.scale ?? 1.0) * 100)) return
+                            monitorConfig.updateMonitor(monitorCanvas.selectedIndex, { scale: value / 100 })
                             monitorConfig.applyAndSave(monitorCanvas.selectedIndex)
                         }
                     }
@@ -219,7 +195,7 @@ rm -f "$tmp"`]
                         icon: "swap_horiz"
                         text: Translation.tr("Position X")
                         value: monitorConfig.monitors[monitorCanvas.selectedIndex]?.x ?? 0
-                        from: 0; to: 7680; stepSize: 1
+                        from: -30000; to: 30000; stepSize: 1
                         onValueChanged: {
                             if (value === (monitorConfig.monitors[monitorCanvas.selectedIndex]?.x ?? 0)) return
                             monitorConfig.updateMonitor(monitorCanvas.selectedIndex, { x: value })
@@ -231,7 +207,7 @@ rm -f "$tmp"`]
                         icon: "swap_vert"
                         text: Translation.tr("Position Y")
                         value: monitorConfig.monitors[monitorCanvas.selectedIndex]?.y ?? 0
-                        from: 0; to: 4320; stepSize: 1
+                        from: -30000; to: 30000; stepSize: 1
                         onValueChanged: {
                             if (value === (monitorConfig.monitors[monitorCanvas.selectedIndex]?.y ?? 0)) return
                             monitorConfig.updateMonitor(monitorCanvas.selectedIndex, { y: value })

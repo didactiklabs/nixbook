@@ -364,7 +364,7 @@ Singleton {
         if (!task) return
         if (root.synced) {
             if (!task.id) return
-            root._remoteList.splice(root._remoteList.indexOf(task), 1)
+            root._remoteList = root._remoteList.filter(t => t.id !== task.id)
             root._publish()
             root._apply({ op: "delete", id: task.id })
             return

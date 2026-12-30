@@ -252,7 +252,11 @@ Rectangle {
                     Layout.fillHeight: true
                     clip: true
                     spacing: 2
-                    model: root.shown
+                    // By id: a sync or a star keeps the place in the list.
+                    model: ScriptModel {
+                        values: root.shown
+                        objectProp: "id"
+                    }
 
                     delegate: ColumnLayout {
                         id: contactItem

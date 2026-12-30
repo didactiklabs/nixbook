@@ -17,7 +17,6 @@ ContentPage {
         if (Config.options.profile.descriptionText === "::uptime::") return "uptime"
         return "distro"
     }
-    property string hostnameInput: SystemInfo.hostname
 
     property list<var> onlinePresets: []
     property string onlinePresetsError: ""
@@ -100,15 +99,6 @@ ContentPage {
         folder: Config.options.profile.avatarPath !== "" ? Qt.resolvedUrl(Config.options.profile.avatarPath) : ""
         showDirs: false
         nameFilters: ["*.png", "*.svg", "*.jpg", "*.jpeg", "*.webp"]
-    }
-
-    Process {
-        id: hostnameSetProc
-        onExited: (exitCode, exitStatus) => {
-            if (exitCode === 0) {
-                SystemInfo.refreshHostname()
-            }
-        }
     }
 
     Process {
@@ -267,20 +257,6 @@ ContentPage {
             } else {
                 page.onlinePresetsError = Translation.tr("Failed to finalize preset")
             }
-        }
-    }
-
-    function applyHostname() {
-        const newName = page.hostnameInput.trim()
-        if (newName.length === 0 || newName === SystemInfo.hostname) return
-        hostnameSetProc.command = ["hostnamectl", "set-hostname", newName]
-        hostnameSetProc.running = true
-    }
-
-    Connections {
-        target: SystemInfo
-        function onHostnameChanged() {
-            hostnameField.value = Qt.binding(() => SystemInfo.hostname)
         }
     }
 
@@ -539,20 +515,13 @@ ContentPage {
                         onValueChanged: displayNameDebounceTimer.restart()
                     }
 
+                    // NixOS sets it (networking.hostName): shown, not changed here.
                     ConfigTextArea {
-                        id: hostnameField
                         Layout.fillWidth: true
+                        enabled: false
                         buttonIcon: "dns"
-                        placeholderText: SystemInfo.hostname
                         text: Translation.tr("Hostname")
-                        description: Translation.tr("Requires authentication to change")
-                        value: page.hostnameInput
-                        onValueChanged: page.hostnameInput = value
-
-                        confirmButtonVisible: page.hostnameInput.trim() !== "" && page.hostnameInput.trim() !== SystemInfo.hostname
-                        onConfirmClicked: {
-                            page.applyHostname();
-                        }
+                        value: SystemInfo.hostname
                     }
 
                     ConfigSelectionArray {

@@ -43,6 +43,9 @@ Item {
     readonly property bool idlePhone: player !== null && !isPlaying
         && MprisController.playerSource(player) === "phone" && MprisController.selectedPlayer !== player
     readonly property bool shown: hasTrack && !idlePhone
+    // The dock is out (hidden, it only slid off: each change would still be
+    // a frame of its window).
+    property bool revealed: true
 
     property string artDownloadLocation: Directories.coverArt
     property string artFileName:         Qt.md5(artUrl)
@@ -190,15 +193,19 @@ Item {
             }
             Connections {
                 target: root.player
-                function onPositionChanged() { progress.position = root.player.position; }
-                function onPostTrackChanged() { progress.read(true); }
-                function onPlaybackStateChanged() { progress.read(true); }
+                function onPositionChanged() { if (root.revealed) progress.position = root.player.position; }
+                function onPostTrackChanged() { if (root.revealed) progress.read(true); }
+                function onPlaybackStateChanged() { if (root.revealed) progress.read(true); }
+            }
+            Connections {
+                target: root
+                function onRevealedChanged() { if (root.revealed) progress.read(true); }
             }
             Timer {
                 interval: Math.max(1000, Math.min(30000, progress.length * 1000 / Math.max(1, progress.width * 2)))
                 repeat: true
                 triggeredOnStart: true
-                running: progress.visible && root.isPlaying && ObjectUtils.shown(progress)
+                running: progress.visible && root.revealed && root.isPlaying && ObjectUtils.shown(progress)
                 onTriggered: progress.read(false)
             }
             Rectangle {
@@ -326,6 +333,7 @@ Item {
 
                 StyledText {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: root.trackArtist
                     font.pixelSize: Appearance.font.pixelSize.small - 2
                     color: root.blendedColors.colSubtext
@@ -334,6 +342,7 @@ Item {
 
                 StyledText {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: StringUtils.cleanMusicTitle(root.trackTitle) || "Untitled"
                     font.pixelSize: Appearance.font.pixelSize.normal - 4
                     color: root.blendedColors.colOnLayer0

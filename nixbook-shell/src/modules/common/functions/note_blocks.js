@@ -124,7 +124,7 @@ function enter(text, cursor) {
 // The lines from `start` to `end` given a marker ("- ", "- [ ] ", "## "), or
 // rid of it when all have it: {from, to, text}, the part to replace.
 function marked(text, start, end, marker) {
-    var from = text.lastIndexOf("\n", start - 1) + 1;
+    var from = start > 0 ? text.lastIndexOf("\n", start - 1) + 1 : 0;
     var to = text.indexOf("\n", Math.max(end - (end > start ? 1 : 0), from));
     if (to < 0) to = text.length;
     var lines = text.slice(from, to).split("\n");

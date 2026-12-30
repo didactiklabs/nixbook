@@ -758,6 +758,9 @@ MouseArea {
             } else if (!GlobalStates.wallpaperSelectorOpen) {
                 sortMenuPopup.visible = false;
                 Wallpapers.stopPreview();
+                // Closed without a choice: the next opening is for the
+                // desktop again (a choice under way has its own copy).
+                GlobalStates.wallpaperSelectorTarget = "wallpaper";
             }
         }
     }

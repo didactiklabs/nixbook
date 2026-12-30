@@ -17,18 +17,16 @@ SWITCHWALL="$SCRIPT_DIR/colors/switchwall.sh"
 
 mkdir -p "$LOCAL_PRESETS_DIR" "$ONLINE_PRESETS_DIR" "$IMPORTED_PRESETS_DIR"
 
-# Blacklist: General (time/battery/audio/sounds/language/workSafety) + Services (ai/networking/search/screenRecord/screenSnip/updates/bar.weather)
-# Keep: appearance/background/bar(non-weather)/dock/lock/overview/panelFamily etc.
-# Note: profile/wallpaperSelector are NOT blacklisted here (would make preset look empty) - only General+Services per Settings tabs
-# .apps is: its values are commands the shell runs (terminal, network, volume
-# mixer… through AppLaunch.spawnShell), so an online or imported preset could
-# otherwise plant one. (.ai's claudeCode.command and .search's shellCommand
-# prefix go with their sections.)
-BLACKLIST_FILTER='del(._presetMeta)
-  | del(.time, .battery, .audio, .sounds, .language, .workSafety)
-  | del(.ai, .networking, .search, .screenRecord, .screenSnip, .updates)
-  | del(.apps)
-  | del(.bar.weather)'
+# What a preset is: the look and the layout of the shell, listed here so a
+# setting added later stays out until it is. Never a command it runs (.apps,
+# .ai's, .search's), nor where a server is (.paperless.url…: the helpers send
+# the key kept for it there), nor what is private (names in the notification
+# rules, addresses): an online or imported preset could plant one, a shared
+# one would give them away.
+PRESET_FILTER='with_entries(select(.key | IN("appearance", "background", "bar", "crosshair", "custom",
+    "dock", "interactions", "light", "lock", "osd", "osk", "overlay", "panelFamily", "profile",
+    "regionSelector", "resources", "sidebar", "tray", "wallpaperSelector", "windows")))
+  | del(.bar.weather, .lock.security)'
 
 # A preset name is a file name: no path (it ends up in `rm -rf …/<name>`).
 valid_name() {
@@ -97,7 +95,7 @@ if [ "$action" = "--import-zip" ]; then
   jq --arg dir "$asset_cache" --argjson files "$asset_files" '
       $files as $files | walk(if type == "string" then ((split("/") | last) as $base | if ($files | index($base)) then ($dir + "/" + $base) else . end) else . end)
       | del(._presetMeta) | ._presetMeta.source = "imported"
-    ' "$json_file" | jq "$BLACKLIST_FILTER" >"$IMPORTED_PRESETS_DIR/${base}.json"
+    ' "$json_file" | jq "$PRESET_FILTER" >"$IMPORTED_PRESETS_DIR/${base}.json"
   echo "Imported $base to $IMPORTED_PRESETS_DIR/${base}.json with assets in $asset_cache"
   trap - EXIT
   rm -rf "$tmpdir"
@@ -123,7 +121,7 @@ fi
 
 case "$action" in
 --save)
-  jq "$BLACKLIST_FILTER" "$CONFIG_FILE" >"$PRESETS_DIR/${name}.json"
+  jq "$PRESET_FILTER" "$CONFIG_FILE" >"$PRESETS_DIR/${name}.json"
   if [ -n "$description" ]; then
     jq --arg desc "$description" '._presetMeta = {"description": $desc}' \
       "$PRESETS_DIR/${name}.json" >"$PRESETS_DIR/${name}.json.tmp" &&
@@ -144,9 +142,9 @@ case "$action" in
     echo "Error: preset not found: $name" >&2
     exit 1
   fi
-  # Filter preset input before merge so blacklisted keys never overwrite local config
+  # Filter preset input before merge so other keys never overwrite local config
   tmp=$(mktemp)
-  jq "$BLACKLIST_FILTER" "$preset_file" >"$tmp"
+  jq "$PRESET_FILTER" "$preset_file" >"$tmp"
   jq -s '.[0] * .[1] | del(._presetMeta)' "$CONFIG_FILE" "$tmp" >"${CONFIG_FILE}.tmp" && mv "${CONFIG_FILE}.tmp" "$CONFIG_FILE"
   rm -f "$tmp"
   "$SWITCHWALL" --noswitch
@@ -161,7 +159,7 @@ case "$action" in
   trap 'rm -rf "$tmpdir"' EXIT
   # Use filtered preset for export
   filtered="$tmpdir/${name}.json"
-  jq "$BLACKLIST_FILTER" "$preset_file" >"$filtered"
+  jq "$PRESET_FILTER" "$preset_file" >"$filtered"
   # Build meta.json + collect all image assets like online presets (ahri/meta.json)
   collect_asset() {
     local src="$1"
@@ -201,6 +199,7 @@ case "$action" in
   # preview: try to generate or copy existing preview if exists in assets
   # Just include filtered json + meta + wallpaper basename
   zip_name="${name}.zip"
+  rm -f "$LOCAL_PRESETS_DIR/$zip_name" # zip adds to one that is there
   if command -v zip >/dev/null 2>&1; then
     (cd "$tmpdir" && zip -r "$LOCAL_PRESETS_DIR/$zip_name" . >/dev/null)
   else

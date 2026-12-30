@@ -28,7 +28,6 @@ Singleton {
     readonly property bool signedIn: root.state?.signedIn ?? false
     readonly property string account: root.state?.account ?? ""
     readonly property bool lastfmOn: root.state?.lastfm?.on ?? false
-    readonly property string lastfmUser: root.state?.lastfm?.user ?? ""
     // The player on the bus (only while something is loaded).
     readonly property MprisPlayer player: Mpris.players.values.find(p => String(p?.dbusName ?? "").includes("nixbook_ytmusic")) ?? null
 

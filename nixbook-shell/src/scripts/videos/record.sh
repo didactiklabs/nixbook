@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 CONFIG_FILE="$HOME/.config/nixbook-shell/config.json"
 JSON_PATH=".screenRecord.savePath"
-CUSTOM_PATH=$(jq -r "$JSON_PATH" "$CONFIG_FILE" 2>/dev/null)
+CUSTOM_PATH=$(jq -r "$JSON_PATH // empty" "$CONFIG_FILE" 2>/dev/null)
+# "~/Videos/rec", as typed in Settings (the screenshot path takes it too).
+CUSTOM_PATH=${CUSTOM_PATH/#\~/$HOME}
+CUSTOM_PATH=${CUSTOM_PATH//\$HOME/$HOME}
 RECORDING_DIR=""
 if [[ -n $CUSTOM_PATH ]]; then
   RECORDING_DIR="$CUSTOM_PATH"
@@ -12,7 +15,9 @@ fi
 set_recording_state() {
   local state=$1
   local STATE_FILE="$HOME/.local/state/quickshell/states.json"
-  local tmp=$(mktemp)
+  # Beside it, so the move is a rename (the shell watches the file).
+  local tmp
+  tmp=$(mktemp "$STATE_FILE.XXXXXX") || return
   jq ".record.enable = $state" "$STATE_FILE" >"$tmp" && mv "$tmp" "$STATE_FILE"
 }
 
@@ -107,6 +112,6 @@ else
   set_recording_state false
   # The video in the clipboard as a file (pasted into a file manager or a chat).
   if [[ -s $file ]]; then
-    wl-copy --type text/uri-list "file://$PWD/${file#./}"
+    wl-copy --type text/uri-list "file://$(jq -rn --arg p "$PWD/${file#./}" '$p | split("/") | map(@uri) | join("/")')"
   fi
 fi

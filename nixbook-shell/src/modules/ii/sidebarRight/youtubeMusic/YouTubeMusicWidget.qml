@@ -55,6 +55,11 @@ Item {
         root.detailLoading = true;
         root.detail = { id: pl.id, title: root.playlistTitle(pl), tracks: [] };
         YouTubeMusic.playlist(pl.id, (ok, answer) => {
+            // Left, or another opened, before it came.
+            if (root.detail?.id !== pl.id) {
+                if (root.detail === null) root.detailLoading = false;
+                return;
+            }
             root.detailLoading = false;
             if (!ok) {
                 root.detail = null;
@@ -63,6 +68,14 @@ Item {
             }
             answer.title = root.playlistTitle(answer);
             root.detail = answer;
+        });
+    }
+    readonly property var detailRows: {
+        const seen = {};
+        return (root.detail?.tracks ?? []).map(t => {
+            const id = root.trackKey(t);
+            seen[id] = (seen[id] ?? 0) + 1; // the same song twice
+            return { key: `${id}#${seen[id]}`, track: t };
         });
     }
     // The open playlist read again (what is on this computer now), in place.
@@ -220,15 +233,17 @@ Item {
         return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     }
 
-    onVisibleChanged: {
-        YouTubeMusic.offlineWatched = root.visible;
-        if (!root.visible) return;
+    // On screen: the panel stays mapped while closed, its tabs "visible".
+    readonly property bool onScreen: ObjectUtils.shown(root)
+    onOnScreenChanged: {
+        YouTubeMusic.offlineWatched = root.onScreen;
+        if (!root.onScreen) return;
         YouTubeMusic.refresh();
         YouTubeMusic.refreshPlaylists(false);
         YouTubeMusic.refreshOffline();
     }
     Component.onCompleted: {
-        YouTubeMusic.offlineWatched = root.visible;
+        YouTubeMusic.offlineWatched = root.onScreen;
         YouTubeMusic.refreshPlaylists(false);
         YouTubeMusic.refreshOffline();
     }
@@ -1119,15 +1134,19 @@ Item {
             visible: root.detail !== null
             clip: true
             spacing: 2
-            model: root.detail?.tracks ?? []
+            // Keyed: a song removed or downloaded keeps the place in the list.
+            model: ScriptModel {
+                values: root.detailRows
+                objectProp: "key"
+            }
             delegate: TrackRow {
                 required property var modelData
                 required property int index
                 width: ListView.view.width
-                track: modelData
+                track: modelData.track
                 songs: root.detail?.tracks ?? []
                 place: index
-                reachable: !root.detail?.offline || (modelData.cached ?? false)
+                reachable: !root.detail?.offline || (modelData.track.cached ?? false)
                 removable: root.detailOwn
                 onActivated: root.play(root.detail.tracks, index, false, root.detail.id, modelData.title)
                 onRemoveAsked: root.removeTrack(modelData)

@@ -308,6 +308,7 @@ AbstractBackgroundWidget {
                                     StyledText {
                                         Layout.fillWidth: true
                                         color: taskCard.fg
+                                        textFormat: Text.PlainText
                                         text: taskCard.modelData.content
                                         font.pixelSize: Appearance.font.pixelSize.normal * root.textScale
                                         wrapMode: Text.Wrap

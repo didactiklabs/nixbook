@@ -68,7 +68,8 @@ Item {
             Connections {
                 target: DesktopEntries
                 function onApplicationsChanged() {
-                    slotItem.deskEntry = DesktopEntries.heuristicLookup(slotItem.appId)
+                    // A binding still: the place's app changes when they are moved.
+                    slotItem.deskEntry = Qt.binding(() => DesktopEntries.heuristicLookup(slotItem.appId))
                 }
             }
 

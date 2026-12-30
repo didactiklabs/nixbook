@@ -21,98 +21,17 @@ ColumnLayout {
     property bool done: true
     property bool forceDisableChunkSplitting: false
 
-    property list<string> renderedLatexHashes: []
-    property string renderedSegmentContent: ""
     property string shownText: ""
     property bool fadeChunkSplitting: !forceDisableChunkSplitting && !editing && !/\n\|/.test(shownText) && Config.options.sidebar.ai.textFadeIn
 
     Layout.fillWidth: true
 
-    Timer {
-        id: renderTimer
-        interval: 1000
-        repeat: false
-        onTriggered: {
-            renderLatex()
-            for (const hash of renderedLatexHashes) {
-                handleRenderedLatex(hash, true);
-            }
-        }
-    }
-
-    function renderLatex() {
-        // Regex for $...$, $$...$$, \[...\]
-        // Note: This is a simple approach and may need refinement for edge cases
-        let regex = /(\$\$([\s\S]+?)\$\$)|(\$([^\$]+?)\$)|(\\\[((?:.|\n)+?)\\\])|(\\\(([\s\S]+?)\\\))/g;
-        let match;
-        while ((match = regex.exec(segmentContent)) !== null) {
-            let expression = match[1] || match[2] || match[3] || match[4] || match[5] || match[6] || match[7] || match[8];
-            if (expression) {
-                Qt.callLater(() => {
-                    const [renderHash, isNew] = LatexRenderer.requestRender(expression.trim());
-                    if (!renderedLatexHashes.includes(renderHash)) {
-                        renderedLatexHashes.push(renderHash);
-                    }
-                    // Rendered before: its renderFinished came before the
-                    // hash was listed here.
-                    if (!isNew) handleRenderedLatex(renderHash);
-                });
-            }
-        }
-    }
-
-    function handleRenderedLatex(hash, force = false) {
-        if (renderedLatexHashes.includes(hash) || force) {
-            const imagePath = LatexRenderer.renderedImagePaths[hash];
-            const expression = LatexRenderer.processedExpressions[hash];
-            if (!imagePath || !expression) return;
-            const markdownImage = `![latex](${imagePath})`;
-            renderedSegmentContent = renderedSegmentContent.replace(expression, markdownImage);
-        }
-    }
-
-    onDoneChanged: {
-        renderTimer.restart();
-    }
-    onEditingChanged: {
-        if (!editing) {
-            renderLatex()
-        } else {
-            // console.log("Editing mode enabled", segmentContent)
-            root.shownText = segmentContent
-        }
-    }
-
-    onSegmentContentChanged: {
-        // console.log("Segment content changed: " + segmentContent);
-        renderedSegmentContent = segmentContent;
-        if (!root.editing && segmentContent) {
-            root.renderLatex();
-        }
-    }
-
-    onRenderedSegmentContentChanged: {
-        // console.log("Rendered segment content changed: " + renderedSegmentContent);
-        if (renderedSegmentContent) {
-            root.shownText = renderedSegmentContent;
-        }
-    }
-
-    // When something finishes rendering
-    // 1. Check if the hash is in the list
-    // 2. If it is, replace the expression with the image path
-    Connections {
-        target: LatexRenderer
-        function onRenderFinished(hash, imagePath) {
-            const expression = LatexRenderer.processedExpressions[hash];
-            // console.log("Render finished: " + hash + " " + expression);
-            handleRenderedLatex(hash);
-        }
-    }
+    onEditingChanged: if (root.editing) root.shownText = root.segmentContent
+    onSegmentContentChanged: if (root.segmentContent) root.shownText = root.segmentContent
 
     // The answer's images that are on the web shown as links: rendering one
     // would fetch it, and a prompt injection could put what it read in its
-    // URL. (The LaTeX renders are local files.)
+    // URL.
     function withoutRemoteImages(markdown) {
         return markdown
             .replace(/!\[([^\]]*)\]\((\s*<?(?:https?|ftp):[^)]*)\)/gi, (m, alt, target) => `[${alt || target.trim()}](${target})`)

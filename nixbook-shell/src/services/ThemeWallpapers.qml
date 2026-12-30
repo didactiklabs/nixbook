@@ -120,15 +120,6 @@ Singleton {
         return bundled !== "" ? { path: bundled, bundled: true } : null;
     }
 
-    // Settings buttons, for the current variant: the desktop "use the current
-    // one" / reset to its default (path ""); the lock and login screens
-    // unset (they follow the desktop / the lock screen again).
-    function setForCurrent(path) {
-        root.remember("main", root.key, path ?? "");
-        // Unset: the variant's own default right away (none: stays).
-        if (!path)
-            root.applyFor(root.key);
-    }
     // Settings table: `slot` ("main", "lock", "login") of `key` set to `path`
     // ("" unsets it); applied right away when `key` is the current variant.
     function setFor(slot, key, path) {
@@ -157,16 +148,6 @@ Singleton {
         return out;
     }
 
-    function unsetLock() {
-        root.remember("lock", root.key, "");
-        if (!root.settingPinned("lock"))
-            root.setSetting("lock", "");
-    }
-    function unsetLogin() {
-        root.remember("login", root.key, "");
-        if (!root.settingPinned("login"))
-            root.setSetting("login", "");
-    }
     function setSetting(slot, value) {
         root._switching = true;
         Config.options.background[root.slots[slot].setting] = value;

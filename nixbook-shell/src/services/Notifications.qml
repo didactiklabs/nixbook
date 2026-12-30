@@ -93,9 +93,6 @@ Singleton {
             "urgency": notif.urgency,
         }
     }
-    function notifToString(notif) {
-        return JSON.stringify(notifToJSON(notif), null, 2);
-    }
 
     component NotifTimer: Timer {
         id: notifTimer
@@ -423,7 +420,6 @@ Singleton {
         }
         if (quiet === "")
             root.playNotificationSound(notification);
-        // console.log(notifToString(newNotifObject));
         root.save();
     }
 
@@ -814,10 +810,6 @@ Singleton {
         id: saveTimer
         interval: 500
         onTriggered: notifFileView.setText(root.stringifyList(root.list))
-    }
-
-    function triggerListChange() {
-        root.list = root.list.slice(0)
     }
 
     function refresh() {

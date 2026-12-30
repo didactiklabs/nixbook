@@ -18,10 +18,13 @@ import Quickshell.Io
  *
  * niri spawns the app instead (`niri msg action spawn`): it gets its own
  * app-niri-*.scope, the session environment, and an activation token, exactly
- * like apps started from a niri keybind.
+ * like apps started from a niri keybind. Under sway (anya) `swaymsg exec`
+ * does the same.
  */
 Singleton {
     id: root
+
+    readonly property bool underNiri: (Quickshell.env("NIRI_SOCKET") ?? "").length > 0
 
     function quote(arg) {
         return `'${StringUtils.shellSingleQuoteEscape(String(arg))}'`;
@@ -35,14 +38,16 @@ Singleton {
             root.spawnShell(`cd ${root.quote(workingDirectory)} && exec ${argv.map(a => root.quote(a)).join(" ")}`);
             return;
         }
-        Quickshell.execDetached(["niri", "msg", "action", "spawn", "--", ...argv]);
+        if (root.underNiri) Quickshell.execDetached(["niri", "msg", "action", "spawn", "--", ...argv]);
+        else root.spawnShell(`exec ${argv.map(a => root.quote(a)).join(" ")}`);
     }
 
     // Run a shell command line (Config.options.apps.* style strings).
     function spawnShell(command) {
         if (!command || command.length === 0)
             return;
-        Quickshell.execDetached(["niri", "msg", "action", "spawn-sh", "--", command]);
+        if (root.underNiri) Quickshell.execDetached(["niri", "msg", "action", "spawn-sh", "--", command]);
+        else Quickshell.execDetached(["sh", "-c", 'swaymsg -- exec "$1" >/dev/null 2>&1 || exec setsid -f sh -c "$1"', "_", command]);
     }
 
     function spawnInTerminal(argv, workingDirectory = "") {
@@ -77,6 +82,12 @@ Singleton {
             browserFocus.tries = 0;
             browserFocus.restart();
         }
+    }
+
+    // A search with the engine of Settings > Services, its excluded sites left out.
+    function searchWeb(query) {
+        const terms = [String(query ?? "").trim(), ...(Config.options.search.excludedSites ?? []).map(s => `-site:${s}`)];
+        root.openUrl(Config.options.search.engineBaseUrl + encodeURIComponent(terms.join(" ")));
     }
 
     function openInMusicApp(u) {

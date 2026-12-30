@@ -66,7 +66,7 @@ Item {
             spacing: 5
             CalendarHeaderButton {
                 clip: true
-                buttonText: `${monthShift != 0 ? "• " : ""}${viewingDate.toLocaleDateString(Qt.locale(), "MMMM yyyy")}`
+                buttonText: `${monthShift != 0 ? "• " : ""}${viewingDate.toLocaleDateString(Translation.locale, "MMMM yyyy")}`
                 tooltipText: (monthShift === 0) ? "" : Translation.tr("Jump to current month")
                 downAction: () => {
                     monthShift = 0;
@@ -203,7 +203,7 @@ Item {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     Layout.leftMargin: 6
-                    text: root.agendaDate.toLocaleDateString(Qt.locale(), "dddd d MMMM")
+                    text: root.agendaDate.toLocaleDateString(Translation.locale, "dddd d MMMM")
                     font.weight: Font.DemiBold
                     color: Appearance.colors.colOnLayer1
                 }

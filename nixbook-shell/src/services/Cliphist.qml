@@ -10,7 +10,6 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    // property string cliphistBinary: FileUtils.trimFileProtocol(`${Directories.home}/.cargo/bin/stash`)
     property string cliphistBinary: "cliphist"
     property real pasteDelay: 0.05
     property string pressPasteCommand: "ydotool key -d 1 29:1 47:1 47:0 29:0"
@@ -70,21 +69,7 @@ Singleton {
     // Entries go to the commands as arguments: as printf's format string a
     // `%` or `\` in the copied text broke the decode.
     function copy(entry) {
-        if (root.cliphistBinary.includes("cliphist")) // Classic cliphist
-            Quickshell.execDetached(["bash", "-c", `printf '%s' "$1" | ${root.cliphistBinary} decode | wl-copy`, "_", entry]);
-        else { // Stash
-            const entryNumber = entry.split("\t")[0];
-            Quickshell.execDetached(["bash", "-c", `${root.cliphistBinary} decode "$1" | wl-copy`, "_", entryNumber]);
-        }
-    }
-
-    function paste(entry) {
-        if (root.cliphistBinary.includes("cliphist")) // Classic cliphist
-            Quickshell.execDetached(["bash", "-c", `printf '%s' "$1" | ${root.cliphistBinary} decode | wl-copy && wl-paste`, "_", entry]);
-        else { // Stash
-            const entryNumber = entry.split("\t")[0];
-            Quickshell.execDetached(["bash", "-c", `${root.cliphistBinary} decode "$1" | wl-copy; ${root.pressPasteCommand}`, "_", entryNumber]);
-        }
+        Quickshell.execDetached(["bash", "-c", `printf '%s' "$1" | ${root.cliphistBinary} decode | wl-copy`, "_", entry]);
     }
 
     function superpaste(count, isImage = false) {

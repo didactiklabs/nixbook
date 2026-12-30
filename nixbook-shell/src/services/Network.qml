@@ -19,7 +19,6 @@ Singleton {
 
     property bool wifiEnabled: false
     property bool wifiScanning: false
-    property bool wifiConnecting: connectProc.running
     property WifiAccessPoint wifiConnectTarget
     readonly property list<WifiAccessPoint> wifiNetworks: []
     readonly property WifiAccessPoint active: wifiNetworks.find(n => n.active) ?? null
@@ -33,6 +32,7 @@ Singleton {
     property string wifiStatus: "disconnected"
 
     property string networkName: ""
+    property bool networkNameKnown: false // nmcli answered once
     property int networkStrength
     property string networkInterface: ""
     property string ipAddress: ""
@@ -86,10 +86,6 @@ Singleton {
                 // We use this instead of `nmcli connection up SSID` because this also creates a connection profile
                 : 'nmcli dev wifi connect "$SSID"']
         });
-    }
-
-    function disconnectWifiNetwork(): void {
-        if (active) disconnectProc.exec(["nmcli", "connection", "down", active.ssid]);
     }
 
     function openPublicWifiPortal() {
@@ -300,11 +296,15 @@ Singleton {
 
     Process {
         id: updateNetworkName
-        command: ["sh", "-c", "nmcli -t -f NAME c show --active | head -1"]
+        // The Wi-Fi or wired connection ("" for none: loopback, VPNs and
+        // bridges are active connections too).
+        command: ["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show", "--active"]
         running: true
-        stdout: SplitParser {
-            onRead: data => {
-                root.networkName = data;
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = text.split("\n").filter(l => /:802-(11-wireless|3-ethernet)$/.test(l));
+                root.networkName = (lines[0] ?? "").replace(/:[^:]*$/, "").replace(/\\(.)/g, "$1");
+                root.networkNameKnown = true;
             }
         }
     }
@@ -417,7 +417,7 @@ Singleton {
                         active: net[0] === "yes",
                         strength: parseInt(net[1]),
                         frequency: parseInt(net[2]),
-                        ssid: net[3],
+                        ssid: net[3]?.replace(rep2, ":"),
                         bssid: net[4]?.replace(rep2, ":") ?? "",
                         security: net[5] || ""
                     };

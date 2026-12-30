@@ -30,6 +30,8 @@ import Quickshell.Widgets
  */
 Scope {
     id: root
+    // It stays until answered: still while nobody can see it.
+    readonly property bool seen: !GlobalStates.screenLocked && !Idle.screensOff
 
     property var queue: []
     readonly property var current: root.queue.length > 0 ? root.queue[0] : null
@@ -113,6 +115,7 @@ Scope {
         contentItem: StyledText {
             id: softLabel
             horizontalAlignment: Text.AlignHCenter
+            textFormat: Text.PlainText
             text: soft.label
             font.family: Ghibli.titleFont
             font.pixelSize: Appearance.font.pixelSize.normal
@@ -290,7 +293,7 @@ Scope {
                     height: width
                     property real bob: 0
                     SequentialAnimation on bob {
-                        running: card.shown && mote.stays
+                        running: card.shown && root.seen && mote.stays
                         loops: Animation.Infinite
                         NumberAnimation { to: -10 - mote.r1 * 10; duration: 1600 + mote.r2 * 900; easing.type: Easing.InOutSine }
                         NumberAnimation { to: 0; duration: 1600 + mote.r2 * 900; easing.type: Easing.InOutSine }
@@ -335,7 +338,7 @@ Scope {
                         radius: width / 2
                         color: Ghibli.drift
                         SequentialAnimation on opacity {
-                            running: card.shown && Ghibli.variant === "mononoke"
+                            running: card.shown && root.seen && Ghibli.variant === "mononoke"
                             loops: Animation.Infinite
                             NumberAnimation { to: 0.35; duration: 900 + mote.r1 * 700; easing.type: Easing.InOutSine }
                             NumberAnimation { to: 1; duration: 900 + mote.r1 * 700; easing.type: Easing.InOutSine }
@@ -516,6 +519,7 @@ Scope {
                                 }
                                 StyledText {
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: card.speaker
                                     elide: Text.ElideRight
                                     font.family: Ghibli.titleFont
@@ -527,6 +531,7 @@ Scope {
                                 StyledText {
                                     Layout.fillWidth: true
                                     Layout.topMargin: 4
+                                    textFormat: Text.PlainText
                                     text: card.bodyText
                                     wrapMode: Text.Wrap
                                     maximumLineCount: 6

@@ -15,7 +15,23 @@ Singleton {
     readonly property int fetchInterval: Config.options.bar.weather.fetchInterval * 60 * 1000
     readonly property string city: Config.options.bar.weather.city
     readonly property bool useUSCS: Config.options.bar.weather.useUSCS
-    property bool gpsActive: Config.options.bar.weather.enableGPS
+    readonly property bool enableGPS: Config.options.bar.weather.enableGPS
+    // No GPS here, or no position from it: the city is used.
+    property bool gpsFailed: false
+    readonly property bool gpsActive: root.enableGPS && !root.gpsFailed
+
+    onEnableGPSChanged: root.gpsFailed = false
+    onGpsActiveChanged: Qt.callLater(root.syncGps)
+    function syncGps() {
+        if (!root.gpsActive) {
+            if (positionSource.active) positionSource.stop()
+        } else if (!positionSource.valid) {
+            root.gpsFailed = true
+            console.error("[WeatherService] No GPS backend.")
+        } else {
+            positionSource.start()
+        }
+    }
 
     onUseUSCSChanged: root.getData()
     onCityChanged: root.getData()
@@ -118,7 +134,10 @@ Singleton {
         // curl reads the URL from a config on stdin (`-K -`): as an argument
         // the API key would be readable by every user through /proc (and the
         // city name never goes through a shell).
-        if (fetcher.running) return
+        if (fetcher.running) {
+            fetcher.again = true // the city or the units changed meanwhile
+            return
+        }
         fetcher.config = `url = "${url.replace(/[\r\n]/g, "").replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"\n`
         fetcher.stdinEnabled = true
         fetcher.running = true
@@ -128,15 +147,17 @@ Singleton {
         return cityName.trim().split(/\s+/).map(w => encodeURIComponent(w)).join('+')
     }
 
-    Component.onCompleted: {
-        if (!root.gpsActive) return
-        console.info("[WeatherService] Starting GPS service.")
-        positionSource.start()
-    }
+    Component.onCompleted: Qt.callLater(root.syncGps)
 
     Process {
         id: fetcher
         property string config: ""
+        property bool again: false
+        onExited: {
+            if (!fetcher.again) return
+            fetcher.again = false
+            Qt.callLater(root.getData)
+        }
         // Time-limited: a hung request kept `running` set and every later
         // refresh returned early.
         command: ["curl", "-s", "--max-time", "20", "-K", "-"]
@@ -176,7 +197,7 @@ Singleton {
                 root.location.valid = true
                 root.getData()
             } else {
-                root.gpsActive = root.location.valid ? true : false
+                root.gpsFailed = !root.location.valid
                 console.error("[WeatherService] Failed to get GPS location.")
             }
         }
@@ -185,7 +206,7 @@ Singleton {
             if (!positionSource.valid) {
                 positionSource.stop()
                 root.location.valid = false
-                root.gpsActive = false
+                root.gpsFailed = true
                 console.error("[WeatherService] Could not acquire valid GPS backend.")
             }
         }

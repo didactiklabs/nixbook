@@ -42,6 +42,8 @@ Item {
     function focusField() {
         passwordBox.forceActiveFocus();
     }
+    // The screen in use is known a moment later, or changes.
+    onPrimaryChanged: if (root.primary) Qt.callLater(root.focusField)
     Component.onCompleted: {
         if (root.primary)
             Qt.callLater(root.focusField);

@@ -71,9 +71,16 @@ def running_pid(profile):
     except OSError:
         return None
     match = re.search(r"\+(\d+)$", target)
-    if match and os.path.exists(f"/proc/{match.group(1)}"):
-        return int(match.group(1))
-    return None
+    if not match:
+        return None
+    # The link outlives a Zen that was killed, and its pid may be another
+    # program's by now.
+    try:
+        with open(f"/proc/{match.group(1)}/cmdline", "rb") as f:
+            command = f.read().split(b"\0")[0]
+    except OSError:
+        return None
+    return int(match.group(1)) if b"zen" in os.path.basename(command).lower() else None
 
 
 def write(path, text):
