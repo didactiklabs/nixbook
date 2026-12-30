@@ -47,6 +47,10 @@ Today's total against your other days, the last seven days as bars (click one fo
 
 The **Widgets** quick toggle in the right panel (in the quick toggles by default; else add it from their edit mode), **Mod+Shift+D** or `nixbook-shell ipc call widgetsPeek toggle` bring the widgets over the windows, on every screen, the windows dimmed a little behind them. They work as on the desktop: read them, drag them, type in a note, tick a task. A click on the empty space, **Escape**, the toggle again, a workspace switch, another popup opening or the lock puts them back behind the windows, so they are never left in the way. While peeking, _Blur widgets_ has nothing to blur (the wallpaper is behind the windows).
 
+## Adding widgets
+
+Right click the desktop → _Widgets_ → **Add widgets…** (or Settings → Desktop widgets): a tray shows the widgets that aren't on this monitor as they really look. Drag one to where it should be, or click it to put it in the middle. Meanwhile each widget on the desktop has an **×** that takes it off this monitor, with Undo. _Done_, Escape or a click on the empty desktop closes the tray.
+
 ## Wallpapers
 
 **Mod+W** opens the **wallpaper selector**: browse folders with thumbnails (regenerated automatically when missing), or fetch wallpapers from **online providers** — downloads continue in the background and can be applied to the desktop or the lock screen. Picking a wallpaper regenerates the palette (Material theme) with a smooth transition. The transition plays on the desktop, and the blurred wallpaper seen through windows and the pinned side panels fades to the new one over the same second instead of switching at once.

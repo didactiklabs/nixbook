@@ -191,6 +191,13 @@ Singleton {
     // moves them into WidgetsPeek's Overlay windows until a click on the
     // empty space, Escape, the toggle again, a workspace switch or the lock.
     property bool desktopWidgetsPeek: false
+    // The peek with the tray of widgets to add (WidgetGallery).
+    property bool desktopWidgetsGallery: false
+    function openWidgetGallery() {
+        root.desktopWidgetsGallery = true;
+        root.desktopWidgetsPeek = true;
+    }
+    onDesktopWidgetsPeekChanged: if (!root.desktopWidgetsPeek) root.desktopWidgetsGallery = false
     onScreenLockedChanged: if (root.screenLocked) root.desktopWidgetsPeek = false
     // Where they are now: one window holds them at a time.
     readonly property bool desktopWidgetsOnTop: root.desktopWidgetsPeek && !root.screenLocked

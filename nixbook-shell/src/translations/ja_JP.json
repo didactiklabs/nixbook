@@ -2766,7 +2766,7 @@
     "Added %1 ml of water": "水分%1 mlを追加",
     "ml": "ml",
     "Add water": "水分を追加",
-    "The address is your SparkyFitness web app's; make an API key there in Settings > API keys (a read-only one shows the widgets but can't add water). Then add the Activity and Nutrition desktop widgets, and ask DAI about your food and workouts (Settings > Assistant > Apps it can use).": "アドレスはSparkyFitnessのウェブアプリのものです。そこで設定 > APIキーからキーを作成してください（読み取り専用キーではウィジェットは見られますが水分は追加できません）。それから活動と栄養のデスクトップウィジェットを追加し、食事や運動についてDAIに聞けます（設定 > アシスタント > 使えるアプリ）。",
+    "The address is your SparkyFitness web app's; make an API key there in Settings > API keys (a read-only one shows the widgets but can't add water). Then add the Activity and Nutrition desktop widgets, and ask DAI about your food and workouts (Settings > Assistant > Apps it can use).": "アドレスはSparkyFitnessのウェブアプリのものです。そこで設定 > APIキーからキーを作成してください（読み取り専用キーではウィジェットは見られますが水分は追加できません）。それから活動と栄養のデスクトップウィジェット追加し、食事や運動についてDAIに聞けます（設定 > アシスタント > 使えるアプリ）。",
     "Rounded widget corners": "ウィジェットの角丸",
     "For 30 minutes": "30分間",
     "For 1 hour": "1時間",
@@ -2826,5 +2826,10 @@
     "A look for the day, another for the night": "昼と夜で見た目を切り替える",
     "By day": "昼",
     "By night": "夜",
-    "Switches at sunrise (%1) and sunset (%2); a theme picked meanwhile stays until the next one": "日の出(%1)と日の入り(%2)に切り替え。途中で選んだテーマは次の切り替えまで続きます"
+    "Switches at sunrise (%1) and sunset (%2); a theme picked meanwhile stays until the next one": "日の出(%1)と日の入り(%2)に切り替え。途中で選んだテーマは次の切り替えまで続きます",
+    "Add widgets": "ウィジェット追加",
+    "Add widgets…": "追加…",
+    "Drag one onto the desktop, × takes one off it": "デスクトップにドラッグして追加、×で外します",
+    "They are all on the desktop, × takes one off it": "すべて追加済みです。×で外せます",
+    "Widget removed": "外しました"
 }
