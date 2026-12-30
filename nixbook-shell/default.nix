@@ -17,6 +17,10 @@
   pkgs ? import sources.nixpkgs { },
   # A quickshell checkout with a `revision` attribute (an npins pin).
   quickshellSrc ? sources.quickshell,
+  # What the shell runs on: "dux-qt-runtime" (Dux Labs' fork of Quickshell,
+  # dux-runtime.nix) or "quickshell" (quickshellSrc with our patches).
+  runtime ? "dux-qt-runtime",
+  duxQtRuntimeSrc ? sources.dux-qt-runtime,
   # The Google Keep client (an npins pin): the notes' sync with Keep.
   gkeepapiSrc ? sources.gkeepapi,
   # RPCU Party (an npins pin): watching and listening together.
@@ -36,6 +40,8 @@
     inherit
       pkgs
       quickshellSrc
+      runtime
+      duxQtRuntimeSrc
       gkeepapiSrc
       partySrc
       darkreaderSrc

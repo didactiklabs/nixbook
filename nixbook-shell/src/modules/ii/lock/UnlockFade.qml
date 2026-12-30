@@ -63,8 +63,6 @@ Scope {
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             mask: Region {}
-            // One picture: no depth and stencil buffers.
-            surfaceFormat.depthStencil: false
 
             Image {
                 anchors.fill: parent

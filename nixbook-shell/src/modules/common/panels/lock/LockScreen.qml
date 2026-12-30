@@ -113,10 +113,27 @@ Scope {
         onLoadFailed: error => {} // no marker: normal start
     }
 
+    property bool refused: false
+    Timer {
+        id: askAgain
+        interval: 400
+        onTriggered: root.refused = false
+    }
     WlSessionLock {
         id: lock
-        locked: GlobalStates.screenLocked
+        locked: GlobalStates.screenLocked && !root.refused
         surface: root.sessionLockSurface
+        // Refused by the compositor: after a crash while locked, the shell
+        // that crashed holds the lock until its core dump is written. Asked
+        // again until it is given: the session stayed locked on niri's
+        // plain red screen, with nothing to type a password in.
+        onLockStateChanged: {
+            if (!lock.locked && !lock.secure && GlobalStates.screenLocked && !root.refused) {
+                console.log("[LockScreen] the compositor refused the lock; asking again");
+                root.refused = true;
+                askAgain.restart();
+            }
+        }
         onSecureChanged: {
             if (lock.secure) GlobalStates.startupLockPending = false;
         }

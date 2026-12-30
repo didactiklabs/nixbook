@@ -45,11 +45,6 @@ Scope {
 
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
-        // A single picture (or its blur) and nothing over it: no depth and
-        // stencil buffers, which are as large as the surface (28 MB each at
-        // 2880×1800) and serve overlapping or rotated, clipped content only
-        // (quickshell.nix, patches/quickshell-surface-no-depth-stencil.patch).
-        surfaceFormat.depthStencil: false
 
         anchors {
             top: true
