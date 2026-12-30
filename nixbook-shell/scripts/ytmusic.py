@@ -457,6 +457,12 @@ def login_path():
 REFUSED = re.compile(r"\b40[13]\b|unauthori[sz]ed|not authorized|login required|sign(ed)? ?in", re.I)
 
 
+def session_changed():
+    """The running player keeps the session in a cookie file for the songs
+    that need the account: made again, or removed."""
+    ask_player({"cmd": "reload"}, start=False, timeout=5)
+
+
 def renew_session():
     """The session copied again from the browser it came from (login.json),
     when that browser still has a working login of the same account: the
@@ -478,6 +484,7 @@ def renew_session():
             continue
         keyring_set("session", f"YouTube Music session of {name} ({APP})", {"cookie": cookie})
         write_private(login_path(), {**login, "account": name, "at": int(time.time())})
+        session_changed()
         return cookie
     return None
 
@@ -532,6 +539,7 @@ def cmd_login(args):
         except Error as exc:
             out({"error": str(exc)}, 1)
         write_private(login_path(), {"account": name, "browser": browser, "at": int(time.time())})
+        session_changed()
         out({"signedIn": True, "account": name, "browser": browser})
     out({"error": "your browser's YouTube login didn't work here (" + last + "): sign in again on "
                   "music.youtube.com, then try again"}, 1)
@@ -543,6 +551,7 @@ def cmd_forget(_args):
         os.remove(login_path())
     except OSError:
         pass
+    session_changed()
     out({"signedIn": False})
 
 
@@ -578,7 +587,8 @@ def thumb(url, size=226):
         req = urllib.request.Request(url, headers={"User-Agent": UA})
         with urllib.request.urlopen(req, timeout=15) as r:
             data = r.read(4 * 1024 * 1024)
-        tmp = f"{path}.{os.getpid()}.tmp"
+        # The thread too: the songs of an album ask for one picture together.
+        tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
         with open(tmp, "wb") as f:
             f.write(data)
         os.replace(tmp, path)
@@ -2544,7 +2554,7 @@ class _Play:
         self.cookie, self.urls, self.length = None, None, 0.0
         self.cpn = "".join(random.choice(CPN_ALPHABET) for _ in range(16))
         self.sent_at = self.t0 = time.monotonic()
-        self.sent_pos, self.started = -1.0, False
+        self.sent_pos, self.started, self.finished = -1.0, False, False
         # While its links are asked: what to send once they are there.
         self.asking, self.pending = False, None
 
@@ -2643,6 +2653,10 @@ class WatchHistory:
             finished = final and bool(length) and pos >= length * 0.9
             if length and pos >= length - 3:
                 pos = max(0.0, length - 1)
+            # Its end is said once: the next song's start tells it again.
+            if play.finished and abs(pos - play.sent_pos) < 1:
+                return
+            play.finished = finished
             # The stretch played since the last ping (a seek back or a
             # resume: from where it is now).
             since = play.sent_pos if 0 <= play.sent_pos < pos else \
@@ -2686,16 +2700,23 @@ class WatchHistory:
             self._progress(play, float(HISTORY_MIN), True, done=True)
 
 
+# yt-dlp's words for a song that won't be there in a moment either (not a
+# network that is down).
+GONE = re.compile(r"unavailable|not available|removed|private|blocked|terminated|copyright", re.I)
+
+
 class Downloader:
     """Brings songs to the offline folder, one at a time, at low priority,
     in the player's service: the kept playlists' songs (looked at again
     every OFFLINE_REFRESH, and when told: `offline keep`, `offline sync`),
-    then the songs heard (`want`). What it does goes to offline/status.json,
+    after the songs heard (`want`). What it does goes to offline/status.json,
     which `offline status` reads."""
 
     def __init__(self, cookies_file):
         self.cookies_file = cookies_file  # () → the session's cookie file, or None
         self.wake, self.lock, self.heard = threading.Event(), threading.Lock(), []
+        self.again = 0.0  # when the kept playlists are asked for again
+        self.failed = {}  # songs that couldn't be had -> tried again from then
         self.state = {"pid": os.getpid(), "downloading": None, "left": 0, "full": False, "error": ""}
         offline_dir()  # made now: not under the socket's umask, a thread later
 
@@ -2708,6 +2729,11 @@ class Downloader:
         with self.lock:
             if track["videoId"] not in [t["videoId"] for t in self.heard]:
                 self.heard.append(dict(track))
+        self.wake.set()
+
+    def refresh(self):
+        """The kept playlists asked for now, and what failed tried again."""
+        self.again, self.failed = 0.0, {}
         self.wake.set()
 
     def run(self):
@@ -2730,23 +2756,33 @@ class Downloader:
 
     def sync(self):
         s = offline_settings()
-        todo = []
-        for pid, meta in s["kept"].items():
-            try:
-                title, tracks = playlist_tracks(pid)
-                for t in tracks:
-                    t["_art"] = t["art"]
-                tracks = with_thumbs(tracks, size=120)
-                save_playlist_copy(pid, title, tracks)
-            except Error:
-                tracks = (read_json(playlist_copy_path(pid), {}) or {}).get("tracks") or []
-            todo += [(t, True) for t in tracks if isinstance(t, dict)]
         with self.lock:
             heard, self.heard = self.heard, []
-        todo += [(t, False) for t in heard if s["auto"]]
+        # The songs heard first: a playlist's removed songs would end the run
+        # before them, and they are asked for only once.
+        todo = [(t, False) for t in heard if s["auto"]]
+        now = time.monotonic()
+        asked = now >= self.again
+        if asked:
+            self.again = now + OFFLINE_REFRESH
+        for pid in s["kept"]:
+            tracks = None
+            if asked or not os.path.exists(playlist_copy_path(pid)):
+                with contextlib.suppress(Error):
+                    title, tracks = playlist_tracks(pid)
+                    for t in tracks:
+                        t["_art"] = t["art"]
+                    tracks = with_thumbs(tracks, size=120)
+                    save_playlist_copy(pid, title, tracks)
+            if tracks is None:
+                tracks = (read_json(playlist_copy_path(pid), {}) or {}).get("tracks") or []
+            todo += [(t, True) for t in tracks if isinstance(t, dict)]
         index = read_index()
         todo = [(t, k) for t, k in todo if VIDEO_ID.match(t.get("videoId") or "")
-                and not offline_file(t["videoId"], index)]
+                and self.failed.get(t["videoId"], 0) <= now and not offline_file(t["videoId"], index)]
+        # A song heard that is a kept playlist's too is kept with it.
+        kept_now = {t["videoId"] for t, k in todo if k}
+        todo = [(t, k or t["videoId"] in kept_now) for t, k in todo]
         seen, queue = set(), []
         for t, k in todo:
             if t["videoId"] not in seen:
@@ -2771,6 +2807,8 @@ class Downloader:
                     path = download_song(t["videoId"], self.cookies_file())  # some songs need the account
                 except Error:
                     failed += 1
+                    if GONE.search(str(exc)):
+                        self.failed[t["videoId"]] = now + 24 * 3600
                     print(f"{APP}: offline: {t['videoId']}: {exc}", file=sys.stderr, flush=True)
                     if failed >= 5 and failed > n // 2:
                         self.say(error=str(exc)[:300])
@@ -3299,12 +3337,15 @@ def serve(_args):
                     raise Error(f"unknown action {action!r}")
                 return on_main(acts[action])
             if cmd == "offlineSync":
-                self.offline.wake.set()
+                self.offline.refresh()
                 return on_main(self.summary)
             if cmd == "reload":
                 def reload():
                     self.scrobbler.creds = lastfm_creds()
                     cookie = session()
+                    if not cookie:
+                        with contextlib.suppress(OSError):
+                            os.remove(os.path.join(runtime_dir(), "cookies.txt"))
                     self.mpv.cookies_file = write_cookies_file(cookie) if cookie else None
                     return self.summary()
                 return on_main(reload)

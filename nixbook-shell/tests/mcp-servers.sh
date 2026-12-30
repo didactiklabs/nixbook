@@ -42,7 +42,8 @@ echo "$*" >>"$STUB_DIR/log"
 cmd=$1 name=${!#}
 case "$cmd" in
   lookup) [ -f "$STUB_DIR/s-$name" ] && cat "$STUB_DIR/s-$name" ;;
-  store) cat >"$STUB_DIR/s-$name" ;;
+  # In one go, as the keyring does: other relays read it meanwhile.
+  store) cat >"$STUB_DIR/new.$$" && mv "$STUB_DIR/new.$$" "$STUB_DIR/s-$name" ;;
   clear) rm -f "$STUB_DIR/s-$name" ;;
 esac
 EOF

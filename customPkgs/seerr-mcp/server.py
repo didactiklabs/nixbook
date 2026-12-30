@@ -453,10 +453,12 @@ def t_request(sr, args):
             return {"requested": False, "title": title,
                     "why": f"{title} is already {status_of(item.get('mediaInfo'), bool(args.get('is4k')))}"}
     else:
-        info = item.get("mediaInfo") or {}
-        taken = {s.get("seasonNumber") for s in info.get("seasons") or [] if s.get("status") in (2, 3, 4, 5)}
+        # HD and 4K are apart: one there doesn't make the other so.
+        info, is4k = item.get("mediaInfo") or {}, bool(args.get("is4k"))
+        taken = {s.get("seasonNumber") for s in info.get("seasons") or []
+                 if s.get("status4k" if is4k else "status") in (2, 3, 4, 5)}
         for r in info.get("requests") or []:
-            if r.get("status") in (1, 2):
+            if r.get("status") in (1, 2) and bool(r.get("is4k")) == is4k:
                 taken |= {s.get("seasonNumber") for s in r.get("seasons") or []}
         all_seasons = [s.get("seasonNumber") for s in item.get("seasons") or [] if (s.get("seasonNumber") or 0) > 0]
         asked = [int(s) for s in args.get("seasons") or []] or all_seasons

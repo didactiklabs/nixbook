@@ -583,7 +583,13 @@ async function nixbookApp(op, o) {
         }[method];
         const path = String(o.path || "");
         if (!verb) return { error: "method: get, post, put, patch or delete" };
-        if (!/^\/[\w@./%?=&,:-]{1,300}$/.test(path) || path.includes(".."))
+        // Nothing encoded, doubled or relative: OFF_LIMITS reads it as it is.
+        const [plain] = path.split("?");
+        if (
+          !/^\/[\w@./%?=&,:-]{1,300}$/.test(path) ||
+          plain.includes("%") ||
+          /\/(\/|\.)/.test(plain)
+        )
           return { error: "path: a Discord API path, e.g. /guilds/ID/roles" };
         if (OFF_LIMITS.test(path))
           return {

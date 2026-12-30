@@ -590,7 +590,14 @@ def do_sync(local_notes, push=True, pull=True):
         raise SyncError("no Google Keep account yet", EXIT_NOT_CONFIGURED)
 
     try:
-        keep = authenticate(credentials, load_cache())
+        try:
+            keep = authenticate(credentials, load_cache())
+        except Exception as error:
+            # Google wants everything read again: the copy kept can't be
+            # brought up to date any more, and would fail at every sync.
+            if type(error).__name__ != "ResyncRequiredException":
+                raise
+            keep = authenticate(credentials)
     except SyncError:
         raise
     except Exception as error:  # gkeepapi raises its own exceptions
@@ -724,6 +731,12 @@ def command_login():
 
 def command_logout():
     clear_credentials()
+    # Every Keep note, readable. (The sync's state holds ids only: kept, so
+    # that signing in again doesn't bring back the notes deleted here.)
+    try:
+        os.remove(cache_path())
+    except OSError:
+        pass
     return {"configured": False, "email": "", "lastSync": load_state().get("lastSync") or 0, "error": ""}
 
 

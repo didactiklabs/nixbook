@@ -451,6 +451,14 @@ function ytm() {
   }
   r = await d.run("api", { method: "get", path: "/channels/../auth" });
   ok(/path/.test(r.error || ""), "discord api: .. refused", r);
+  for (const p of [
+    "/users/%40me/billing/x",
+    "/users/@me//billing",
+    "/users/./@me/mfa",
+  ]) {
+    r = await d.run("api", { method: "get", path: p });
+    ok(/path/.test(r.error || ""), `discord api: ${p} refused`, r);
+  }
   r = await d.run("open", { channel: "general" });
   ok(r.opened && d.calls.some((c) => c[0] === "nav"), "discord open", r);
 

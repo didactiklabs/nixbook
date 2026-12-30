@@ -213,6 +213,20 @@ async function nixbookApp(op, o) {
     );
     return one(cats, want, "category");
   }
+  // The same, a hidden one too: what changes or deletes a category.
+  async function anyCategoryFor(want) {
+    try {
+      return await categoryFor(want);
+    } catch (e) {
+      const cats = (await send("api/categories-get")) || [];
+      if (!cats.some((c) => c.hidden && fold(c.name) === fold(want))) throw e;
+      return one(
+        cats.filter((c) => c.hidden),
+        want,
+        "category",
+      );
+    }
+  }
   // A payee by name: the existing one (same name, case and accents aside),
   // else created.
   async function payeeFor(name) {
@@ -886,7 +900,7 @@ async function nixbookApp(op, o) {
 
       // -- categories and groups -------------------------------------------
       case "category_update": {
-        const c = await categoryFor(o.category);
+        const c = await anyCategoryFor(o.category);
         const fields = {};
         if (o.name) fields.name = String(o.name).trim().slice(0, 100);
         if (o.hidden !== undefined) fields.hidden = bool(o.hidden);
@@ -897,7 +911,7 @@ async function nixbookApp(op, o) {
         return { category: c.name, changed: Object.keys(fields) };
       }
       case "category_delete": {
-        const c = await categoryFor(o.category);
+        const c = await anyCategoryFor(o.category);
         const transfer = o.transfer ? (await categoryFor(o.transfer)).id : null;
         await send("api/category-delete", {
           id: c.id,

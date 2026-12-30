@@ -58,6 +58,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import threading
 import time
 import unicodedata
 import urllib.error
@@ -2148,7 +2149,8 @@ def fetch_image(jf, item_id, kind, tag, width):
     os.makedirs(folder, mode=0o700, exist_ok=True)
     query = urllib.parse.urlencode({"tag": tag, "maxWidth": width, "quality": 85, "format": "Jpg"})
     req = urllib.request.Request(f"{jf.url}/Items/{item_id}/Images/{kind}?{query}", headers=jf.headers())
-    tmp = f"{path}.{os.getpid()}.tmp"
+    # The thread too: two items of the shelf can show their series' image.
+    tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
     try:
         with urllib.request.urlopen(req, timeout=jf.timeout) as resp:
             data = resp.read(8 * 1024 * 1024)
