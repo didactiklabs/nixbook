@@ -55,6 +55,16 @@ Item {
             width: flick.width
             spacing: 2
 
+            RippleButtonWithIcon {
+                Layout.fillWidth: true
+                Layout.bottomMargin: 4
+                materialIcon: "add"
+                mainText: Translation.tr("Add widgets…")
+                onClicked: {
+                    GlobalStates.desktopMenuOpen = false;
+                    GlobalStates.openWidgetGallery();
+                }
+            }
             ConfigSwitch {
                 Layout.fillWidth: true
                 buttonIcon: "lock"

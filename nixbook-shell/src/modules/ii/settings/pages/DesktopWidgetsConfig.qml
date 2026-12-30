@@ -26,6 +26,13 @@ ContentPage {
             shape: MaterialShape.Shape.Pill
             title: Translation.tr("Widgets")
 
+            RippleButtonWithIcon {
+                Layout.bottomMargin: 6
+                materialIcon: "add"
+                mainText: Translation.tr("Add widgets…")
+                onClicked: GlobalStates.openWidgetGallery()
+            }
+
             ContentSubsection {
                 title: Translation.tr("Show widgets on")
                 shown: Quickshell.screens.length > 1

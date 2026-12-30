@@ -37,8 +37,8 @@ Scope {
             screen: Quickshell.screens.find(s => s.name === WM.focusedMonitor?.name) ?? Quickshell.screens[0]
             color: "transparent"
             anchors.bottom: true
-            // Above the dock.
-            margins.bottom: (Config.options.dock.enable ? Config.options.dock.height : 0) + 20
+            // Above the dock, or the tray of widgets.
+            margins.bottom: GlobalStates.desktopWidgetsGallery ? 250 : (Config.options.dock.enable ? Config.options.dock.height : 0) + 20
             implicitWidth: pill.width + 40
             implicitHeight: pill.height + 40
             exclusionMode: ExclusionMode.Ignore

@@ -138,7 +138,8 @@ MouseArea {
     onActiveFocusChanged: {
         if (root.activeFocus) return
         Qt.callLater(() => {
-            if (!root.containsItem(root.Window.activeFocusItem))
+            // (Called once the canvas may be gone, with its window.)
+            if (!root?.containsItem?.(root.Window?.activeFocusItem))
                 GlobalStates.desktopWidgetKeyboardFocus = false
         })
     }

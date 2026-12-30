@@ -45,6 +45,10 @@ Scope {
         function close(): void {
             root.close();
         }
+        // With the tray of widgets to add.
+        function gallery(): void {
+            GlobalStates.openWidgetGallery();
+        }
         function status(): string {
             return GlobalStates.desktopWidgetsPeek ? "open" : "closed";
         }
@@ -112,16 +116,17 @@ Scope {
                         }
 
                         WidgetCanvas {
-                            id: canvas
+                            id: widgetCanvas
                             anchors.fill: parent
                             // A click on the empty space (not a drag selecting
                             // widgets) ends the peek.
                             onClicked: {
-                                if (canvas.selectionRect.width < 6 && canvas.selectionRect.height < 6)
+                                if (widgetCanvas.selectionRect.width < 6 && widgetCanvas.selectionRect.height < 6)
                                     root.close();
                             }
 
                             WidgetsLoader {
+                                id: widgets
                                 anchors.fill: parent
                                 instant: true
                                 screen: win.screen
@@ -129,6 +134,17 @@ Scope {
                                 // widgets" has nothing to blur here (the tint stays).
                                 wallpaperItem: null
                                 wallpaperSafetyTriggered: win.wallpaperSafetyTriggered
+                            }
+                        }
+
+                        Loader {
+                            anchors.fill: parent
+                            active: GlobalStates.desktopWidgetsGallery
+                            sourceComponent: WidgetGallery {
+                                loader: widgets
+                                canvas: widgetCanvas
+                                screenName: win.screen?.name ?? ""
+                                onClosed: root.close()
                             }
                         }
                     }

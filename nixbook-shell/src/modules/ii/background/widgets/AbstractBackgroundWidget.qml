@@ -120,11 +120,16 @@ AbstractWidget {
         Component.onDestruction: DesktopWidgets.reportGeometry(root.configEntryName, root.screenName, null)
     }
 
+    // Off this monitor (Delete, the gallery's ×). Its own switch, whatever the
+    // shared one says: one shown by this monitor's choice stayed otherwise.
     function requestDelete() {
-        if (DesktopWidgets.splitName(root.configEntryName))
-            DesktopWidgets.removeInstance(root.configEntryName)
-        else
-            Config.options.background.widgets[root.configEntryName].enable = false
+        const name = root.configEntryName, screen = root.screenName;
+        if (DesktopWidgets.splitName(name)) {
+            DesktopWidgets.removeInstance(name);
+            return;
+        }
+        DesktopWidgets.setValues(name, screen, { enable: false });
+        Undo.offer(Translation.tr("Widget removed"), () => DesktopWidgets.setValues(name, screen, { enable: true }));
     }
     function restoreXYBinding() {
         root.x = Qt.binding(() => root.targetX);
