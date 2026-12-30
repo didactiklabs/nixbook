@@ -12,7 +12,6 @@ Security is built into every layer of Nixbook.
 | Secrets         | Age-encrypted secrets                            | agenix                                    |
 | Network         | Deny-by-default nftables firewall                | `firewall`                                |
 | Trust           | Organisation CA certificates                     | `caCertificates`                          |
-| Malware         | ClamAV daemon and signature updates              | per profile (tanjiro)                     |
 
 ## Secure Boot
 
@@ -57,10 +56,6 @@ Incoming connections are **dropped** (not rejected, to avoid leaking topology) u
 | `bealv`        | `assets/certs/bealv-ca.crt`        |
 | `rpcu`         | `assets/certs/rpcu-ca.crt`         |
 | `logicmg`      | `assets/certs/logicmg-ca.crt`      |
-
-## ClamAV
-
-Profiles can enable the ClamAV daemon and its signature updater (`services.clamav.daemon` / `updater`), as tanjiro does.
 
 ## Sandboxing AI agents
 

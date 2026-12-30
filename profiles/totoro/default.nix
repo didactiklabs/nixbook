@@ -171,7 +171,6 @@ in
     };
   };
   imports = [
-    ./hosts.nix
     "${sources.nixos-hardware}/asus/zenbook/um6702"
     "${sources.nixos-hardware}/common/gpu/nvidia/disable.nix"
     "${sources.asus-numberpad-driver}/nix/module.nix"

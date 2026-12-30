@@ -85,7 +85,7 @@
 
 - a normal user with **Zsh**, in the groups `wheel`, `networkmanager`, `video`, `audio`, `input`, `storage`, `scanner`, `lp`, `gamemode`, `ydotool`;
 - **passwordless `sudo colmena`**, so deployments and the update widget never prompt;
-- USB automounting (gvfs, udisks2, devmon), geolocation (geoclue2), ydotool;
+- USB automounting (gvfs, udisks2, udiskie), geolocation (geoclue2), ydotool;
 - Qt theming through qt5ct/qt6ct (Adwaita dark), with their launcher entries hidden;
 - a **Home Manager** configuration importing Stylix, NixVim, agenix, Zen Browser, every nixbook module and your `userImports`;
 - `profileCustomization.mainWallpaper` / `lockWallpaper` options (default: the NixOS wallpaper) used by theming and the shells.

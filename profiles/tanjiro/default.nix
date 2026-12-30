@@ -28,12 +28,6 @@ in
   # itself only ships for Windows/macOS/mobile). Same profiles (.ovpn,
   # Access Server, CloudConnexa incl. web auth); DNS via systemd-resolved.
   programs.openvpn3.enable = true;
-  services = {
-    clamav = {
-      daemon.enable = true;
-      updater.enable = true;
-    };
-  };
   customNixOSModules = {
     laptopProfile.enable = true;
     # greetd with nixbook-shell's own login screen: the greeter's default
@@ -61,7 +55,6 @@ in
   };
   boot.blacklistedKernelModules = [ "amdxdna" ];
   imports = [
-    ../totoro/hosts.nix
     "${sources.nixos-hardware}/framework/13-inch/amd-ai-300-series"
     (userConfig.mkUser {
       username = "khoa";

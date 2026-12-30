@@ -9,7 +9,6 @@ in
 {
   imports = [
     ./gitConfig.nix
-    ./kanshiConfig.nix
     ./niriConfig.nix
   ];
   home.packages = [
