@@ -307,7 +307,7 @@ ColumnLayout {
                         }
                         width: Math.max(height, badgeText.implicitWidth + 7)
                         height: 16
-                        radius: height / 2
+                        radius: Math.min(height / 2, Appearance.rounding.full)
                         color: Appearance.colors.colPrimary
                         StyledText {
                             id: badgeText

@@ -464,30 +464,26 @@ Scope { // Scope
                     anchors.fill: parent
                     z: -1
                     color: Appearance.colors.colLayer0
-                    maxLean: 10
                 }
                 // Background art without the frame (shapes off, art on)
                 PersonaTexture {
                     visible: Persona.halftone && !Persona.shapes
                     anchors.fill: parent
                     anchors.margins: parent.border.width
-                    opacity: 0.55
                 }
-                // Cyberpunk theme: the HUD frame (cut corners, ruler, tag)
+                // Cyberpunk theme: the HUD frame (cut corners)
                 CyberpunkFrame {
                     visible: Cyberpunk.frames
                     anchors.fill: parent
                     z: -1
                     color: Appearance.colors.colLayer0
-                    full: true
-                    label: "DAI // NEURAL.LINK"
                 }
-                // Chiikawa theme: stars and hearts, the character in the corner
+                // Chiikawa theme: a wash of its colour, the character in the corner
                 ChiikawaDecor {
                     anchors.fill: parent
                     anchors.margins: parent.border.width
                 }
-                // Ghibli theme: leaves, paper birds or fireflies, the spirit in the corner
+                // Ghibli theme: a wash of its colour, the spirit in the corner
                 GhibliDecor {
                     anchors.fill: parent
                     anchors.margins: parent.border.width
@@ -510,7 +506,7 @@ Scope { // Scope
                     anchors.topMargin: 8
                     width: makeWayLabel.implicitWidth + 24
                     height: makeWayLabel.implicitHeight + 10
-                    radius: height / 2
+                    radius: Math.min(height / 2, Appearance.rounding.full)
                     color: Appearance.colors.colPrimary
                     StyledText {
                         id: makeWayLabel

@@ -174,7 +174,7 @@ Item {
 
                     RippleButton {
                         implicitWidth: 32; implicitHeight: 32
-                        buttonRadius: height / 2
+                        buttonRadius: Math.min(height / 2, Appearance.rounding.full)
                         colBackground: Appearance.colors.colSecondaryContainer
                         onClicked: {
                             Wallpapers.moveToTop(contextMenu.targetIndex);
@@ -191,7 +191,7 @@ Item {
 
                     RippleButton {
                         implicitWidth: 32; implicitHeight: 32
-                        buttonRadius: height / 2
+                        buttonRadius: Math.min(height / 2, Appearance.rounding.full)
                         colBackground: Appearance.colors.colSecondaryContainer
                         onClicked: {
                             Wallpapers.moveWallpaper(contextMenu.targetIndex, Math.max(0, contextMenu.targetIndex - 1));
@@ -208,7 +208,7 @@ Item {
 
                     RippleButton {
                         implicitWidth: 32; implicitHeight: 32
-                        buttonRadius: height / 2
+                        buttonRadius: Math.min(height / 2, Appearance.rounding.full)
                         colBackground: Appearance.colors.colSecondaryContainer
                         onClicked: {
                             Wallpapers.moveWallpaper(contextMenu.targetIndex, Math.min(Wallpapers.wallpaperModel.count - 1, contextMenu.targetIndex + 1));
@@ -225,7 +225,7 @@ Item {
 
                     RippleButton {
                         implicitWidth: 32; implicitHeight: 32
-                        buttonRadius: height / 2
+                        buttonRadius: Math.min(height / 2, Appearance.rounding.full)
                         colBackground: Appearance.colors.colSecondaryContainer
                         onClicked: {
                             Wallpapers.moveToBottom(contextMenu.targetIndex);
@@ -247,7 +247,7 @@ Item {
 
                     RippleButton {
                         implicitWidth: 32; implicitHeight: 32
-                        buttonRadius: height / 2
+                        buttonRadius: Math.min(height / 2, Appearance.rounding.full)
                         colBackground: Appearance.colors.colErrorContainer
                         onClicked: {
                             contextMenu.visible = false;
@@ -264,7 +264,7 @@ Item {
 
                     RippleButton {
                         implicitWidth: 32; implicitHeight: 32
-                        buttonRadius: height / 2
+                        buttonRadius: Math.min(height / 2, Appearance.rounding.full)
                         colBackground: Appearance.colors.colLayer2
                         onClicked: contextMenu.visible = false
                         contentItem: MaterialSymbol {

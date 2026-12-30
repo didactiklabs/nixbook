@@ -9,13 +9,13 @@
 #                     optical size, roundness)
 #   Space Grotesk     expressive: the desktop clock and date
 #   Readex Pro        reading: the AI chat (nixpkgs)
-#   Rajdhani          the Cyberpunk 2077 theme's condensed tech face
+#                     (and the Cyberpunk 2077 theme's text)
+#   Rajdhani          the Cyberpunk 2077 theme's condensed tech titles
 #                     (themes.json style.fonts; static weights)
-#   Zen Maru Gothic   the Studio Ghibli theme's soft rounded face (main,
-#                     numbers; static weights, with Japanese)
-#   Klee One          ...and its hand-lettered storybook titles
-# Google Sans Flex, Space Grotesk, Rajdhani, Zen Maru Gothic and Klee One come
-# from google/fonts (SIL OFL 1.1).
+#   Zen Maru Gothic   the Studio Ghibli theme's soft rounded titles
+#                     (static weights, with Japanese)
+# Google Sans Flex, Space Grotesk, Rajdhani and Zen Maru Gothic come from
+# google/fonts (SIL OFL 1.1).
 let
   rev = "3dc14e61f108f036db84188b9b405a67df9b7c88"; # google/fonts
   ofl =
@@ -57,12 +57,6 @@ let
     Medium = "0frb14idid1699sspcmrly08phwp784zasf7zhbxw7jp2f5bkz9w";
     Bold = "0idpkrnmkhwmr0zaam7k794z1k2fcz43b0ka2jh26mcbkiml497y";
   };
-  klee = weight: sha256: ofl "kleeone" "KleeOne-${weight}.ttf" sha256 kleeLicense;
-  kleeLicense = "0f6ac5qmbvm7fccrvbb9anbhf49s6fjz1dixaflla8waivgv0xp3";
-  kleeWeights = {
-    Regular = "0flvis3az512yl16s7wg8fs0wp4fi2hj8551y2nycanc63q66h5z";
-    SemiBold = "1z83nc1254hw28piam6nkq8zx7m7wyz5hz8zxx1i3ji3di1fqcdh";
-  };
   # Static weights of a face, and its licence once.
   installWeights =
     face: weights: license: dir:
@@ -92,7 +86,6 @@ pkgs.symlinkJoin {
       ${installWeights zenMaru zenMaruWeights (zenMaru "Bold" zenMaruWeights.Bold).license
         "ZenMaruGothic"
       }
-      ${installWeights klee kleeWeights (klee "Regular" kleeWeights.Regular).license "KleeOne"}
     '')
     pkgs.readexpro
     pkgs.inter

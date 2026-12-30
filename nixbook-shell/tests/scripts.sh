@@ -297,7 +297,7 @@ fi
 if python3 "$scripts/theme-palettes.py" "$root/src/modules/common/themes.json" >"$tmp/palettes.json" 2>"$tmp/err"; then
   pass "theme-palettes.py reads themes.json"
   expect_eq "theme-palettes.py: every Persona variant, in order" '["p5","p3r","p4"]' "$(jq -c '.themes.persona.variants' "$tmp/palettes.json")"
-  expect_eq "theme-palettes.py: the p5 accent" '#ff1f2d' "$(jq -r '.themes.persona.palettes.p5.primary' "$tmp/palettes.json")"
+  expect_eq "theme-palettes.py: the p5 accent" '#ee2532' "$(jq -r '.themes.persona.palettes.p5.primary' "$tmp/palettes.json")"
   expect_eq "theme-palettes.py: the default theme" 'material' "$(jq -r '.default' "$tmp/palettes.json")"
   expect_eq "theme-palettes.py: a theme's defaultVariant" 'chiikawa' "$(jq -r '.themes.chiikawa.default' "$tmp/palettes.json")"
   expect_eq "theme-palettes.py: the Cyberpunk variants, yellow first" '["yellow","red","cyan"]' "$(jq -c '.themes.cyberpunk.variants' "$tmp/palettes.json")"
@@ -336,13 +336,13 @@ bg() { cat "$tmp/greeter/$1/bg"; }
 greeter_theme p3r '{"appearance":{"theme":"persona","persona":{"variant":"p3r"}}}'
 expect_eq "greeter-theme.sh: a Persona variant's background" "#050f26" "$(bg p3r)"
 greeter_theme usagi '{"appearance":{"theme":"chiikawa","chiikawa":{"variant":"usagi"}}}'
-expect_eq "greeter-theme.sh: a Chiikawa variant's background" "#fffbeb" "$(bg usagi)"
+expect_eq "greeter-theme.sh: a Chiikawa variant's background" "#fdfbf4" "$(bg usagi)"
 greeter_theme chiikawa '{"appearance":{"theme":"chiikawa"}}' '{"background":"#123456"}'
-expect_eq "greeter-theme.sh: a theme's default variant" "#fffaf6" "$(bg chiikawa)"
+expect_eq "greeter-theme.sh: a theme's default variant" "#fdfaf9" "$(bg chiikawa)"
 greeter_theme cyberpunk-red '{"appearance":{"theme":"cyberpunk","cyberpunk":{"variant":"red"}}}'
-expect_eq "greeter-theme.sh: a Cyberpunk variant's background" "#0a0605" "$(bg cyberpunk-red)"
+expect_eq "greeter-theme.sh: a Cyberpunk variant's background" "#090606" "$(bg cyberpunk-red)"
 greeter_theme ghibli-spirited '{"appearance":{"theme":"ghibli","ghibli":{"variant":"spirited"}}}'
-expect_eq "greeter-theme.sh: a Ghibli variant's background" "#14111c" "$(bg ghibli-spirited)"
+expect_eq "greeter-theme.sh: a Ghibli variant's background" "#14111a" "$(bg ghibli-spirited)"
 greeter_theme material '{"appearance":{"theme":"material"}}' '{"background":"#123456","primary":"#abcdef"}'
 expect_eq "greeter-theme.sh: Material: the wallpaper palette" "#123456" "$(bg material)"
 greeter_theme persona-wallpaper '{"appearance":{"theme":"persona","persona":{"palette":false}}}' '{"background":"#123456"}'

@@ -1820,7 +1820,7 @@ in
             # the font rule below falls back to.
             pkgs.noto-fonts-cjk-sans
             # (Rajdhani, the Cyberpunk 2077 theme's condensed tech face, and
-            # Zen Maru Gothic and Klee One, the Studio Ghibli theme's faces, are
+            # Zen Maru Gothic, the face of the Studio Ghibli theme's titles, are
             # in fonts.nix: nixpkgs doesn't ship them.)
             # `nixbook-desktop-mcp`: the desktop control MCP server, for
             # `claude mcp add` and the like, and its pause/resume kill switch.

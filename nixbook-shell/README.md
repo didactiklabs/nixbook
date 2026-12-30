@@ -1528,7 +1528,7 @@ wallpapers from the palettes (after the game's UI art: the presentation page,
 the HUD / ripperdoc scan screen and the environment screens, numbers as
 strokes since resvg renders them without fonts), `sounds.py` synthesizes its sounds at build
 time (all but the notification chime and the critical sound,
-`src/assets/sounds/cyberpunk-message.mp3` and `cyberpunk-alert.mp3`), and its face (Rajdhani) ships in `fonts.nix`.
+`src/assets/sounds/cyberpunk-message.mp3` and `cyberpunk-alert.mp3`), and its titles' face (Rajdhani) ships in `fonts.nix`.
 
 The Studio Ghibli theme too: `src/assets/ghibli/generate.py` paints the
 three wallpapers in a modern illustrated style — volumetric light, bloom,
@@ -1536,9 +1536,8 @@ haze, a colour grade, grain and a vignette — (a summer afternoon with the
 camphor tree and the forest spirit; the bathhouse at nightfall over the
 flooded plain, the sea train and the masked spirit; the ancient forest full
 of kodama), the sidebar patterns
-and each variant's spirit (`GhibliSpirit`, in the sidebars' corner, on the
-loading screen and on the cut-in), and its faces (Zen Maru Gothic, Klee One
-for titles) ship in `fonts.nix`. `src/assets/ghibli/sounds.py` recreates the
+and each variant's spirit (`GhibliSpirit`, small in the sidebars' corner, on the
+loading screen and on the cut-in), and its titles' face (Zen Maru Gothic) ships in `fonts.nix`. `src/assets/ghibli/sounds.py` recreates the
 films' signature sounds from scratch at build time, fitted to what each one
 announces — raindrops on an umbrella, the forest spirit's roar, a wind chime,
 an ocarina (Totoro); a rin bowl, the bathhouse drum and bell, the sea train's
@@ -1555,26 +1554,26 @@ ignored.
 
 ## Layout
 
-| Path               | What                                                                                                                         |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `default.nix`      | entry point (`package`, `homeManagerModules.default`, `lib`)                                                                 |
-| `package.nix`      | the launcher: runtime `PATH`, QML import path, `config` CLI                                                                  |
-| `accounts.nix`     | `nixbook-accounts` (`accounts/`, Go): the accounts (Google, CalDAV/CardDAV), contacts, tasks, calendars                      |
-| `improve.nix`      | `nixbook-improve` (`improve/`, Go): the desktop agent's fixes to nixbook (inbox, confined session, checks, PR, revert)       |
-| `qml.nix`          | the QML tree as installed (store-path fixups, Persona, Chiikawa, Cyberpunk and Ghibli art and sounds, emoji list)            |
-| `fonts.nix`        | the faces `appearance.fonts` names that nixpkgs lacks (Google Sans Flex, Space Grotesk, Rajdhani, Zen Maru Gothic, Klee One) |
-| `dux-runtime.nix`  | the runtime: dux-qt-runtime (a Quickshell fork) plus `patches/dux-*`                                                         |
-| `lib.nix`          | typed settings options generated from `builtin-defaults.json`                                                                |
-| `hm-module.nix`    | the Home Manager module `programs.nixbook-shell`                                                                             |
-| `nixos-module.nix` | optional NixOS module: the system's toggles for the assistant                                                                |
-| `greeter.nix`      | the login screen (`nixbook-shell.greeter`, imported by it)                                                                   |
-| `toggles.nix`      | discovers the `enable` toggles from an options tree                                                                          |
-| `zen/`             | the Zen extension (`page.js`: the page code, shared with the Electron bridge)                                                |
-| `electron/`        | the Electron apps' own operations for the bridge (`discord.js`)                                                              |
-| `scripts/`         | `config` CLI, its jq library, assistant facts, Anthropic usage, login screen theme, emoji list, desktop control MCP server   |
-| `npins/`           | default nixpkgs and runtime pins                                                                                             |
-| `src/`             | the QML tree                                                                                                                 |
-| `tests/`           | script tests, lib unit tests, the self-containment check, the shell started headless (`shell-loads.sh`)                      |
+| Path               | What                                                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `default.nix`      | entry point (`package`, `homeManagerModules.default`, `lib`)                                                               |
+| `package.nix`      | the launcher: runtime `PATH`, QML import path, `config` CLI                                                                |
+| `accounts.nix`     | `nixbook-accounts` (`accounts/`, Go): the accounts (Google, CalDAV/CardDAV), contacts, tasks, calendars                    |
+| `improve.nix`      | `nixbook-improve` (`improve/`, Go): the desktop agent's fixes to nixbook (inbox, confined session, checks, PR, revert)     |
+| `qml.nix`          | the QML tree as installed (store-path fixups, Persona, Chiikawa, Cyberpunk and Ghibli art and sounds, emoji list)          |
+| `fonts.nix`        | the faces `appearance.fonts` names that nixpkgs lacks (Google Sans Flex, Space Grotesk, Rajdhani, Zen Maru Gothic)         |
+| `dux-runtime.nix`  | the runtime: dux-qt-runtime (a Quickshell fork) plus `patches/dux-*`                                                       |
+| `lib.nix`          | typed settings options generated from `builtin-defaults.json`                                                              |
+| `hm-module.nix`    | the Home Manager module `programs.nixbook-shell`                                                                           |
+| `nixos-module.nix` | optional NixOS module: the system's toggles for the assistant                                                              |
+| `greeter.nix`      | the login screen (`nixbook-shell.greeter`, imported by it)                                                                 |
+| `toggles.nix`      | discovers the `enable` toggles from an options tree                                                                        |
+| `zen/`             | the Zen extension (`page.js`: the page code, shared with the Electron bridge)                                              |
+| `electron/`        | the Electron apps' own operations for the bridge (`discord.js`)                                                            |
+| `scripts/`         | `config` CLI, its jq library, assistant facts, Anthropic usage, login screen theme, emoji list, desktop control MCP server |
+| `npins/`           | default nixpkgs and runtime pins                                                                                           |
+| `src/`             | the QML tree                                                                                                               |
+| `tests/`           | script tests, lib unit tests, the self-containment check, the shell started headless (`shell-loads.sh`)                    |
 
 ## Tests
 

@@ -59,7 +59,7 @@ GroupButton {
     colBackgroundToggled: (altAction && expandedSize) ? Appearance.colors.colLayer2 : Appearance.colors.colPrimary
     colBackgroundToggledHover: (altAction && expandedSize) ? Appearance.colors.colLayer2Hover : Appearance.colors.colPrimaryHover
     colBackgroundToggledActive: (altAction && expandedSize) ? Appearance.colors.colLayer2Active : Appearance.colors.colPrimaryActive
-    buttonRadius: toggled ? Appearance.rounding.large : height / 2
+    buttonRadius: toggled ? Appearance.rounding.large : Math.min(height / 2, Appearance.rounding.full)
     buttonRadiusPressed: Appearance.rounding.normal
     property color colText: (toggled && !(altAction && expandedSize) && enabled) ? Appearance.colors.colOnPrimary : ColorUtils.transparentize(Appearance.colors.colOnLayer2, enabled ? 0 : 0.7)
     property color colIcon: expandedSize ? ((root.toggled) ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer3) : colText
@@ -101,7 +101,7 @@ GroupButton {
                 // icon 44 ↔ 57 px wide, the label 13 ↔ 0, polishItems never
                 // returned and the whole shell froze, 2026-12-02).
                 implicitWidth: Math.min(height, root.baseCellHeight - root.verticalPadding * 2)
-                radius: root.radius - root.verticalPadding
+                radius: Math.max(2, root.radius - root.verticalPadding)
                 color: {
                     const baseColor = root.toggled ? Appearance.colors.colPrimary : Appearance.colors.colLayer3
                     const transparentizeAmount = (root.altAction && root.expandedSize) ? 0 : 1

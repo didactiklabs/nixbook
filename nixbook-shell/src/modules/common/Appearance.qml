@@ -54,7 +54,7 @@ Singleton {
         readonly property real rim: glassTokens.num("rim", 0.32, 0.9)
         readonly property real edge: glassTokens.num("edge", 0.07, 0.55)
         readonly property real hairline: glassTokens.num("hairline", 0.45, 0.1)
-        readonly property real sheen: glassTokens.num("sheen", 0.045, 0.3)
+        readonly property real sheen: glassTokens.num("sheen", 0.045, 0.1)
         readonly property color shadowColor: glassTokens.resolve(glassTokens.spec.shadowColor, "#000000")
         readonly property real shadowAlpha: glassTokens.num("shadowAlpha", 0.42, 0.17)
     }
@@ -286,7 +286,7 @@ Singleton {
         property color colOnErrorContainer: m3colors.m3onErrorContainer
     }
 
-    // Persona style: near-sharp corners everywhere except true circles/pills
+    // Persona style: near-sharp corners everywhere, buttons too
     // (`full`) and the tiny `unsharpen` radii. Other themes may scale the
     // Material radii (Themes.roundingScale).
     rounding: QtObject {
@@ -299,7 +299,7 @@ Singleton {
         property int normal: sharp ? Persona.corner : Themes.rounded(18)
         property int large: sharp ? Persona.corner : Themes.rounded(24)
         property int verylarge: sharp ? Persona.corner : Themes.rounded(30)
-        property int full: Themes.pillRadius
+        property int full: sharp ? Persona.corner : Themes.pillRadius
         property int screenRounding: large
         property int windowRounding: sharp ? Persona.corner : Themes.rounded(22)
     }

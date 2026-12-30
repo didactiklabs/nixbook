@@ -9,7 +9,7 @@ GroupButton {
     baseHeight: 40
     clickedWidth: baseWidth + 20
     toggled: false
-    buttonRadius: (altAction && toggled) ? Appearance?.rounding.normal : Math.min(baseHeight, baseWidth) / 2
+    buttonRadius: (altAction && toggled) ? Appearance?.rounding.normal : Math.min(baseHeight / 2, baseWidth / 2, Appearance.rounding.full)
     buttonRadiusPressed: Appearance?.rounding?.small
 
     contentItem: MaterialSymbol {

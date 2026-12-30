@@ -181,7 +181,7 @@ PanelWindow {
                 RippleButton {
                     Layout.fillWidth: true
                     implicitHeight: 40
-                    buttonRadius: height / 2
+                    buttonRadius: Math.min(height / 2, Appearance.rounding.full)
                     colBackground: Appearance.colors.colSecondaryContainer
                     colBackgroundHover: Appearance.colors.colSecondaryContainerHover
                     onClicked: DropShelf.copyAll()
@@ -202,7 +202,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignRight
                     implicitHeight: 40
-                    buttonRadius: height / 2
+                    buttonRadius: Math.min(height / 2, Appearance.rounding.full)
                     colBackground: Appearance.colors.colLayer1
                     colBackgroundHover: Appearance.colors.colLayer1Hover
                     onClicked: DropShelf.clear()
@@ -222,7 +222,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignRight
                     implicitHeight: 40
-                    buttonRadius: height / 2
+                    buttonRadius: Math.min(height / 2, Appearance.rounding.full)
                     colBackground: Appearance.colors.colLayer1
                     colBackgroundHover: Appearance.colors.colLayer1Hover
                     onClicked: DropShelf.hide()

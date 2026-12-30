@@ -476,7 +476,7 @@ Item {
                     visible: chip.count > 0
                     implicitWidth: Math.max(implicitHeight, countText.implicitWidth + 10)
                     implicitHeight: countText.implicitHeight + 2
-                    radius: height / 2
+                    radius: Math.min(height / 2, Appearance.rounding.full)
                     color: Appearance.colors.colPrimary
                     StyledText {
                         id: countText
@@ -665,7 +665,7 @@ Item {
                 visible: count > 0
                 implicitWidth: Math.max(implicitHeight, newText.implicitWidth + 12)
                 implicitHeight: newText.implicitHeight + 4
-                radius: height / 2
+                radius: Math.min(height / 2, Appearance.rounding.full)
                 color: Appearance.colors.colPrimary
                 StyledText {
                     id: newText

@@ -49,10 +49,8 @@ LazyLoader {
         anchors.top: root.barEdge !== "bottom"
         anchors.bottom: root.barEdge === "bottom"
 
-        // Persona style: room for the slanted frame + hard shadow.
-        readonly property real personaPad: Persona.shapes ? 16 : 0
-        implicitWidth: popupBackground.implicitWidth + (Appearance.sizes.elevationMargin + personaPad) * 2 + root.popupBackgroundMargin
-        implicitHeight: popupBackground.implicitHeight + (Appearance.sizes.elevationMargin + personaPad) * 2 + root.popupBackgroundMargin
+        implicitWidth: popupBackground.implicitWidth + Appearance.sizes.elevationMargin * 2 + root.popupBackgroundMargin
+        implicitHeight: popupBackground.implicitHeight + Appearance.sizes.elevationMargin * 2 + root.popupBackgroundMargin
 
         readonly property real centerOffsetX: {
             const base = root.QsWindow?.mapFromItem(
@@ -98,8 +96,7 @@ LazyLoader {
         WlrLayershell.namespace: "quickshell:popup"
         WlrLayershell.layer: WlrLayer.Overlay
 
-        // Persona style: the whole popup "slams" in (scale + tilt + slide,
-        // overshooting curve) each time it opens; the window is created per
+        // Persona style: the whole popup "slams" in (scale + slide) each time it opens; the window is created per
         // open by the LazyLoader, so onCompleted is the open moment.
         Item {
             id: slamLayer
@@ -125,7 +122,7 @@ LazyLoader {
                 property: "t"
                 from: 0
                 to: 1
-                duration: 340
+                duration: 240
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Persona.curves.slam
             }
@@ -134,16 +131,11 @@ LazyLoader {
                 Scale {
                     origin.x: slamLayer.width / 2
                     origin.y: slamLayer.height / 2
-                    xScale: 1.08 - 0.08 * slamLayer.t
-                    yScale: 1.08 - 0.08 * slamLayer.t
-                },
-                Rotation {
-                    origin.x: slamLayer.width / 2
-                    origin.y: slamLayer.height / 2
-                    angle: -4 * (1 - slamLayer.t)
+                    xScale: 0.97 + 0.03 * slamLayer.t
+                    yScale: 0.97 + 0.03 * slamLayer.t
                 },
                 Translate {
-                    x: -18 * (1 - slamLayer.t) + (root.barEdge === "left" ? -10 : root.barEdge === "right" ? 10 : 0) * (1 - slamLayer.rise)
+                    x: -12 * (1 - slamLayer.t) + (root.barEdge === "left" ? -10 : root.barEdge === "right" ? 10 : 0) * (1 - slamLayer.rise)
                     y: (root.barEdge === "top" ? -10 : root.barEdge === "bottom" ? 10 : 0) * (1 - slamLayer.rise)
                 }
             ]
@@ -151,7 +143,7 @@ LazyLoader {
         Item {
             id: hoverArea
             anchors.fill: popupBackground
-            anchors.margins: -Math.min(root.hoverMargin, Appearance.sizes.elevationMargin + popupWindow.personaPad)
+            anchors.margins: -Math.min(root.hoverMargin, Appearance.sizes.elevationMargin)
         }
 
         StyledRectangularShadow {
@@ -174,16 +166,14 @@ LazyLoader {
         Rectangle {
             id: popupBackground
             readonly property real margin: 8
-            // The Persona frame leans (sheared about its vertical centre), so
-            // tall popups need more room on the sides or text touches the edge.
-            readonly property real hMargin: Persona.shapes ? 8 + 12 : 8 // PersonaFrame.maxLean
+            readonly property real hMargin: Persona.shapes ? 12 : 8
 
             anchors {
                 fill: parent
-                leftMargin: Appearance.sizes.elevationMargin + popupWindow.personaPad + root.popupBackgroundMargin * (!popupWindow.anchors.left)
-                rightMargin: Appearance.sizes.elevationMargin + popupWindow.personaPad + root.popupBackgroundMargin * (!popupWindow.anchors.right)
-                topMargin: Appearance.sizes.elevationMargin + popupWindow.personaPad + root.popupBackgroundMargin * (!popupWindow.anchors.top)
-                bottomMargin: Appearance.sizes.elevationMargin + popupWindow.personaPad + root.popupBackgroundMargin * (!popupWindow.anchors.bottom)
+                leftMargin: Appearance.sizes.elevationMargin + root.popupBackgroundMargin * (!popupWindow.anchors.left)
+                rightMargin: Appearance.sizes.elevationMargin + root.popupBackgroundMargin * (!popupWindow.anchors.right)
+                topMargin: Appearance.sizes.elevationMargin + root.popupBackgroundMargin * (!popupWindow.anchors.top)
+                bottomMargin: Appearance.sizes.elevationMargin + root.popupBackgroundMargin * (!popupWindow.anchors.bottom)
             }
 
             // Use local reference instead of crossing LazyLoader scope boundary

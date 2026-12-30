@@ -6,14 +6,14 @@ import Quickshell
 /**
  * "Cyberpunk 2077" theme — Settings → Themes, `appearance.theme:
  * "cyberpunk"` (Themes.qml). Its neon-on-black palettes, near-square
- * corners, condensed tech face (Rajdhani) and snappy motion are data in
+ * corners, condensed tech titles (Rajdhani) and snappy motion are data in
  * themes.json (`style`, applied by Appearance and MaterialThemeLoader); this
  * singleton adds what data can't: the tokens of its cut-in
  * (CyberpunkCutIn.qml, an incoming holocall with an RGB-split glitch).
  *
  * The look follows the game's UI art (Anna Kuźmińska's "Cyberpunk 2077 – UI
  * Art and UI Art Concepts": its device panels, HUD and in-world screens):
- * hairline chamfered frames, notches hanging from the edges, tick rulers,
+ * hairline chamfered frames, one accent bar,
  * small chamfered caps tags, segmented gauges (CyberpunkFrame.qml, behind
  * the panels while `appearance.cyberpunk.frames` is on).
  *
@@ -47,7 +47,6 @@ Singleton {
     // The frames' hairlines and markers, and their secondary rail (tags,
     // gauges): the HUD's two inks.
     readonly property color line: root.spec.frameBorder ?? root.accent
-    readonly property color rail: root.spec.rail ?? root.glitchColor
     // The theme's title face (themes.json style.fonts, via Appearance: the
     // user's own when appearance.cyberpunk.fonts is off).
     readonly property string font: Appearance.font.family.title

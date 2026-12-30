@@ -30,7 +30,7 @@ Item {
             margins: Appearance.sizes.elevationMargin
         }
         radius: Appearance.rounding.full
-        // Persona style: slanted comic-panel frame instead of the pill
+        // Persona style: a sharp frame instead of the pill
         PersonaFrame {
             visible: Persona.shapes
             anchors.fill: parent
@@ -40,7 +40,6 @@ Item {
         PersonaTexture {
             visible: Persona.halftone && !Persona.shapes
             anchors.fill: parent
-            opacity: 0.6
         }
         // Cyberpunk theme: a HUD readout instead of the pill
         CyberpunkFrame {
@@ -49,7 +48,6 @@ Item {
             z: -1
             color: Appearance.colors.colLayer0
             cut: 10
-            showNotches: false
         }
         color: Persona.shapes || Cyberpunk.frames ? "transparent" : Appearance.colors.colLayer0
         implicitWidth: valueRow.implicitWidth
@@ -66,7 +64,7 @@ Item {
                 Layout.fillHeight: true
                 Layout.alignment: Qt.AlignVCenter
                 width: 40
-                radius: height / 2
+                radius: Math.min(height / 2, Appearance.rounding.full)
                 color: Appearance.colors.colSecondaryContainer
 
                 MaterialSymbol {
@@ -102,7 +100,7 @@ Item {
                 Layout.fillHeight: true
                 Layout.alignment: Qt.AlignVCenter
                 width: 46
-                radius: height / 2
+                radius: Math.min(height / 2, Appearance.rounding.full)
                 color: Appearance.colors.colTertiaryContainer
 
                 StyledText { 

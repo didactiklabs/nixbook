@@ -286,7 +286,7 @@ ContentPage {
                 ConfigSwitch {
                     configKey: "appearance.chiikawa.motion";
                     buttonIcon: "animation"
-                    text: Translation.tr("Bouncy animations")
+                    text: Translation.tr("Springy animations")
                     checked: Config.options.appearance.chiikawa.motion
                     enabled: !nixManaged
                     onCheckedChanged: { Config.options.appearance.chiikawa.motion = checked }
@@ -294,7 +294,7 @@ ContentPage {
                 ConfigSwitch {
                     configKey: "appearance.chiikawa.shapes";
                     buttonIcon: "rounded_corner"
-                    text: Translation.tr("Extra round corners")
+                    text: Translation.tr("Rounder corners")
                     checked: Config.options.appearance.chiikawa.shapes
                     enabled: !nixManaged
                     onCheckedChanged: { Config.options.appearance.chiikawa.shapes = checked }
@@ -302,7 +302,7 @@ ContentPage {
                 ConfigSwitch {
                     configKey: "appearance.chiikawa.fonts";
                     buttonIcon: "title"
-                    text: Translation.tr("Rounded font (Nunito)")
+                    text: Translation.tr("Rounded titles (Nunito)")
                     checked: Config.options.appearance.chiikawa.fonts
                     enabled: !nixManaged
                     onCheckedChanged: { Config.options.appearance.chiikawa.fonts = checked }
@@ -344,7 +344,7 @@ ContentPage {
                 ConfigSwitch {
                     configKey: "appearance.cyberpunk.shapes";
                     buttonIcon: "crop_square"
-                    text: Translation.tr("Near-square corners")
+                    text: Translation.tr("Tight corners")
                     checked: Config.options.appearance.cyberpunk.shapes
                     enabled: !nixManaged
                     onCheckedChanged: { Config.options.appearance.cyberpunk.shapes = checked }
@@ -352,7 +352,7 @@ ContentPage {
                 ConfigSwitch {
                     configKey: "appearance.cyberpunk.fonts";
                     buttonIcon: "title"
-                    text: Translation.tr("Condensed tech font (Rajdhani)")
+                    text: Translation.tr("Condensed tech titles (Rajdhani)")
                     checked: Config.options.appearance.cyberpunk.fonts
                     enabled: !nixManaged
                     onCheckedChanged: { Config.options.appearance.cyberpunk.fonts = checked }
@@ -360,7 +360,7 @@ ContentPage {
                 ConfigSwitch {
                     configKey: "appearance.cyberpunk.frames";
                     buttonIcon: "select"
-                    text: Translation.tr("HUD frames on panels (cut corners, rulers, tags)")
+                    text: Translation.tr("HUD frames on panels (cut corners)")
                     checked: Config.options.appearance.cyberpunk.frames
                     enabled: !nixManaged
                     onCheckedChanged: { Config.options.appearance.cyberpunk.frames = checked }
@@ -410,7 +410,7 @@ ContentPage {
                 ConfigSwitch {
                     configKey: "appearance.ghibli.fonts";
                     buttonIcon: "title"
-                    text: Translation.tr("Storybook fonts (Zen Maru Gothic, Klee One)")
+                    text: Translation.tr("Soft rounded titles (Zen Maru Gothic)")
                     checked: Config.options.appearance.ghibli.fonts
                     enabled: !nixManaged
                     onCheckedChanged: { Config.options.appearance.ghibli.fonts = checked }

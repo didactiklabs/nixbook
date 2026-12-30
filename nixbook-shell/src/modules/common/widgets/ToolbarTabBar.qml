@@ -54,7 +54,7 @@ Item {
         color: Appearance.colors.colSecondaryContainer
         implicitWidth: contentItem.children[root.currentIndex]?.implicitWidth ?? 0
         implicitHeight: contentItem.children[root.currentIndex]?.implicitHeight ?? 0
-        radius: height / 2
+        radius: Math.min(height / 2, Appearance.rounding.full)
         // Animation
         property Item targetItem: contentItem.children[root.currentIndex]
         AnimatedTabIndexPair {
