@@ -187,6 +187,7 @@ BarWidgetSwitcherArea {
         id: resourcesPopup
         hoverTarget: root
         hoverMargin: 10
-        active: panel.open
+        shown: panel.open
+        openDelay: 0
     }
 }

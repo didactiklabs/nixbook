@@ -25,8 +25,6 @@ MouseArea {
     // Which inline selector is expanded in the panel ("", "tsNet", "tsExit", "nbProfile").
     property string selector: ""
 
-    property bool panelOpen: false
-    readonly property bool cursorNear: containsMouse || panelHover.hovered
     readonly property bool locked: VpnState.busy
 
     implicitWidth: vertical ? Appearance.sizes.verticalBarWidth : (contentLoader.item?.implicitWidth ?? 0)
@@ -36,12 +34,18 @@ MouseArea {
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     hoverEnabled: true
 
-    onPanelOpenChanged: {
-        if (root.panelOpen) VpnState.panelOpened()
-        else VpnState.panelClosed()
+    // A click opens it; hovering shows the summary.
+    HoverPanel {
+        id: panel
+        hoverOpens: false
+        near: root.containsMouse || vpnPopup.hovered
+        onOpenChanged: {
+            if (panel.open) VpnState.panelOpened()
+            else VpnState.panelClosed()
+        }
     }
     Component.onDestruction: {
-        if (root.panelOpen) VpnState.panelClosed()
+        if (panel.open) VpnState.panelClosed()
     }
 
     Connections {
@@ -52,23 +56,10 @@ MouseArea {
         }
     }
 
-    onCursorNearChanged: {
-        if (cursorNear) closeTimer.stop()
-        else if (panelOpen) closeTimer.start()
-    }
-
-    Timer {
-        id: closeTimer
-        interval: 500
-        onTriggered: {
-            if (!root.cursorNear) root.panelOpen = false
-        }
-    }
-
     onClicked: (mouse) => {
         if (mouse.button === Qt.LeftButton) {
-            root.panelOpen = !root.panelOpen
-            if (root.panelOpen) {
+            panel.clicked()
+            if (panel.open) {
                 VpnState.refreshStatus()
                 VpnState.refreshLists(false)
             }
@@ -204,7 +195,7 @@ MouseArea {
     // Hover tooltip: a quick status summary, hidden while the panel is open.
     StyledPopup {
         hoverTarget: root
-        active: !root.panelOpen && root.containsMouse && Config.options.bar.tooltips.enable
+        shown: !panel.open && root.containsMouse && Config.options.bar.tooltips.enable
 
         ColumnLayout {
             spacing: 4
@@ -252,15 +243,13 @@ MouseArea {
         id: vpnPopup
         hoverTarget: root
         hoverCue: false // the hover tooltip above has it
-        active: root.panelOpen
+        hoverMargin: 10
+        shown: panel.open
+        openDelay: 0
 
         ColumnLayout {
             id: panelContent
             spacing: 10
-
-            HoverHandler {
-                id: panelHover
-            }
 
             // Panel width. A ColumnLayout recomputes its own implicitWidth from
             // its children, so an explicit `implicitWidth` on it was silently

@@ -163,6 +163,12 @@ Singleton {
     // screen plugged in): a pinned left sidebar checks it is placed behind it
     // (SidebarLeft.checkBarOrder).
     signal barCreated(string screenName)
+    // A bar popup came up (StyledPopup), for this widget: every other one goes
+    // at once, so two are never on screen together.
+    signal barPopupOpened(var hoverTarget)
+    // When a hover card last went (ms): the next one, on a neighbour, comes
+    // without the wait.
+    property real barHintClosedAt: 0
     function sidebarLeftKey(event): bool {
         const mods = event.modifiers & ~Qt.KeypadModifier;
         if (mods !== Qt.ControlModifier || ![Qt.Key_O, Qt.Key_P, Qt.Key_D].includes(event.key)) return false;

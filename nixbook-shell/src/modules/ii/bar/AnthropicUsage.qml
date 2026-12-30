@@ -34,8 +34,6 @@ MouseArea {
     readonly property int sevenDayLeft: sevenDayUtil >= 0 ? Math.max(0, 100 - sevenDayUtil) : -1
     readonly property bool low: available && fiveHourLeft >= 0 && fiveHourLeft <= 20
 
-    property bool panelOpen: false
-    readonly property bool cursorNear: containsMouse || panelHover.hovered
 
     implicitWidth: vertical ? Appearance.sizes.verticalBarWidth : (contentLoader.item?.implicitWidth ?? 0)
     implicitHeight: vertical ? (contentLoader.item?.implicitHeight ?? 0) : Appearance.sizes.barHeight
@@ -81,40 +79,16 @@ MouseArea {
         onRunningChanged: if (running) root.refresh()
     }
 
-    // Hover shows the details (short intent delay so sweeping across the bar
-    // doesn't flash the panel); leaving closes it after a grace period.
-    onCursorNearChanged: {
-        if (cursorNear) {
-            closeTimer.stop()
-            if (!panelOpen) hoverOpenTimer.restart()
-        } else {
-            hoverOpenTimer.stop()
-            if (panelOpen) closeTimer.start()
-        }
-    }
-
-    Timer {
-        id: hoverOpenTimer
-        interval: 120
-        onTriggered: {
-            if (!root.cursorNear) return
-            root.panelOpen = true
-            root.refresh()
-        }
-    }
-
-    Timer {
-        id: closeTimer
-        interval: 500
-        onTriggered: {
-            if (!root.cursorNear) root.panelOpen = false
-        }
+    // Hover shows the details, read again as they open.
+    HoverPanel {
+        id: panel
+        near: root.containsMouse || usagePopup.hovered
+        onOpenChanged: if (panel.open) root.refresh()
     }
 
     // Click (either button) fetches fresh numbers, bypassing the 120s cache.
     onClicked: (mouse) => {
-        hoverOpenTimer.stop()
-        root.panelOpen = true
+        panel.open = true
         root.refresh(true)
     }
 
@@ -221,15 +195,13 @@ MouseArea {
     StyledPopup {
         id: usagePopup
         hoverTarget: root
-        active: root.panelOpen
+        hoverMargin: 10
+        shown: panel.open
+        openDelay: 0
 
         ColumnLayout {
             id: panelContent
             spacing: 8
-
-            HoverHandler {
-                id: panelHover
-            }
 
             // Panel width. A ColumnLayout recomputes its own implicitWidth from
             // its children, so an explicit `implicitWidth` on it was silently

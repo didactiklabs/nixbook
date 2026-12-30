@@ -21,8 +21,6 @@ MouseArea {
     readonly property int battery: device?.battery ?? -1
     readonly property bool lowBattery: connected && battery >= 0 && battery <= 15 && !(device?.charging ?? false)
 
-    property bool panelOpen: false
-    readonly property bool cursorNear: containsMouse || panelHover.hovered
 
     readonly property color fg: !KdeConnect.available || !connected ? Appearance.colors.colOnLayer2
         : lowBattery ? Appearance.m3colors.m3error
@@ -35,20 +33,17 @@ MouseArea {
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     hoverEnabled: true
 
-    onCursorNearChanged: {
-        if (cursorNear) closeTimer.stop();
-        else if (panelOpen) closeTimer.start();
-    }
-    Timer {
-        id: closeTimer
-        interval: 500
-        onTriggered: if (!root.cursorNear) root.panelOpen = false
+    // A click opens it: it has actions on the phone.
+    HoverPanel {
+        id: panel
+        hoverOpens: false
+        near: root.containsMouse || phonePopup.hovered
     }
 
     onClicked: mouse => {
         if (mouse.button === Qt.LeftButton) {
-            root.panelOpen = !root.panelOpen;
-            if (root.panelOpen) KdeConnect.refresh();
+            panel.clicked();
+            if (panel.open) KdeConnect.refresh();
         } else {
             KdeConnect.refresh();
         }
@@ -116,15 +111,14 @@ MouseArea {
     }
 
     StyledPopup {
+        id: phonePopup
         hoverTarget: root
-        active: root.panelOpen
+        hoverMargin: 10
+        shown: panel.open
+        openDelay: 0
 
         ColumnLayout {
             spacing: 10
-
-            HoverHandler {
-                id: panelHover
-            }
 
             // A ColumnLayout recomputes its own implicitWidth from its children
             // (an explicit `implicitWidth` on it gets overwritten), so the panel
@@ -308,7 +302,7 @@ MouseArea {
                                 materialIcon: "upload_file"
                                 mainText: Translation.tr("Send file")
                                 onClicked: {
-                                    root.panelOpen = false;
+                                    panel.open = false;
                                     KdeConnect.pickAndShareFile(card.modelData.id);
                                 }
                             }

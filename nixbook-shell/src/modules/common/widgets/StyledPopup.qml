@@ -1,3 +1,4 @@
+import qs
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
@@ -15,7 +16,58 @@ LazyLoader {
     // takes pointer input), capped at the window's own shadow padding.
     property real hoverMargin: 0
     readonly property bool hovered: root.item?.hovered ?? false
-    active: root.hoverTarget && root.hoverTarget.containsMouse && Config.options.bar.tooltips.enable
+    // Whether it should be up: while its widget is hovered, unless the widget
+    // says otherwise (a panel with controls: HoverPanel, whose `open` it is).
+    property bool shown: root.hoverTarget && root.hoverTarget.containsMouse && Config.options.bar.tooltips.enable
+    // A hover card waits a moment, so crossing the bar flashes none; none when
+    // one just went (reading along the bar). HoverPanel has its own wait: a
+    // panel sets 0.
+    property int openDelay: 120
+    // Built from `shown` until its fade out has ended.
+    property bool _up: false
+    property bool closing: false
+    active: root._up
+    onShownChanged: root._follow()
+    Component.onCompleted: root._follow()
+    function _follow() {
+        if (root.shown) {
+            if (root._up || root.openDelay <= 0 || Date.now() - GlobalStates.barHintClosedAt < 300) root._open();
+            else root._openTimer.restart();
+            return;
+        }
+        root._openTimer.stop();
+        if (!root._up || root.closing) return;
+        root.closing = true;
+        if (root.openDelay > 0) GlobalStates.barHintClosedAt = Date.now();
+        root._closeTimer.restart();
+    }
+    function _open() {
+        root._closeTimer.stop();
+        root.closing = false;
+        root._up = true;
+        GlobalStates.barPopupOpened(root.hoverTarget);
+    }
+    property Timer _openTimer: Timer {
+        interval: root.openDelay
+        onTriggered: if (root.shown) root._open()
+    }
+    property Timer _closeTimer: Timer {
+        interval: 110 // the fade out, and a frame
+        onTriggered: {
+            root._up = false;
+            root.closing = false;
+        }
+    }
+    // Another widget's comes up: no fade under it.
+    property Connections _others: Connections {
+        target: GlobalStates
+        function onBarPopupOpened(hoverTarget) {
+            if (hoverTarget === root.hoverTarget || !root.closing) return;
+            root._closeTimer.stop();
+            root._up = false;
+            root.closing = false;
+        }
+    }
 
     readonly property bool barVertical: Config.options.bar.vertical
     readonly property string barEdge: {
@@ -73,8 +125,9 @@ LazyLoader {
 
         readonly property bool hovered: popupHover.hovered
 
+        // On its way out it takes no pointer: what is under it is free.
         mask: Region {
-            item: hoverArea
+            item: root.closing ? null : hoverArea
         }
         exclusionMode: ExclusionMode.Ignore
         exclusiveZone: 0
@@ -107,7 +160,7 @@ LazyLoader {
             NumberAnimation on rise {
                 running: !Persona.motion
                 to: 1
-                duration: 200
+                duration: 150
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.animationCurves.emphasizedDecel
             }
@@ -122,11 +175,19 @@ LazyLoader {
                 property: "t"
                 from: 0
                 to: 1
-                duration: 240
+                duration: 180
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Persona.curves.slam
             }
-            opacity: Math.min(1, slamLayer.t * 2.5, slamLayer.rise * 1.6)
+            property real leave: root.closing ? 0 : 1
+            Behavior on leave {
+                NumberAnimation {
+                    duration: root.closing ? 100 : 60
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: root.closing ? Appearance.animationCurves.exit : Appearance.animationCurves.emphasizedDecel
+                }
+            }
+            opacity: Math.min(1, slamLayer.t * 2.5, slamLayer.rise * 1.6) * slamLayer.leave
             transform: [
                 Scale {
                     origin.x: slamLayer.width / 2

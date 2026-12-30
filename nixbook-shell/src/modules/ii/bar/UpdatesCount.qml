@@ -18,8 +18,6 @@ MouseArea {
     property bool vertical: Config.options.bar.vertical
     property bool isMaterial: Config.options.bar.cornerStyle === 3
 
-    property bool panelOpen: false
-
     implicitWidth: vertical ? Appearance.sizes.verticalBarWidth : (contentLoader.item?.implicitWidth ?? 0)
     implicitHeight: vertical ? (contentLoader.item?.implicitHeight ?? 0) : Appearance.sizes.barHeight
 
@@ -28,8 +26,6 @@ MouseArea {
     hoverEnabled: true
 
     readonly property bool busy: UpdateState.checking || UpdateState.updating
-    readonly property bool cursorNear: containsMouse || updatePopup.hovered
-    readonly property bool hoverOpens: Config.options.bar.tooltips.enable && !Config.options.bar.tooltips.clickToShow
 
     // One shared rotation angle: every icon variant binds `rotation` to it,
     // so stopping the check always snaps them back upright (a per-icon
@@ -57,48 +53,27 @@ MouseArea {
     // to come back, and stayed open for good when it didn't.)
     property bool resizing: false
 
-    onCursorNearChanged: {
-        if (cursorNear) {
-            closeTimer.stop()
-            if (!panelOpen && hoverOpens) hoverOpenTimer.restart()
-        } else {
-            hoverOpenTimer.stop()
-            if (panelOpen && !resizing) closeTimer.restart()
-        }
+    HoverPanel {
+        id: panel
+        near: root.containsMouse || updatePopup.hovered
+        held: root.resizing
     }
 
     function contentResized() {
-        if (!root.panelOpen) return
+        if (!panel.open) return
         root.resizing = true
-        closeTimer.stop()
         settleTimer.restart()
     }
 
     Timer {
         id: settleTimer
         interval: 400
-        onTriggered: {
-            root.resizing = false
-            if (!root.cursorNear && root.panelOpen) closeTimer.restart()
-        }
-    }
-
-    Timer {
-        id: hoverOpenTimer
-        interval: 120
-        onTriggered: if (root.cursorNear) root.panelOpen = true
-    }
-
-    Timer {
-        id: closeTimer
-        interval: 700
-        onTriggered: if (!root.cursorNear) root.panelOpen = false
+        onTriggered: root.resizing = false
     }
 
     onClicked: (mouse) => {
         if (mouse.button === Qt.LeftButton) {
-            hoverOpenTimer.stop()
-            root.panelOpen = root.hoverOpens ? true : !root.panelOpen
+            panel.clicked()
         }
     }
 
@@ -195,7 +170,8 @@ MouseArea {
         id: updatePopup
         hoverTarget: root
         hoverMargin: 10
-        active: root.panelOpen
+        shown: panel.open
+        openDelay: 0
 
         ColumnLayout {
             id: panelContent
