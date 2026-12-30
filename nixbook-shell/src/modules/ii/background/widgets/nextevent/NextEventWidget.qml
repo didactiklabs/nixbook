@@ -114,6 +114,8 @@ AbstractBackgroundWidget {
                     }
                     StyledText {
                         Layout.fillWidth: true
+                        // From an invitation: never as markup.
+                        textFormat: Text.PlainText
                         text: root.next?.summary ?? ""
                         font.pixelSize: Appearance.font.pixelSize.large
                         font.weight: Font.DemiBold
@@ -125,6 +127,7 @@ AbstractBackgroundWidget {
                     StyledText {
                         Layout.fillWidth: true
                         visible: text.length > 0
+                        textFormat: Text.PlainText
                         text: !root.next ? ""
                             : (root.next.allDay ? "" : `${Translation.locale.toString(root.next.start, root.fmt)} – ${Translation.locale.toString(root.next.end, root.fmt)}`)
                               + (root.next.location ? `${root.next.allDay ? "" : " • "}${root.next.location}` : "")
@@ -141,7 +144,7 @@ AbstractBackgroundWidget {
                         colBackground: Appearance.colors.colPrimary
                         colBackgroundHover: Appearance.colors.colPrimaryHover
                         colRipple: Appearance.colors.colPrimaryActive
-                        releaseAction: () => Qt.openUrlExternally(root.next.meetingUrl)
+                        releaseAction: () => AppLaunch.openUrl(root.next.meetingUrl)
                         contentItem: RowLayout {
                             id: joinRow
                             anchors.centerIn: parent
@@ -212,6 +215,8 @@ AbstractBackgroundWidget {
                     }
                     StyledText {
                         Layout.fillWidth: true
+                        // From an invitation: never as markup.
+                        textFormat: Text.PlainText
                         text: modelData.summary
                         font.pixelSize: Appearance.font.pixelSize.smaller
                         elide: Text.ElideRight

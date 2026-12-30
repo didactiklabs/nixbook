@@ -16,6 +16,9 @@ let
   # scheme).
   browsePhone = pkgs.writeShellApplication {
     name = "kdeconnect-browse";
+    # The script deals with what fails, and says it: with the default
+    # errexit and pipefail it ended before, with no message.
+    bashOptions = [ "nounset" ];
     runtimeInputs = [
       pkgs.systemd
       pkgs.jq

@@ -39,9 +39,15 @@ Item {
     readonly property int shownLanes: root.allLanes ? root.lanes : Math.min(root.lanes, 3)
     function sameDay(a, b) { return CalendarEvents.dayKey(a) === CalendarEvents.dayKey(b) }
 
-    // What is being dragged: {kind: "new" | "move" | "end", event, start,
-    // end, day (index)}, or null.
+    // What is being dragged: {event (null: a new one), start, end}, or null.
     property var drag: null
+    function dragTo(event, start, end) {
+        if (!root.drag || +root.drag.start !== +start || +root.drag.end !== +end)
+            root.drag = { event: event, start: start, end: end }
+    }
+    // The events read again while one is dragged: its block is gone, and with
+    // it the release that would end the drag.
+    onEventsChanged: if (root.drag?.event) root.drag = null
 
     // Brings the working hours in view: an hour before now today, else 7:00.
     function reveal() {
@@ -233,9 +239,11 @@ Item {
                     const day = root.days[canvas.dayIndex]
                     const a = Math.min(canvas.from, canvas.snap(at))
                     const b = Math.max(canvas.from + root.step, Math.ceil(at / root.step) * root.step)
-                    root.drag = { kind: "new", event: null, day: canvas.dayIndex, start: Cal.at(day, a), end: Cal.at(day, Math.min(1440, b)) }
+                    root.dragTo(null, Cal.at(day, a), Cal.at(day, Math.min(1440, b)))
                 }
                 onReleased: {
+                    // After a double click: the event is made already.
+                    if (canvas.from < 0) return
                     const d = root.drag
                     root.drag = null
                     canvas.from = -1
@@ -271,7 +279,7 @@ Item {
                             hovered: blockMouse.containsMouse
                             selected: root.selectedKey === Cal.key(modelData.event)
                             past: modelData.event.end <= root.now
-                            opacity: root.drag && root.drag.event === modelData.event ? 0.3 : (past && !selected ? 0.68 : 1)
+                            dragged: root.drag?.event === modelData.event
                             x: 2 + modelData.column * room / modelData.columns
                             y: modelData.from / 60 * root.hourHeight + 1
                             width: room / modelData.columns - 2
@@ -284,7 +292,7 @@ Item {
                                 preventStealing: true
                                 property point origin
                                 property bool resizing: false
-                                readonly property bool onEdge: block.movable && block.height >= 26 && mouseY > height - 7
+                                readonly property bool onEdge: block.movable && block.modelData.ends && block.height >= 26 && mouseY > height - 7
                                 cursorShape: resizing || onEdge ? Qt.SizeVerCursor : root.drag ? Qt.ClosedHandCursor : Qt.PointingHandCursor
                                 onPressed: mouse => {
                                     blockMouse.origin = blockMouse.mapToItem(grid, mouse.x, mouse.y)
@@ -299,12 +307,12 @@ Item {
                                     const e = block.modelData.event
                                     if (blockMouse.resizing) {
                                         const r = Cal.resized(e, minutes)
-                                        root.drag = { kind: "end", event: e, day: dayEvents.index, start: r.start, end: r.end }
+                                        root.dragTo(e, r.start, r.end)
                                         return
                                     }
                                     const day = Math.max(0, Math.min(root.days.length - 1, Math.floor((p.x - root.gutter) / root.columnWidth)))
                                     const m = Cal.moved(e, day - dayEvents.index, minutes)
-                                    root.drag = { kind: "move", event: e, day: day, start: m.start, end: m.end }
+                                    root.dragTo(e, m.start, m.end)
                                 }
                                 onReleased: {
                                     const d = root.drag
@@ -323,19 +331,24 @@ Item {
                 }
             }
 
-            // Where the drag would land.
-            EventBlock {
-                visible: root.drag !== null
-                readonly property real from: root.drag ? Cal.minutesOf(root.drag.start) : 0
-                readonly property real length: root.drag ? Math.max(root.step, (root.drag.end - root.drag.start) / 60000) : 0
-                event: root.drag?.event ?? { summary: Translation.tr("New event"), color: "", allDay: false }
-                start: root.drag?.start ?? new Date()
-                end: root.drag?.end ?? new Date()
-                selected: true
-                x: root.gutter + (root.drag?.day ?? 0) * root.columnWidth + 2
-                y: from / 60 * root.hourHeight + 1
-                width: root.columnWidth - 8
-                height: Math.min(1440 - from, Math.max(root.least, length)) / 60 * root.hourHeight - 2
+            // Where the drag would land, on each day it touches.
+            Repeater {
+                model: root.days
+                delegate: EventBlock {
+                    id: landing
+                    required property var modelData
+                    required property int index
+                    readonly property var part: root.drag ? Cal.span(root.drag.start, root.drag.end, landing.modelData) : null
+                    visible: landing.part !== null
+                    event: root.drag?.event ?? { summary: Translation.tr("New event"), color: "", allDay: false }
+                    start: root.drag?.start ?? new Date()
+                    end: root.drag?.end ?? new Date()
+                    selected: true
+                    x: root.gutter + landing.index * root.columnWidth + 2
+                    y: (landing.part?.from ?? 0) / 60 * root.hourHeight + 1
+                    width: root.columnWidth - 8
+                    height: Math.max(root.least, (landing.part?.to ?? 0) - (landing.part?.from ?? 0)) / 60 * root.hourHeight - 2
+                }
             }
 
             // Now

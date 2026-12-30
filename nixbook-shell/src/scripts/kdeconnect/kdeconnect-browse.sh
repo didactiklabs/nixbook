@@ -23,7 +23,8 @@ fail() {
 mounted=$(sftp mountAndWait 2>/dev/null | jq -r '.data[0]' 2>/dev/null)
 if [ "$mounted" != true ]; then
   why=$(sftp getMountError 2>/dev/null | jq -r '.data[0] // ""' 2>/dev/null)
-  fail "${why:-KDE Connect couldn\'t open its files: is the phone reachable, and is sharing files allowed in its KDE Connect app?}"
+  [ -n "$why" ] || why="KDE Connect couldn't open its files: is the phone reachable, and is sharing files allowed in its KDE Connect app?"
+  fail "$why"
 fi
 
 # {path: name} for each storage the phone shares; the first one there.

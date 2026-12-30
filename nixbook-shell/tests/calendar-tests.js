@@ -11,7 +11,7 @@ const code = fs
   .replace(".pragma library", "");
 const L = new Function(
   code +
-    "; return { timed, topRow, moved, resized, weekStart, daysBetween, addDays, key };",
+    "; return { timed, topRow, moved, resized, weekStart, daysBetween, addDays, key, span };",
 )();
 let n = 0;
 const test = (name, fn) => {
@@ -124,6 +124,19 @@ test("resizing: 15 minutes at least, midnight at most", () => {
     d(5, 9, 15),
   );
   assert.deepEqual(L.resized(ev("a", d(5, 9), d(5, 10)), 5000).end, d(6));
+});
+test("resizing an event over midnight: its end stays the next day", () => {
+  const night = ev("a", d(5, 22), d(6, 2));
+  assert.deepEqual(L.resized(night, 30).end, d(6, 2, 30));
+  assert.deepEqual(L.resized(night, 5000).end, d(7));
+  assert.deepEqual(L.resized(night, -180).end, d(5, 23));
+  assert.deepEqual(L.resized(ev("a", d(5, 22), d(6)), 60).end, d(6));
+});
+test("an event's part of each day", () => {
+  assert.deepEqual(L.span(d(5, 22), d(6, 2), d(5)), { from: 1320, to: 1440 });
+  assert.deepEqual(L.span(d(5, 22), d(6, 2), d(6)), { from: 0, to: 120 });
+  assert.equal(L.span(d(5, 22), d(6, 2), d(7)), null);
+  assert.equal(L.span(d(5, 22), d(6), d(6)), null);
 });
 test("the week starts on the locale's day (Qt: 1 Monday … 7 Sunday)", () => {
   assert.deepEqual(L.weekStart(d(4), 1), new Date(2026, 8, 28));

@@ -364,7 +364,7 @@ Item {
                                 compact: true
                                 icon: "open_in_new"
                                 text: Translation.tr("Make an app password")
-                                onClicked: Qt.openUrlExternally(root.davInfo.passwordHelp)
+                                onClicked: AppLaunch.openUrl(root.davInfo.passwordHelp)
                             }
                             PanelButton {
                                 id: addDavButton

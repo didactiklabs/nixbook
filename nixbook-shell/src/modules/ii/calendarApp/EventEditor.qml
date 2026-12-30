@@ -49,7 +49,7 @@ Item {
         if (m === 0) return Translation.tr("At the start")
         if (m < 60) return Translation.tr("%1 min").arg(m)
         if (m < 1440) return Translation.tr("%1 h").arg(m / 60)
-        return Translation.tr("%1 day").arg(m / 1440)
+        return (m === 1440 ? Translation.tr("%1 day") : Translation.tr("%1 days")).arg(m / 1440)
     }
     // The calendars it can go in: any writable one for a new event, its
     // account's for an existing one.
@@ -207,7 +207,7 @@ Item {
                     filled: true
                     icon: "videocam"
                     text: Translation.tr("Join")
-                    onClicked: Qt.openUrlExternally(root.event.meetingUrl)
+                    onClicked: AppLaunch.openUrl(root.event.meetingUrl)
                 }
             }
 
@@ -439,6 +439,7 @@ Item {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         color: Appearance.colors.colOnErrorContainer
+                        textFormat: Text.PlainText
                         text: root.event?.recurring && root.scope === "this"
                             ? Translation.tr("Delete this occurrence of \"%1\"?").arg(root.event?.summary ?? "")
                             : root.event?.recurring ? Translation.tr("Delete every occurrence of \"%1\"?").arg(root.event?.summary ?? "")

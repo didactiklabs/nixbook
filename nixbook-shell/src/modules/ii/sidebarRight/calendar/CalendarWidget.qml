@@ -262,7 +262,7 @@ Item {
                         // Opens the event's meeting link when it has one.
                         enabled: modelData.meetingUrl.length > 0
                         releaseAction: () => {
-                            Qt.openUrlExternally(modelData.meetingUrl);
+                            AppLaunch.openUrl(modelData.meetingUrl);
                         }
 
                         contentItem: RowLayout {
@@ -282,12 +282,15 @@ Item {
                                 StyledText {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
+                                    // From an invitation: never as markup.
+                                    textFormat: Text.PlainText
                                     text: eventItem.modelData.summary
                                     color: Appearance.colors.colOnLayer1
                                 }
                                 StyledText {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
+                                    textFormat: Text.PlainText
                                     text: agenda.timeText(eventItem.modelData)
                                         + (eventItem.modelData.location ? ` • ${eventItem.modelData.location}` : "")
                                     font.pixelSize: Appearance.font.pixelSize.smaller

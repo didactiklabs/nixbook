@@ -63,10 +63,12 @@ Rectangle {
     // Changes on their way to the account: the event's key -> its new
     // times, shown at once instead of jumping back until it answers.
     property var pending: ({})
-    readonly property var events: CalendarEvents.events.map(e => {
+    readonly property bool changing: Object.keys(root.pending).length > 0
+    readonly property var events: !root.changing ? CalendarEvents.events : CalendarEvents.events.map(e => {
         const p = root.pending[Cal.key(e)]
         return p ? Object.assign({}, e, { start: p.start, end: p.end }) : e
     })
+    readonly property var eventsByDay: root.changing ? CalendarEvents.index(root.events) : CalendarEvents.eventsByDay
 
     // The days of the day and week views (a narrow week: three days).
     readonly property var days: {
@@ -171,9 +173,8 @@ Rectangle {
                 return
             }
             const day = Translation.locale.toString(start, "ddd d MMM")
-            const text = event.allDay ? Translation.tr("Moved to %1").arg(day)
-                : Translation.tr("Moved to %1").arg(`${day}, ${Translation.locale.toString(start, Config.options?.time.format ?? "hh:mm")} – ${Translation.locale.toString(end, Config.options?.time.format ?? "hh:mm")}`)
-            snack.show(text, () => root.change(event, event.start, event.end, true))
+            const when = event.allDay ? day : `${day}, ${CalendarEvents.timesText(start, end)}`
+            snack.show(Translation.tr("Moved to %1").arg(when), () => root.change(event, event.start, event.end, true))
         })
     }
     property var _settling: []
@@ -475,6 +476,7 @@ Rectangle {
                     anchors.fill: parent
                     visible: !root.searching && root.view === "month"
                     month: new Date(root.selectedDay.getFullYear(), root.selectedDay.getMonth(), 1)
+                    eventsByDay: visible ? root.eventsByDay : ({})
                     now: root.now
                     selectedDay: root.selectedDay
                     selectedKey: root.selectedKey
@@ -594,7 +596,7 @@ Rectangle {
                     Layout.fillHeight: true
                     clip: true
                     spacing: 6
-                    model: CalendarEvents.eventsByDay[CalendarEvents.dayKey(root.selectedDay)] ?? []
+                    model: root.eventsByDay[CalendarEvents.dayKey(root.selectedDay)] ?? []
                     delegate: EventCard {
                         required property var modelData
                         width: dayList.width

@@ -13,6 +13,8 @@ import QtQuick.Layouts
 Item {
     id: root
     property var month: new Date()
+    // `YYYY-MM-DD` -> that day's events.
+    property var eventsByDay: ({})
     property var now: new Date()
     property var selectedDay: new Date()
     property string selectedKey: ""
@@ -31,6 +33,9 @@ Item {
     }
     // An event being dragged: {event, from (its cell's index), to}.
     property var drag: null
+    // The events read again meanwhile: the block dragged is gone, and with it
+    // the release that would end the drag.
+    onEventsByDayChanged: root.drag = null
     property point dragAt
 
     WheelHandler {
@@ -82,7 +87,7 @@ Item {
                 readonly property bool today: dayKey === CalendarEvents.dayKey(root.now)
                 readonly property bool selected: dayKey === CalendarEvents.dayKey(root.selectedDay)
                 readonly property bool target: root.drag !== null && root.drag.to === index
-                readonly property var events: CalendarEvents.eventsByDay[dayKey] ?? []
+                readonly property var events: root.eventsByDay[dayKey] ?? []
                 // As many events as fit, then "+N more".
                 readonly property int fits: Math.max(0, Math.floor((height - 38) / 23))
                 x: (index % 7) * grid.cellWidth + 2
@@ -136,7 +141,7 @@ Item {
                             hovered: chipMouse.containsMouse
                             selected: root.selectedKey === Cal.key(modelData)
                             past: modelData.end <= root.now
-                            opacity: root.drag && root.drag.event === modelData ? 0.3 : (past && !selected ? 0.68 : 1)
+                            dragged: root.drag?.event === modelData
                             MouseArea {
                                 id: chipMouse
                                 anchors.fill: parent

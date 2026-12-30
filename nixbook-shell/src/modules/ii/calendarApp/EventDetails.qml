@@ -31,9 +31,7 @@ Item {
     readonly property string whenTime: {
         const e = root.event
         if (!e) return ""
-        if (e.allDay) return Translation.tr("All day")
-        const fmt = Config.options?.time.format ?? "hh:mm"
-        return `${Translation.locale.toString(e.start, fmt)} – ${Translation.locale.toString(e.end, fmt)}`
+        return e.allDay ? Translation.tr("All day") : CalendarEvents.timesText(e.start, e.end)
     }
     // "in 12 min", "Now · until 10:30": only for what is on or comes today.
     readonly property string soon: {
@@ -45,7 +43,8 @@ Item {
         if (m === 0) return Translation.tr("At the start")
         if (m < 60) return Translation.tr("%1 min").arg(m)
         if (m < 1440) return Translation.tr("%1 h").arg(Math.round(m / 6) / 10)
-        return Translation.tr("%1 day").arg(Math.round(m / 144) / 10)
+        const days = Math.round(m / 144) / 10
+        return (days === 1 ? Translation.tr("%1 day") : Translation.tr("%1 days")).arg(days)
     }
 
     component Line: RowLayout {
@@ -145,6 +144,7 @@ Item {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     color: Appearance.colors.colOnErrorContainer
+                    textFormat: Text.PlainText
                     text: Translation.tr("Delete \"%1\"?").arg(root.event?.summary ?? "")
                 }
                 Flow {
@@ -199,6 +199,7 @@ Item {
                     StyledText {
                         Layout.fillWidth: true
                         text: root.event?.summary ?? ""
+                        textFormat: Text.PlainText
                         wrapMode: Text.Wrap
                         font.pixelSize: Appearance.font.pixelSize.huge
                         font.weight: Font.Medium
@@ -221,14 +222,14 @@ Item {
                     filled: true
                     icon: "videocam"
                     text: Translation.tr("Join")
-                    onClicked: Qt.openUrlExternally(root.event.meetingUrl)
+                    onClicked: AppLaunch.openUrl(root.event.meetingUrl)
                 }
                 Line {
                     readonly property bool web: /^https?:\/\//i.test(root.event?.location ?? "")
                     icon: "location_on"
                     text: root.event?.location ?? ""
                     link: true
-                    onActivated: Qt.openUrlExternally(web ? text : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}`)
+                    onActivated: AppLaunch.openUrl(web ? text : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}`)
                 }
                 Line {
                     icon: "notifications"

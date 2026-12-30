@@ -38,20 +38,26 @@ function at(day, minutes) {
     return new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes);
 }
 
-// The timed events of each day: [[{event, from, to (minutes), column,
-// columns}]], one list per day. Overlapping ones share the width; `least`
+// The part of start-end on a day: {from, to} in minutes, null when none is.
+function span(start, end, day) {
+    var next = addDays(day, 1);
+    if (start >= next || (end <= day && +start !== +day)) return null;
+    var from = start < day ? 0 : minutesOf(start);
+    return { from: from, to: Math.max(from, end >= next ? 1440 : minutesOf(end)) };
+}
+
+// The timed events of each day: [[{event, from, to (minutes), ends (that
+// day, not past its midnight), column, columns}]], one list per day. Overlapping ones share the width; `least`
 // is the shortest an event is drawn, in minutes, so that short ones don't
 // cover each other.
 function timed(events, days, least) {
     return days.map(function (day) {
-        var next = addDays(day, 1);
-        var slots = events.filter(function (e) {
-            return !inTopRow(e) && e.start < next && (e.end > day || +e.start === +day);
-        }).map(function (e) {
-            var from = e.start < day ? 0 : minutesOf(e.start);
-            var to = e.end >= next ? 1440 : minutesOf(e.end);
-            return { event: e, from: from, to: Math.max(to, from), column: 0, columns: 1 };
-        }).sort(function (a, b) {
+        var slots = [];
+        events.forEach(function (e) {
+            var part = inTopRow(e) ? null : span(e.start, e.end, day);
+            if (part) slots.push({ event: e, from: part.from, to: part.to, ends: e.end <= addDays(day, 1), column: 0, columns: 1 });
+        });
+        slots.sort(function (a, b) {
             return a.from - b.from || b.to - a.to;
         });
         var group = [], ends = [], groupEnd = -1;
@@ -118,9 +124,11 @@ function moved(event, dayDelta, minuteDelta) {
     var length = daysBetween(event.start, event.end) * 1440 + minutesOf(event.end) - minutesOf(event.start);
     return { start: start, end: at(start, from + length) };
 }
-// Its end dragged: at least 15 minutes long, at most to midnight.
+// Its end dragged: at least 15 minutes long, at most to the midnight after
+// it (an event over midnight still ends the next day).
 function resized(event, minuteDelta) {
     var from = minutesOf(event.start);
-    var to = daysBetween(event.start, event.end) * 1440 + minutesOf(event.end) + minuteDelta;
-    return { start: event.start, end: at(event.start, Math.max(from + 15, Math.min(1440, to))) };
+    var to = daysBetween(event.start, event.end) * 1440 + minutesOf(event.end);
+    var last = Math.ceil(to / 1440) * 1440;
+    return { start: event.start, end: at(event.start, Math.max(from + 15, Math.min(last, to + minuteDelta))) };
 }

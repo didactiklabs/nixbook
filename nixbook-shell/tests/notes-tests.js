@@ -10,7 +10,7 @@ const code = fs
   .replace(".pragma library", "");
 const N = new Function(
   code +
-    "; return { blocks, formatted, toggled, progress, plain, enter, marked };",
+    "; return { blocks, formatted, toggled, progress, plain, enter, marked, styled };",
 )();
 let n = 0;
 const test = (name, fn) => {
@@ -68,5 +68,25 @@ test("a marker on the lines selected, off again, replacing another", () => {
   assert.equal(N.marked("- a\n- b", 0, 7, "- ").text, "a\nb");
   assert.equal(N.marked("- a", 0, 0, "- [ ] ").text, "- [ ] a");
   assert.equal(N.marked("", 0, 0, "- ").text, "- ");
+});
+test("bold, italic, struck out, code", () => {
+  const is = (text, html) => assert.equal(N.styled(text, "#123456"), html);
+  is("a **b** *c* ~~d~~ _e_", "a <b>b</b> <i>c</i> <s>d</s> <i>e</i>");
+  is("***x*** **a *b* c**", "<b><i>x</i></b> <b>a <i>b</i> c</b>");
+  is("`**x** < y`", '<font color="#123456">**x** &lt; y</font>');
+  is(
+    "2 * 3 * 4, snake_case_name, \\*kept\\*",
+    "2 * 3 * 4, snake_case_name, *kept*",
+  );
+  is("one\ntwo", "one<br>two");
+});
+test("links: the web's only, no picture, no HTML", () => {
+  const is = (text, html) => assert.equal(N.styled(text, "#123456"), html);
+  is("[site](https://a.b/?x=1&y=2)", '<a href="https://a.b/?x=1&y=2">site</a>');
+  is("see https://a.b/c.", 'see <a href="https://a.b/c">https://a.b/c</a>.');
+  is("[x](file:///etc/passwd)", "x");
+  is("![p](https://a.b/p.png)", '<a href="https://a.b/p.png">p</a>');
+  is('<img src="x">', "&lt;img src=&quot;x&quot;&gt;");
+  is('[a](https://a.b/"><img>)', '<a href="https://a.b/%22%3E%3Cimg%3E">a</a>');
 });
 console.log(`${n} passed`);
