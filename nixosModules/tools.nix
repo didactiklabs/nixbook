@@ -267,28 +267,26 @@ in
         KERNEL=="hidraw*", SUBSYSTEM=="hidraw", KERNELS=="0005:054C:09CC.*", MODE="0666"
       '';
     };
-    systemd = {
-      # user.services.ds4drv = {
-      #   enable = true;
-      #   description = "Controller Support.";
-      #   wantedBy = [ "default.target" ];
-      #   serviceConfig = {
-      #     ExecStart = "${ds4drv}/bin/ds4drv --hidraw";
-      #     Restart = "always";
-      #   };
-      # };
-      services = {
-        "nixos-upgrade-manual" = upgradeService {
-          description = "Manual NixOS System Upgrade";
-          boot = false;
-        };
-        # The same, installed for the next boot only (osupdate --boot): the
-        # shell's "Next restart" and updates.auto.nextBoot.
-        "nixos-upgrade-boot" = upgradeService {
-          description = "NixOS System Upgrade for the next boot";
-          boot = true;
-        };
-      };
+    # systemd.user.services.ds4drv = {
+    #   enable = true;
+    #   description = "Controller Support.";
+    #   wantedBy = [ "default.target" ];
+    #   serviceConfig = {
+    #     ExecStart = "${ds4drv}/bin/ds4drv --hidraw";
+    #     Restart = "always";
+    #   };
+    # };
+    # (No `systemd = { services = … }` beside systemd.services.podman-prune:
+    # Lix 2.91 refuses the two, "attribute 'services' already defined".)
+    systemd.services."nixos-upgrade-manual" = upgradeService {
+      description = "Manual NixOS System Upgrade";
+      boot = false;
+    };
+    # The same, installed for the next boot only (osupdate --boot): the
+    # shell's "Next restart" and updates.auto.nextBoot.
+    systemd.services."nixos-upgrade-boot" = upgradeService {
+      description = "NixOS System Upgrade for the next boot";
+      boot = true;
     };
 
     programs = {

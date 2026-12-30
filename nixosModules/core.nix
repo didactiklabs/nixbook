@@ -612,26 +612,26 @@ in
     networking.firewall.enable = lib.mkDefault false;
     networking.networkmanager.enable = true;
 
-    systemd = {
-      # Coredumps took 1.8 GB (mostly crashing test shells in ocm
-      # containers); keep the most recent ones within 500 MB, and don't
-      # store a single dump over 200 MB (it is still logged with its stack).
-      coredump.settings.Coredump = {
-        MaxUse = "500M";
-        ExternalSizeMax = "200M";
-      };
-      # Create a separate slice for nix-daemon that is
-      # memory-managed by the userspace systemd-oomd killer
-      slices."nix-daemon".sliceConfig = {
-        ManagedOOMMemoryPressure = "kill";
-        ManagedOOMMemoryPressureLimit = "50%";
-      };
-      services = {
-        "nix-daemon".serviceConfig.Slice = "nix-daemon.slice";
-        # If a kernel-level OOM event does occur anyway,
-        # strongly prefer killing nix-daemon child processes
-        "nix-daemon".serviceConfig.OOMScoreAdjust = 1000;
-      };
+    # Coredumps took 1.8 GB (mostly crashing test shells in ocm
+    # containers); keep the most recent ones within 500 MB, and don't
+    # store a single dump over 200 MB (it is still logged with its stack).
+    # (No `systemd = { services = … }` beside the systemd.services.* above:
+    # Lix 2.91 refuses the two, "attribute 'services' already defined".)
+    systemd.coredump.settings.Coredump = {
+      MaxUse = "500M";
+      ExternalSizeMax = "200M";
+    };
+    # Create a separate slice for nix-daemon that is
+    # memory-managed by the userspace systemd-oomd killer
+    systemd.slices."nix-daemon".sliceConfig = {
+      ManagedOOMMemoryPressure = "kill";
+      ManagedOOMMemoryPressureLimit = "50%";
+    };
+    systemd.services."nix-daemon".serviceConfig = {
+      Slice = "nix-daemon.slice";
+      # If a kernel-level OOM event does occur anyway,
+      # strongly prefer killing nix-daemon child processes
+      OOMScoreAdjust = 1000;
     };
 
     system.stateVersion = "24.05";
