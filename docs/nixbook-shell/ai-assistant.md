@@ -62,6 +62,12 @@ Replies stream in, each tool call shows with its result in a collapsible block, 
 
 With a model selected, the configuration facts become reference for the model: it answers with its own knowledge too, and says when it isn't sure. `ai.includeSystemContext` (on by default; Settings → Assistant → AI chat) controls whether the machine context is sent.
 
+### Long commands
+
+With the command line on, DAI runs what takes time (extracting archives, copying, converting) in the background. Its jobs show above the text field, with how long each has run and a **Stop** button, and the conversation's tab has an hourglass. You can keep talking meanwhile. When a job ends, DAI writes again by itself to say how it went, with its bubble or a notification when the panel is closed.
+
+A job lives in DAI's own process. It ends if you clear or close its conversation, change what DAI may do (its folders, its tools, the command line), or when the shell restarts, as during a system update. Other settings wait for the job to end. An attached file can't be sent while a job runs.
+
 ## MCP servers
 
 Settings > AI assistant > Assistant > **MCP servers** gives DAI the tools of

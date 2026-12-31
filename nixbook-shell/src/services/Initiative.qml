@@ -409,7 +409,7 @@ Singleton {
     // answering goes on in its tab.
     function fresh() {
         const before = root.chat
-        if (before && !root.conversing && before.fromClaude && !before.responding) before.clearMessages()
+        if (before && !root.conversing && before.fromClaude && !before.busy) before.clearMessages()
         if (root.parked?.chat === before) root.parked = null
         root.chat = null
         if (before && !before.fromClaude) Ai.dropIfEmpty(before)
@@ -651,7 +651,7 @@ Singleton {
         const before = root.speaking
         if (root.conversing) root.park()
         else if (before) {
-            if (root.chat && root.chat.fromClaude && !root.chat.responding) root.chat.clearMessages()
+            if (root.chat && root.chat.fromClaude && !root.chat.busy) root.chat.clearMessages()
             if (before.id) root.pending = [...root.pending.filter(p => p.id !== before.id), before]
             // Pushed aside while waiting for an answer or unread: a small
             // bubble, not out of sight. Left alone, only what `stays`.

@@ -90,4 +90,39 @@ check(
   ]),
   "Looking.Found it.",
 );
+
+// Background jobs: the list as Claude Code gives it, and the start of a turn.
+const jobs = (e) => JSON.stringify(o.parseJobs(JSON.stringify(e)));
+check(
+  "the background jobs",
+  jobs({
+    type: "system",
+    subtype: "background_tasks_changed",
+    tasks: [{ task_id: "b1", description: "Extract  zips", start_time: 5 }],
+  }),
+  '[{"id":"b1","started":5,"what":"Extract zips"}]',
+);
+check(
+  "no job left",
+  jobs({ type: "system", subtype: "background_tasks_changed", tasks: [] }),
+  "[]",
+);
+check(
+  "a tool's output naming the event isn't one",
+  jobs({ type: "user", message: { content: "background_tasks_changed" } }) +
+    jobs({ type: "user", subtype: "x", y: "background_tasks_changed" }),
+  "nullnull",
+);
+const starts = (e) => o.startsMessage(JSON.stringify(e));
+check(
+  "a message starts",
+  starts({ type: "stream_event", event: { type: "message_start" } }),
+  true,
+);
+check(
+  "a step's text doesn't",
+  starts({ type: "user", text: "message_start" }) ||
+    starts({ type: "stream_event", event: { type: "message_stop" } }),
+  false,
+);
 process.exit(failed ? 1 : 0);
