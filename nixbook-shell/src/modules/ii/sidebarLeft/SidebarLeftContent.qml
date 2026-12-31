@@ -72,72 +72,59 @@ Item {
             fill: parent
             margins: sidebarPadding
         }
-        spacing: verticalTabBar.expanded ? -2 : 0
+        spacing: 4
 
-        VerticalTabBar {
-            id: verticalTabBar
-            visible: tabButtonList.length > 0
-            Layout.fillWidth: true
-            tabButtonList: root.tabButtonList
-            currentIndex: swipeView.currentIndex
-            onCurrentIndexChanged: swipeView.currentIndex = currentIndex
-        }
-
-        // What the panel can do and its shortcuts, on screen: extend
-        // (Ctrl+O), pin (Ctrl+P: stays open, part of the layout) and detach
-        // (Ctrl+D: a window of its own). Same as the keys (GlobalStates.
-        // sidebarLeftShortcut); extend and pin only while docked.
+        // What it shows (the tabs, when there is more than the chat), then what
+        // the panel can do, the same as its keys (GlobalStates.
+        // sidebarLeftShortcut): extend (Ctrl+O), pin (Ctrl+P: stays open, part
+        // of the layout), both only while docked, and detach (Ctrl+D: a window
+        // of its own).
         RowLayout {
             id: panelToolbar
             Layout.fillWidth: true
-            Layout.topMargin: 4
-            Layout.bottomMargin: 4
-            spacing: 4
+            spacing: 2
             readonly property bool detached: root.scopeRoot?.detach ?? false
+
+            VerticalTabBar {
+                id: verticalTabBar
+                visible: root.tabButtonList.length > 1
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignTop
+                tabButtonList: root.tabButtonList
+                currentIndex: swipeView.currentIndex
+                onCurrentIndexChanged: swipeView.currentIndex = currentIndex
+            }
+            StyledText {
+                visible: !verticalTabBar.visible
+                Layout.fillWidth: true
+                Layout.leftMargin: 10
+                text: root.aiChatEnabled ? "DAI" : (root.tabButtonList[0]?.name ?? "")
+                font.family: Appearance.font.family.title
+                font.pixelSize: Appearance.font.pixelSize.large
+                font.variableAxes: Appearance.font.variableAxes.title
+                color: Appearance.colors.colOnLayer0
+            }
 
             component PanelToolButton: RippleButton {
                 id: toolButton
                 property string symbol
-                property string label
-                property string keys
                 property string hint
-                Layout.fillWidth: true
-                implicitHeight: 30
+                Layout.alignment: Qt.AlignTop
+                implicitWidth: 32
+                implicitHeight: 32
                 buttonRadius: Appearance.rounding.full
                 colBackground: "transparent"
                 colBackgroundHover: Appearance.colors.colLayer1Hover
                 colBackgroundToggled: Appearance.colors.colSecondaryContainer
                 colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
                 colRippleToggled: Appearance.colors.colSecondaryContainerActive
-                contentItem: RowLayout {
+                contentItem: MaterialSymbol {
                     anchors.centerIn: parent
-                    spacing: 5
-                    MaterialSymbol {
-                        text: toolButton.symbol
-                        fill: toolButton.toggled ? 1 : 0
-                        iconSize: Appearance.font.pixelSize.normal
-                        color: toolButton.toggled ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer1
-                    }
-                    StyledText {
-                        text: toolButton.label
-                        font.pixelSize: Appearance.font.pixelSize.smaller
-                        color: toolButton.toggled ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer1
-                    }
-                    Rectangle { // the key, as a keycap
-                        implicitWidth: keyText.implicitWidth + 8
-                        implicitHeight: keyText.implicitHeight + 2
-                        radius: 4
-                        color: "transparent"
-                        border.width: 1
-                        border.color: Appearance.colors.colOutlineVariant
-                        StyledText {
-                            id: keyText
-                            anchors.centerIn: parent
-                            text: toolButton.keys
-                            font.pixelSize: Appearance.font.pixelSize.smallest
-                            color: Appearance.colors.colSubtext
-                        }
-                    }
+                    horizontalAlignment: Text.AlignHCenter
+                    text: toolButton.symbol
+                    fill: toolButton.toggled ? 1 : 0
+                    iconSize: Appearance.font.pixelSize.larger
+                    color: toolButton.toggled ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer1
                 }
                 StyledToolTip {
                     text: toolButton.hint
@@ -147,8 +134,6 @@ Item {
             PanelToolButton {
                 visible: !panelToolbar.detached
                 symbol: root.scopeRoot?.extended ? "close_fullscreen" : "open_in_full"
-                label: Translation.tr("Extend")
-                keys: "Ctrl+O"
                 hint: Translation.tr("Make the panel wider (Ctrl+O)")
                 toggled: root.scopeRoot?.extended ?? false
                 onClicked: GlobalStates.sidebarLeftShortcut(Qt.Key_O)
@@ -156,16 +141,12 @@ Item {
             PanelToolButton {
                 visible: !panelToolbar.detached
                 symbol: "push_pin"
-                label: Translation.tr("Pin")
-                keys: "Ctrl+P"
                 hint: Translation.tr("Keep the panel open beside your windows (Ctrl+P)")
                 toggled: root.scopeRoot?.pin ?? false
                 onClicked: GlobalStates.sidebarLeftShortcut(Qt.Key_P)
             }
             PanelToolButton {
                 symbol: panelToolbar.detached ? "dock_to_left" : "open_in_new"
-                label: panelToolbar.detached ? Translation.tr("Attach") : Translation.tr("Detach")
-                keys: "Ctrl+D"
                 hint: panelToolbar.detached ? Translation.tr("Put the chat back in the panel (Ctrl+D)")
                     : Translation.tr("Open the chat in a window of its own (Ctrl+D)")
                 toggled: panelToolbar.detached

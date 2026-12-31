@@ -184,6 +184,15 @@ Scope { // Scope
             // The same under the session (power) menu, an Overlay surface mapped
             // before it: the pinned panel showed over it.
             readonly property bool bootHidden: Preloader.booting || GlobalStates.sessionOpen
+            // Out of the picture while a part of the screen is picked for the chat.
+            readonly property bool snipping: GlobalStates.chatSnipping
+            onSnippingChanged: if (!snipping && GlobalStates.sidebarLeftOpen) Qt.callLater(() => root.sidebarContent?.focusActiveItem())
+            // What it covers of the screen, for DAI's bubble to go beside it.
+            Binding {
+                target: GlobalStates
+                property: "sidebarLeftCovers"
+                value: GlobalStates.sidebarLeftOpen && !root.pin && !root.detach ? panelWindow.sidebarWidth : 0
+            }
             // Changes once, at the end of the boot: only that is animated.
             property real bootFade: bootHidden ? 0 : 1
             Behavior on bootFade {
@@ -356,7 +365,7 @@ Scope { // Scope
             // A pinned sidebar is permanent: click-to-focus only.
             // An agent working underneath (MakeWay): its keys go to the apps.
             // A glancing peek leaves it to the window underneath.
-            WlrLayershell.keyboardFocus: !panelWindow.reallyVisible || MakeWay.active || panelWindow.glancing ? WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: !panelWindow.reallyVisible || MakeWay.active || panelWindow.glancing || panelWindow.snipping ? WlrKeyboardFocus.None
                 : root.pin ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
             color: "transparent"
 
@@ -375,7 +384,7 @@ Scope { // Scope
             // window is wider (extended width, shadow), and that transparent
             // rest lies over the windows beside it.
             // An agent working underneath (MakeWay): its clicks go through.
-            mask: !panelWindow.reallyVisible || panelWindow.bootHidden || MakeWay.active ? noInput : root.pin ? pinnedMask : openMask
+            mask: !panelWindow.reallyVisible || panelWindow.bootHidden || panelWindow.snipping || MakeWay.active ? noInput : root.pin ? pinnedMask : openMask
             Region {
                 id: openMask
                 item: fullMaskArea
@@ -388,7 +397,7 @@ Scope { // Scope
             // Niri's blur behind the body (NiriConfig.panelBlur), while open;
             // not while an agent's screenshot hides the panel (MakeWay.capture).
             readonly property bool blurred: NiriConfig.panelBlur && panelWindow.reallyVisible && !panelWindow.bootHidden
-                && !MakeWay.capture
+                && !MakeWay.capture && !panelWindow.snipping
             BackgroundEffect.blurRegion: panelWindow.blurred ? blurArea : null
             BlurCommit { blur: panelWindow.blurred }
             Region {
@@ -493,7 +502,7 @@ Scope { // Scope
                 // Nothing drawn while closed (the surface stays mapped).
                 // (≈invisible while booting: draws once so textures are uploaded)
                 // Faded while an agent works underneath, gone from its screenshots.
-                opacity: (panelWindow.reallyVisible
+                opacity: panelWindow.snipping ? 0 : (panelWindow.reallyVisible
                     ? Math.max(panelWindow.bootFade, Preloader.prerender ? 0.004 : 0)
                     : (Preloader.prerender ? 0.004 : 0)) * MakeWay.fade(0.9)
 

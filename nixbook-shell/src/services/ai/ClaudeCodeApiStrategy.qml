@@ -1,4 +1,5 @@
 import QtQuick
+import qs.modules.common.functions
 
 // Claude through Claude Code (`claude -p … --output-format stream-json`), on
 // the user's own Claude login: no API key. Claude Code runs the tools itself
@@ -12,7 +13,8 @@ QtObject {
     // their result in one block.
     property var toolCalls: ({})
     // The turn's tool calls, in order: {id, tool (its short name), summary,
-    // status run|ok|error} (a new list each change: bindings see it).
+    // uses (dai_steps.js), status run|ok|error} (a new list each change:
+    // bindings see it).
     property var steps: []
     property bool finished: false
     // The privacy mask: placeholders (⟦Person 2⟧) shown as the real values.
@@ -126,7 +128,8 @@ QtObject {
                                      // Shown (the bubble's step line): the real names, the
                                      // mask is for the model provider only. Unmasked before
                                      // it is cut, so no name is left half a stand-in.
-                                     summary: brief(unmask(JSON.stringify(block.input ?? {})), 80), status: "run" }];
+                                     summary: brief(unmask(JSON.stringify(block.input ?? {})), 80),
+                                     uses: DaiSteps.toolsIn(block.name, block.input), status: "run" }];
             }
         } else if (ev.type === "user") {
             for (const block of (ev.message?.content ?? [])) {

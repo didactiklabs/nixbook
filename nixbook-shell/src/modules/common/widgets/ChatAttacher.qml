@@ -1,20 +1,20 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs
 import qs.modules.common
 import qs.modules.common.functions
 import qs.services
 
 // What can go with a message to Claude: the image or file copied (Ctrl+V),
-// a file dropped, or an image picked. `attached` gives its path, for the
+// a file dropped or picked, or a part of the screen. `attached` gives its path, for the
 // chat to attach (AiChatSession.attachFile). The side panel's and the
 // bubble's (AgentSpeech) input.
 Item {
     id: root
     signal attached(string path)
-    // The picker (pick()): where it opens and what it offers.
-    property string pickFolder: Quickshell.env("HOME") + "/Pictures"
-    property string pickFilter: "image/png image/jpg image/jpeg image/webp image/gif"
+    // The part of the screen being chosen (snip()) is there, or was given up.
+    signal snipDone()
 
     // Ctrl+V into `field`: an image or a file copied is attached, text is
     // pasted into it. Reads the live clipboard (wl-paste): the history's
@@ -42,6 +42,15 @@ Item {
     function pick() {
         pickProc.running = true;
     }
+    // A part of the screen, picked with the region selector (rectangle,
+    // window, whole screen); the chat hides itself meanwhile
+    // (GlobalStates.chatSnipping).
+    function snip() {
+        GlobalStates.snipForChat(path => {
+            if (path.length > 0) root.attached(path);
+            root.snipDone();
+        });
+    }
 
     // Prints "image\n<path saved>", "file\n<file:// uri>" or "text".
     Process {
@@ -65,7 +74,7 @@ Item {
 
     Process {
         id: pickProc
-        command: ["nixbook-pick-file", "--getopenfilename", root.pickFolder, root.pickFilter]
+        command: ["nixbook-pick-file", "--getopenfilename", Quickshell.env("HOME")]
         stdout: StdioCollector {
             id: pickOutput
         }

@@ -33,7 +33,11 @@ Scope {
     Connections {
         target: GlobalStates
         function onRegionSelectorOpenChanged() {
-            if (!GlobalStates.regionSelectorOpen) return;
+            if (!GlobalStates.regionSelectorOpen) {
+                // Closed with nothing picked (once the snip had its say).
+                Qt.callLater(() => { if (GlobalStates.chatSnipping && !attachProc.running) GlobalStates.chatSnipped(""); });
+                return;
+            }
             root.recordingScreen = "";
             root.annotate = false;
             niriConfigFile.reload();
@@ -59,6 +63,7 @@ Scope {
                 annotate: root.annotate
                 onAnnotateRequested: on => root.annotate = on
                 onSelectionModeRequested: mode => root.selectionMode = mode
+                onAttachRequested: command => attachProc.exec(command)
                 onRecordingStarted: root.recordingScreen = regionSelectorLoader.modelData.name
             }
         }
@@ -72,6 +77,21 @@ Scope {
         onExited: exitCode => {
             if (exitCode === 1) Persistent.states.record.enable = false;
         }
+    }
+
+    // A part of the screen for DAI's chat (GlobalStates.snipForChat).
+    Connections {
+        target: GlobalStates
+        function onChatSnipRequested() {
+            root.action = RegionSelection.SnipAction.Attach
+            root.selectionMode = RegionSelection.SelectionMode.RectCorners
+            GlobalStates.regionSelectorOpen = true
+        }
+    }
+    Process {
+        id: attachProc
+        stdout: StdioCollector { id: attachOut }
+        onExited: exitCode => GlobalStates.chatSnipped(exitCode === 0 ? attachOut.text.trim().split("\n").pop() : "")
     }
 
     function screenshot() {

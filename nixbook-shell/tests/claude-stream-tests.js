@@ -18,6 +18,17 @@ body = body.replace(/^(\s*)function (\w+)\(/gm, "$1self.$2 = function(");
 const o = {};
 new Function("self", "with (self) {" + body + "}")(o);
 
+// What a step uses and is called (src/modules/common/functions/dai_steps.js).
+const Steps = new Function(
+  fs
+    .readFileSync(
+      path.join(__dirname, "../src/modules/common/functions/dai_steps.js"),
+      "utf8",
+    )
+    .replace(".pragma library", "") + "; return { toolsIn, kindOf, summary };",
+)();
+o.DaiSteps = Steps;
+
 let failed = 0;
 function check(name, got, want) {
   if (got === want) return console.log(`ok   - ${name}`);
@@ -125,4 +136,59 @@ check(
     starts({ type: "stream_event", event: { type: "message_stop" } }),
   false,
 );
+const code =
+  "w = tools.list_windows()\nm = tools.mail(action='unread')\ntools.describe('mail')\nservers.jellyfin.search(query='x')\nservers[\"youtube-music\"].play(id=1)\ntools.mail(action='read')";
+const uses = "list_windows,mail,jellyfin:search,youtube-music:play";
+check(
+  "the tools a script uses, each once",
+  Steps.toolsIn("mcp__desktop__run_script", { code }).join(),
+  uses,
+);
+check(
+  "the same from the chat's text",
+  Steps.toolsIn("desktop: run_script", JSON.stringify({ code })).join(),
+  uses,
+);
+check(
+  "another server's tool",
+  Steps.toolsIn("mcp__seerr__request", {}).join(),
+  "seerr:request",
+);
+check(
+  "Claude Code's own",
+  Steps.toolsIn("Bash", { command: "ls" }).join(),
+  "Bash",
+);
+check(
+  "a page's screenshot is the screen",
+  Steps.kindOf("page_screenshot"),
+  "screen",
+);
+check("reading a document", Steps.kindOf("read_document"), "files");
+check("an unknown one", Steps.kindOf("seerr:request"), "");
+check(
+  "steps counted, thinking left out",
+  JSON.stringify(
+    Steps.summary(["hm", "**desktop: list_windows** {}\n\n→ 3", "**Bash** {}"]),
+  ),
+  JSON.stringify({ steps: 2, names: ["list windows", "Bash"] }),
+);
+o.reset();
+o.parseResponseLine(
+  JSON.stringify({
+    type: "assistant",
+    message: {
+      content: [
+        {
+          type: "tool_use",
+          id: "a",
+          name: "mcp__desktop__run_script",
+          input: { code },
+        },
+      ],
+    },
+  }),
+  { rawContent: "", content: "" },
+);
+check("a step says what it uses", o.steps[0].uses.join(), uses);
 process.exit(failed ? 1 : 0);

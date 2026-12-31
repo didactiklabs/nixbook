@@ -21,6 +21,35 @@ Singleton {
     property bool sidebarLeftOpen: false
     // The side panel's chat to the front (services/Initiative.qml: a reply).
     signal aiChatRequested()
+    // The screen the open left panel covers (unpinned, over the windows), in
+    // pixels from the left: DAI's bubble goes beside it (AgentSpeech.qml).
+    property real sidebarLeftCovers: 0
+    // A part of the screen for DAI to look at (ChatAttacher.snip): the chat
+    // hides (chatSnipping), the region selector opens, `done` gets the
+    // picture's path, or "" when given up.
+    property bool chatSnipping: false
+    property var _snipDone: null
+    signal chatSnipRequested()
+    function snipForChat(done) {
+        if (root.chatSnipping) return;
+        root._snipDone = done;
+        root.chatSnipping = true;
+        chatSnipTimer.restart(); // the chat off the screen first
+    }
+    Timer {
+        id: chatSnipTimer
+        interval: 120
+        onTriggered: {
+            root.chatSnipRequested();
+            if (!root.regionSelectorOpen) root.chatSnipped(""); // no selector to open
+        }
+    }
+    function chatSnipped(path) {
+        const done = root._snipDone;
+        root._snipDone = null;
+        root.chatSnipping = false;
+        if (done) done(path);
+    }
     property bool sidebarRightOpen: false
     // Pinned (the header's pin, Ctrl+P): open beside the windows, its strip
     // reserved, kept across restarts (modules/ii/sidebarRight/SidebarRight).

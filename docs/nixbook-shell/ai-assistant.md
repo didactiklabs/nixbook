@@ -44,7 +44,18 @@ When Claude Code is installed (`claude` on the PATH, in `~/.local/bin` or a Nix 
 - whether it may search and read the web;
 - the folders it may read.
 
-Replies stream in, each tool call shows with its result in a collapsible block, and the send button (or `/stop`) stops the answer. Claude Code keeps running between messages, so replies start immediately; it closes after 15 minutes unused.
+Replies stream in. While DAI works, a line says what it is doing ("Looking at the screen…"); what it thought and did is then one line above the answer ("3 steps · mail, screenshot"), a click shows each step with its result. The send button (or `/stop`) stops the answer. Claude Code keeps running between messages, so replies start immediately; it closes after 15 minutes unused.
+
+### Writing to it
+
+- **While it answers**, keep writing: the message waits above the text field and goes once the answer is done. Click it to edit it, the bolt (or **Ctrl+Enter**) sends it now and stops what DAI was doing, the cross drops it. After a Stop, what waits stays until you send it.
+- **Show it something**: the clip attaches a file; the frame beside it picks **a part of the screen**, a window or the whole screen (the chat hides itself meanwhile); **Ctrl+V** pastes a copied image; or drop a file on the conversation.
+- An empty tab offers questions to ask in one click and your last conversations.
+- **Up** in the empty field brings your last message back. Each tab keeps what you were writing in it.
+- Point at a message for its buttons: copy, regenerate, edit, the Markdown source, delete.
+- `Ctrl+T` new tab, `Ctrl+W` close, `Ctrl+Tab` next, `Ctrl+H` past conversations, `Ctrl+Shift+O` new conversation, `Ctrl+O` wider, `Ctrl+P` pinned, `Ctrl+D` in a window of its own.
+
+DAI's [speech bubble](./desktop-agents#talks-to-you-on-its-own) (Mod+C) works the same.
 
 ### What DAI can and can't do
 
@@ -159,7 +170,7 @@ Every conversation is saved as you chat, after each answer. The **history** butt
 - **click** one to open it (in its tab, if a tab has it open; the **tab** button or a middle-click opens it in a new one); with DAI, it resumes the same Claude Code session when Claude Code still has it (it keeps sessions about a month), otherwise the conversation so far goes with your next message;
 - **search** by title; Up/Down and Enter open one from the keyboard, Esc goes back;
 - **rename** one (its pencil, or right-click), **pin** it to keep it for good, or **delete** it; **Delete all** deletes every conversation but the pinned ones (click twice);
-- **New conversation** (the button beside the token count, or `/clear`) starts a fresh one; the current one stays in the history.
+- **New conversation** (the pencil button, `Ctrl+Shift+O` or `/clear`) starts a fresh one; the current one stays in the history.
 
 Conversations are deleted **30 days after their last message**, unless pinned. Change that in **Settings → Assistant → AI chat** (_Keep conversations for_, `ai.history.keepDays`; `0` keeps them until you delete them), which also deletes them all but the pinned ones. They're stored in `~/.local/state/quickshell/user/ai/history/`.
 

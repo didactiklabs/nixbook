@@ -341,6 +341,10 @@ Singleton {
     function _publishThinking() {
         root.thinking = root._thinkingNow
     }
+    // The bubble's field has the keys; the user is at the bubble (the
+    // pointer over it, writing in it): told by AgentSpeech.qml.
+    property bool holdsKeys: false
+    property bool attended: false
     // The user is writing in the bubble: nothing takes its place meanwhile.
     property bool typing: false
     // The bubble's field wants the keys (it was called up with the keyboard).
@@ -371,7 +375,16 @@ Singleton {
         root.skipContext = false
         RecentContext.refresh()
     }
-    // Mod+C, the bar's robot button: called up, or put away when shown.
+    // Mod+C: called up; shown without the keys (DAI spoke, or is at work:
+    // the keys went back to your window once you sent), it takes them, to
+    // answer; with them, put away. With the side panel open on the chat, its
+    // field is the one to type in.
+    function key() {
+        if (GlobalStates.sidebarLeftOpen && !Persistent.states.sidebar.left.pinned && !root.speaking) GlobalStates.aiChatRequested()
+        else if (root.speaking && root.holdsKeys) root.hush("wait")
+        else root.summon()
+    }
+    // The bar's robot button: called up, or put away when shown.
     function toggle() {
         if (root.speaking) root.hush("wait")
         else root.summon()
@@ -631,6 +644,13 @@ Singleton {
     // Claude answered in a conversation of the bubble: one put away comes
     // back to say it (not while the user is busy: the bar's bubble then).
     function chatAnswered(c) {
+        // Shown at work, but the user went on to something not to be
+        // interrupted (a film, a meeting) and isn't at it: in the bar.
+        if (root.chat === c && root.speaking && !root.attended && root.busy()) {
+            root.park()
+            root.parked = Object.assign({}, root.parked, { unread: true })
+            return
+        }
         if (root.parked?.chat !== c) return
         if (!root.speaking && !root.busy()) root.resume()
         else if (!root.parked.unread) root.parked = Object.assign({}, root.parked, { unread: true })
@@ -789,15 +809,15 @@ Singleton {
         }
     }
 
-    // `nixbook-shell ipc call assistant toggle` (Mod+C): its bubble, to ask, or
-    // put away; `ask`: always called up.
+    // `nixbook-shell ipc call assistant toggle` (Mod+C): its bubble, to ask or
+    // answer, or put away; `ask`: always called up.
     IpcHandler {
         target: "assistant"
         function ask(): void {
             root.summon()
         }
         function toggle(): void {
-            root.toggle()
+            root.key()
         }
     }
     // The same under the assistant's former name (older binds and scripts).
@@ -807,7 +827,7 @@ Singleton {
             root.summon()
         }
         function toggle(): void {
-            root.toggle()
+            root.key()
         }
     }
 

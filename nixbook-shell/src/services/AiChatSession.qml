@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import qs.modules.common.functions as CF
 import qs
 import qs.modules.common
+import qs.modules.common.functions
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -41,6 +42,48 @@ Scope {
     // Answered while not looked at (another tab, or the panel closed).
     property bool unread: false
     readonly property bool responding: requester.turnActive || chat.preparing > 0
+    // The same, with the moments between (Claude Code starting): an answer
+    // is still to come.
+    readonly property bool answering: chat.responding || (requester.message !== null && !requester.message.done)
+    // What it is doing now, in a few words ("" while it writes or thinks).
+    readonly property var runningStep: chat.responding ? (chat.strategy.steps.filter(s => s.status === "run").pop() ?? null) : null
+    readonly property string doing: chat.runningStep ? DaiSteps.label(chat.runningStep.uses) : ""
+    // Nothing of its answer to read yet: thinking, or at work (once it has
+    // taken a step, the answer only comes at the end).
+    readonly property bool working: chat.responding && (chat.strategy.steps.length > 0
+        || (requester.activeMessage?.content ?? "").replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim().length === 0)
+    // Messages written while it answers ({id, text, file}), oldest first:
+    // each goes once the answer is done. Sending one used to end what DAI was
+    // doing. Stopped by the user, they wait for "send now".
+    property var queue: []
+    property bool queueHeld: false
+    onAnsweringChanged: if (!chat.answering) Qt.callLater(chat.sendQueued)
+    function sendQueued() {
+        if (chat.answering || chat.queueHeld || chat.queue.length === 0) return;
+        const next = chat.queue[0];
+        chat.queue = chat.queue.slice(1);
+        const attached = chat.pendingFilePath; // what the user is preparing now
+        chat.pendingFilePath = next.file;
+        chat.post(next.text);
+        if (chat.pendingFilePath.length === 0) chat.pendingFilePath = attached;
+    }
+    // This one before anything else: the answer being written stops.
+    function sendQueuedNow(id) {
+        const item = chat.queue.find(q => q.id === id);
+        if (!item) return;
+        chat.queue = [item, ...chat.queue.filter(q => q.id !== id)];
+        if (chat.answering) chat.stopResponse();
+        chat.queueHeld = false;
+        Qt.callLater(chat.sendQueued);
+    }
+    // Taken back; the item, for its text to be edited.
+    function unqueue(id) {
+        const item = chat.queue.find(q => q.id === id) ?? null;
+        chat.queue = chat.queue.filter(q => q.id !== id);
+        return item;
+    }
+    // What is being written in the panel's field for this tab.
+    property string draft: ""
     // The commands DAI left running in the background ({id, what, started}):
     // they live in its Claude Code, which is neither closed nor started again
     // while there are some.
@@ -152,6 +195,7 @@ Scope {
         }
         // Its jobs end with it: nobody would hear of them.
         chat.endJobs();
+        chat.queue = [];
         const dropped = Object.values(chat.messageByID);
         chat.runMemoryPass(); // the chat being left
         chat.memoryReadUpTo = 0;
@@ -261,8 +305,17 @@ Scope {
     function sendUserMessage(message) {
         // An agent typing into this chat would act with this Claude's tools.
         if (DesktopControl.refuseIfAgentInput(Translation.tr("a message to DAI in the side panel"))) return;
-        if (chat.fromClaude) Initiative.engaged();
         if (message.length === 0) return;
+        if (chat.fromClaude) Initiative.engaged();
+        if (chat.answering) {
+            chat.queue = [...chat.queue, { id: Ai.idForMessage(), text: message, file: chat.pendingFilePath }];
+            chat.pendingFilePath = "";
+            return;
+        }
+        chat.post(message);
+    }
+    function post(message) {
+        chat.queueHeld = false;
         chat.toldSteps = [];
         chat.trustSuggestion = null;
         chat.addMessage(message, "user");
@@ -285,6 +338,9 @@ Scope {
 
     // Stops the answer being written (and, for Claude, what it is doing).
     function stopResponse() {
+        chat.queueHeld = true;
+        // A step waiting for an OK isn't done any more.
+        if (chat.approval) chat.approve(false);
         // Not sent yet (the memory and the privacy mask are asked first):
         // it won't be.
         if (chat.preparing > 0) {
@@ -301,7 +357,16 @@ Scope {
             requester.message.done = true;
             requester.message.thinking = false;
         }
-        if (!requester.turnActive) return;
+        if (!requester.turnActive) {
+            // Claude Code still starting for it: it won't be sent.
+            if (chat.preparing === 0 && chat.answering) {
+                requester.pendingLine = "";
+                requester.connectorsHold = false;
+                requester.message.done = true;
+                requester.message.thinking = false;
+            }
+            return;
+        }
         requester.restartPending = false;
         requester.interrupt();
     }
@@ -322,6 +387,7 @@ Scope {
 
     // The tab closed: its Claude Code stopped, what it said remembered.
     function close() {
+        chat.queue = [];
         chat.runMemoryPass();
         requester.pendingLine = "";
         requester.restartPending = false;
@@ -564,7 +630,9 @@ Scope {
 
             let attachedFile = chat.pendingFilePath;
             if (attachedFile && attachedFile.length > 0) {
-                requester.message.localFilePath = attachedFile;
+                // Shown with the user's message it came with.
+                const asked = messageArray.filter(m => m.role === "user").pop() ?? requester.message;
+                asked.localFilePath = attachedFile;
                 chat.pendingFilePath = "";
             }
             const attached = attachedFile && attachedFile.length > 0 && attachedFile.startsWith("/") ? attachedFile : "";
