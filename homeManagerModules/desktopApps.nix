@@ -37,6 +37,7 @@ in
           Documents / media viewers:
             - zathura   — lightweight keyboard-driven PDF viewer
             - imv       — minimal Wayland image viewer (set as default for images)
+            - ente-desktop — Ente Photos (end-to-end encrypted photo library)
 
           Office:
             - libreoffice — office suite (Writer, Calc, Impress, Draw…)
@@ -98,6 +99,7 @@ in
         obs-studio
         wdisplays # display manager
         (cfg.nixbookShellConfig.electronA11y vesktop "vesktop") # discord
+        (cfg.nixbookShellConfig.electronA11y ente-desktop "ente-desktop") # Ente Photos
         pinta # paint
         wifi-qr
         anki
