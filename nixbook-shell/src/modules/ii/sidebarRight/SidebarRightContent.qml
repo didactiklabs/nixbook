@@ -284,25 +284,31 @@ Item {
         readonly property bool shown: root[shownPropertyString]
         anchors.fill: parent
 
-        onShownChanged: if (shown) toggleDialogLoader.active = true;
-        active: shown
-        onActiveChanged: {
-            if (active) {
-                item.origin = root.dialogOrigin();
-                item.show = true;
-                item.forceActiveFocus();
+        // Follows `shown`, whoever changes it: the dialog itself (Done, a click
+        // outside), another one asked for from the bar, the panel closing.
+        active: false
+        Component.onCompleted: if (shown) open()
+        onShownChanged: {
+            if (shown) open();
+            else if (item) {
+                item.show = false;
+                drop();
             }
+        }
+        function open() {
+            active = true;
+            item.origin = root.dialogOrigin();
+            item.show = true;
+            item.forceActiveFocus();
+        }
+        // Gone once it has faded out (or can't be seen).
+        function drop() {
+            if (item && !shown && !item.visible) active = false;
         }
         Connections {
             target: toggleDialogLoader.item
-            function onDismiss() {
-                toggleDialogLoader.item.show = false
-                root[toggleDialogLoader.shownPropertyString] = false;
-            }
-            function onVisibleChanged() {
-                if (toggleDialogLoader.item && !toggleDialogLoader.item.visible && !root[toggleDialogLoader.shownPropertyString])
-                    toggleDialogLoader.active = false;
-            }
+            function onDismiss() { root[toggleDialogLoader.shownPropertyString] = false }
+            function onVisibleChanged() { Qt.callLater(toggleDialogLoader.drop) }
         }
     }
 
