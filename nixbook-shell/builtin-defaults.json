@@ -20,14 +20,10 @@
       "connectors": false,
       "connectorsOff": [],
       "effort": "low",
-      "mcpServersOff": ["linkedin", "immich", "jellyfin", "seerr"],
+      "mcpServersOff": ["linkedin", "jellyfin", "seerr"],
       "model": "sonnet",
       "autoMemory": true,
       "memoryModel": "haiku"
-    },
-    "immich": {
-      "apiKeyFile": "",
-      "url": ""
     },
     "jellyfin": {
       "apiKeyFile": "",

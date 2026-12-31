@@ -58,11 +58,6 @@ let
     // lib.optionalAttrs config.services.kdeconnect.enable {
       phone.command = lib.getExe pkgs.customPkgs.kdeconnect-mcp;
     }
-    // {
-      # Off in the chat until turned on in Settings, where its server and
-      # API key are set (or in Nix: the ai.immich settings).
-      immich.command = lib.getExe pkgs.customPkgs.immich-photo-manager;
-    }
     # Jellyfin (jellyfinMcp.enable), off in the chat until set up in
     # Settings (server, a sign-in or an admin's API key, the player's login)
     # or in Nix (ai.jellyfin).
@@ -524,16 +519,6 @@ in
       {
         assertion =
           !lib.hasPrefix builtins.storeDir (
-            toString (lib.attrByPath [ "ai" "immich" "apiKeyFile" ] "" config.programs.nixbook-shell.settings)
-          );
-        message = ''
-          nixbookShellConfig.settings.ai.immich.apiKeyFile is in the Nix store,
-          readable by every user: point it at a file outside it.
-        '';
-      }
-      {
-        assertion =
-          !lib.hasPrefix builtins.storeDir (
             toString (lib.attrByPath [ "ai" "seerr" "apiKeyFile" ] "" config.programs.nixbook-shell.settings)
           );
         message = ''
@@ -657,8 +642,8 @@ in
         # control it (YouTube Music through the app's API Server plugin, turned
         # on in the app; Spotify through MPRIS, and its Web API after the
         # server's `login`); LinkedIn (linkedinMcp.enable), off in the chat
-        # until turned on in Settings, and Immich and Jellyfin
-        # (jellyfinMcp.enable), set up there. Added to the
+        # until turned on in Settings, and Jellyfin (jellyfinMcp.enable),
+        # set up there. Added to the
         # option's default servers, not instead of them.
         mcpServers = lib.mkIf (extraMcpServers != { }) (
           options.programs.nixbook-shell.assistant.mcpServers.default // extraMcpServers
