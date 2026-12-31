@@ -2,38 +2,37 @@
 
 `customPkgs/` packages software that nixpkgs lacks, or needs at a different version. Every `customPkgs/<name>.nix` is exposed as **`pkgs.customPkgs.<name>`** by the overlay in `customPkgs/default.nix`, which `lib/pkgs.nix` adds for the machines, the tests and the docs. Their sources are pinned with [npins](/development/dependencies), and CI instantiates every one of them on each push.
 
-| Package                                       | What it is                                                                      | Used by                        |
-| --------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------ |
-| [ginx](#ginx)                                 | Run a command whenever a Git repository changes                                 | `tools` (`osupdate`)           |
-| [goji](#goji)                                 | Conventional Commits with emoji                                                 | `gojiConfig`                   |
-| [rtk](#rtk)                                   | Shrinks command output for LLMs (60–90 % fewer tokens)                          | `rtk`                          |
-| [opencode-manager](#opencode-manager)         | TUI for isolated coding-agent workspaces (`ocm`)                                | `devTools`, `ocmConfig`        |
-| [openchoreo-cli](#openchoreo-cli)             | OpenChoreo developer platform CLI (`occ`)                                       | `devTools`                     |
-| [crd-wizard](#crd-wizard)                     | Web/TUI dashboard for Kubernetes CRDs and custom resources                      | `kubeTools`                    |
-| [kl](#kl)                                     | Interactive Kubernetes log viewer                                               | `kubeTools`                    |
-| [sofka](#sofka)                               | A Kubernetes TUI in Rust                                                        | `kubeTools`                    |
-| [kratix-cli](#kratix-cli)                     | Build Kratix Promises                                                           | `kubeTools`                    |
-| [pvmigrate](#pvmigrate)                       | Migrate PVCs between StorageClasses                                             | `kubeTools`                    |
-| [songbird](#songbird)                         | Evaluate Kubernetes network policies for connectivity                           | `kubeTools`                    |
-| [witr](#witr)                                 | "Why is this running?" — trace a process, port, container or file to its origin | shell                          |
-| [ytui](#ytui)                                 | Search YouTube and play in your local player                                    | `desktopApps`                  |
-| [jtui](#jtui)                                 | Browse Jellyfin and play in your local player                                   | `desktopApps`                  |
-| [cast-to-tv](#cast-to-tv)                     | Cast a file or link to a TV (go2tv, its YouTube app) or a phone (KDE Connect)   | `desktopApps`                  |
-| [fcitx5-lotus](#fcitx5-lotus)                 | Vietnamese input method for fcitx5                                              | `fcitx5-lotus`, `fcitx5Config` |
-| [schnelle-umlaute](#schnelle-umlaute)         | German umlauts with a hold-letter + Space gesture                               | `fcitx5Config`                 |
-| [actual-budget](#actual-budget)               | Local-first personal finance app (AppImage)                                     | profiles                       |
-| [pear-desktop](#pear-desktop)                 | YouTube Music desktop player (nixpkgs build, native Wayland)                    | profiles                       |
-| [youtube-music-mcp](#youtube-music-mcp)       | MCP server that plays and controls YouTube Music (pear-desktop)                 | `nixbookShellConfig`           |
-| [spotify-mcp](#spotify-mcp)                   | MCP server that plays and controls the Spotify app                              | `nixbookShellConfig`           |
-| [linkedin-mcp-server](#linkedin-mcp-server)   | MCP server for LinkedIn through your own browser session                        | `nixbookShellConfig`           |
-| [immich-photo-manager](#immich-photo-manager) | MCP server for your Immich photo library                                        | `nixbookShellConfig`           |
-| [kdeconnect-mcp](#kdeconnect-mcp)             | MCP server for your phone through KDE Connect: texts, sharing, notifications    | `nixbookShellConfig`           |
-| [jellyfin-mcp](#jellyfin-mcp)                 | MCP server for your Jellyfin library, played in mpv through jellyfin-mpv-shim   | `nixbookShellConfig`           |
-| [paperless-mcp](#paperless-mcp)               | MCP server for your Paperless-ngx documents                                     | `nixbookShellConfig`           |
-| [moonfin](#moonfin)                           | Jellyfin & Emby media client (AppImage)                                         | profiles                       |
-| [meru](#meru)                                 | Gmail as a desktop app (AppImage), its Pro features on                          | profiles                       |
-| [cerbos](#cerbos)                             | Stateless authorization policy decision point (PDP)                             | profiles                       |
-| [rusty-teams](#rusty-teams)                   | Native Microsoft Teams client (release binary)                                  | `desktopApps`                  |
+| Package                                     | What it is                                                                      | Used by                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------ |
+| [ginx](#ginx)                               | Run a command whenever a Git repository changes                                 | `tools` (`osupdate`)           |
+| [goji](#goji)                               | Conventional Commits with emoji                                                 | `gojiConfig`                   |
+| [rtk](#rtk)                                 | Shrinks command output for LLMs (60–90 % fewer tokens)                          | `rtk`                          |
+| [opencode-manager](#opencode-manager)       | TUI for isolated coding-agent workspaces (`ocm`)                                | `devTools`, `ocmConfig`        |
+| [openchoreo-cli](#openchoreo-cli)           | OpenChoreo developer platform CLI (`occ`)                                       | `devTools`                     |
+| [crd-wizard](#crd-wizard)                   | Web/TUI dashboard for Kubernetes CRDs and custom resources                      | `kubeTools`                    |
+| [kl](#kl)                                   | Interactive Kubernetes log viewer                                               | `kubeTools`                    |
+| [sofka](#sofka)                             | A Kubernetes TUI in Rust                                                        | `kubeTools`                    |
+| [kratix-cli](#kratix-cli)                   | Build Kratix Promises                                                           | `kubeTools`                    |
+| [pvmigrate](#pvmigrate)                     | Migrate PVCs between StorageClasses                                             | `kubeTools`                    |
+| [songbird](#songbird)                       | Evaluate Kubernetes network policies for connectivity                           | `kubeTools`                    |
+| [witr](#witr)                               | "Why is this running?" — trace a process, port, container or file to its origin | shell                          |
+| [ytui](#ytui)                               | Search YouTube and play in your local player                                    | `desktopApps`                  |
+| [jtui](#jtui)                               | Browse Jellyfin and play in your local player                                   | `desktopApps`                  |
+| [cast-to-tv](#cast-to-tv)                   | Cast a file or link to a TV (go2tv, its YouTube app) or a phone (KDE Connect)   | `desktopApps`                  |
+| [fcitx5-lotus](#fcitx5-lotus)               | Vietnamese input method for fcitx5                                              | `fcitx5-lotus`, `fcitx5Config` |
+| [schnelle-umlaute](#schnelle-umlaute)       | German umlauts with a hold-letter + Space gesture                               | `fcitx5Config`                 |
+| [actual-budget](#actual-budget)             | Local-first personal finance app (AppImage)                                     | profiles                       |
+| [pear-desktop](#pear-desktop)               | YouTube Music desktop player (nixpkgs build, native Wayland)                    | profiles                       |
+| [youtube-music-mcp](#youtube-music-mcp)     | MCP server that plays and controls YouTube Music (pear-desktop)                 | `nixbookShellConfig`           |
+| [spotify-mcp](#spotify-mcp)                 | MCP server that plays and controls the Spotify app                              | `nixbookShellConfig`           |
+| [linkedin-mcp-server](#linkedin-mcp-server) | MCP server for LinkedIn through your own browser session                        | `nixbookShellConfig`           |
+| [kdeconnect-mcp](#kdeconnect-mcp)           | MCP server for your phone through KDE Connect: texts, sharing, notifications    | `nixbookShellConfig`           |
+| [jellyfin-mcp](#jellyfin-mcp)               | MCP server for your Jellyfin library, played in mpv through jellyfin-mpv-shim   | `nixbookShellConfig`           |
+| [paperless-mcp](#paperless-mcp)             | MCP server for your Paperless-ngx documents                                     | `nixbookShellConfig`           |
+| [moonfin](#moonfin)                         | Jellyfin & Emby media client (AppImage)                                         | profiles                       |
+| [meru](#meru)                               | Gmail as a desktop app (AppImage), its Pro features on                          | profiles                       |
+| [cerbos](#cerbos)                           | Stateless authorization policy decision point (PDP)                             | profiles                       |
+| [rusty-teams](#rusty-teams)                 | Native Microsoft Teams client (release binary)                                  | `desktopApps`                  |
 
 ## ginx
 
@@ -150,27 +149,6 @@ An MCP server (Go, source in `customPkgs/kdeconnect-mcp/`) for the phones paired
 - **With Read my phone's texts and notifications** (`ai.phone.readMessages`, off by default; `KDECONNECT_MCP_READ=1`): `conversations` (threads, newest first, named from the contacts KDE Connect synced), `messages` (a thread), `notifications`, `reply_notification` (a messaging app's inline reply) and `contacts`.
 - DAI is told to show the exact text and recipients and send only after your yes. Every send, share, clipboard and reply is logged, without its text, to `~/.local/state/kdeconnect-mcp/actions.log`.
 
-## immich-photo-manager
-
-[drolosoft/immich-photo-manager](https://github.com/drolosoft/immich-photo-manager) (2.0.13), for the nixbook-shell AI chat only: search your [Immich](https://immich.app) library by place, date, text and faces, albums, tags, duplicates, shared links, video frames and PDF reports. The chat starts it as a local stdio server: nothing listens on the network. `nixbookShellConfig` offers it on every machine, off until you turn it on.
-
-Set it up in **Settings → Assistant → Apps it can use**: turn **Immich** on, enter the server URL and an API key (Immich: **Account Settings → API Keys**), then **Save and check**, which tries them on the server first. The URL is the `ai.immich.url` setting. The key goes to your keyring (`secret-tool`, `service=immich-photo-manager`), never into a file, the Nix store or a command line. Or set them in Nix, which locks them in Settings:
-
-```nix
-customHomeManagerModules.nixbookShellConfig.settings.ai = {
-  immich = {
-    url = "https://photos.example.org";
-    apiKeyFile = "~/.config/immich/api-key"; # optional, instead of the keyring; or an agenix secret's path
-  };
-  claudeCode.mcpServersOff = [ "linkedin" ]; # Immich on
-};
-```
-
-- The wrapper takes the key from `IMMICH_API_KEY`, else `apiKeyFile` (`~/` is your home; a store path fails an assertion), else the keyring. `immich-photo-manager-credentials status | save URL | forget` is what Settings calls (the key on stdin, never printed).
-- Asked in the chat ("update my Immich credentials to …"), its `update_credentials` tool switches servers until you log out (it saves in `$XDG_RUNTIME_DIR`); **Save and check** clears that.
-- It is built on the MCP Python SDK 2, which nixpkgs doesn't have yet: `mcp` 2.2.0 and `mcp-types` are packaged from their PyPI wheels next to it.
-- The chat is told to say what would be deleted or shared, and wait for your yes, before deleting assets, emptying the trash or creating a public shared link.
-
 ## jellyfin-mcp
 
 An MCP server (0.1.0, stdlib Python, source in `customPkgs/jellyfin-mcp/`) for your [Jellyfin](https://jellyfin.org) library and this computer's player, for the nixbook-shell side panel's DAI (and so its speech bubble) only: it isn't installed on the PATH. `nixbookShellConfig` offers it by default (`jellyfinMcp.enable`), off until you set it up.
@@ -190,7 +168,7 @@ customHomeManagerModules.nixbookShellConfig.settings.ai = {
     # user = "khoa"; # empty: the first administrator
     # apiKeyFile = "~/.config/jellyfin/api-key"; # instead of the keyring; not a store path
   };
-  claudeCode.mcpServersOff = [ "linkedin" "immich" ]; # Jellyfin on
+  claudeCode.mcpServersOff = [ "linkedin" ]; # Jellyfin on
 };
 ```
 

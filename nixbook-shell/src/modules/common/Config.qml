@@ -414,12 +414,12 @@ Singleton {
                     // MCP servers are reached from those scripts only.
                     property bool codeMode: true
                     // The MCP servers of assistant-mcp.json (assistant.mcpServers:
-                    // mcp-nixos, the music apps, LinkedIn, Immich…) turned off
+                    // mcp-nixos, the music apps, LinkedIn…) turned off
                     // in Settings > Assistant. LinkedIn starts off: it acts
                     // on the user's account, and LinkedIn may restrict
-                    // accounts using automation. Immich and Jellyfin, until
-                    // they are set up (ai.immich, ai.jellyfin).
-                    property list<string> mcpServersOff: ["linkedin", "immich", "jellyfin", "seerr"]
+                    // accounts using automation. Jellyfin and Seerr, until
+                    // they are set up (ai.jellyfin, ai.seerr).
+                    property list<string> mcpServersOff: ["linkedin", "jellyfin", "seerr"]
                     // claude.ai connectors DAI doesn't get (their rules:
                     // "mcp__claude_ai_Trek"): each connector's tool names
                     // are sent with every message, used or not.
@@ -432,16 +432,6 @@ Singleton {
                     // (personal memory), without being asked.
                     property bool autoMemory: true
                     property string memoryModel: "haiku"
-                }
-                // The Immich photo library the side panel's Claude can use
-                // (immich-photo-manager, in assistant.mcpServers): its server,
-                // and optionally a file holding the API key. Otherwise the key
-                // is the one saved in Settings > Assistant, kept in the
-                // keyring (secret-tool, service=immich-photo-manager), never
-                // in this file.
-                property JsonObject immich: JsonObject {
-                    property string url: ""
-                    property string apiKeyFile: ""
                 }
                 // The Jellyfin library the side panel's Claude can use, and play
                 // from (jellyfin-mcp, in assistant.mcpServers): its server, the

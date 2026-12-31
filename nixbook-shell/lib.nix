@@ -42,6 +42,8 @@ rec {
   removedKeys = [
     "ai.agentDesktop"
     "ai.fullAi"
+    # The Immich photo library for DAI (2026-12-31).
+    "ai.immich"
     # The evening Anki reminder: a calendar reminder does it (2026-12-01).
     "ai.initiative.ankiNudge"
     "ai.initiative.pair"
