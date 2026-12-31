@@ -578,6 +578,11 @@ in
             matches = [ { app-id = "^imv$"; } ];
             opacity = 1.0;
           }
+          # Ente Photos: photos in their true colours.
+          {
+            matches = [ { app-id = "^ente$"; } ];
+            opacity = 1.0;
+          }
           {
             matches = [ { app-id = "^org\\.darktable\\.darktable$"; } ];
             opacity = 1.0;
