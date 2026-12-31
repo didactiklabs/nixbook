@@ -6,7 +6,7 @@
 
 | Category           | Apps                                                                                                                                           |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Documents & images | **zathura** (PDF), **imv** (images, default viewer)                                                                                            |
+| Documents & images | **zathura** (PDF), **imv** (images, default viewer), **Ente** (end-to-end encrypted photo library)                                             |
 | Office             | **LibreOffice** (Writer, Calc, Impress, Draw…)                                                                                                 |
 | Communication      | **Vesktop** (Discord with Vencord), [**Rusty Teams**](/packages/#rusty-teams) (Microsoft Teams)                                                |
 | Music              | **Spotify**                                                                                                                                    |
