@@ -44,9 +44,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "6c35d3cbfb8aed5b5ef898aeea41e7fe3b4656f6",
-      "url": "https://github.com/asus-linux-drivers/asus-numberpad-driver/archive/6c35d3cbfb8aed5b5ef898aeea41e7fe3b4656f6.tar.gz",
-      "hash": "sha256-31oJYS4vErUa01hnp0CtaorKScC0gnVtrqg7EQh1cLA="
+      "revision": "28615b49e59aaf81034d665a03c22bb9afffe34f",
+      "url": "https://github.com/asus-linux-drivers/asus-numberpad-driver/archive/28615b49e59aaf81034d665a03c22bb9afffe34f.tar.gz",
+      "hash": "sha256-2T0BDELIJVY7bwEJYxL0v2w9MbW0Rc6XcbelAl2J4fY="
     },
     "cerbos": {
       "type": "Url",
