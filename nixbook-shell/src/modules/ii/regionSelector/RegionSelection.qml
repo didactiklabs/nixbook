@@ -36,7 +36,7 @@ PanelWindow {
 
     // Modes
     // TODO: Ask: sidebar AI
-    enum SnipAction { Copy, Edit, Search, CharRecognition, Record, RecordWithSound } 
+    enum SnipAction { Copy, Edit, Search, CharRecognition, Record, RecordWithSound, Attach }
     // Window / Screen: hovering a window or a screen selects it, a click takes it.
     enum SelectionMode { RectCorners, Circle, Window, Screen }
     enum Phase { Select, Post }
@@ -52,6 +52,8 @@ PanelWindow {
     signal selectionModeRequested(var mode)
     // A recording of this screen started: the other screens' selectors close.
     signal recordingStarted()
+    // A part of the screen for DAI's chat: the command that writes it.
+    signal attachRequested(var command)
     // niri's gaps/struts, for the window estimate (RegionFunctions.parseNiriLayout).
     property var niriLayout: RegionFunctions.parseNiriLayout("")
 
@@ -267,6 +269,8 @@ PanelWindow {
                 return ScreenshotAction.Action.Record;
             case RegionSelection.SnipAction.RecordWithSound:
                 return ScreenshotAction.Action.RecordWithSound;
+            case RegionSelection.SnipAction.Attach:
+                return ScreenshotAction.Action.Attach;
             default:
                 console.warn("[Region Selector] Unknown snip action, skipping snip.");
                 root.dismiss();
@@ -340,7 +344,9 @@ PanelWindow {
                 screenshotDir
             )
         }
-        Quickshell.execDetached(command);
+        // For DAI's chat: the selector runs it, to tell the chat the file.
+        if (root.action === RegionSelection.SnipAction.Attach) root.attachRequested(command);
+        else Quickshell.execDetached(command);
         root.dismiss();
     }
 

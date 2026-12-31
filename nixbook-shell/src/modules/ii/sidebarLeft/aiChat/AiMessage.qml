@@ -14,7 +14,7 @@ Rectangle {
     property var messageData
     property var messageInputField
 
-    property real messagePadding: 7
+    property real messagePadding: root.pill ? 3 : 7
     property real contentSpacing: 3
 
     // Answers are selectable: drag to select, Ctrl+C (or the copy button) to copy.
@@ -55,8 +55,39 @@ Rectangle {
         ? Math.max(columnLayout.implicitHeight + root.messagePadding * 2 + 12, root.mugSize + 14)
         : columnLayout.implicitHeight + root.messagePadding * 2
 
-    radius: root.persona ? 0 : Appearance.rounding.normal
-    color: root.persona ? "transparent" : Appearance.colors.colLayer1
+    color: "transparent"
+
+    // Everywhere else: the user's words in a pill on the right, no wider than
+    // they need; DAI's straight on the panel. What can be done with a message
+    // shows over its corner while the pointer is on it.
+    readonly property bool pill: !root.persona && root.fromUser
+    readonly property bool newest: root.messageIndex === Ai.messageIDs.length - 1
+    HoverHandler { id: messageHover }
+    Rectangle {
+        visible: root.pill || (!root.persona && root.messageData?.role === "interface")
+        anchors.fill: columnLayout
+        anchors.margins: -root.messagePadding
+        radius: Appearance.rounding.normal
+        color: root.pill ? Appearance.colors.colSecondaryContainer : Appearance.colors.colLayer2
+    }
+    Loader {
+        id: messageTools
+        z: 10
+        active: !root.persona
+        visible: messageHover.hovered || root.editing
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.topMargin: -12
+        sourceComponent: Rectangle {
+            implicitWidth: toolsGroup.implicitWidth + 6
+            implicitHeight: toolsGroup.implicitHeight + 6
+            radius: Appearance.rounding.small
+            color: Appearance.colors.colLayer2Base
+            border.width: 1
+            border.color: Appearance.colors.colOutlineVariant
+            MessageActions { id: toolsGroup; host: root; anchors.centerIn: parent }
+        }
+    }
 
     // ---- Persona: mugshot
     Item {
@@ -181,6 +212,7 @@ Rectangle {
                 type: child.block.type,
                 lang: child.item?.segmentLang ?? child.block.lang ?? "",
                 content: child.block.type === "image" ? child.block.content + "\n"
+                    : child.block.type === "think" ? (child.block.parts ?? []).map(p => `<think>${p}</think>`).join("\n\n") + "\n\n"
                     : String(child.item?.segmentContent ?? child.block.content ?? ""),
             }));
 
@@ -234,12 +266,14 @@ Rectangle {
         anchors.top: parent.top
         anchors.margins: messagePadding
         // Persona: leave room for the mugshot and the tail, inside the bubble.
-        anchors.leftMargin: root.persona && !root.fromUser ? root.mugSize + root.mugGap : messagePadding + (root.persona ? 12 : 0)
+        anchors.leftMargin: root.pill ? Math.max(root.width * 0.15, root.width - messageContentColumnLayout.implicitWidth - root.messagePadding)
+            : root.persona && !root.fromUser ? root.mugSize + root.mugGap : messagePadding + (root.persona ? 12 : 0)
         anchors.rightMargin: root.persona && root.fromUser ? root.mugSize + root.mugGap : messagePadding + (root.persona ? 12 : 0)
         anchors.topMargin: messagePadding + (root.persona ? 8 : 0)
         spacing: root.contentSpacing
 
         Rectangle {
+            visible: root.persona
             Layout.fillWidth: true
             implicitWidth: headerRowLayout.implicitWidth + 4 * 2
             implicitHeight: headerRowLayout.implicitHeight + 4 * 2
@@ -339,83 +373,7 @@ Rectangle {
                     }
                 }
 
-                ButtonGroup {
-                    spacing: 5
-
-                    AiMessageControlButton {
-                        id: regenButton
-                        buttonIcon: "refresh"
-                        visible: messageData?.role === 'assistant'
-
-                        onClicked: {
-                            Ai.regenerate(root.messageIndex)
-                        }
-                        
-                        StyledToolTip {
-                            text: Translation.tr("Regenerate")
-                        }
-                    }
-
-                    AiMessageControlButton {
-                        id: copyButton
-                        buttonIcon: activated ? "inventory" : "content_copy"
-
-                        onClicked: {
-                            Clipboard.copy(root.messageData?.content)
-                            copyButton.activated = true
-                            copyIconTimer.restart()
-                        }
-
-                        Timer {
-                            id: copyIconTimer
-                            interval: 1500
-                            repeat: false
-                            onTriggered: {
-                                copyButton.activated = false
-                            }
-                        }
-                        
-                        StyledToolTip {
-                            text: Translation.tr("Copy")
-                        }
-                    }
-                    AiMessageControlButton {
-                        id: editButton
-                        activated: root.editing
-                        enabled: root.messageData?.done ?? false
-                        buttonIcon: "edit"
-                        onClicked: {
-                            root.editing = !root.editing
-                            if (!root.editing) { // Save changes
-                                root.saveMessage()
-                            }
-                        }
-                        StyledToolTip {
-                            text: root.editing ? Translation.tr("Save") : Translation.tr("Edit")
-                        }
-                    }
-                    AiMessageControlButton {
-                        id: toggleMarkdownButton
-                        activated: !root.renderMarkdown
-                        buttonIcon: "code"
-                        onClicked: {
-                            root.renderMarkdown = !root.renderMarkdown
-                        }
-                        StyledToolTip {
-                            text: Translation.tr("View Markdown source")
-                        }
-                    }
-                    AiMessageControlButton {
-                        id: deleteButton
-                        buttonIcon: "close"
-                        onClicked: {
-                            Ai.removeMessage(root.messageIndex)
-                        }
-                        StyledToolTip {
-                            text: Translation.tr("Delete")
-                        }
-                    }
-                }
+                MessageActions { host: root }
             }
         }
 
@@ -440,24 +398,6 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 0
 
-            Item {
-                Layout.fillWidth: true
-                implicitHeight: loadingIndicatorLoader.shown ? loadingIndicatorLoader.implicitHeight : 0
-                implicitWidth: loadingIndicatorLoader.implicitWidth
-                visible: implicitHeight > 0
-
-                Behavior on implicitHeight {
-                    animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
-                }
-                FadeLoader {
-                    id: loadingIndicatorLoader
-                    anchors.centerIn: parent
-                    shown: (root.messageBlocks.length < 1) && !(root.messageData?.done ?? true)
-                    sourceComponent: MaterialLoadingIndicator {
-                        loading: true
-                    }
-                }
-            }
             Repeater {
                 // Keyed by position + type, not by the block objects: the
                 // content is re-split on every streamed chunk, and objects
@@ -489,12 +429,10 @@ Rectangle {
                         messageData: root.messageData
                     } }
                     Component { id: thinkBlock; MessageThinkBlock {
-                        editing: root.editing
                         renderMarkdown: root.renderMarkdown
                         enableMouseSelection: root.enableMouseSelection
-                        segmentContent: blockLoader.block.content
+                        parts: blockLoader.block.parts ?? []
                         messageData: root.messageData
-                        done: root.messageData?.done ?? false
                         completed: blockLoader.block.completed ?? false
                     } }
                     Component { id: textBlock; MessageTextBlock {
@@ -506,6 +444,22 @@ Rectangle {
                         done: root.messageData?.done ?? false
                         forceDisableChunkSplitting: root.messageData?.content.includes("```") ?? true
                     } }
+                }
+            }
+            // While there is nothing (more) to read yet: what it is doing.
+            RowLayout {
+                visible: root.newest && !(root.messageData?.done ?? true) && (Ai.current?.working || root.messageBlocks.length === 0)
+                Layout.leftMargin: 8
+                Layout.topMargin: 4
+                spacing: 8
+                MaterialLoadingIndicator {
+                    implicitSize: 24
+                    loading: parent.visible
+                }
+                StyledText {
+                    text: Ai.current?.doing || Translation.tr("Thinking…")
+                    font.pixelSize: Appearance.font.pixelSize.small
+                    color: Appearance.colors.colSubtext
                 }
             }
         }

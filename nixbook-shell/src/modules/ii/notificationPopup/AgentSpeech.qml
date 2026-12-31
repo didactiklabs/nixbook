@@ -22,8 +22,10 @@ import Quickshell.Wayland
  * Mod+C calls up to ask anything. Looks like the theme: a
  * Material card with a tail, a slanted Persona frame, a round pastel
  * Chiikawa bubble, a chamfered neon Cyberpunk panel, a paper Ghibli card.
- * Left alone (not hovered, not typed in: 25 s for a word, 15 s for a
- * reaction, 90 s after an answer) it fades away to the bar's bubble, its
+ * Out of the way: once sent, the keys go back to your window (Mod+C takes
+ * them again), and while it works with nobody at it, it is a small pill.
+ * Left alone (not hovered, not typed in, someone at the computer: 25 s for a
+ * word, 15 s for a reaction, 45 s and more after an answer) it fades away to the bar's bubble, its
  * conversation with it. Hovered, typed in or closed, it was read: the bar's
  * bubble then stays dark (Initiative.markRead).
  * Its other words come as small bubbles under it (Initiative.stacked), like
@@ -67,38 +69,6 @@ Scope {
     readonly property real radius: root.style === "chiikawa" ? 28 : root.style === "ghibli" ? 16
         : root.style === "material" ? Appearance.rounding.large : 0
 
-    // A message as plain text: no thinking or tool blocks, little markdown;
-    // a table's rows as "a · b", its |---| line gone.
-    // The last few answers (a plain object changed in place, never a
-    // notifying property: bindings read it): the message line and the
-    // thinking dots ask for the same text on each streamed chunk, and each
-    // ran these regexes over the whole message, tool blocks and all.
-    readonly property var _plainMemo: ({ keys: [], values: [] })
-    function plain(text) {
-        const s = String(text ?? "")
-        const memo = root._plainMemo
-        const at = memo.keys.indexOf(s)
-        if (at >= 0) return memo.values[at]
-        const out = root._plain(s)
-        memo.keys.push(s)
-        memo.values.push(out)
-        if (memo.keys.length > 6) {
-            memo.keys.shift()
-            memo.values.shift()
-        }
-        return out
-    }
-    function _plain(text) {
-        return String(text ?? "")
-            .replace(/<think>[\s\S]*?(<\/think>|$)/g, "")
-            .replace(/^[ \t]*\|?[ \t]*:?-{2,}:?[ \t]*(\|[ \t]*:?-{2,}:?[ \t]*)*\|?[ \t]*\n?/gm, "")
-            .replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_, row) => row.split("|").map(c => c.trim()).join(" · "))
-            .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-            .replace(/^#{1,6}\s+/gm, "")
-            .replace(/(\*\*|__|`)/g, "")
-            .replace(/\n{3,}/g, "\n\n")
-            .trim()
-    }
     // The conversation, the last messages (their AiMessageData). The
     // messages themselves, not copies of their text: a streamed chunk then
     // re-reads only its own line, instead of every line being rebuilt.
@@ -112,18 +82,12 @@ Scope {
         }
         return out.slice(-8)
     }
-    // While it answers: what it is doing (its last tool), else thinking.
-    readonly property string status: {
-        if (!root.responding) return ""
-        const ids = root.chat.messageIDs
-        const m = ids.length > 0 ? root.chat.messageByID[ids[ids.length - 1]] : null
-        const raw = m?.rawContent ?? ""
-        const open = raw.lastIndexOf("<think>") > raw.lastIndexOf("</think>")
-        const re = /<think>\n\*\*([^*]+)\*\*/g
-        let tool = "", m2
-        while ((m2 = re.exec(raw)) !== null) tool = m2[1]
-        if (tool && !open) return Translation.tr("Used %1…").arg(tool)
-        return open ? Translation.tr("Thinking…") : raw.trim().length > 0 ? "" : Translation.tr("Thinking…")
+    // While there is nothing to read yet: what it is doing, else thinking.
+    readonly property string status: root.chat?.working ? (root.chat.doing || Translation.tr("Thinking…")) : ""
+    // Its last answer, as it wrote it, without what it thought and did.
+    readonly property string answer: {
+        const m = root.lines[root.lines.length - 1]
+        return m?.role === "assistant" ? m.content.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim() : ""
     }
     // What it says when nothing is said yet in the bubble.
     readonly property bool asks: /[?？]\s*$/.test(root.item?.text ?? "")
@@ -134,19 +98,23 @@ Scope {
         // asking about a kind.
         const ap = root.chat?.approval ?? null
         if (ap) {
-            const what = (ap.server && ap.server !== "desktop" ? ap.server + ": " : "") + ap.summary
-            const asked = [{ label: Translation.tr("Allow: %1").arg(what), main: true, run: () => root.chat.approve(true) }]
+            const asked = [{ label: Translation.tr("Allow"), main: true, run: () => root.chat.approve(true) }]
             if (ap.class) asked.push({ label: Translation.tr("Always"), main: false, run: () => root.chat.approve(true, true) })
             asked.push({ label: Translation.tr("No"), main: false, run: () => root.chat.approve(false) })
             return asked
         }
         const sug = root.chat?.trustSuggestion ?? null
         if (sug) return [
-            { label: Translation.tr("Stop asking before: %1?").arg(sug.summary), main: true, run: () => root.chat.answerSuggestion(true) },
+            { label: Translation.tr("Stop asking"), main: true, run: () => root.chat.answerSuggestion(true) },
             { label: Translation.tr("Keep asking"), main: false, run: () => root.chat.answerSuggestion(false) }]
         const it = root.item
         if (!it || root.conversing) return []
         const out = []
+        // Called up, nothing typed yet: what it is asked most, in one click.
+        if (it.kind === "ask") return window.writing || !Initiative.online ? [] : [
+            [Translation.tr("What's on my screen?"), Translation.trSaid("What's on my screen?")],
+            [Translation.tr("What did I miss?"), Translation.trSaid("What did I miss?")],
+        ].map(([label, said]) => ({ label, main: false, run: () => { window.release(); Initiative.reply(said) } }))
         if (it.accept) out.push({ label: Translation.tr("Yes, do it"), main: true, run: () => Initiative.accept() })
         else if ((it.actions ?? []).length > 0)
             for (const [i, a] of it.actions.entries())
@@ -163,6 +131,15 @@ Scope {
             out.push({ label: Translation.tr("Don't tell me this"), main: false, run: () => Initiative.hush("never") })
         }
         return out
+    }
+
+    // What the chips above are about, when they don't say it: a step waiting
+    // for a yes, a kind of step to stop asking for.
+    readonly property string question: {
+        const ap = root.chat?.approval ?? null
+        if (ap) return Translation.tr("DAI asks before: %1").arg((ap.server && ap.server !== "desktop" ? ap.server + ": " : "") + ap.summary)
+        const sug = root.chat?.trustSuggestion ?? null
+        return sug ? Translation.tr("Stop asking before: %1?").arg(sug.summary) : ""
     }
 
     PanelWindow {
@@ -200,10 +177,41 @@ Scope {
         // field then counted as typing and it never faded.
         property bool grab: false
         readonly property bool wantsKeys: hover.hovered || window.writing
-        WlrLayershell.keyboardFocus: MakeWay.active ? WlrKeyboardFocus.None
+        // Sent: the keys go back to the window you were in, while DAI works
+        // (they stayed here until Escape, which puts the bubble away).
+        // Mod+C takes them again to answer (Initiative.key), a click too.
+        function release() {
+            window.grab = false
+            if (!hover.hovered) input.focus = false
+        }
+        // The user is at it: the pointer over it, its keys, something written.
+        readonly property bool attended: hover.hovered || window.grab || window.writing
+        Binding { target: Initiative; property: "attended"; value: window.visible && window.attended }
+        Binding { target: Initiative; property: "holdsKeys"; value: window.visible && card.activeFocus }
+        // At work for a while and nobody at it: a small pill, out of the way
+        // of what is under it, until there is something to read or to answer.
+        // The pointer over it opens it again.
+        property bool workedLong: false
+        readonly property bool compactable: (root.chat?.working ?? false) && root.conversing && root.chips.length === 0
+            && !window.attended && !threadList.shown
+        onCompactableChanged: window.workedLong = false
+        readonly property bool compact: window.compactable && window.workedLong
+        Timer {
+            interval: 4000
+            running: window.compactable && !window.workedLong
+            onTriggered: window.workedLong = true
+        }
+        // Nobody at the computer: nothing fades away unread.
+        IdleMonitor {
+            id: away
+            enabled: root.item !== null
+            timeout: 60
+            respectInhibitors: false
+        }
+        WlrLayershell.keyboardFocus: MakeWay.active || GlobalStates.chatSnipping ? WlrKeyboardFocus.None
             : window.grab ? WlrKeyboardFocus.Exclusive : window.wantsKeys ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         // Only the card takes clicks; none while an agent works underneath.
-        mask: MakeWay.active ? noInput : cardRegion
+        mask: MakeWay.active || GlobalStates.chatSnipping ? noInput : cardRegion
         Region {
             id: cardRegion
             item: root.item ? card : null
@@ -217,9 +225,11 @@ Scope {
         readonly property bool barLeft: (Config.options.bar.vertical ?? false) && !(Config.options.bar.bottom ?? false)
         margins {
             top: window.barTop ? Appearance.sizes.barHeight + 6 : 12
-            left: window.barLeft ? Appearance.sizes.verticalBarWidth + 6 : 12
+            // Beside the open side panel, not over it.
+            left: (window.barLeft ? Appearance.sizes.verticalBarWidth + 6 : 12) + GlobalStates.sidebarLeftCovers
         }
-        implicitWidth: 404
+        implicitWidth: window.cardWidth + 28
+        readonly property real cardWidth: 376 * Math.max(1, Appearance.textScale)
         implicitHeight: stackColumn.y + stackColumn.implicitHeight + 24
         // Hidden (locked, put away): what was written stays, as a draft for
         // when it shows again (it is cleared once sent).
@@ -249,22 +259,27 @@ Scope {
         // from its screenshots.
         Item {
             anchors.fill: parent
-            opacity: MakeWay.fade(0.85, "speechBubble")
+            opacity: GlobalStates.chatSnipping ? 0 : MakeWay.fade(0.85, "speechBubble")
             // Slides in from the left, a little bounce (a snap in Persona).
-            Item {
+            FocusScope {
                 id: card
                 visible: root.item !== null
                 x: 12
                 y: 14
-                width: 376
-                implicitHeight: body.implicitHeight + 28
+                width: window.compact ? Math.min(window.cardWidth, pill.implicitWidth + 24) : window.cardWidth
+                implicitHeight: window.compact ? pill.implicitHeight + 16 : body.implicitHeight + 28
+                height: implicitHeight
+                Behavior on width {
+                    enabled: !Appearance.still
+                    animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                }
                 opacity: 0
                 transform: Translate { id: slide; x: -60 }
                 // What holds it on screen, and takes it back from fading.
                 // Held: hovered, answering, something typed in it, or called up
                 // with the keys (Mod+C). A field merely focused doesn't hold it.
                 readonly property bool held: hover.hovered || root.responding || MakeWay.active
-                    || window.writing || window.grab
+                    || window.writing || window.grab || GlobalStates.chatSnipping || away.isIdle
                 onHeldChanged: if (held) card.stayOn()
                 function stayOn() {
                     if (!leave.running) return
@@ -320,7 +335,7 @@ Scope {
                 Rectangle {
                     visible: root.style !== "persona"
                     anchors.fill: parent
-                    radius: root.radius
+                    radius: Math.min(root.radius, height / 2)
                     color: root.bg
                     border.color: root.edge
                     border.width: root.style === "material" ? 0 : root.style === "cyberpunk" ? 2 : 3
@@ -357,6 +372,16 @@ Scope {
                     color: root.accent
                 }
 
+                // A file dropped anywhere on it goes with the next message.
+                DropArea {
+                    id: drop
+                    anchors.fill: parent
+                    enabled: Initiative.online && !(root.item?.accept)
+                    keys: ["text/uri-list"]
+                    onDropped: event => {
+                        if (attacher.dropped(event)) event.acceptProposedAction()
+                    }
+                }
                 HoverHandler {
                     id: hover
                     onHoveredChanged: if (hovered) Initiative.markRead()
@@ -383,12 +408,41 @@ Scope {
                     }
                 }
 
+                // At work: what it does, and a stop.
+                RowLayout {
+                    id: pill
+                    visible: window.compact
+                    anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 12 }
+                    spacing: 8
+                    MaterialSymbol {
+                        text: "smart_toy"
+                        fill: 1
+                        iconSize: 17
+                        color: root.accent
+                    }
+                    StyledText {
+                        Layout.maximumWidth: window.cardWidth - 80
+                        elide: Text.ElideRight
+                        text: root.status
+                        font.family: root.font
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        color: root.fg
+                    }
+                    HeaderButton {
+                        text: "stop_circle"
+                        tip: Translation.tr("Stop")
+                        onClicked: root.chat?.stopResponse()
+                    }
+                }
+
                 ColumnLayout {
                     id: body
+                    visible: !window.compact
                     anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14; leftMargin: root.style === "cyberpunk" ? 20 : 14 }
                     spacing: 8
 
                     RowLayout {
+                        Layout.fillWidth: true
                         spacing: 8
                         Rectangle {
                             implicitWidth: 26
@@ -418,6 +472,7 @@ Scope {
                             Layout.fillWidth: true
                             spacing: 0
                             StyledText {
+                                Layout.fillWidth: true
                                 text: root.style === "cyberpunk" ? "DAI //" : "DAI"
                                 font.family: root.font
                                 font.weight: Font.Bold
@@ -442,6 +497,19 @@ Scope {
                             color: threadList.visible ? root.accent : root.fg
                             tip: Translation.tr("Earlier conversations")
                             onClicked: threadList.shown = !threadList.shown
+                        }
+                        HeaderButton {
+                            id: copyAnswer
+                            property bool copied: false
+                            visible: root.conversing && !root.responding && root.answer.length > 0
+                            text: copied ? "inventory" : "content_copy"
+                            tip: Translation.tr("Copy the answer")
+                            onClicked: {
+                                Clipboard.copy(root.answer)
+                                copied = true
+                                copiedReset.restart()
+                            }
+                            Timer { id: copiedReset; interval: 1500; onTriggered: copyAnswer.copied = false }
                         }
                         HeaderButton {
                             visible: root.conversing
@@ -539,56 +607,66 @@ Scope {
                         color: root.fg
                     }
 
-                    // The conversation: Claude's words plain, the user's in a pill
-                    // on the right; follows the newest.
+                    // The conversation. While DAI answers it scrolls until your
+                    // question is at the top, then stays: the answer is read
+                    // from its start, nothing moves under your eyes. Scrolled
+                    // by hand, it is left there.
                     Flickable {
                         id: talk
                         Layout.fillWidth: true
                         visible: root.conversing && !threadList.visible
-                        implicitHeight: Math.min(lines.implicitHeight, 300)
+                        // (A little over the height: shown whole, not cut for a line.)
+                        implicitHeight: lines.implicitHeight <= talk.maxHeight + 60 ? lines.implicitHeight : talk.maxHeight
+                        readonly property real maxHeight: Math.max(300, Math.min(560, (window.screen?.height ?? 900) * 0.5))
                         contentHeight: lines.implicitHeight
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
-                        onContentHeightChanged: talk.contentY = Math.max(0, talk.contentHeight - talk.height)
+                        property bool follow: true
+                        function settle() {
+                            if (!talk.follow) return
+                            let asked = 0
+                            for (const line of lines.children)
+                                if (line.mine === true) asked = line.y
+                            talk.contentY = Math.max(0, Math.min(asked, talk.contentHeight - talk.height))
+                        }
+                        onContentHeightChanged: Qt.callLater(talk.settle)
+                        onHeightChanged: Qt.callLater(talk.settle)
+                        onMovementStarted: talk.follow = false
+                        ScrollBar.vertical: ScrollBar {
+                            policy: talk.contentHeight > talk.height + 1 && hover.hovered ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                        }
+                        Connections {
+                            target: root.chat
+                            // A question asked: followed again.
+                            function onAnsweringChanged() { if (root.chat.answering) talk.follow = true }
+                        }
+                        // Typing after selecting some of it goes to the field.
+                        Keys.onPressed: event => {
+                            if (event.text.length > 0 && event.text >= " " && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+                                input.forceActiveFocus()
+                                input.insert(input.cursorPosition, event.text)
+                                event.accepted = true
+                            }
+                        }
                         ColumnLayout {
                             id: lines
                             width: talk.width
-                            spacing: 6
+                            spacing: 8
                             Repeater {
                                 model: ScriptModel { values: root.lines }
-                                delegate: Item {
-                                    id: line
+                                delegate: BubbleMessage {
                                     required property var modelData
-                                    readonly property bool mine: line.modelData.role === "user"
                                     Layout.fillWidth: true
-                                    visible: lineText.text.length > 0
-                                    implicitHeight: lineText.implicitHeight + (line.mine ? 10 : 0)
-                                    Rectangle {
-                                        visible: line.mine
-                                        anchors.right: parent.right
-                                        width: Math.min(lineText.implicitWidth + 20, parent.width * 0.85)
-                                        height: parent.height
-                                        radius: root.square ? 0 : 12
-                                        color: Qt.alpha(root.accent, 0.22)
-                                    }
-                                    StyledText {
-                                        id: lineText
-                                        anchors.right: line.mine ? parent.right : undefined
-                                        anchors.rightMargin: line.mine ? 10 : 0
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: Math.min(implicitWidth, line.mine ? parent.width * 0.85 - 20 : parent.width)
-                                        wrapMode: Text.Wrap
-                                        textFormat: Text.PlainText
-                                        text: root.plain(line.modelData.rawContent || line.modelData.content)
-                                        font.family: root.font
-                                        font.pixelSize: line.mine ? Appearance.font.pixelSize.small : Appearance.font.pixelSize.normal
-                                        color: root.fg
-                                    }
+                                    message: modelData
+                                    fg: root.fg
+                                    accent: root.accent
+                                    fontFamily: root.font
+                                    square: root.square
                                 }
                             }
                             // Thinking: three dots.
                             Row {
-                                visible: root.responding && root.plain((m => m?.rawContent || m?.content)(root.lines[root.lines.length - 1])).length === 0
+                                visible: root.chat?.working ?? false
                                 spacing: 4
                                 Repeater {
                                     model: 3
@@ -600,7 +678,7 @@ Scope {
                                         radius: root.square ? 0 : 3
                                         color: root.fg
                                         SequentialAnimation on opacity {
-                                            running: root.responding
+                                            running: root.responding && !window.compact
                                             loops: Animation.Infinite
                                             PauseAnimation { duration: dot.index * 160 }
                                             NumberAnimation { from: 0.25; to: 1; duration: 320 }
@@ -609,6 +687,26 @@ Scope {
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+                    // More below: a page further.
+                    MaterialSymbol {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.topMargin: -6
+                        Layout.bottomMargin: -6
+                        visible: talk.visible && talk.contentHeight - talk.height - talk.contentY > 4
+                        text: "keyboard_arrow_down"
+                        iconSize: Appearance.font.pixelSize.huge
+                        color: root.accent
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.leftMargin: -40
+                            anchors.rightMargin: -40
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                talk.follow = false
+                                talk.contentY = Math.min(talk.contentHeight - talk.height, talk.contentY + talk.height * 0.85)
                             }
                         }
                     }
@@ -668,26 +766,53 @@ Scope {
                         opacity: 0.75
                     }
 
+                    StyledText {
+                        Layout.fillWidth: true
+                        visible: root.question.length > 0
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                        text: root.question
+                        font.family: root.font
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        color: root.fg
+                    }
+
                     // Quick answers. Wraps when the labels don't fit on one line.
+                    // Tab from the field goes through them, Enter takes one.
                     Flow {
                         Layout.fillWidth: true
                         visible: root.chips.length > 0
                         spacing: 6
                         Repeater {
+                            id: chipRepeater
                             model: root.chips
                             delegate: Rectangle {
                                 id: button
                                 required property var modelData
-                                implicitWidth: label.implicitWidth + 22
+                                required property int index
+                                implicitWidth: Math.min(label.implicitWidth + 22, body.width)
+                                Keys.onPressed: event => {
+                                    const step = event.key === Qt.Key_Tab || event.key === Qt.Key_Right ? 1
+                                        : event.key === Qt.Key_Backtab || event.key === Qt.Key_Left ? -1 : 0
+                                    if (step !== 0) (chipRepeater.itemAt(button.index + step) ?? input).forceActiveFocus()
+                                    else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                                        input.forceActiveFocus()
+                                        button.modelData.run()
+                                    } else if (event.key === Qt.Key_Escape) input.forceActiveFocus()
+                                    else return
+                                    event.accepted = true
+                                }
                                 implicitHeight: 28
                                 radius: root.square ? 0 : 14
                                 color: button.modelData.main ? (mouse.containsMouse ? Qt.lighter(root.accent, 1.1) : root.accent)
-                                    : (mouse.containsMouse ? Qt.alpha(root.accent, 0.18) : "transparent")
-                                border.color: root.accent
-                                border.width: button.modelData.main ? 0 : 1
+                                    : (mouse.containsMouse || button.activeFocus ? Qt.alpha(root.accent, 0.18) : "transparent")
+                                border.color: button.activeFocus ? root.fg : root.accent
+                                border.width: button.activeFocus ? 2 : button.modelData.main ? 0 : 1
                                 StyledText {
                                     id: label
                                     anchors.centerIn: parent
+                                    width: Math.min(implicitWidth, button.width - 22)
+                                    elide: Text.ElideRight
                                     textFormat: Text.PlainText
                                     text: button.modelData.label
                                     font.family: root.font
@@ -725,12 +850,33 @@ Scope {
                             root.chat?.attachFile(path)
                             input.forceActiveFocus()
                         }
+                        onSnipDone: {
+                            window.grab = true
+                            focusLater.restart()
+                        }
                     }
 
-                    // The answer, typed: Enter sends (Shift+Enter: a new line),
+                    // Written while it answers: sent once it is done.
+                    ChatQueue {
+                        Layout.fillWidth: true
+                        chat: root.chat
+                        fg: root.fg
+                        accent: root.accent
+                        fontFamily: root.font
+                        onEdit: (text, file) => {
+                            input.text = text
+                            if (file.length > 0) root.chat?.attachFile(file)
+                            input.forceActiveFocus()
+                            input.cursorPosition = input.text.length
+                        }
+                    }
+
+                    // The answer, typed: Enter sends (Shift+Enter: a new line;
+                    // while it answers: once it is done, Ctrl+Enter: now),
                     // Escape puts it away. Not for a routine to say yes to.
-                    // Ctrl+V of an image, a file dropped or the clip button
-                    // attaches it (ChatAttacher, as in the side panel).
+                    // Ctrl+V of an image, a file dropped, the clip button or a
+                    // part of the screen goes along (ChatAttacher, as in the
+                    // side panel).
                     Rectangle {
                         Layout.fillWidth: true
                         visible: !(root.item?.accept) && Initiative.online
@@ -739,37 +885,26 @@ Scope {
                         color: Qt.alpha(root.fg, input.activeFocus || drop.containsDrag ? 0.10 : 0.06)
                         border.color: input.activeFocus || drop.containsDrag ? root.accent : "transparent"
                         border.width: 1
-                        DropArea {
-                            id: drop
-                            anchors.fill: parent
-                            keys: ["text/uri-list"]
-                            onDropped: event => {
-                                if (attacher.dropped(event)) event.acceptProposedAction()
-                            }
-                        }
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 4
                             anchors.rightMargin: 4
                             spacing: 2
-                            MaterialSymbol {
-                                Layout.alignment: Qt.AlignVCenter
+                            HeaderButton {
                                 Layout.leftMargin: 6
                                 text: "attach_file"
                                 iconSize: Appearance.font.pixelSize.larger
-                                color: root.fg
-                                opacity: attachMouse.containsMouse ? 1 : 0.6
-                                MouseArea {
-                                    id: attachMouse
-                                    anchors.fill: parent
-                                    anchors.margins: -4
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: attacher.pick()
-                                }
-                                StyledToolTip {
-                                    text: Translation.tr("Attach an image")
-                                    extraVisibleCondition: attachMouse.containsMouse
+                                tip: Translation.tr("Attach a file or a picture")
+                                onClicked: attacher.pick()
+                            }
+                            HeaderButton {
+                                Layout.leftMargin: 6
+                                text: "screenshot_region"
+                                iconSize: Appearance.font.pixelSize.larger
+                                tip: Translation.tr("Show DAI a part of the screen")
+                                onClicked: {
+                                    window.grab = false
+                                    attacher.snip()
                                 }
                             }
                             ScrollView {
@@ -783,7 +918,7 @@ Scope {
                                     color: root.fg
                                     placeholderTextColor: Qt.alpha(root.fg, 0.5)
                                     font.family: root.font
-                                    placeholderText: window.grab ? Translation.tr("Message DAI… (Esc: put away, /new: start over)")
+                                    placeholderText: !card.activeFocus && !hover.hovered ? Translation.tr("Mod+C to write")
                                         : root.conversing || Initiative.isAsk(root.item) ? Translation.tr("Message DAI…")
                                         : Translation.tr("Answer DAI…")
                                     onActiveFocusChanged: {
@@ -798,7 +933,17 @@ Scope {
                                     Keys.onPressed: event => {
                                         if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) {
                                             event.accepted = true
-                                            root.send()
+                                            root.send((event.modifiers & Qt.ControlModifier) !== 0)
+                                        } else if (event.key === Qt.Key_Tab && chipRepeater.count > 0) {
+                                            event.accepted = true
+                                            chipRepeater.itemAt(0).forceActiveFocus()
+                                        } else if (event.key === Qt.Key_Up && input.text.length === 0) {
+                                            // What you wrote last, to change and send again.
+                                            const last = root.lines.filter(m => m.role === "user").pop()
+                                            if (!last) return
+                                            event.accepted = true
+                                            input.text = last.rawContent
+                                            input.cursorPosition = input.text.length
                                         } else if (event.key === Qt.Key_V && event.modifiers === Qt.ControlModifier && attacher.paste(input)) {
                                             event.accepted = true
                                         } else if (event.key === Qt.Key_Escape) {
@@ -835,8 +980,9 @@ Scope {
                 // with it (the timer waits while `held`, and while hidden).
                 Timer {
                     id: unanswered
-                    // What it just did for a command: a glance, then gone.
-                    interval: root.conversing ? 90000 : root.item?.kind === "quick" ? 5000 : root.item?.kind === "react" ? 15000 : 25000
+                    // What it just did for a command: a glance, then gone. An
+                    // answer: the time to read it.
+                    interval: root.conversing ? Math.min(240000, 45000 + root.answer.length * 50) : root.item?.kind === "quick" ? 5000 : root.item?.kind === "react" ? 15000 : 25000
                     running: root.item !== null && window.visible && !card.held
                     onTriggered: leave.start()
                 }
@@ -850,7 +996,7 @@ Scope {
                 id: stackColumn
                 x: 12
                 y: root.item ? card.y + card.implicitHeight + 10 : 14
-                width: 376
+                width: window.cardWidth
                 spacing: 8
                 Repeater {
                     model: ScriptModel { values: Initiative.stacked; objectProp: "id" }
@@ -1001,12 +1147,19 @@ Scope {
         }
     }
 
-    function send() {
+    // `now`: what DAI is doing stops for it, else it waits its turn.
+    function send(now) {
         const text = input.text.trim()
         if (text.length === 0) return
         input.text = ""
+        window.release()
         // A new conversation, typed.
-        if (/^\/(new|clear)$/i.test(text)) Initiative.fresh()
-        else Initiative.reply(text, root.chat?.pendingFilePath ?? "")
+        if (/^\/(new|clear)$/i.test(text)) {
+            Initiative.fresh()
+            return
+        }
+        Initiative.reply(text, root.chat?.pendingFilePath ?? "")
+        const waiting = root.chat?.queue ?? []
+        if (now && waiting.length > 0) root.chat.sendQueuedNow(waiting[waiting.length - 1].id)
     }
 }

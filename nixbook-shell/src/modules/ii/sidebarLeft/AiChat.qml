@@ -7,7 +7,6 @@ import qs.modules.ii.sidebarLeft.aiChat
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
 
@@ -72,9 +71,31 @@ Item {
             }
         }
         if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_O) {
-            Ai.clearMessages();
+            root.startOver();
+            event.accepted = true;
         }
     }
+    function startOver() {
+        root.historyOpen = false;
+        Ai.clearMessages();
+        messageInputField.forceActiveFocus();
+    }
+
+    // Each tab keeps what is being written in it (AiChatSession.draft).
+    property var shownChat: null
+    function switchDraft() {
+        const next = Ai.current ?? null;
+        if (next === root.shownChat) return;
+        if (root.shownChat) root.shownChat.draft = messageInputField.text;
+        root.shownChat = next;
+        messageInputField.text = next?.draft ?? "";
+        messageInputField.cursorPosition = messageInputField.text.length;
+    }
+    Connections {
+        target: Ai
+        function onCurrentChanged() { root.switchDraft(); }
+    }
+    Component.onCompleted: root.switchDraft()
 
     property var allCommands: [
         {
@@ -205,7 +226,7 @@ Item {
         return results.map(result => entry(result.target, prefix));
     }
 
-    function handleInput(inputText) {
+    function handleInput(inputText, now = false) {
         // (A path isn't a command: "/home/me/x.log what is this?".)
         const word = inputText.split(/\s/)[0];
         if (word.startsWith(root.commandPrefix) && !word.slice(1).includes("/")) {
@@ -221,9 +242,13 @@ Item {
             }
         } else {
             Ai.sendUserMessage(inputText);
+            // Ctrl+Enter while it answers: now, not once it is done.
+            const waiting = Ai.current?.queue ?? [];
+            if (now && waiting.length > 0) Ai.current.sendQueuedNow(waiting[waiting.length - 1].id);
         }
 
         // Always scroll to bottom when user sends a message
+        messageListView.stick = true;
         messageListView.positionViewAtEnd();
     }
 
@@ -232,64 +257,26 @@ Item {
         onAttached: path => Ai.attachFile(path)
     }
 
-    component StatusItem: MouseArea {
-        id: statusItem
-        property string icon
-        property string statusText
-        property string description
-        hoverEnabled: true
-        implicitHeight: statusItemRowLayout.implicitHeight
-        implicitWidth: statusItemRowLayout.implicitWidth
-
-        RowLayout {
-            id: statusItemRowLayout
-            spacing: 0
-            MaterialSymbol {
-                text: statusItem.icon
-                iconSize: Appearance.font.pixelSize.huge
-                color: Appearance.colors.colSubtext
-            }
-            StyledText {
-                font.pixelSize: Appearance.font.pixelSize.small
-                text: statusItem.statusText
-                color: Appearance.colors.colSubtext
-                animateChange: true
-            }
-        }
-
-        StyledToolTip {
-            text: statusItem.description
-            extraVisibleCondition: false
-            alternativeVisibleCondition: statusItem.containsMouse
-        }
-    }
-
-    component StatusButton: RippleButton {
-        id: statusButton
+    // A small round button of the message box.
+    component BoxButton: RippleButton {
+        id: boxButton
         property string symbol
         property string hint
-        implicitWidth: 28
-        implicitHeight: 28
+        implicitWidth: 32
+        implicitHeight: 32
         buttonRadius: Appearance.rounding.full
         colBackground: "transparent"
         colBackgroundHover: Appearance.colors.colLayer2Hover
         contentItem: MaterialSymbol {
             anchors.centerIn: parent
             horizontalAlignment: Text.AlignHCenter
-            text: statusButton.symbol
-            iconSize: Appearance.font.pixelSize.huge
-            color: statusButton.enabled ? Appearance.colors.colSubtext : Appearance.colors.colOnLayer2Disabled
+            text: boxButton.symbol
+            iconSize: Appearance.font.pixelSize.larger
+            color: Appearance.colors.colSubtext
         }
         StyledToolTip {
-            text: statusButton.hint
+            text: boxButton.hint
         }
-    }
-
-    component StatusSeparator: Rectangle {
-        implicitWidth: 4
-        implicitHeight: 4
-        radius: implicitWidth / 2
-        color: Appearance.colors.colOutlineVariant
     }
 
     ColumnLayout {
@@ -302,6 +289,9 @@ Item {
 
         ChatTabBar {
             Layout.fillWidth: true
+            historyOpen: root.historyOpen
+            onHistoryRequested: root.toggleHistory()
+            onFreshRequested: root.startOver()
         }
         ClaudeThreads {
             Layout.fillWidth: true
@@ -312,77 +302,6 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             id: messageListClip
-            // Messages only reach the rounded corners once the list scrolls.
-            // Applied a turn later (Qt.callLater): these depend on sizes, and switching
-            // a layer on or off in the middle of a geometry change crashed Qt.
-            readonly property bool layerWanted: !(messageListView.atYBeginning && messageListView.atYEnd)
-            property bool layerOn: true
-            function applyLayer() { messageListClip.layerOn = messageListClip.layerWanted; }
-            onLayerWantedChanged: Qt.callLater(messageListClip.applyLayer)
-            Component.onCompleted: Qt.callLater(messageListClip.applyLayer)
-            layer.enabled: messageListClip.layerOn
-            layer.effect: OpacityMask {
-                maskSource: Rectangle {
-                    width: swipeView.width
-                    height: swipeView.height
-                    radius: Appearance.rounding.small
-                }
-            }
-
-            StyledRectangularShadow {
-                z: 1
-                target: statusBg
-                opacity: messageListView.atYBeginning ? 0 : 1
-                visible: opacity > 0
-                Behavior on opacity {
-                    animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-                }
-            }
-            Rectangle {
-                id: statusBg
-                z: 2
-                visible: !root.historyOpen
-                anchors {
-                    horizontalCenter: parent.horizontalCenter
-                    top: parent.top
-                    topMargin: 0
-                }
-                implicitWidth: statusRowLayout.implicitWidth + 10 * 2
-                implicitHeight: Math.max(statusRowLayout.implicitHeight, 38)
-                radius: Appearance.rounding.normal - root.padding
-                color: messageListView.atYBeginning ? Appearance.colors.colLayer2 : Appearance.colors.colLayer2Base
-                Behavior on color {
-                    animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
-                }
-                RowLayout {
-                    id: statusRowLayout
-                    anchors.centerIn: parent
-                    spacing: 10
-
-                    StatusButton {
-                        symbol: "history"
-                        hint: Translation.tr("Conversations (Ctrl+H)")
-                        onClicked: root.toggleHistory()
-                    }
-                    StatusSeparator {}
-                    StatusItem {
-                        icon: "token"
-                        statusText: Ai.tokenCount.total > 0 ? Ai.tokenCount.total : "–"
-                        description: Translation.tr("Total token count\nInput: %1\nOutput: %2").arg(Ai.tokenCount.input).arg(Ai.tokenCount.output)
-                    }
-                    StatusSeparator {}
-                    StatusButton {
-                        symbol: "add_comment"
-                        hint: Translation.tr("New conversation (the current one stays in the history)")
-                        enabled: Ai.messageIDs.length > 0
-                        onClicked: {
-                            Ai.clearMessages();
-                            messageInputField.forceActiveFocus();
-                        }
-                    }
-                }
-            }
-
             ScrollEdgeFade {
                 z: 1
                 target: messageListView
@@ -396,27 +315,42 @@ Item {
                 anchors.fill: parent
                 spacing: 10
                 popin: false
-                topMargin: statusBg.implicitHeight + statusBg.anchors.topMargin * 2
+                topMargin: 12 // a message's buttons stand over its corner
                 // Messages are heavy (markdown, code highlighting): keep a few
                 // screens of them built instead of re-parsing while scrolling.
                 cacheBuffer: Math.max(2000, height * 3)
                 // Those built off screen sit above and below the list: clipped,
-                // so they don't take the clicks meant for the tabs above (the
-                // rounded mask hides them, but doesn't stop their input).
+                // so they don't take the clicks meant for the tabs above.
                 clip: true
 
                 touchpadScrollFactor: Config.options.interactions.scrolling.touchpadScrollFactor * 1.4
                 mouseScrollFactor: Config.options.interactions.scrolling.mouseScrollFactor * 1.4
 
-                property int lastResponseLength: 0
-                onContentHeightChanged: {
-                    if (atYEnd)
-                        Qt.callLater(positionViewAtEnd);
+                // Kept at the end while it grows, until scrolled up; at the
+                // end again, it follows again. (Asking atYEnd at each growth
+                // lost the end for good while the scroll was still under
+                // way, or when a picture came in late.)
+                property bool stick: true
+                property real lastY: 0
+                onContentYChanged: {
+                    if (atYEnd) stick = true;
+                    else if (contentY < lastY - 1 && lastHeight === contentHeight) stick = false;
+                    lastY = contentY;
+                    lastHeight = contentHeight;
                 }
-                onCountChanged: {
-                    // Auto-scroll when new messages are added
-                    if (atYEnd)
-                        Qt.callLater(positionViewAtEnd);
+                property real lastHeight: 0
+                function toEnd() {
+                    if (stick) positionViewAtEnd();
+                }
+                onContentHeightChanged: Qt.callLater(toEnd)
+                onCountChanged: Qt.callLater(toEnd)
+                onHeightChanged: Qt.callLater(toEnd)
+                Connections {
+                    target: Ai
+                    function onCurrentChanged() {
+                        messageListView.stick = true;
+                        Qt.callLater(messageListView.toEnd);
+                    }
                 }
 
                 add: null // Prevent function calls from being janky
@@ -438,20 +372,43 @@ Item {
                 }
             }
 
-            PagePlaceholder {
-                z: 2
-                shown: Ai.messageIDs.length === 0 && !root.historyOpen
+            ChatStart {
+                anchors.fill: parent
+                visible: Ai.messageIDs.length === 0 && !root.historyOpen
                 // The local configuration assistant: how to ask for answers it
                 // gets right.
-                readonly property bool configAssistant: (Ai.current?.usingConfigAssistant ?? Ai.usingConfigAssistant)
+                configAssistant: (Ai.current?.usingConfigAssistant ?? Ai.usingConfigAssistant)
                     && (Config.options?.ai?.includeSystemContext ?? true)
-                icon: configAssistant ? "developer_board" : "neurology"
-                title: configAssistant ? Translation.tr("Config assistant") : "DAI"
-                descriptionHorizontalAlignment: configAssistant ? Text.AlignHCenter : Text.AlignLeft
-                description: configAssistant
-                    ? Translation.tr("Your machine's config: shortcuts, modules, packages, settings.\n\nOne question, naming the thing:\n“shortcut for the launcher”\n“is tailscale enabled?”\n“all shortcuts”\n\nEnglish · Français · Deutsch · Tiếng Việt")
-                    : Translation.tr("Type /model to switch models\nCtrl+T for a new tab, side by side\nCtrl+H for past conversations\nCtrl+O to expand sidebar\nCtrl+P to pin sidebar\nCtrl+D to detach sidebar")
-                shape: MaterialShape.Shape.PixelCircle
+                onAsk: text => {
+                    root.handleInput(text);
+                    messageInputField.forceActiveFocus();
+                }
+            }
+
+            // A file dropped anywhere on the conversation goes with the next message.
+            DropArea {
+                id: chatDrop
+                anchors.fill: parent
+                z: 5
+                keys: ["text/uri-list"]
+                onDropped: event => {
+                    if (!attacher.dropped(event)) return;
+                    event.acceptProposedAction();
+                    messageInputField.forceActiveFocus();
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    visible: chatDrop.containsDrag
+                    radius: Appearance.rounding.small
+                    color: Qt.alpha(Appearance.colors.colLayer1Base, 0.9)
+                    border.width: 2
+                    border.color: Appearance.colors.colPrimary
+                    StyledText {
+                        anchors.centerIn: parent
+                        text: Translation.tr("Drop it here for DAI to read")
+                        color: Appearance.colors.colOnLayer1
+                    }
+                }
             }
 
             ScrollToBottomButton {
@@ -689,6 +646,18 @@ Item {
             }
         }
 
+        // Written while it answers: sent once it is done.
+        ChatQueue {
+            Layout.fillWidth: true
+            chat: Ai.current ?? null
+            onEdit: (text, file) => {
+                messageInputField.text = text;
+                if (file.length > 0) Ai.attachFile(file);
+                messageInputField.forceActiveFocus();
+                messageInputField.cursorPosition = messageInputField.text.length;
+            }
+        }
+
         Rectangle { // Input area
             id: inputWrapper
             property real spacing: 5
@@ -737,7 +706,8 @@ Item {
                         wrapMode: TextArea.Wrap
                         padding: 10
                         color: activeFocus ? Appearance.m3colors.m3onSurface : Appearance.m3colors.m3onSurfaceVariant
-                        placeholderText: Translation.tr('Message the model... "%1" for commands').arg(root.commandPrefix)
+                        placeholderText: (Ai.current?.usingConfigAssistant ?? Ai.usingConfigAssistant)
+                            ? Translation.tr("Ask about your configuration…") : Translation.tr("Message DAI…")
 
                         background: null
 
@@ -794,11 +764,6 @@ Item {
                             }
                         }
 
-                        function accept() {
-                            root.handleInput(text);
-                            text = "";
-                        }
-
                         Keys.onPressed: event => {
                             if (GlobalStates.sidebarLeftKey(event)) {
                                 event.accepted = true;
@@ -813,7 +778,15 @@ Item {
                                 event.accepted = true;
                                 return;
                             }
-                            if (event.key === Qt.Key_Tab) {
+                            if (event.key === Qt.Key_Up && messageInputField.text.length === 0) {
+                                // What you wrote last, to change and send again.
+                                const last = Ai.messageIDs.map(id => Ai.messageByID[id]).filter(m => m?.role === "user").pop();
+                                if (last) {
+                                    messageInputField.text = last.rawContent;
+                                    messageInputField.cursorPosition = messageInputField.text.length;
+                                }
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Tab) {
                                 suggestions.acceptSelectedWord();
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_Up && suggestions.visible) {
@@ -831,7 +804,7 @@ Item {
                                     // Accept text
                                     const inputText = messageInputField.text;
                                     messageInputField.clear();
-                                    root.handleInput(inputText);
+                                    root.handleInput(inputText, (event.modifiers & Qt.ControlModifier) !== 0);
                                     event.accepted = true;
                                 }
                             } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) {
@@ -877,8 +850,8 @@ Item {
                                 return;
                             }
                             const inputText = messageInputField.text;
-                            root.handleInput(inputText);
                             messageInputField.clear();
+                            root.handleInput(inputText);
                         }
                     }
 
@@ -898,26 +871,29 @@ Item {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 5
-                anchors.leftMargin: 10
+                anchors.leftMargin: 5
                 anchors.rightMargin: 5
-                spacing: 4
+                spacing: 0
 
-                property var commandsShown: [
-                    {
-                        name: "",
-                        sendDirectly: false,
-                        dontAddSpace: true
-                    },
-                    {
-                        name: "help",
-                        sendDirectly: true
-                    },
-                    {
-                        name: "clear",
-                        sendDirectly: true
-                    },
-                ]
-
+                BoxButton {
+                    symbol: "attach_file"
+                    hint: Translation.tr("Attach a file or a picture (or drop it, or Ctrl+V)")
+                    onClicked: attacher.pick()
+                }
+                BoxButton {
+                    symbol: "screenshot_region"
+                    hint: Translation.tr("Show DAI a part of the screen")
+                    onClicked: attacher.snip()
+                }
+                BoxButton {
+                    symbol: "keyboard_command_key"
+                    hint: Translation.tr("Commands (/)")
+                    onClicked: {
+                        messageInputField.text = root.commandPrefix;
+                        messageInputField.cursorPosition = 1;
+                        messageInputField.forceActiveFocus();
+                    }
+                }
                 ApiInputBoxIndicator {
                     // Model indicator
                     icon: "api"
@@ -925,11 +901,12 @@ Item {
                     readonly property string modelName: Ai.models[Ai.current?.modelId ?? Ai.currentModelId]?.name ?? ""
                     text: modelName
                     tooltipText: Translation.tr("Current model: %1\nSet it with %2model MODEL").arg(modelName).arg(root.commandPrefix)
+                        + (Ai.tokenCount.total > 0 ? "\n" + Translation.tr("Total token count\nInput: %1\nOutput: %2").arg(Ai.tokenCount.input).arg(Ai.tokenCount.output) : "")
                 }
 
                 ApiInputBoxIndicator {
-                    // Tool indicator (no tools without a model)
-                    visible: !(Ai.current?.usingConfigAssistant ?? Ai.usingConfigAssistant)
+                    // Its tools off (/tool none): said, the usual isn't
+                    visible: Ai.currentTool === "none" && !(Ai.current?.usingConfigAssistant ?? Ai.usingConfigAssistant)
                     icon: "service_toolbox"
                     text: Ai.currentTool.charAt(0).toUpperCase() + Ai.currentTool.slice(1)
                     tooltipText: Translation.tr("Current tool: %1\nSet it with %2tool TOOL").arg(Ai.currentTool).arg(root.commandPrefix)
@@ -941,35 +918,8 @@ Item {
                     icon: "help"
                     tooltipText: ConfigAssistant.ready ? ConfigAssistant.helpText(ConfigAssistant.uiLang(), true) : ""
                 }
-
                 Item {
                     Layout.fillWidth: true
-                }
-
-                ButtonGroup {
-                    // Command buttons
-                    padding: 0
-
-                    Repeater {
-                        // Command buttons
-                        model: commandButtonsRow.commandsShown
-                        delegate: ApiCommandButton {
-                            property string commandRepresentation: `${root.commandPrefix}${modelData.name}`
-                            buttonText: commandRepresentation
-                            downAction: () => {
-                                if (modelData.sendDirectly) {
-                                    root.handleInput(commandRepresentation);
-                                } else {
-                                    messageInputField.text = commandRepresentation + (modelData.dontAddSpace ? "" : " ");
-                                    messageInputField.cursorPosition = messageInputField.text.length;
-                                    messageInputField.forceActiveFocus();
-                                }
-                                if (modelData.name === "clear") {
-                                    messageInputField.text = "";
-                                }
-                            }
-                        }
-                    }
                 }
             }
         }

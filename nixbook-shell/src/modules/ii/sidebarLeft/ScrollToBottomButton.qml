@@ -24,34 +24,27 @@ RippleButton {
         animation: Appearance.animation.elementResize.numberAnimation.createObject(this)
     }
 
-    implicitWidth: contentItem.implicitWidth + 8 * 2
-    implicitHeight: contentItem.implicitHeight + 4 * 2
+    // Round and small: it stands over what is being read.
+    implicitWidth: 34
+    implicitHeight: 34
 
     colBackground: Appearance.colors.colSecondary
     colBackgroundHover: Appearance.colors.colSecondaryHover
     colRipple: Appearance.colors.colSecondaryActive
-    buttonRadius: Appearance.rounding.verysmall
+    buttonRadius: Appearance.rounding.full
 
     downAction: () => {
         target.positionViewAtEnd()
     }
 
-    contentItem: Row {
-        id: contentItem
-        spacing: 4
-        MaterialSymbol {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "arrow_downward"
-            font.pixelSize: Appearance.font.pixelSize.larger
-            color: Appearance.colors.colOnSecondary
-            verticalAlignment: Text.AlignVCenter
-        }
-        StyledText {
-            anchors.verticalCenter: parent.verticalCenter
-            text: Translation.tr("Scroll to Bottom")
-            font.pixelSize: Appearance.font.pixelSize.smallie
-            color: Appearance.colors.colOnSecondary
-            verticalAlignment: Text.AlignVCenter
-        }
+    contentItem: MaterialSymbol {
+        anchors.centerIn: parent
+        horizontalAlignment: Text.AlignHCenter
+        text: "arrow_downward"
+        iconSize: Appearance.font.pixelSize.larger
+        color: Appearance.colors.colOnSecondary
+    }
+    StyledToolTip {
+        text: Translation.tr("Scroll to Bottom")
     }
 }

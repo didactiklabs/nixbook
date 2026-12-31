@@ -20,6 +20,18 @@ ColumnLayout {
     property var messageData: {}
     property bool done: true
     property bool forceDisableChunkSplitting: false
+    // The message's own look (the panel's), or its host's (DAI's bubble).
+    property color textColor: root.messageData?.thinking ? Appearance.colors.colSubtext
+        : Persona.shapes ? "white" : Appearance.colors.colOnLayer1
+    property string fontFamily: Appearance.font.family.reading
+    property real fontSize: Appearance.font.pixelSize.small
+    property real sideMargin: 10
+    // The links', "" for the application's.
+    property string linkColor: String(Appearance.colors.colPrimary)
+    function shown(markdown) {
+        const safe = StringUtils.withoutRemoteImages(markdown);
+        return root.linkColor.length > 0 ? StringUtils.colorLinks(safe, root.linkColor) : safe;
+    }
 
     property string shownText: ""
     property bool fadeChunkSplitting: !forceDisableChunkSplitting && !editing && !/\n\|/.test(shownText) && Config.options.sidebar.ai.textFadeIn
@@ -28,15 +40,6 @@ ColumnLayout {
 
     onEditingChanged: if (root.editing) root.shownText = root.segmentContent
     onSegmentContentChanged: if (root.segmentContent) root.shownText = root.segmentContent
-
-    // The answer's images that are on the web shown as links: rendering one
-    // would fetch it, and a prompt injection could put what it read in its
-    // URL.
-    function withoutRemoteImages(markdown) {
-        return markdown
-            .replace(/!\[([^\]]*)\]\((\s*<?(?:https?|ftp):[^)]*)\)/gi, (m, alt, target) => `[${alt || target.trim()}](${target})`)
-            .replace(/<img\b/gi, "&lt;img");
-    }
 
     spacing: 0
     // The shown text in chunks (paragraphs / list items while fading in,
@@ -79,20 +82,21 @@ ColumnLayout {
             readOnly: !editing
             selectByMouse: enableMouseSelection || editing
             renderType: Text.NativeRendering
-            font.family: Appearance.font.family.reading
+            font.family: root.fontFamily
+            leftPadding: root.sideMargin
+            rightPadding: root.sideMargin
             font.hintingPreference: Font.PreferNoHinting // Prevent weird bold text
-            font.pixelSize: Appearance.font.pixelSize.small
+            font.pixelSize: root.fontSize
             selectedTextColor: Appearance.m3colors.m3onSecondaryContainer
             selectionColor: Appearance.colors.colSecondaryContainer
             wrapMode: TextEdit.Wrap
             // Text straight on the message (a style's TextArea box showed as a
             // white field); the Persona chat is white semi-bold on black.
             background: null
-            color: root.messageData?.thinking ? Appearance.colors.colSubtext
-                : Persona.shapes ? "white" : Appearance.colors.colOnLayer1
+            color: root.textColor
             font.weight: Persona.shapes ? Font.DemiBold : Font.Normal
             textFormat: renderMarkdown ? TextEdit.MarkdownText : TextEdit.PlainText
-            text: root.renderMarkdown && !root.editing ? root.withoutRemoteImages(textArea.chunk) : textArea.chunk
+            text: root.renderMarkdown && !root.editing ? root.shown(textArea.chunk) : textArea.chunk
 
             onTextChanged: {
                 if (!root.editing) return

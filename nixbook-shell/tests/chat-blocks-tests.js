@@ -75,6 +75,54 @@ check(
     ["text", "end"],
   ],
 );
+// Thinking and tool calls in a row: one block, each kept apart in `parts`.
+{
+  const blocks = root.splitMarkdownBlocks(
+    "On it.\n\n<think>\nhm\n</think>\n\n<think>\n**desktop: mail** {}\n\n→ 2\n</think>\n\nTwo.\n<think>more",
+  );
+  const got = JSON.stringify(
+    blocks.map((b) => [b.type, b.parts?.length ?? 0, b.completed ?? null]),
+  );
+  const ok =
+    got ===
+    JSON.stringify([
+      ["text", 0, null],
+      ["think", 2, true],
+      ["text", 0, null],
+      ["think", 1, false],
+    ]);
+  console.log((ok ? "ok   - " : "FAIL - ") + `steps in a row: ${got}`);
+  if (!ok) failed++;
+}
+// Links in a colour of their own, never in code nor a picture's.
+for (const [name, md, want] of [
+  [
+    "a link",
+    "see [it](https://e.com/a?b=1&c=2).",
+    'see <a href="https://e.com/a?b=1&amp;c=2"><span style="color:#123456;">it</span></a>.',
+  ],
+  [
+    "a bare link",
+    "at https://e.com/x.",
+    'at <a href="https://e.com/x"><span style="color:#123456;">https://e.com/x</span></a>.',
+  ],
+  [
+    "a link in code",
+    "`curl https://e.com` and `[a](https://b.c)`",
+    "`curl https://e.com` and `[a](https://b.c)`",
+  ],
+  ["a local target", "[a](/etc/passwd)", "[a](/etc/passwd)"],
+  [
+    "no way out of the attribute",
+    '[a](https://e.com/"onx=1)',
+    '[a](<a href="https://e.com/"><span style="color:#123456;">https://e.com/</span></a>"onx=1)',
+  ],
+]) {
+  const got = root.colorLinks(md, "#123456");
+  const ok = got === want;
+  console.log((ok ? "ok   - " : "FAIL - ") + name + (ok ? "" : `  ${got}`));
+  if (!ok) failed++;
+}
 const urls = (s) => root.findUrls(s).map((u) => u.url);
 const wiki = "https://en.wikipedia.org/wiki/Nix_(package_manager)";
 for (const [text, want] of [

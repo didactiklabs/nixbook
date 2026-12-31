@@ -19,7 +19,8 @@ Singleton {
         Search,
         CharRecognition,
         Record,
-        RecordWithSound
+        RecordWithSound,
+        Attach
     }
 
     property string imageSearchEngineBaseUrl: Config.options.search.imageSearch.imageSearchEngineBaseUrl
@@ -72,6 +73,10 @@ Singleton {
                 return ["bash", "-c", `${cropInPlace} && url=$(${uploadAndGetUrl(screenshotPath)}); ${cleanup}; `
                     + `case "$url" in https://*) xdg-open '${StringUtils.shellSingleQuoteEscape(root.imageSearchEngineBaseUrl)}'"$(jq -rn --arg u "$url" '$u | @uri')" ;; *) ${failed} ;; esac`]
             }
+            case ScreenshotAction.Action.Attach:
+                // For DAI's chat: its own file (where pasted pictures go), its path printed.
+                return ["bash", "-c", `mkdir -p '${StringUtils.shellSingleQuoteEscape(Directories.cliphistDecode)}' && `
+                    + `out='${StringUtils.shellSingleQuoteEscape(Directories.cliphistDecode)}'/"snip-$(date '+%s%N').png" && ${cropBase} "$out" && ${cleanup} && printf %s "$out"`]
             case ScreenshotAction.Action.CharRecognition:
                 return ["bash", "-c", `${cropInPlace} && tesseract '${StringUtils.shellSingleQuoteEscape(screenshotPath)}' stdout -l $(tesseract --list-langs | awk 'NR>1{print $1}' | tr '\\n' '+' | sed 's/\\+$/\\n/') | wl-copy && ${cleanup}`]
                 break;

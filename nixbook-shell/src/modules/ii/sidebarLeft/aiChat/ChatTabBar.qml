@@ -15,6 +15,9 @@ import QtQuick.Layouts
 RowLayout {
     id: root
     spacing: 4
+    property bool historyOpen: false
+    signal historyRequested()
+    signal freshRequested()
 
     ListView {
         id: tabList
@@ -111,23 +114,44 @@ RowLayout {
         }
     }
 
-    RippleButton {
+    component BarButton: RippleButton {
+        id: barButton
+        colBackgroundToggled: Appearance.colors.colSecondaryContainer
+        colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
+        property string symbol
+        property string hint
         implicitWidth: 32
         implicitHeight: 32
         buttonRadius: Appearance.rounding.full
-        enabled: Ai.chats.length < Ai.maxChats
         colBackground: "transparent"
         colBackgroundHover: Appearance.colors.colLayer2Hover
-        onClicked: Ai.newChat()
         contentItem: MaterialSymbol {
             anchors.centerIn: parent
             horizontalAlignment: Text.AlignHCenter
-            text: "add"
+            text: barButton.symbol
             iconSize: Appearance.font.pixelSize.larger
-            color: parent.enabled ? Appearance.colors.colOnLayer1 : Appearance.colors.colOnLayer2Disabled
+            color: barButton.enabled ? Appearance.colors.colOnLayer1 : Appearance.colors.colOnLayer2Disabled
         }
         StyledToolTip {
-            text: Translation.tr("New tab (Ctrl+T): chats run side by side")
+            text: barButton.hint
         }
+    }
+    BarButton {
+        symbol: "history"
+        hint: Translation.tr("Conversations (Ctrl+H)")
+        toggled: root.historyOpen
+        onClicked: root.historyRequested()
+    }
+    BarButton {
+        visible: Ai.messageIDs.length > 0
+        symbol: "edit_square"
+        hint: Translation.tr("New conversation (Ctrl+Shift+O): the current one stays in the history")
+        onClicked: root.freshRequested()
+    }
+    BarButton {
+        enabled: Ai.chats.length < Ai.maxChats
+        symbol: "add"
+        hint: Translation.tr("New tab (Ctrl+T): chats run side by side")
+        onClicked: Ai.newChat()
     }
 }

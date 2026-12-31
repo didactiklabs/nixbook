@@ -35,7 +35,7 @@ Singleton {
     // Lowercase, no politeness around it, no final punctuation.
     function _clean(text) {
         return String(text ?? "").trim().toLowerCase()
-            .replace(/^(hey |ok |okay )?(claude[,:]?\s+)?/, "")
+            .replace(/^(hey |ok |okay )?((?:dai|claude)[,:]?\s+)?/, "")
             .replace(/^(please |pls |can you |could you |would you |will you )+/, "")
             .replace(/(,?\s*(please|pls|thanks|thank you))+$/, "")
             .replace(/[.!?\s]+$/, "")

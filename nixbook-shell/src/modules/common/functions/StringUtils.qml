@@ -147,7 +147,45 @@ Singleton {
             }
         }
         // console.log(JSON.stringify(result, null, 2));
-        return root.splitImageLines(result);
+        return root.splitImageLines(root.mergeThinking(result));
+    }
+
+    // Thinking and tool calls in a row are one block, its `parts` the ones it
+    // is made of: a turn of ten calls was ten "Thought" rows.
+    function mergeThinking(blocks) {
+        const out = [];
+        for (const block of blocks) {
+            const last = out[out.length - 1];
+            if (block.type !== "think") out.push(block);
+            else if (last?.type !== "think") out.push(Object.assign({}, block, { parts: [block.content] }));
+            else {
+                last.parts.push(block.content);
+                last.content = last.parts.map(p => p.trim()).join("\n\n");
+                last.completed = block.completed;
+            }
+        }
+        return out;
+    }
+
+    // A markdown text's web links in a colour of their own: Qt draws them in
+    // the application's, unreadable on a card with its own background. Not
+    // in code, where nothing is a link.
+    function colorLinks(markdown, color) {
+        return markdown.split(/(`+[^`]*`+)/).map((part, i) => i % 2 === 1 ? part
+            : part.replace(/(!?)\[([^\]\n]*)\]\((https?:[^\s)"<>]*(?:\([^\s)"<>]*\)[^\s)"<>]*)*)\)|(^|[\s(])(https?:\/\/[^\s<>"`]*[^\s<>"`.,;:!?)\]'])/g, (all, image, text, url, lead, bare) => {
+                if (image) return all;
+                const target = url ?? bare;
+                return `${lead ?? ""}<a href="${target.replace(/&/g, "&amp;")}"><span style="color:${color};">${text || target.replace(/&/g, "&amp;")}</span></a>`;
+            })).join("");
+    }
+
+    // An answer's images that are on the web shown as links: rendering one
+    // would fetch it, and a prompt injection could put what it read in its
+    // URL.
+    function withoutRemoteImages(markdown) {
+        return markdown
+            .replace(/!\[([^\]]*)\]\((\s*<?(?:https?|ftp):[^)]*)\)/gi, (m, alt, target) => `[${alt || target.trim()}](${target})`)
+            .replace(/<img\b/gi, "&lt;img");
     }
 
     // A line of a text block that is only a local picture, ![alt](/path.png)

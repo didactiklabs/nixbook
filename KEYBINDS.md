@@ -32,31 +32,31 @@ Niri is column/scroll based; it has no numbered workspaces (workspaces stack ver
 
 ### Applications & shell
 
-| Keybind            | Action                                                                                  |
-| ------------------ | --------------------------------------------------------------------------------------- |
-| `Mod+Return`       | Launch Kitty terminal                                                                   |
-| `Mod+D`            | Launcher / search overlay                                                               |
-| `Mod+Q`            | Launcher in clipboard-history mode                                                      |
-| `Mod+N`            | Toggle right sidebar (pinned: closes it, frees its room; again: pinned)                 |
-| `Mod+B`            | Toggle top bar                                                                          |
-| `Mod+O`            | Toggle workspaces overview                                                              |
-| `Mod+W`            | Open wallpaper selector                                                                 |
-| `Mod+S`            | Scratchpad: show its windows over the workspace in use, or hide them                    |
-| `Mod+Shift+S`      | Scratchpad: put the focused window in, or take it out for good                          |
-| `Mod+Shift+D`      | Peek at the desktop widgets over the windows (again / Escape: back)                     |
-| `Mod+Shift+J`      | Learning Japanese: the interface in your language, again: back to Japanese              |
-| `Mod+L`            | Session screen (power menu)                                                             |
-| `Mod+Space`        | Toggle left sidebar (pinned: closes it, frees its room; again: pinned)                  |
-| `Mod+I`            | Caffeine: no auto-lock or suspend                                                       |
-| `Mod+Escape`       | Toggle Settings panel                                                                   |
-| `Mod+X`            | Launcher in theme/variant switcher mode                                                 |
-| `Mod+G`            | Launcher as window layout picker (restore / save / delete)                              |
-| `Mod+Shift+Escape` | Pause / allow AI desktop control (every agent)                                          |
-| `Mod+C`            | Ask DAI in its speech bubble (again: put it away); without nixbook-shell: center column |
-| `Mod+K`            | Kiroshi scan: a brief of what's going on, tasks to hand off                             |
-| `Mod+Alt+V`        | Smart clipboard: run the first action offered for a copy                                |
-| `Mod+Alt+N`        | totoro: the touchpad's NumberPad on/off (number keys drawn on the touchpad)             |
-| `Ctrl+Space`       | Toggle fcitx5 input method (when `fcitx5Config` enabled)                                |
+| Keybind            | Action                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| `Mod+Return`       | Launch Kitty terminal                                                                        |
+| `Mod+D`            | Launcher / search overlay                                                                    |
+| `Mod+Q`            | Launcher in clipboard-history mode                                                           |
+| `Mod+N`            | Toggle right sidebar (pinned: closes it, frees its room; again: pinned)                      |
+| `Mod+B`            | Toggle top bar                                                                               |
+| `Mod+O`            | Toggle workspaces overview                                                                   |
+| `Mod+W`            | Open wallpaper selector                                                                      |
+| `Mod+S`            | Scratchpad: show its windows over the workspace in use, or hide them                         |
+| `Mod+Shift+S`      | Scratchpad: put the focused window in, or take it out for good                               |
+| `Mod+Shift+D`      | Peek at the desktop widgets over the windows (again / Escape: back)                          |
+| `Mod+Shift+J`      | Learning Japanese: the interface in your language, again: back to Japanese                   |
+| `Mod+L`            | Session screen (power menu)                                                                  |
+| `Mod+Space`        | Toggle left sidebar (pinned: closes it, frees its room; again: pinned)                       |
+| `Mod+I`            | Caffeine: no auto-lock or suspend                                                            |
+| `Mod+Escape`       | Toggle Settings panel                                                                        |
+| `Mod+X`            | Launcher in theme/variant switcher mode                                                      |
+| `Mod+G`            | Launcher as window layout picker (restore / save / delete)                                   |
+| `Mod+Shift+Escape` | Pause / allow AI desktop control (every agent)                                               |
+| `Mod+C`            | Write to DAI in its speech bubble (again: put it away); without nixbook-shell: center column |
+| `Mod+K`            | Kiroshi scan: a brief of what's going on, tasks to hand off                                  |
+| `Mod+Alt+V`        | Smart clipboard: run the first action offered for a copy                                     |
+| `Mod+Alt+N`        | totoro: the touchpad's NumberPad on/off (number keys drawn on the touchpad)                  |
+| `Ctrl+Space`       | Toggle fcitx5 input method (when `fcitx5Config` enabled)                                     |
 
 All but `Mod+Return` and `Ctrl+Space` exist only with nixbook-shell; they spawn `nixbook-shell ipc call <target> <function>`.
 
