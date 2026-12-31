@@ -486,9 +486,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "f9b639edd4dfcf4b00412d9ef9da7c0118977093",
-      "url": "https://github.com/nklmilojevic/sofka/archive/f9b639edd4dfcf4b00412d9ef9da7c0118977093.tar.gz",
-      "hash": "sha256-MOFtnjO1vTrWmuX8sOh8LE3NaQUPntD5ctmlGMcHwpQ="
+      "revision": "91ad23326263435a661ccea6a15d980422e7437b",
+      "url": "https://github.com/nklmilojevic/sofka/archive/91ad23326263435a661ccea6a15d980422e7437b.tar.gz",
+      "hash": "sha256-eSOKfB06A3bC1vfjnXXClssypHXZZxwlRwWhHbEeP7U="
     },
     "songbird": {
       "type": "GitRelease",
