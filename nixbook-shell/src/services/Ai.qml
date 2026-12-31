@@ -188,7 +188,7 @@ Singleton {
     // somewhere). Not selected in the panel when its conversation happens in
     // Claude's speech bubble (`select` false: the panel is left as it was).
     function claudeThread(select = true) {
-        let chat = root.chats.find(c => c.fromClaude && !c.responding);
+        let chat = root.chats.find(c => c.fromClaude && !c.busy);
         if (chat) {
             root.saveHistory(chat);
             if (chat.messageIDs.length > 0) chat.clearMessages();
@@ -256,7 +256,7 @@ Singleton {
         if (root.claudeThreadIdleMinutes <= 0) return;
         const before = Date.now() - root.claudeThreadIdleMinutes * 60 * 1000;
         for (const chat of root.chats.filter(c => c.fromClaude)) {
-            if (chat.responding || chat.seen || Initiative.holds(chat) || chat.lastActivity > before) continue;
+            if (chat.busy || chat.seen || Initiative.holds(chat) || chat.lastActivity > before) continue;
             root.saveHistory(chat);
             if (root.chats.length > 1) {
                 root.closeChat(root.chats.indexOf(chat));
@@ -867,6 +867,16 @@ Singleton {
 
     // The command line a chat's Claude Code runs with (it reads the
     // messages on stdin); resume: the session to go on with ("" for a new one).
+    // What DAI may read, write, run and reach: while one of its jobs runs, a
+    // change of these starts Claude Code again (and ends the job), other
+    // changes wait for the job's end.
+    function claudeAccess() {
+        const ai = Config.options.ai;
+        return JSON.stringify([ai.claudeCode.commandLine, ai.claudeCode.commandLineFolders, ai.allowedFolders, ai.writableFolders,
+            ai.claudeCode.allowedTools, ai.claudeCode.mcpServersOff, ai.claudeCode.connectors, ai.claudeCode.connectorsOff,
+            ai.agents, ai.privacy.mask, root.currentTool, root.agentHooks]);
+    }
+
     function claudeCodeScript(chat, attached, resume) {
         const q = s => `'${CF.StringUtils.shellSingleQuoteEscape(String(s))}'`;
         // No access to the user's files but the folders they allow
@@ -965,6 +975,9 @@ Singleton {
             + (desktop ? (codeMode ? " For anything about this machine beyond its summary above (how-tos, key bindings, Neovim keymaps, packages, modules), tools.machine_help(query=...) in run_script; a tool's full guide: tools.tool_help(name=...)."
                     : " For anything about this machine beyond its summary above (how-tos, key bindings, Neovim keymaps, packages, modules), call machine_help; for a desktop tool's full guide, the tool with help: true (or tool_help).")
                 : " (machine_help isn't available now: the desktop tools are off; answer from the summary above and your own knowledge.)")
+            + (shellTools.length > 0 ? " Commands that take more than a minute (extracting, copying, converting, downloading): start them with run_in_background: true and no timeout, tell the user it runs, and end your answer. You are woken when one ends, and what you write then reaches the user as a new message: say how it went. Don't wait for it with sleep or a loop. Asked how it goes: read its output file, or measure what it makes. Never start it again while it runs; you are told when it ends."
+                + (confined ? " Each command runs in a sandbox that sees only its own processes: pgrep or ps finding nothing doesn't mean a job stopped." : "")
+                + " A job ends if this conversation is closed or the desktop shell restarts." : "")
             + (desktop && root.desktopRules.length > 0 ? " " + root.desktopRules : "")
             + (desktop ? " You can see and drive the user's desktop with the desktop tools."
                 // The user's rule: headless first, input last.
@@ -1342,6 +1355,11 @@ Singleton {
         const open = root.chats.find(c => c.chatId === id);
         if (open) {
             root.selectChat(open);
+            return;
+        }
+        // A job runs in this one: kept, the other opens in a tab of its own.
+        if ((root.current?.jobs.length ?? 0) > 0 && !root.newChat()) {
+            root.addMessage(Translation.tr("A background job is still running in this conversation: stop it, or close a tab, to open another one."), root.interfaceRole);
             return;
         }
         if (root.current) root.openChatIn(root.current, id);

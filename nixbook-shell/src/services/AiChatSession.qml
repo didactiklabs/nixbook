@@ -41,6 +41,12 @@ Scope {
     // Answered while not looked at (another tab, or the panel closed).
     property bool unread: false
     readonly property bool responding: requester.turnActive || chat.preparing > 0
+    // The commands DAI left running in the background ({id, what, started}):
+    // they live in its Claude Code, which is neither closed nor started again
+    // while there are some.
+    property var jobs: []
+    // Not to be taken for another conversation.
+    readonly property bool busy: chat.responding || chat.jobs.length > 0
     // A message's personal context and privacy mask being made (DesktopHelper).
     property int preparing: 0
     // Bumped when a message being prepared is given up (Stop, cleared): what
@@ -144,6 +150,8 @@ Scope {
             chat.stopResponse();
             Ai.saveHistory(chat);
         }
+        // Its jobs end with it: nobody would hear of them.
+        chat.endJobs();
         const dropped = Object.values(chat.messageByID);
         chat.runMemoryPass(); // the chat being left
         chat.memoryReadUpTo = 0;
@@ -286,12 +294,30 @@ Scope {
                 requester.message.thinking = false;
             }
         }
+        // Waiting for the answer before it to stop: not sent either.
+        if (requester.held) {
+            requester.held = false;
+            requester.pendingLine = "";
+            requester.message.done = true;
+            requester.message.thinking = false;
+        }
         if (!requester.turnActive) return;
         requester.restartPending = false;
-        requester.interrupting = true;
-        requester.write(JSON.stringify({ type: "control_request", request_id: `stop-${Date.now()}`,
-            request: { subtype: "interrupt" } }) + "\n");
-        stopFallback.restart();
+        requester.interrupt();
+    }
+
+    // Stops one of the background jobs.
+    function stopJob(id) {
+        if (!requester.running || !chat.jobs.some(j => j.id === id)) return;
+        requester.write(JSON.stringify({ type: "control_request", request_id: `job-${Date.now()}`,
+            request: { subtype: "stop_task", task_id: id } }) + "\n");
+    }
+    // The conversation is left: its Claude Code, and the jobs in it, stopped.
+    function endJobs() {
+        if (chat.jobs.length === 0) return;
+        chat.jobs = [];
+        requester.restartPending = false;
+        if (requester.running) requester.signal(15);
     }
 
     // The tab closed: its Claude Code stopped, what it said remembered.
@@ -299,6 +325,8 @@ Scope {
         chat.runMemoryPass();
         requester.pendingLine = "";
         requester.restartPending = false;
+        requester.held = false;
+        chat.jobs = [];
         if (requester.running) requester.signal(15);
     }
 
@@ -403,13 +431,54 @@ Scope {
         property string sentLine: ""
         property string sentAttached: ""
         property bool connectorRetried: false
+        // What it was started allowed to do (Ai.claudeAccess).
+        property string access: ""
+        // A turn nobody asked for: a job ended, DAI says how it went.
+        property bool ownTurn: false
+        // A message (and its attached file) waiting for the answer being
+        // written to stop, where starting again would end the jobs.
+        property bool held: false
+
+        function interrupt() {
+            requester.interrupting = true;
+            requester.write(JSON.stringify({ type: "control_request", request_id: `stop-${Date.now()}`,
+                request: { subtype: "interrupt" } }) + "\n");
+            stopFallback.restart();
+        }
+        function sendHeld() {
+            if (!requester.held || requester.turnActive) return;
+            requester.held = false;
+            requester.start(requester.heldAttached);
+        }
+
+        // Claude Code woke DAI (a job ended): its answer is a new message.
+        // Only in the conversation the job was started in.
+        function beginOwnTurn() {
+            if (requester.session.length === 0 || requester.session !== chat.claudeSessionId) return false;
+            chat.strategy.reset();
+            chat.toldSteps = [];
+            chat.trustSuggestion = null;
+            const message = Ai.aiMessageComponent.createObject(chat, {
+                "role": "assistant", "model": "claude",
+                "content": "", "rawContent": "", "thinking": true, "done": false,
+            });
+            const id = Ai.idForMessage(message);
+            chat.messageByID[id] = message;
+            chat.messageIDs = [...chat.messageIDs, id];
+            requester.activeMessage = message;
+            requester.ownTurn = true;
+            requester.turnActive = true;
+            idleClose.stop();
+            return true;
+        }
 
         // Claude Code names the servers it loaded at the start of a turn.
         // A claude.ai connector missing from the allowed ones (added on
         // claude.ai since they were listed): allowed, and Claude Code started
         // again on the same message before the model answers. True if so.
         function restartForConnectors(ev) {
-            if (!Ai.claudeConnectorsSetting || requester.connectorRetried) return false;
+            if (!Ai.claudeConnectorsSetting || requester.connectorRetried
+                    || requester.ownTurn || chat.jobs.length > 0) return false;
             // From its servers' names and, exactly, from its tools' names
             // (mcp__<server>__<tool>).
             const found = [...(ev.mcp_servers ?? []).filter(s => /^(claude\.ai |plugin:)/.test(s.name ?? ""))
@@ -431,7 +500,9 @@ Scope {
             const stopped = requester.interrupting;
             requester.turnActive = false;
             requester.interrupting = false;
+            requester.ownTurn = false;
             stopFallback.stop();
+            if (requester.held) Qt.callLater(requester.sendHeld);
             idleClose.restart();
             chat.lastActivity = Date.now();
             if (!requester.activeMessage || requester.activeMessage.done) return;
@@ -594,7 +665,7 @@ Scope {
             if (requester.connectorsHold) {
                 requester.connectorsHold = false;
                 requester.start(requester.heldAttached);
-            } else if (requester.connectorsStale && requester.running && !requester.turnActive) {
+            } else if (requester.connectorsStale && requester.running && !requester.turnActive && chat.jobs.length === 0) {
                 // Idle: started again now, not on the next message.
                 requester.pendingLine = "";
                 requester.launch("", requester.session);
@@ -610,6 +681,31 @@ Scope {
                 if (requester.ready) requester.send(); // else once started
                 return;
             }
+            // Jobs running (or one just ended, being told): the same Claude
+            // Code goes on, with the settings it has — another start would
+            // end them —, unless what DAI may do changed.
+            if (requester.running && requester.ready && !requester.restartPending
+                    && (chat.jobs.length > 0 || requester.ownTurn)
+                    && requester.session === chat.claudeSessionId && requester.access === Ai.claudeAccess()) {
+                if (attached.length > 0 && chat.jobs.length > 0
+                        && requester.script !== Ai.claudeCodeScript(chat, attached, "")) {
+                    requester.pendingLine = "";
+                    chat.pendingFilePath = attached;
+                    requester.message.content = Translation.tr("**Not sent**: DAI has to start again to read an attached file, which would end its background job. Stop the job, or send it once the job is done.");
+                    requester.message.rawContent = requester.message.content;
+                    requester.message.done = true;
+                    requester.message.thinking = false;
+                    return;
+                }
+                if (!requester.turnActive) {
+                    requester.send();
+                    return;
+                }
+                requester.held = true;
+                requester.heldAttached = attached;
+                requester.interrupt();
+                return;
+            }
             if (requester.activeMessage && requester.activeMessage !== requester.message && !requester.activeMessage.done) {
                 requester.activeMessage.done = true;
                 requester.activeMessage.thinking = false;
@@ -622,6 +718,7 @@ Scope {
         function launch(attached, resume) {
             requester.connectorsStale = false;
             requester.script = Ai.claudeCodeScript(chat, attached, "");
+            requester.access = Ai.claudeAccess();
             requester.session = resume;
             requesterScriptFile.path = Qt.resolvedUrl(CF.FileUtils.trimFileProtocol(chat.requestScriptFilePath));
             requesterScriptFile.setText("#!/usr/bin/env bash\n" + Ai.claudeCodeScript(chat, attached, resume));
@@ -642,7 +739,9 @@ Scope {
 
         function send() {
             if (requester.pendingLine.length === 0) return;
+            chat.strategy.reset();
             requester.activeMessage = requester.message;
+            requester.ownTurn = false;
             requester.turnActive = true;
             idleClose.stop();
             requester.sentLine = requester.pendingLine;
@@ -657,6 +756,19 @@ Scope {
 
         stdout: SplitParser {
             onRead: data => {
+                if (data.length === 0) return;
+                try {
+                    const jobs = chat.strategy.parseJobs(data);
+                    if (jobs) {
+                        // A conversation left meanwhile: not its jobs any more.
+                        if (requester.session.length > 0 && requester.session === chat.claudeSessionId) chat.jobs = jobs;
+                        return;
+                    }
+                    if (!requester.turnActive && !requester.restartPending && chat.strategy.startsMessage(data))
+                        requester.beginOwnTurn();
+                } catch (e) {
+                    console.log("[AI] Could not parse a background event:", e);
+                }
                 // A superseded turn's last lines (flushed as it stops): not the
                 // new turn's, nor its fresh stream state.
                 if (data.length === 0 || !requester.activeMessage || !requester.turnActive
@@ -707,6 +819,12 @@ Scope {
             requester.markDone();
             requester.ready = false;
             idleClose.stop();
+            // It ended with jobs running (new rights, a crash): said.
+            if (chat.jobs.length > 0) {
+                const what = chat.jobs.map(j => j.what).join(", ");
+                chat.jobs = [];
+                chat.addMessage(Translation.tr("DAI was restarted, which ended its background job: %1").arg(what), Ai.interfaceRole);
+            }
             if (requester.restartPending) {
                 requester.restartPending = false;
                 requester.spawn();
@@ -727,7 +845,10 @@ Scope {
     Timer {
         id: idleClose
         interval: 15 * 60 * 1000
-        onTriggered: if (requester.running && !requester.turnActive) { requester.restartPending = false; requester.signal(15); }
+        onTriggered: {
+            if (chat.jobs.length > 0) { restart(); return; }
+            if (requester.running && !requester.turnActive) { requester.restartPending = false; requester.signal(15); }
+        }
     }
 
     // Claude finished a turn while the panel is closed (ai.notifyWhenDone):

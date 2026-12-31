@@ -650,5 +650,9 @@
   "Anki isn't open or is busy": "Anki est fermé ou occupé",
   "%1-day streak": "%1 jours d'affilée",
   "%1 reviews today": "%1 révisions aujourd'hui",
-  "Let's start today's Japanese lesson.": "Commençons la leçon de japonais du jour."
+  "Let's start today's Japanese lesson.": "Commençons la leçon de japonais du jour.",
+  "**Not sent**: DAI has to start again to read an attached file, which would end its background job. Stop the job, or send it once the job is done.": "**Non envoyé** : DAI doit redémarrer pour lire un fichier joint, ce qui arrêterait sa tâche en arrière-plan. Arrêtez la tâche, ou envoyez-le une fois qu'elle est finie.",
+  "DAI was restarted, which ended its background job: %1": "DAI a redémarré, ce qui a arrêté sa tâche en arrière-plan : %1",
+  "A background job is still running in this conversation: stop it, or close a tab, to open another one.": "Une tâche en arrière-plan tourne encore dans cette conversation : arrêtez-la, ou fermez un onglet, pour en ouvrir une autre.",
+  "just started": "à l'instant"
 }

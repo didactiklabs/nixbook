@@ -2831,5 +2831,9 @@
     "Add widgets…": "追加…",
     "Drag one onto the desktop, × takes one off it": "デスクトップにドラッグして追加、×で外します",
     "They are all on the desktop, × takes one off it": "すべて追加済みです。×で外せます",
-    "Widget removed": "外しました"
+    "Widget removed": "外しました",
+    "**Not sent**: DAI has to start again to read an attached file, which would end its background job. Stop the job, or send it once the job is done.": "**未送信**: 添付ファイルを読むにはDAIの再起動が必要で、実行中の作業が終わってしまいます。作業を止めるか、終わってから送ってください。",
+    "DAI was restarted, which ended its background job: %1": "DAIが再起動したため、実行中の作業が終了しました: %1",
+    "A background job is still running in this conversation: stop it, or close a tab, to open another one.": "この会話ではまだ作業が実行中です。別の会話を開くには、作業を止めるかタブを閉じてください。",
+    "just started": "開始直後"
 }

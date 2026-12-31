@@ -155,6 +155,23 @@ QtObject {
         return out;
     }
 
+    // The commands Claude Code runs in the background: the list when this line
+    // gives it (it says the whole list at each change), null otherwise.
+    function parseJobs(line) {
+        if (!line.includes('"background_tasks_changed"')) return null;
+        const ev = JSON.parse(line);
+        if (ev.type !== "system" || ev.subtype !== "background_tasks_changed") return null;
+        return (ev.tasks ?? []).map(t => ({ id: String(t.task_id ?? ""), started: t.start_time ?? 0,
+            what: brief(unmask(String(t.description ?? "")), 120) }));
+    }
+
+    // Whether this line is a message Claude starts to write.
+    function startsMessage(line) {
+        if (!line.includes('"message_start"')) return false;
+        const ev = JSON.parse(line);
+        return ev.type === "stream_event" && ev.event?.type === "message_start" && !ev.parent_tool_use_id;
+    }
+
     function onRequestFinished(message) {
         flush(message);
         // Claude Code exited without a result: say so (not logged in, crashed…).

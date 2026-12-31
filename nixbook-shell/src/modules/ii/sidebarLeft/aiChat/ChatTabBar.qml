@@ -62,6 +62,13 @@ RowLayout {
                     implicitSize: 16
                     loading: visible
                 }
+                // A background job runs in it.
+                MaterialSymbol {
+                    visible: tab.modelData.jobs.length > 0 && !tab.modelData.responding
+                    text: "hourglass_top"
+                    iconSize: Appearance.font.pixelSize.normal
+                    color: Appearance.colors.colSubtext
+                }
                 Rectangle {
                     visible: tab.modelData.unread && !tab.modelData.responding
                     implicitWidth: 7
