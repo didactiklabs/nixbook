@@ -65,10 +65,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v0.24.0",
-      "revision": "32daa78aa882b7a43c508d1d5a5ad18a7968d731",
-      "url": "https://api.github.com/repos/ipetkov/crane/tarball/refs/tags/v0.24.0",
-      "hash": "sha256-lWhBbBvC05/xwivKBBiM2YNizpmgqCgyOIzomvRuwxs="
+      "version": "v0.25.0",
+      "revision": "77309933357f998f7f0d73419b1517949b8dbe9f",
+      "url": "https://api.github.com/repos/ipetkov/crane/tarball/refs/tags/v0.25.0",
+      "hash": "sha256-r7jU7z5o2wDXeO22PmBfFRp/z1HHUij20sVSKat+RNI="
     },
     "crd-wizard": {
       "type": "GitRelease",
