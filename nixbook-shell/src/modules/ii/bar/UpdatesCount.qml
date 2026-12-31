@@ -79,12 +79,7 @@ MouseArea {
 
     onPressed: (mouse) => {
         if (mouse.button === Qt.RightButton) {
-            if (UpdateState.checkUpdate()) Quickshell.execDetached([
-                "notify-send",
-                Translation.tr("Updates"),
-                Translation.tr("Checking for updates..."),
-                "-a", "Shell"
-            ])
+            UpdateState.checkUpdate();
             mouse.accepted = false
         }
     }
