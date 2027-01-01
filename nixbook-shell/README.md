@@ -1444,6 +1444,7 @@ off undoes its setup). `services/AppTheming.qml` hands the palette to
 | Qt & KDE      | Live: kdeglobals + a palette-changed signal; Qt apps read the palette through qt6ct/qt5ct, set up by `programs.nixbook-shell.appTheming.qt.enable`                                                                             |
 | Vesktop       | Live: its themes folder                                                                                                                                                                                                        |
 | Anki          | Live: `anki.json` (Anki's own colour names), which the shell's Anki add-on (`anki-addon/theme.py`) watches: it sets `aqt.colors` (Qt) and Anki's CSS variables in every web page (`web.js`), and Anki's light/dark from `mode` |
+| MangaBox      | Live: `mangabox.json` (Material roles + `mode`), which nixbook's package of the app watches                                                                                                                                    |
 | YouTube Music | Live, through its Electron bridge (`electron-bridge.py`'s `style`: a `<style>` in the page, put back after each load of it); always the palette's dark version (`.dark`), the app having no light look                         |
 | Zen Browser   | At startup only (`zen-theme.py`): the CSS is imported by each profile's `userChrome.css`; while Zen runs, a notification offers to restart it (SIGTERM, a normal quit; the session is restored)                                |
 

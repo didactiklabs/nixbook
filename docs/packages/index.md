@@ -235,7 +235,9 @@ The server is `PAPERLESS_URL`, else the address `credentials save` kept (`$XDG_S
 - **Offline**: the download button on a book keeps it in `~/.config/mangabox/offline-books`. Text EPUBs are kept too, which the desktop side of the fork left out.
 - **Reading with a mouse**: the pointer at the top or the bottom edge shows that bar; the ☰ button beside the window's own (or `M`, or a click in the middle of the page) keeps both. A click on a side or the wheel turns the page. Pointer and buttons go away when they rest.
 - **Keys**: arrows, Space / Shift+Space and Page Up / Down turn the pages, Home / End go to the ends, `F` or F11 full screen, `+` / `-` size, Esc leaves the book and goes back in the library (so do Alt+← and the mouse's back button), Ctrl+F searches.
-- **Text size and margins** (text EPUBs): in the top bar, A− / A+ (or the `-` and `+` keys) and the two arrow buttons, narrower and wider margins. Kept for every book. In a manga or comic the − and + buttons in the reader's corners size the page.
+- **Colours**: the desktop's, live, where nixbook-shell runs (Settings → Appearance → Color generation → Apps → MangaBox). The theme button goes on to light, dark and the system's.
+- **Text EPUBs**: the Aa button (or `A`) has the text size, line spacing, margins, font, alignment and colours, kept for every book. By default: Literata where the book names no font, 19 px, lines of about 70 characters. `+` / `-` change the size too.
+- **Manga and comics**: pages are shown as they were scanned; the book button (or `P`) brings back the app's paper look (yellowed tint, grain, shaded spine). The − and + buttons in the bottom bar size the page.
 - **Updates are by hand**: the `mangabox` pin is frozen, since a personal fork holds your login. Read its changes, then `npins unfreeze mangabox` and add it again at the new tag.
 
 ## cerbos

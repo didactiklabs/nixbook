@@ -72,13 +72,22 @@ pkgs.stdenvNoCC.mkDerivation {
     			await fs.writeFile(path.join(bookFolder, "book.epub"), Buffer.from(await res.arrayBuffer()));
     			downloadedPages = bookMeta.media.pagesCount;
     		} else for (const page of pagesMeta) {'
-    # The readers with a mouse and a keyboard.
+    # The readers with a mouse and a keyboard, and comfortable to read in; the
+    # shell's colours (nixbook-shell's app-templates/mangabox.json).
+    cat ${./mangabox/preload.js} >> package-preload.js
+    cp ${./mangabox/reading.js} script-reading.js
+    cp ${./mangabox/reading.css} style-mangabox-reading.css
+    mkdir reading-fonts
+    for cut in Regular Italic Bold BoldItalic; do
+      cp ${pkgs.literata}/share/fonts/truetype/Literata-$cut.ttf \
+        ${pkgs.atkinson-hyperlegible-next}/share/fonts/opentype/AtkinsonHyperlegibleNext-$cut.otf reading-fonts/
+    done
     cp ${./mangabox/desktop.js} script-desktop.js
     cp ${./mangabox/desktop.css} style-mangabox-desktop.css
     substituteInPlace index.html \
       --replace-fail '<link rel="stylesheet" href="style-mangabox-epub.css">' \
-        '<link rel="stylesheet" href="style-mangabox-epub.css"><link rel="stylesheet" href="style-mangabox-desktop.css">' \
-      --replace-fail '</body>' '<script src="script-desktop.js"></script></body>'
+        '<link rel="stylesheet" href="style-mangabox-epub.css"><link rel="stylesheet" href="style-mangabox-desktop.css"><link rel="stylesheet" href="style-mangabox-reading.css">' \
+      --replace-fail '</body>' '<script src="script-reading.js"></script><script src="script-desktop.js"></script></body>'
     cat >> package-main.js <<'EOF'
 
     app.on('web-contents-created', (_, contents) => {
