@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -43,6 +44,26 @@ in
           "opencode-openai-codex-auth@latest"
         ];
       };
+      # OpenCode 2 reads cli.json, its own file, and ignores tui.json, where
+      # stylix names its theme.
+      tui = lib.mkForce { };
     };
+    # So the theme is named there, once: what you change in OpenCode stays.
+    home.activation.opencodeTheme = lib.mkIf (config.programs.opencode.themes ? stylix) (
+      lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        opencodeCli="${config.xdg.configHome}/opencode/cli.json"
+        if [ ! -e "$opencodeCli" ]; then
+          run mkdir -p "''${opencodeCli%/*}"
+          run install -m 600 ${
+            pkgs.writeText "opencode-cli.json" (
+              builtins.toJSON {
+                "$schema" = "https://opencode.ai/v2/cli.json";
+                theme.name = "stylix";
+              }
+            )
+          } "$opencodeCli"
+        fi
+      ''
+    );
   };
 }
