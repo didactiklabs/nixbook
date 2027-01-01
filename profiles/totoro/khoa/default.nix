@@ -6,8 +6,6 @@
 }:
 let
   inherit (pkgs.customPkgs) actual-budget mangabox moonfin;
-  # Bridged (nixbook-shell): it opens music.youtube.com links itself.
-  pear-desktop = config.customHomeManagerModules.nixbookShellConfig.electronA11y pkgs.customPkgs.pear-desktop "pear-desktop";
 in
 {
   imports = [
@@ -31,7 +29,7 @@ in
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y actual-budget "actual-budget")
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y mangabox "mangabox")
     moonfin
-    pear-desktop
+    # (YouTube Music is Dux Music's and the right panel's: nixbookShellConfig.duxMusic.)
     # (Meru, Gmail's app, comes with desktopApps.)
   ];
   programs = {
@@ -96,13 +94,8 @@ in
     };
     thunderbirdConfig.enable = false;
     opencodeConfig.enable = true;
-    zenBrowserConfig = {
-      enable = true;
-      # YouTube Music links (clicked in Zen or opened by other apps) open in
-      # the app (but songs and playlists, when the shell's YouTube links
-      # setting takes them); Gmail's open in Meru (desktopApps adds it).
-      openInApps = pear-desktop.nixbookOpenLinks or { };
-    };
+    # (Gmail's links open in Meru: desktopApps adds it.)
+    zenBrowserConfig.enable = true;
     rtk = {
       enable = true;
     };
