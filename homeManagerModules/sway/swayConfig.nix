@@ -196,6 +196,12 @@ in
                 app_id = "org.moonfin.linux";
               };
             }
+            {
+              command = "opacity 1.0";
+              criteria = {
+                app_id = "mangabox";
+              };
+            }
           ];
 
           fonts = {

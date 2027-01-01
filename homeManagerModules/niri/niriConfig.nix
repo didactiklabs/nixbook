@@ -482,6 +482,10 @@ in
             opacity = 1.0;
           }
           {
+            matches = [ { app-id = "^mangabox$"; } ];
+            opacity = 1.0;
+          }
+          {
             matches = [ { app-id = "^firefox$"; } ];
             opacity = 1.0;
           }

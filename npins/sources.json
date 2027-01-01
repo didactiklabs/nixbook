@@ -277,6 +277,23 @@
       "url": "https://api.github.com/repos/nix-community/lanzaboote/tarball/refs/tags/v1.2.0",
       "hash": "sha256-sr4Kfp6yaXUeyKL6n0Y8/ElcR3momIRC20HFc+LF22s="
     },
+    "mangabox": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "nagidev-prod",
+        "repo": "mangaboxupt"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v0.4.8-sd.4",
+      "revision": "3224a7ac297ecc01188c940ca24a7812dd87d9f1",
+      "url": "https://api.github.com/repos/nagidev-prod/mangaboxupt/tarball/refs/tags/v0.4.8-sd.4",
+      "hash": "sha256-A5DO0rjxlcg3w8G5Fyy9kd9Q3om84Cqy+3o0lDjON7A=",
+      "frozen": true
+    },
     "meru": {
       "type": "Url",
       "url": "https://github.com/zoidsh/meru/releases/download/v3.64.2/Meru-3.64.2-x86_64.AppImage",
