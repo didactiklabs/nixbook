@@ -36,7 +36,7 @@ Item {
     property bool inPopup: false
     // Covers in a row, and room for words on the buttons: the popup is wider
     // than the side panel.
-    readonly property int covers: Math.max(2, Math.floor((root.width + 8) / 100))
+    readonly property int covers: Math.max(3, Math.floor((root.width + 8) / 100))
     readonly property bool roomy: root.width > 380
     function focusSearch() {
         searchField.forceActiveFocus();
@@ -798,7 +798,8 @@ Item {
                         id: card
                         required property var modelData
                         Layout.preferredWidth: grid.cell
-                        implicitHeight: grid.cell + 40
+                        padding: 0
+                        implicitHeight: grid.cell + 36
                         buttonRadius: Appearance.rounding.small
                         colBackground: ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
                         onClicked: root.open(card.modelData)
@@ -827,6 +828,7 @@ Item {
                                 }
                             }
                             StyledText {
+                                id: cardTitle
                                 Layout.fillWidth: true
                                 text: root.playlistTitle(card.modelData)
                                 elide: Text.ElideRight
@@ -843,7 +845,11 @@ Item {
                             }
                         }
                         StyledToolTip {
-                            text: Translation.tr("%1: its songs").arg(root.playlistTitle(card.modelData))
+                            // A name that is cut, after a moment.
+                            delay: 600
+                            y: parent.height - height // over the text it completes
+                            extraVisibleCondition: cardTitle.truncated
+                            text: root.playlistTitle(card.modelData)
                         }
                     }
                 }

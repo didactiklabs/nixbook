@@ -215,8 +215,8 @@ Item {
         anchors.fill: parent
         anchors.bottomMargin: root.bottomReserve
         shown: root.shelf === null && Jellyfin.shelfLoading && !root.showDownloads
-        columns: 2
-        cardExtra: 100
+        columns: 3
+        cardExtra: 85
     }
 
     StyledFlickable {
@@ -282,7 +282,7 @@ Item {
                 id: upNextList
                 Layout.fillWidth: true
                 visible: root.upNext.length > 0
-                implicitHeight: 160
+                implicitHeight: 140
                 orientation: ListView.Horizontal
                 spacing: 8
                 clip: true
@@ -290,8 +290,10 @@ Item {
                 delegate: RippleButton {
                     id: card
                     required property var modelData
-                    width: 200
+                    // Two at a glance, the next one cut: there is more.
+                    width: 168
                     height: upNextList.height
+                    padding: 0
                     buttonRadius: Appearance.rounding.small
                     colBackground: ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
                     onClicked: root.play(card.modelData)
@@ -299,7 +301,7 @@ Item {
                         spacing: 2
                         Picture {
                             Layout.fillWidth: true
-                            implicitHeight: 112
+                            implicitHeight: 94
                             source: card.modelData.image ?? ""
                             symbol: card.modelData.kind === "episode" ? "live_tv" : "movie"
                             // How far you got.
@@ -356,6 +358,7 @@ Item {
                             }
                         }
                         StyledText {
+                            id: cardTitle
                             Layout.fillWidth: true
                             text: card.modelData.title ?? ""
                             elide: Text.ElideRight
@@ -364,6 +367,7 @@ Item {
                             color: Appearance.colors.colOnLayer1
                         }
                         StyledText {
+                            id: cardSubtitle
                             Layout.fillWidth: true
                             text: card.modelData.subtitle ?? ""
                             elide: Text.ElideRight
@@ -371,8 +375,12 @@ Item {
                             color: Appearance.colors.colSubtext
                         }
                     }
+                    // What is cut, after a moment.
                     StyledToolTip {
-                        text: Translation.tr("Play %1").arg([card.modelData.title, card.modelData.subtitle].filter(x => x).join(" · "))
+                        delay: 600
+                        y: parent.height - height // over the text it completes
+                        extraVisibleCondition: cardTitle.truncated || cardSubtitle.truncated
+                        text: [card.modelData.title, card.modelData.subtitle].filter(x => x).join(" · ")
                     }
                 }
             }
@@ -390,14 +398,14 @@ Item {
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 color: Appearance.colors.colSubtext
             }
-            // Posters, two a row, each a column wide at 2:3. The column's
+            // Posters, three a row, each a column wide at 2:3. The column's
             // width comes from the panel (the grid's own width followed its
             // posters' and settled at two thirds of it), and the button has no
             // padding, so the picture is the column wide.
             GridLayout {
                 id: grid
                 Layout.fillWidth: true
-                columns: 2
+                columns: 3
                 rowSpacing: 8
                 columnSpacing: 8
                 readonly property real cell: Math.max(0, Math.floor((column.width - (grid.columns - 1) * grid.columnSpacing) / grid.columns))
@@ -438,6 +446,7 @@ Item {
                                 }
                             }
                             StyledText {
+                                id: posterTitle
                                 Layout.fillWidth: true
                                 text: poster.modelData.title ?? ""
                                 elide: Text.ElideRight
@@ -446,6 +455,7 @@ Item {
                                 color: Appearance.colors.colOnLayer1
                             }
                             StyledText {
+                                id: posterSubtitle
                                 Layout.fillWidth: true
                                 text: poster.modelData.subtitle ?? ""
                                 elide: Text.ElideRight
@@ -454,8 +464,10 @@ Item {
                             }
                         }
                         StyledToolTip {
-                            text: poster.modelData.kind === "series" ? Translation.tr("%1: episodes").arg(poster.modelData.title ?? "")
-                                : Translation.tr("Play %1").arg(poster.modelData.title ?? "")
+                            delay: 600
+                            y: parent.height - height // over the text it completes
+                            extraVisibleCondition: posterTitle.truncated || posterSubtitle.truncated
+                            text: [poster.modelData.title, poster.modelData.subtitle].filter(x => x).join(" · ")
                         }
                     }
                 }
