@@ -20,7 +20,6 @@ in
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y pkgs.slack "slack")
     pkgs.oapi-codegen
     pkgs.spotify
-    pkgs.customPkgs.moonfin
     pkgs.customPkgs.cerbos
     pkgs.fluxcd-operator-mcp
   ];

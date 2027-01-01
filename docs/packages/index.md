@@ -29,7 +29,6 @@
 | [kdeconnect-mcp](#kdeconnect-mcp)           | MCP server for your phone through KDE Connect: texts, sharing, notifications    | `nixbookShellConfig`           |
 | [jellyfin-mcp](#jellyfin-mcp)               | MCP server for your Jellyfin library, played in mpv through jellyfin-mpv-shim   | `nixbookShellConfig`           |
 | [paperless-mcp](#paperless-mcp)             | MCP server for your Paperless-ngx documents                                     | `nixbookShellConfig`           |
-| [moonfin](#moonfin)                         | Jellyfin & Emby media client (AppImage)                                         | profiles                       |
 | [mangabox](#mangabox)                       | Reader for a Komga server: manga, comics, EPUB books                            | profiles                       |
 | [dux-music](#dux-music)                     | Music player for local files and YouTube Music, behind the right panel too      | `nixbookShellConfig`           |
 | [ente-desktop](#ente-desktop)               | Ente Photos with a timeline and a button for a self-hosted server               | `desktopApps`                  |
@@ -157,7 +156,7 @@ An MCP server (Go, source in `customPkgs/kdeconnect-mcp/`) for the phones paired
 An MCP server (0.1.0, stdlib Python, source in `customPkgs/jellyfin-mcp/`) for your [Jellyfin](https://jellyfin.org) library and this computer's player, for the nixbook-shell chat window's DAI (and so its speech bubble) only: it isn't installed on the PATH. `nixbookShellConfig` offers it by default (`jellyfinMcp.enable`), off until you set it up.
 
 - **Tools**: `search` (films, series, episodes, songs, albums, artists), `item` (details; a series' seasons and next episode, what a season, album or playlist holds), `continue_watching`, `next_up`, `recently_added`, `sessions` (read only: the connected clients, what each plays and how — direct play or transcoded, and why), `play` (an item, or a whole series, season, album, artist or playlist: now, next or last in the queue, from where you stopped; with audio and subtitles in a language asked for, or subtitles off), `control` (pause, unpause, toggle, stop, next, previous, seek, forward, back, volume, mute, fullscreen, and switching the audio or subtitle track), `track_preferences` (the user's default audio and subtitle languages and subtitle mode, for every player), `mark_played`, `favorite`, `playlists`, `playlist_add`.
-- **Where it plays**: through the server, only on this computer's player, [jellyfin-mpv-shim](https://github.com/jellyfin/jellyfin-mpv-shim) (`jellyfinMcp.player.enable`, the `jellyfin-mpv-shim` user service: your own mpv, fullscreen, no window or tray of its own; it saves progress, marks watched and goes on to the next episode). Never Moonfin, a TV or a browser.
+- **Where it plays**: through the server, only on this computer's player, [jellyfin-mpv-shim](https://github.com/jellyfin/jellyfin-mpv-shim) (`jellyfinMcp.player.enable`, the `jellyfin-mpv-shim` user service: your own mpv, fullscreen, no window or tray of its own; it saves progress, marks watched and goes on to the next episode). Never another app, a TV or a browser.
 - **Offline**: `offline keep ID…` (a film, an episode, a season's or series' episodes) downloads the files as the server has them into `~/.local/share/jellyfin-offline` (in the background, one at a time, resumed where they stopped), `offline status [--sync]`, `offline remove ID…`, `offline play ID` (the file in mpv, with or without the server; progress goes to the server when it answers). What the [Jellyfin tab](/nixbook-shell/bar-and-panels)'s downloads use.
 - **The CLI** nixbook-shell uses: `configured`, `play-query TEXT` (the bubble's instant "play … season N episode M", no model: see [At once, without DAI](/nixbook-shell/desktop-agents#jellyfin)), `credentials status|login|save|test|forget` (`login URL USERNAME [--player]`: the password on stdin, signs in as that user and keeps the token; `save`/`test`: an admin's API key on stdin, checked on the server; `forget` ends a sign-in's session on the server), `shim-login URL USERNAME` (the password on stdin: signs the player in, then restarts it), `shim-status`, `shim-logout`.
 
@@ -224,10 +223,6 @@ An MCP server for your self-hosted [Paperless-ngx](https://docs.paperless-ngx.co
 - **The CLI**: `configured`, `credentials status|save URL|test URL|forget` (the key on stdin, checked on the server first), `tools`, `call TOOL [JSON]`.
 
 The server is `PAPERLESS_URL`, else the address `credentials save` kept (`$XDG_STATE_HOME/paperless-mcp/login.json`); the key `PAPERLESS_API_KEY`, else the file `PAPERLESS_API_KEY_FILE` names, else the keyring (`service=paperless-mcp`). It is never printed, logged or put in a tool result. Downloads go to `~/Downloads/Paperless`. The package's check runs both programs against a fake Paperless.
-
-## moonfin
-
-[Moonfin](https://github.com/Moonfin-Client/Moonfin-Core), a Jellyfin & Emby media client, packaged from its release AppImage (installed on every profile, kept opaque in niri and sway).
 
 ## mangabox
 

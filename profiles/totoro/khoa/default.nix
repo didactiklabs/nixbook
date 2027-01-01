@@ -5,7 +5,7 @@
   ...
 }:
 let
-  inherit (pkgs.customPkgs) actual-budget mangabox moonfin;
+  inherit (pkgs.customPkgs) actual-budget mangabox;
 in
 {
   imports = [
@@ -28,7 +28,6 @@ in
     config.programs.nixbook-shell.package.passthru.jaCards
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y actual-budget "actual-budget")
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y mangabox "mangabox")
-    moonfin
     # (YouTube Music is Dux Music's and the right panel's: nixbookShellConfig.)
     # (Meru, Gmail's app, comes with desktopApps.)
   ];

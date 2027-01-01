@@ -1,6 +1,5 @@
 { pkgs, config, ... }:
 let
-  inherit (pkgs.customPkgs) moonfin;
   # YouTube Music, readable by the desktop agents (lib/electronA11y.nix).
   pear-desktop = config.customHomeManagerModules.nixbookShellConfig.electronA11y pkgs.customPkgs.pear-desktop "pear-desktop";
   # Octave with the compilers its own installer needs (nixpkgs' withPackages
@@ -45,7 +44,6 @@ in
     pkgs.moonlight-qt
     # (Anki comes with desktopApps.)
     octave
-    moonfin
     pear-desktop
   ];
 

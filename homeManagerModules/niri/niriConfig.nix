@@ -447,10 +447,6 @@ in
             opacity = 1.0;
           }
           {
-            matches = [ { app-id = "^org\\.moonfin\\.linux$"; } ];
-            opacity = 1.0;
-          }
-          {
             matches = [ { app-id = "^mangabox$"; } ];
             opacity = 1.0;
           }
@@ -481,7 +477,7 @@ in
               { app-id = "^io\\.github\\.celluloid_player\\.Celluloid$"; }
               { app-id = "^org\\.kde\\.haruna$"; }
               { app-id = "^org\\.gnome\\.(Totem|Showtime)$"; }
-              { app-id = "(?i)moonfin|jellyfin"; }
+              { app-id = "(?i)jellyfin"; }
               { app-id = "^steam_app_[0-9]+$"; }
               { app-id = "^gamescope$"; }
             ];
