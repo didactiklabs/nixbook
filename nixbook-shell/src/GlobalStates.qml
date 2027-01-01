@@ -16,7 +16,6 @@ Singleton {
     // wallpaper transition. MaterialThemeLoader holds palette updates until it
     // drops back to 0 so the recolour doesn't stall the transition shader.
     property int wallpaperTransitionsBusy: 0
-    property bool crosshairOpen: false
     property bool equalizerOpen: false
     property bool sidebarLeftOpen: false
     // The side panel's chat to the front (services/Initiative.qml: a reply).
@@ -59,6 +58,19 @@ Singleton {
     // shows it when its content is there (now, or once built) and clears
     // it. `sidebarRightDialogShown`: the one on screen ("" none), told by
     // the panel.
+    // One of the right panel's pages (SidebarTabs' types), from a bar button:
+    // again closes the panel (a pinned one stays).
+    property bool sidebarRightTabAsked: false
+    function toggleSidebarRightTab(type) {
+        const there = Persistent.states.sidebar.tab === type;
+        Persistent.states.sidebar.tab = type;
+        if (root.sidebarRightOpen) {
+            if (there && !root.sidebarRightPinned) root.sidebarRightOpen = false;
+            return;
+        }
+        root.sidebarRightTabAsked = true;
+        root.sidebarRightOpen = true;
+    }
     property string sidebarRightDialog: ""
     property string sidebarRightDialogShown: ""
     // Opens the right panel on that dialog; again while it shows closes
@@ -104,7 +116,6 @@ Singleton {
     property bool settingsOpen: false
     property bool osdVolumeOpen: false
     property bool oskOpen: false
-    property bool overlayOpen: false
     property bool overviewOpen: false
     property bool regionSelectorOpen: false
     property bool searchOpen: false
@@ -287,7 +298,6 @@ Singleton {
         { displayName: Translation.tr("Overview Launcher"),               value: "overviewOpen" },
         { displayName: Translation.tr("Wallpaper Selector"),     value: "wallpaperSelectorOpen" },
         { displayName: Translation.tr("Media Controls"),         value: "mediaControlsOpen" },
-        { displayName: Translation.tr("Overlay"),                value: "overlayOpen" },
         { displayName: Translation.tr("ScreenShot Region"),        value: "regionSelectorOpen" },
         { displayName: Translation.tr("Screen Translator"),      value: "screenTranslatorOpen" },
         { displayName: Translation.tr("On-screen Keyboard"),     value: "oskOpen" },
@@ -296,7 +306,8 @@ Singleton {
     ]
 
     function toggleState(name) {
-        if (!name || name === "none") return;
+        // (One removed since it was chosen: nothing.)
+        if (!name || name === "none" || root[name] === undefined) return;
         root[name] = !root[name];
     }
     

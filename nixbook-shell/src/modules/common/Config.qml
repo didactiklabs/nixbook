@@ -1239,11 +1239,6 @@ Singleton {
                 property bool autoKillTrays: false
             }
 
-            property JsonObject crosshair: JsonObject {
-                // Valorant crosshair format. Use https://www.vcrdb.net/builder
-                property string code: "0;P;d;1;0l;10;0o;2;1b;0"
-            }
-
             property JsonObject dock: JsonObject {
                 property bool enable: true
                 property bool showBackground: true
@@ -1354,10 +1349,6 @@ Singleton {
                     property string targetLanguage: "auto" // Run `trans -list-all` for available languages
                     property string sourceLanguage: "auto"
                 }
-            }
-
-            property JsonObject launcher: JsonObject {
-                property list<string> pinnedApps: [ "dev.duxlabs.files", "kitty", "cmake-gui"]
             }
 
             property JsonObject light: JsonObject {
@@ -1522,30 +1513,15 @@ Singleton {
                 property bool pinnedOnStartup: false
             }
 
-            property JsonObject overlay: JsonObject {
-                property bool openingZoomAnimation: true
-                property bool darkenScreen: true
-                property real clickthroughOpacity: 0.8
-                property JsonObject floatingImage: JsonObject {
-                    property string imageSource: "https://media.tenor.com/H5U5bJzj3oAAAAAi/kukuru.gif"
-                    property real scale: 0.5
-                }
-            }
-
             property JsonObject regionSelector: JsonObject {
                 property JsonObject targetRegions: JsonObject {
                     property bool content: true
                     property bool showLabel: false
-                    property real opacity: 0.3
                     property real contentRegionOpacity: 0.8
                     property int selectionPadding: 5
                 }
                 property JsonObject rect: JsonObject {
                     property bool showAimLines: true
-                }
-                property JsonObject circle: JsonObject {
-                    property int strokeWidth: 6
-                    property int padding: 10
                 }
             }
 
@@ -1563,7 +1539,6 @@ Singleton {
             }
 
             property JsonObject search: JsonObject {
-                property int nonAppResultDelay: 30 // This prevents lagging when typing
                 property string engineBaseUrl: "https://www.google.com/search?q="
                 property list<string> excludedSites: ["quora.com", "facebook.com"]
                 property bool sloppy: false // Uses levenshtein distance based scoring instead of fuzzy sort. Very weird.
@@ -1592,10 +1567,11 @@ Singleton {
                 property bool bottomGroup: true
                 property bool jellyfinTab: true // A Jellyfin tab: what's next, what's new (shown once Jellyfin is signed in)
                 property bool youtubeMusicTab: true // A YouTube Music tab: your playlists, played in the background (nixbook-ytmusic)
+                // Your day at a glance, the right panel's first page.
+                property bool overviewTab: true
                 property bool youtubeTab: true // A YouTube tab: your home page, subscriptions and a search, played in mpv (nixbook-ytmusic videos)
                 property bool mediaPlayer: false
                 property string bannerImage: ""
-                property bool keepRightSidebarLoaded: true
                 property JsonObject translator: JsonObject {
                     property bool enable: false
                     property int delay: 300 // Delay before sending request. Reduces (potential) rate limits and lag.
@@ -1616,13 +1592,8 @@ Singleton {
                     property bool bottom: false
                     property bool valueScroll: true
                     property bool clickless: false
-                    property int cornerRegionWidth: 250
-                    property int cornerRegionHeight: 5
                     property string bottomLeftAction: "sidebarLeftOpen"
                     property string bottomRightAction: "sidebarRightOpen"
-                    property bool visualize: false
-                    property bool clicklessCornerEnd: true
-                    property int clicklessCornerVerticalOffset: 1
                 }
 
                 property JsonObject quickToggles: JsonObject {

@@ -40,6 +40,21 @@ rec {
   # removed: still accepted in Nix (so an old configuration evaluates) but
   # ignored, with a warning (hm-module.nix).
   removedKeys = [
+    # The overlay (crosshair, FPS limiter, floating image…): no key opened
+    # it any more, and its widgets had better homes (2027-01-01).
+    "crosshair"
+    "overlay"
+    # Read by nothing, or the shell's own business (2027-01-01).
+    "launcher.pinnedApps"
+    "regionSelector.circle"
+    "regionSelector.targetRegions.opacity"
+    "search.nonAppResultDelay"
+    "sidebar.cornerOpen.clicklessCornerEnd"
+    "sidebar.cornerOpen.clicklessCornerVerticalOffset"
+    "sidebar.cornerOpen.cornerRegionHeight"
+    "sidebar.cornerOpen.cornerRegionWidth"
+    "sidebar.cornerOpen.visualize"
+    "sidebar.keepRightSidebarLoaded"
     "ai.agentDesktop"
     "ai.fullAi"
     # The Immich photo library for DAI (2026-12-31).

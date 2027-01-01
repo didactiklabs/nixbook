@@ -118,6 +118,16 @@ ContentPage {
                 }
 
                 ConfigSwitch {
+                    configKey: "sidebar.overviewTab";
+                    enabled: !nixManaged;
+                    buttonIcon: "space_dashboard"
+                    text: Translation.tr('Overview tab: your day at a glance')
+                    checked: Config.options.sidebar.overviewTab
+                    onCheckedChanged: {
+                        Config.options.sidebar.overviewTab = checked;
+                    }
+                }
+                ConfigSwitch {
                     configKey: "sidebar.bottomGroup";
                     enabled: !nixManaged;
                     buttonIcon: "tab"
@@ -173,16 +183,6 @@ ContentPage {
                     }
                 }
 
-                ConfigSwitch {
-                    configKey: "sidebar.keepRightSidebarLoaded";
-                    enabled: !nixManaged;
-                    buttonIcon: "memory"
-                    text: Translation.tr('Keep right sidebar loaded')
-                    checked: Config.options.sidebar.keepRightSidebarLoaded
-                    onCheckedChanged: {
-                        Config.options.sidebar.keepRightSidebarLoaded = checked;
-                    }
-                }
             }
 
             ContentSubsection {
@@ -470,49 +470,6 @@ ContentPage {
                         checked: Config.options.sidebar.cornerOpen.valueScroll
                         onCheckedChanged: { Config.options.sidebar.cornerOpen.valueScroll = checked }
                     }
-                    ConfigSwitch {
-                        configKey: "sidebar.cornerOpen.visualize";
-                        enabled: !nixManaged;
-                        buttonIcon: "visibility"
-                        text: Translation.tr("Visualize region")
-                        checked: Config.options.sidebar.cornerOpen.visualize
-                        onCheckedChanged: { Config.options.sidebar.cornerOpen.visualize = checked }
-                    }
-                    ConfigSwitch {
-                        configKey: "sidebar.cornerOpen.clicklessCornerEnd";
-                        enabled: (Config.options.sidebar.cornerOpen.clickless) && !nixManaged
-                        buttonIcon: "ads_click"
-                        text: Translation.tr("Force hover at absolute corner")
-                        checked: Config.options.sidebar.cornerOpen.clicklessCornerEnd
-                        onCheckedChanged: { Config.options.sidebar.cornerOpen.clicklessCornerEnd = checked }
-                    }
-                    ConfigSpinBox {
-                        configKey: "sidebar.cornerOpen.clicklessCornerVerticalOffset";
-                        enabled: (Config.options.sidebar.cornerOpen.clickless) && !nixManaged
-                        icon: "arrow_cool_down"
-                        text: Translation.tr("Vertical offset")
-                        value: Config.options.sidebar.cornerOpen.clicklessCornerVerticalOffset
-                        from: 0; to: 20; stepSize: 1
-                        onValueChanged: { Config.options.sidebar.cornerOpen.clicklessCornerVerticalOffset = value }
-                    }
-                    ConfigSpinBox {
-                        configKey: "sidebar.cornerOpen.cornerRegionWidth";
-                        enabled: !nixManaged;
-                        icon: "arrow_range"
-                        text: Translation.tr("Region width")
-                        value: Config.options.sidebar.cornerOpen.cornerRegionWidth
-                        from: 1; to: 300; stepSize: 1
-                        onValueChanged: { Config.options.sidebar.cornerOpen.cornerRegionWidth = value }
-                    }
-                    ConfigSpinBox {
-                        configKey: "sidebar.cornerOpen.cornerRegionHeight";
-                        enabled: !nixManaged;
-                        icon: "height"
-                        text: Translation.tr("Region height")
-                        value: Config.options.sidebar.cornerOpen.cornerRegionHeight
-                        from: 1; to: 300; stepSize: 1
-                        onValueChanged: { Config.options.sidebar.cornerOpen.cornerRegionHeight = value }
-                    }
                 }
             }
             ContentSubsection {
@@ -525,7 +482,6 @@ ContentPage {
                         buttonIcon: "position_bottom_left"
                         text: Translation.tr("Bottom-left")
                         textRole: "displayName"
-                        fieldWidth: 50
                         model: GlobalStates.hotCornerOptions
                         currentValue: Config.options.sidebar.cornerOpen.bottomLeftAction
                         onSelected: newValue => { Config.options.sidebar.cornerOpen.bottomLeftAction = newValue }
@@ -537,7 +493,6 @@ ContentPage {
                         buttonIcon: "position_bottom_right"
                         text: Translation.tr("Bottom-right")
                         textRole: "displayName"
-                        fieldWidth: 55
                         model: GlobalStates.hotCornerOptions
                         currentValue: Config.options.sidebar.cornerOpen.bottomRightAction
                         onSelected: newValue => { Config.options.sidebar.cornerOpen.bottomRightAction = newValue }
@@ -547,131 +502,9 @@ ContentPage {
         }
 
         ContentSection {
-            icon: "select_window"
-            shape: MaterialShape.Shape.SoftBurst
-            title: Translation.tr("Overlay")
-
-            GroupedList {
-                ConfigSwitch {
-                    configKey: "overlay.openingZoomAnimation";
-                    enabled: !nixManaged;
-                    buttonIcon: "high_density"
-                    text: Translation.tr("Enable opening zoom animation")
-                    checked: Config.options.overlay.openingZoomAnimation
-                    onCheckedChanged: {
-                        Config.options.overlay.openingZoomAnimation = checked;
-                    }
-                }
-                ConfigSwitch {
-                    configKey: "overlay.darkenScreen";
-                    enabled: !nixManaged;
-                    buttonIcon: "texture"
-                    text: Translation.tr("Darken screen")
-                    checked: Config.options.overlay.darkenScreen
-                    onCheckedChanged: {
-                        Config.options.overlay.darkenScreen = checked;
-                    }
-                }
-            }
-
-            ContentSubsection {
-                title: Translation.tr("Floating Image")
-                GroupedList {
-                    ConfigTextArea {
-                        configKey: "overlay.floatingImage.imageSource";
-                        enabled: !nixManaged;
-                        id: floatingImageSourceField
-                        Layout.fillWidth: true
-                        fieldWidth: 430
-                        buttonIcon: "imagesmode"
-                        text: Translation.tr("Image source")
-                        value: Config.options.overlay.floatingImage.imageSource
-                        onValueChanged: {
-                            floatingImageSourceDebounceTimer.restart();
-                        }
-
-                        Timer {
-                            id: floatingImageSourceDebounceTimer
-                            interval: 1000
-                            repeat: false
-                            onTriggered: {
-                                Config.options.overlay.floatingImage.imageSource = floatingImageSourceField.value;
-                            }
-                        }
-                    }
-                }
-            }
-
-            ContentSubsection {
-                title: Translation.tr("Crosshair")
-
-                Rectangle {
-                    id: crosshairCard
-                    Layout.fillWidth: true
-                    implicitHeight: crosshairCol.implicitHeight + 28
-                    radius: Appearance.rounding.normal
-                    color: Appearance.colors.colLayer1
-
-                    ColumnLayout {
-                        id: crosshairCol
-                        anchors { fill: parent; margins: 14 }
-                        spacing: 8
-
-                        ConfigTextArea {
-                            configKey: "crosshair.code";
-                            enabled: !nixManaged;
-                            id: crosshairCodeField
-                            Layout.fillWidth: true
-                            buttonIcon: "point_scan"
-                            text: Translation.tr("Crosshair code")
-                            placeholderText: Translation.tr("Crosshair code (in Valorant's format)")
-                            value: Config.options.crosshair.code
-                            onValueChanged: {
-                                crosshairCodeDebounceTimer.restart();
-                            }
-
-                            Timer {
-                                id: crosshairCodeDebounceTimer
-                                interval: 1000
-                                repeat: false
-                                onTriggered: {
-                                    Config.options.crosshair.code = crosshairCodeField.value;
-                                }
-                            }
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            StyledText {
-                                Layout.leftMargin: 8
-                                Layout.fillWidth: true
-                                text: Translation.tr("Press Super+G to open the overlay and pin the crosshair")
-                                font.pixelSize: Appearance.font.pixelSize.smaller
-                                color: Appearance.colors.colSubtext
-                                wrapMode: Text.Wrap
-                            }
-                            RippleButtonWithIcon {
-                                id: editorButton
-                                Layout.fillWidth: true
-                                Layout.rightMargin: 6
-                                Layout.preferredHeight: 40
-                                buttonRadius: Appearance.rounding.normal
-                                materialIcon: "open_in_new"
-                                mainText: Translation.tr("Open editor")
-                                onClicked: {
-                                    AppLaunch.openUrl(`https://www.vcrdb.net/builder?c=${Config.options.crosshair.code}`);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        ContentSection {
             icon: "screenshot_frame_2"
             shape: MaterialShape.Shape.PuffyDiamond
-            title: Translation.tr("Region selector (screen snipping/Google Lens)")
+            title: Translation.tr("Screen snipping")
 
             ContentSubsection {
                 title: Translation.tr("Hint target regions")
@@ -721,40 +554,6 @@ ContentPage {
                         checked: Config.options.regionSelector.rect.showAimLines
                         onCheckedChanged: {
                             Config.options.regionSelector.rect.showAimLines = checked;
-                        }
-                    }
-                }
-            }
-
-            ContentSubsection {
-                title: Translation.tr("Circle selection")
-
-                GroupedList {
-                    ConfigSpinBox {
-                        configKey: "regionSelector.circle.strokeWidth";
-                        enabled: !nixManaged;
-                        icon: "eraser_size_3"
-                        text: Translation.tr("Stroke width")
-                        value: Config.options.regionSelector.circle.strokeWidth
-                        from: 1
-                        to: 20
-                        stepSize: 1
-                        onValueChanged: {
-                            Config.options.regionSelector.circle.strokeWidth = value;
-                        }
-                    }
-
-                    ConfigSpinBox {
-                        configKey: "regionSelector.circle.padding";
-                        enabled: !nixManaged;
-                        icon: "screenshot_frame_2"
-                        text: Translation.tr("Padding")
-                        value: Config.options.regionSelector.circle.padding
-                        from: 0
-                        to: 100
-                        stepSize: 5
-                        onValueChanged: {
-                            Config.options.regionSelector.circle.padding = value;
                         }
                     }
                 }

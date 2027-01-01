@@ -33,7 +33,6 @@ import qs.modules.ii.notesApp
 import qs.modules.ii.contactsApp
 import qs.modules.ii.accounts
 import qs.modules.ii.calendarApp
-import qs.modules.ii.overlay
 import qs.modules.ii.undo
 import qs.modules.ii.verticalBar
 import qs.modules.ii.wallpaperSelector
@@ -54,7 +53,6 @@ PanelLoader { component: AnkiIpc {} }
     PanelLoader { component: NotificationPopup {} }
     PanelLoader { component: OnScreenDisplay {} }
     PanelLoader { component: OnScreenKeyboard {} }
-    PanelLoader { component: Overlay {} }
     PanelLoader { component: Overview {} }
     PanelLoader { extraCondition: Party.enabled; component: PartyReactions {} }
     PanelLoader { component: Polkit {} }

@@ -9,6 +9,7 @@ import qs.modules.ii.sidebarRight.jellyfin
 import qs.modules.ii.sidebarRight.youtube
 import qs.modules.ii.sidebarRight.youtubeMusic
 import qs.modules.ii.sidebarRight.notifications
+import qs.modules.ii.sidebarRight.overview
 import qs.modules.ii.sidebarRight.pomodoro
 import qs.modules.ii.sidebarRight.todo
 import QtQuick
@@ -25,12 +26,18 @@ ColumnLayout {
     spacing: 8
 
     readonly property var tabs: {
-        const list = [{
+        const list = Config.options.sidebar.overviewTab ? [{
+            "type": "overview",
+            "name": Translation.tr("Overview"),
+            "icon": "space_dashboard",
+            "widget": "overview/OverviewWidget.qml"
+        }] : [];
+        list.push({
             "type": "notifications",
             "name": Translation.tr("Notifications"),
             "icon": "notifications",
             "widget": "notifications/NotificationList.qml"
-        }];
+        });
         // Jellyfin's up next and recently added: on by default, shown once
         // Jellyfin is signed in on this computer.
         if (Config.options.sidebar.jellyfinTab && Jellyfin.ready) {
@@ -122,8 +129,10 @@ ColumnLayout {
     Connections {
         target: GlobalStates
         function onSidebarRightOpenChanged() {
-            if (GlobalStates.sidebarRightOpen && root.notifiedWhileClosed)
-                root.selectTab(0);
+            // (Not when a page was asked for: the bar's clock.)
+            if (GlobalStates.sidebarRightOpen && root.notifiedWhileClosed && !GlobalStates.sidebarRightTabAsked)
+                Persistent.states.sidebar.tab = "notifications";
+            GlobalStates.sidebarRightTabAsked = false;
             root.notifiedWhileClosed = false;
         }
     }

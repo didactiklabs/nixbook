@@ -24,7 +24,7 @@ mkdir -p "$LOCAL_PRESETS_DIR" "$ONLINE_PRESETS_DIR" "$IMPORTED_PRESETS_DIR"
 # rules, addresses): an online or imported preset could plant one, a shared
 # one would give them away.
 PRESET_FILTER='with_entries(select(.key | IN("appearance", "background", "bar", "crosshair", "custom",
-    "dock", "interactions", "light", "lock", "osd", "osk", "overlay", "panelFamily", "profile",
+    "dock", "interactions", "light", "lock", "osd", "osk", "panelFamily", "profile",
     "regionSelector", "resources", "sidebar", "tray", "wallpaperSelector", "windows")))
   | del(.bar.weather, .lock.security)'
 

@@ -668,9 +668,6 @@
     "autoKillNotificationDaemons": false,
     "autoKillTrays": false
   },
-  "crosshair": {
-    "code": "0;P;d;1;0l;10;0o;2;1b;0"
-  },
   "custom": {
     "colorizeIcon": true,
     "distroIcon": "spark-symbolic"
@@ -729,9 +726,6 @@
       "targetLanguage": "auto"
     },
     "ui": "auto"
-  },
-  "launcher": {
-    "pinnedApps": ["dev.duxlabs.files", "kitty", "cmake-gui"]
   },
   "light": {
     "night": {
@@ -828,15 +822,6 @@
     "layout": "qwerty_full",
     "pinnedOnStartup": false
   },
-  "overlay": {
-    "clickthroughOpacity": 0.8,
-    "darkenScreen": true,
-    "floatingImage": {
-      "imageSource": "https://media.tenor.com/H5U5bJzj3oAAAAAi/kukuru.gif",
-      "scale": 0.5
-    },
-    "openingZoomAnimation": true
-  },
   "panelFamily": "ii",
   "paperless": {
     "enable": false,
@@ -851,17 +836,12 @@
     "onlinePresets": false
   },
   "regionSelector": {
-    "circle": {
-      "padding": 10,
-      "strokeWidth": 6
-    },
     "rect": {
       "showAimLines": true
     },
     "targetRegions": {
       "content": true,
       "contentRegionOpacity": 0.8,
-      "opacity": 0.3,
       "selectionPadding": 5,
       "showLabel": false
     }
@@ -883,7 +863,6 @@
       "imageSearchEngineBaseUrl": "https://lens.google.com/uploadbyurl?url=",
       "useCircleSelection": false
     },
-    "nonAppResultDelay": 30,
     "prefix": {
       "action": "/",
       "app": ">",
@@ -917,13 +896,8 @@
       "bottomLeftAction": "sidebarLeftOpen",
       "bottomRightAction": "sidebarRightOpen",
       "clickless": false,
-      "clicklessCornerEnd": true,
-      "clicklessCornerVerticalOffset": 1,
-      "cornerRegionHeight": 5,
-      "cornerRegionWidth": 250,
       "enable": true,
-      "valueScroll": true,
-      "visualize": false
+      "valueScroll": true
     },
     "edgeHandles": {
       "hoverDelay": 200,
@@ -932,8 +906,8 @@
       "right": true
     },
     "jellyfinTab": true,
-    "keepRightSidebarLoaded": true,
     "mediaPlayer": false,
+    "overviewTab": true,
     "quickSliders": {
       "enable": true,
       "showBrightness": true,

@@ -452,7 +452,7 @@ Scope {
 
                 Loader {
                     id: sidebarContentLoader
-                    active: panelWindow.reallyVisible || Config?.options.sidebar.keepRightSidebarLoaded
+                    active: true // kept: built ahead, it opens at once
                     anchors {
                         fill: parent
                         margins: Appearance.sizes.gapsOut
