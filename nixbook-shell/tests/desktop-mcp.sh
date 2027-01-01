@@ -101,6 +101,7 @@ if [ "$1 $2" = "msg --json" ]; then
       # shown ("floating": a password manager instead, floating there).
       + (if env.STUB_PRIVATE == "floating" then [{id: 8, app_id: "org.keepassxc.KeePassXC", title: "Passwords", workspace_id: 10, is_focused: false, is_floating: true,
            layout: {window_size: [300, 200], tile_pos_in_workspace_view: [2000, 1000], window_offset_in_tile: [0, 0]}}]
+         elif env.STUB_PRIVATE == "photos" then [{id: 8, app_id: "ente", title: "Ente Photos", workspace_id: 10, is_focused: false, is_floating: false}]
          elif env.STUB_PRIVATE then [{id: 8, app_id: "zen-twilight", title: "My bank — Zen Twilight Private Browsing", workspace_id: 10, is_focused: ($f == "private"), is_floating: false}]
          else [] end)
       | map(select(.id as $i | $hidden | index($i) | not))' ;;
@@ -652,6 +653,11 @@ expect_contains "private window: nor read_screen" "$(STUB_PRIVATE=1 call read_sc
 expect_contains "private window: nor of a window beside it" "$(STUB_PRIVATE=1 call screenshot '{"window_id":4}')" "refused: a private window"
 expect_eq "private window: nothing was captured" "" "$(grep '^grim' "$calls" || true)"
 expect_contains "private window: another monitor still is" "$(STUB_PRIVATE=1 call screenshot '{"monitor":"HDMI-A-1"}')" "Monitor HDMI-A-1"
+# Ente Photos, the encrypted photo library: the same.
+expect_contains "photo library: never read" "$(STUB_PRIVATE=photos call ui_read '{"window_id":8}')" "refused: that window is private"
+expect_contains "photo library: no screenshot of its monitor" "$(STUB_PRIVATE=photos call screenshot)" "refused: a private window (ente"
+expect_eq "photo library: an app that only has its name in its own isn't one" "ente" \
+  "$(printf '%s\n' com.tencent.qq entertainment ente | grep -E "$(grep -oE '\^ente\$' "$root/scripts/desktop-mcp/00-core.py")")"
 # A floating one: only what overlaps it is refused.
 expect_contains "private window: floating, a region away from it is captured" \
   "$(STUB_PRIVATE=floating call screenshot '{"region":{"x":0,"y":0,"width":400,"height":300}}')" "Region 400x300"

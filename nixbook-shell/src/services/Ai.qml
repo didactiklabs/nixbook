@@ -55,7 +55,7 @@ Singleton {
     // browsing, a window asking for a password): listed, their title kept
     // back. As desktop-mcp's window_title (its habitsIgnoreApps and
     // habitsIgnoreTitles defaults).
-    readonly property var privateWindowApps: /keepass|bitwarden|1password|enpass|proton-?pass|seahorse|gnome-keyring|gcr-prompter|pinentry|polkit|lxqt-policykit|kdesu/i
+    readonly property var privateWindowApps: /keepass|bitwarden|1password|enpass|proton-?pass|seahorse|gnome-keyring|gcr-prompter|pinentry|polkit|lxqt-policykit|kdesu|^ente$/i
     readonly property var privateWindowTitles: /private browsing|incognito|inprivate|\bpassword\b|\bpassphrase\b/i
     function windowTitle(w) {
         const title = String(w?.title ?? "").replace(/\s+/g, " ");

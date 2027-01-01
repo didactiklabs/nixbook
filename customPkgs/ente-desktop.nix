@@ -5,6 +5,9 @@
 #   or drag, in place of the scrollbar;
 # - the photos in their own proportions, in rows that fill the width
 #   (justified-rows.ts, thumbnail-ratios.ts), in place of squares;
+# - their size by Ctrl and the wheel, the day kept at the top (StickyDate.tsx),
+#   the arrows from photo to photo, the gallery left where the viewer was, and
+#   a video playing under the pointer (VideoPreview.tsx);
 # - "Use a self-hosted server" on the sign-in page, which only opened after
 #   seven clicks on the page's background;
 # - the storage card, a green picture, in the accent's hue (the rest follows
@@ -18,6 +21,8 @@ let
     patches = (old.patches or [ ]) ++ [ ./ente-desktop/interface.patch ];
     postPatch = old.postPatch + ''
       cp ${./ente-desktop/TimelineBar.tsx} apps/photos/src/components/TimelineBar.tsx
+      cp ${./ente-desktop/StickyDate.tsx} apps/photos/src/components/StickyDate.tsx
+      cp ${./ente-desktop/VideoPreview.tsx} apps/photos/src/components/VideoPreview.tsx
       cp ${./ente-desktop/thumbnail-ratios.ts} apps/photos/src/components/thumbnail-ratios.ts
       cp ${./ente-desktop/justified-rows.ts} apps/photos/src/components/justified-rows.ts
       cp ${./ente-desktop/justified-rows.ts} /build/justified-rows.ts

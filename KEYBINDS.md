@@ -424,6 +424,20 @@ In the track menu:
 
 ---
 
+## Ente Photos (the gallery)
+
+`customPkgs/ente-desktop/` (nixbook's build of Ente).
+
+| Key                          | Action                                                        |
+| ---------------------------- | ------------------------------------------------------------- |
+| `Arrows`                     | From photo to photo (the first time: the first one on screen) |
+| `Home` / `End`               | The first / last photo                                        |
+| `Enter`                      | Open it                                                       |
+| `Space`                      | Select it, or no longer                                       |
+| `Escape`                     | Leave it (Ente also clears the selection)                     |
+| `Ctrl+wheel`, `Ctrl++` / `-` | Larger / smaller photos                                       |
+| `Ctrl+0`                     | Their usual size                                              |
+
 ## Power menu (nixbook-shell)
 
 Source: `nixbook-shell/src/modules/ii/sessionScreen/SessionScreen.qml`.

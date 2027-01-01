@@ -1,7 +1,12 @@
 // node --experimental-strip-types justified-rows.test.mjs (run when the
 // package is built).
 import assert from "node:assert/strict";
-import { clampRatio, justifiedRows } from "./justified-rows.ts";
+import {
+  clampRatio,
+  clampZoom,
+  justifiedRows,
+  photoCentres,
+} from "./justified-rows.ts";
 
 const widths = (row) => row.columns.split(" ").map(parseFloat);
 const total = (row, gap) =>
@@ -74,4 +79,24 @@ assert.deepEqual(
   [1, 1, 1, 1, 3.5, 0.5, 1.5],
 );
 assert.deepEqual(justifiedRows([], 1000, 4), []);
+// Where the photos are: what the grid does with these columns.
+assert.deepEqual(photoCentres("100px 50px", [2], 4), [50, 129]);
+assert.deepEqual(
+  photoCentres("100px 44px 60px 20px", [1, 2], 4),
+  [50, 182, 226],
+);
+for (const r of justifiedRows([[1, 1.5], [0.7], [1.5, 1, 1]], 2200, 4)) {
+  const counts = r.groups.map((g) => g.end - g.start);
+  assert.equal(
+    photoCentres(r.columns, counts, 4).length,
+    counts.reduce((a, x) => a + x, 0),
+  );
+}
+// Another height: larger photos, fewer to a row.
+const many = [Array.from({ length: 200 }, (_, i) => shapes[i % shapes.length])];
+assert.ok(
+  justifiedRows(many, 1600, 4, 400).length >
+    1.6 * justifiedRows(many, 1600, 4, 200).length,
+);
+assert.deepEqual([1, 9, 0.01, NaN, 0].map(clampZoom), [1, 2.4, 0.4, 1, 1]);
 console.log("justified rows: ok");

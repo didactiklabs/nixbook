@@ -248,8 +248,15 @@ The server is `PAPERLESS_URL`, else the address `credentials save` kept (`$XDG_S
 
 - **A timeline beside the gallery**, as Immich has: the years (and a dot per month) of what you look at. Click or drag to go there; the month is said beside the pointer, and while you scroll. It stands in for the scrollbar, in the library and in albums of 100 photos or more; not in search results, which aren't by date.
 - **Photos in their own proportions**, in rows that fill the width, in place of squares; days with few photos share a row. A photo whose size Ente doesn't know (or has on its side) starts cropped and takes its shape once its thumbnail has been seen, without moving what you look at; that is remembered on the computer.
+- **Their size**: `Ctrl` and the wheel (or `Ctrl` `+`, `-`, and `0` for the usual), remembered; the photo under the pointer stays there.
+- **The keyboard**: the arrows go from photo to photo, `Home` and `End` to the first and last, `Enter` opens, `Space` selects, `Escape` leaves. `Ctrl+A` is Ente's own.
+- **Back where you were**: closing a photo, the gallery shows the last one you looked at, pointed out for a moment.
+- **The day stays at the top** while its photos scroll.
+- **Videos play under the pointer**, without sound: Ente's streaming version when there is one (a few seconds fetched), the file when it is under 40 MB, else the picture alone.
 - **Use a self-hosted server**, a button on the sign-in page, with the server in use under it. Ente only opens that dialog after seven clicks on the page's background. An address without `https://` or with a slash at the end is understood.
 - **The storage card** in the theme's accent; the rest of the app follows the [shell's theme](../nixbook-shell/themes#app-colours).
+
+**What these keep private**: they add no address Ente doesn't already talk to. Photos and videos are fetched and decrypted by Ente's own code, previews held in memory only and dropped with the gallery. Kept on the computer, until you log out: the zoom, and a file's number with its proportions. A server on the internet must be `https://` (`http://` only on your own network or VPN). Ente's window is treated as a password manager's by the [desktop agents](../nixbook-shell/desktop-agents): never read, no screenshot while it is in view, and it isn't started with the accessibility they read apps through.
 
 An update of Ente may move the code these change: the build then stops, saying where, and the patch (`customPkgs/ente-desktop/interface.patch`) is made again.
 

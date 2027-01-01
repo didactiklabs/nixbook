@@ -127,12 +127,15 @@ DEFAULT_CONFIG = {
     # Usage habits (desktopMcp.habits.enable, the nixbook-habits service):
     # what the user does, counted on this machine. App ids and times only,
     # kept habitsKeepDays days; never these apps or windows (password
-    # managers and prompts, private browser windows).
+    # managers and prompts, the encrypted photo library, private browser
+    # windows).
     "habits": False,
     "habitsKeepDays": 28,
     "habitsIgnoreApps": [
         r"keepass|bitwarden|1password|enpass|proton-?pass|seahorse|gnome-keyring|"
         r"gcr-prompter|pinentry|polkit|lxqt-policykit|kdesu",
+        # Ente Photos: an end-to-end encrypted photo library.
+        r"^ente$",
     ],
     "habitsIgnoreTitles": [r"private browsing|incognito|inprivate|\bpassword\b|\bpassphrase\b"],
     # What agents get: "digest" (a line: the usual apps and layout now, how
