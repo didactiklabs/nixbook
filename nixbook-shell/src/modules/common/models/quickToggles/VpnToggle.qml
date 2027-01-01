@@ -2,8 +2,7 @@ import qs
 import qs.services
 import qs.modules.common
 
-// The VPNs (Tailscale, NetBird): their panel, in the bar, whose widget is
-// hidden while none is connected.
+// The VPNs (Tailscale, NetBird): opens their dialog in the panel.
 QuickToggleModel {
     readonly property var on: [VpnState.tsConnected ? "Tailscale" : "", VpnState.nbConnected ? "NetBird" : ""].filter(n => n !== "")
     name: Translation.tr("VPN")
@@ -12,8 +11,7 @@ QuickToggleModel {
     icon: "vpn_lock"
     available: VpnState.tsAvailable || VpnState.nbAvailable
     mainAction: () => {
-        if (!GlobalStates.sidebarRightPinned) GlobalStates.sidebarRightOpen = false;
-        GlobalStates.barPanelAsked("vpn");
+        GlobalStates.sidebarRightDialog = "vpn";
     }
     tooltipText: Translation.tr("VPN: connect, disconnect, switch")
 }

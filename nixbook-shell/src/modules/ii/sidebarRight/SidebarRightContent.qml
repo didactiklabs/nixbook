@@ -30,6 +30,9 @@ Item {
     property bool showBluetoothDialog: false
     property bool showNightLightDialog: false
     property bool showDndDialog: false
+    property bool showVpnDialog: false
+    property bool showPhoneDialog: false
+    property bool showUpdatesDialog: false
     property bool showWifiDialog: false
     property bool editMode: false
     property bool showIconPickerDialog: false
@@ -69,6 +72,9 @@ Item {
                 root.showAudioOutputDialog = false;
                 root.showAudioInputDialog = false;
                 root.showDndDialog = false;
+                root.showVpnDialog = false;
+                root.showPhoneDialog = false;
+                root.showUpdatesDialog = false;
                 root.editMode = false;
             }
         }
@@ -95,6 +101,9 @@ Item {
         root.showAudioOutputDialog = name === "audioOutput";
         root.showAudioInputDialog = name === "audioInput";
         root.showDndDialog = name === "dnd";
+        root.showVpnDialog = name === "vpn";
+        root.showPhoneDialog = name === "phone";
+        root.showUpdatesDialog = name === "updates";
     }
     Component.onCompleted: root.applyRequestedDialog()
     Binding {
@@ -102,7 +111,8 @@ Item {
         property: "sidebarRightDialogShown"
         value: root.showWifiDialog ? "wifi" : root.showBluetoothDialog ? "bluetooth"
             : root.showAudioOutputDialog ? "audioOutput" : root.showAudioInputDialog ? "audioInput"
-            : root.showDndDialog ? "dnd" : ""
+            : root.showDndDialog ? "dnd" : root.showVpnDialog ? "vpn"
+            : root.showPhoneDialog ? "phone" : root.showUpdatesDialog ? "updates" : ""
     }
 
     Process {
@@ -307,6 +317,48 @@ Item {
     ToggleDialog {
         shownPropertyString: "showDndDialog"
         dialog: DndDialog {}
+    }
+
+    ToggleDialog {
+        shownPropertyString: "showVpnDialog"
+        dialog: ControlsDialog {
+            title: Translation.tr("VPN")
+            VpnControls {
+                Layout.fillWidth: true
+                heading: false
+                Component.onCompleted: {
+                    VpnState.panelOpened();
+                    VpnState.refreshLists(false);
+                }
+                Component.onDestruction: VpnState.panelClosed()
+            }
+        }
+    }
+
+    ToggleDialog {
+        shownPropertyString: "showPhoneDialog"
+        dialog: ControlsDialog {
+            title: Translation.tr("Phone")
+            PhoneControls {
+                Layout.fillWidth: true
+                heading: false
+                Component.onCompleted: KdeConnect.refresh()
+                onLeaving: {
+                    root.showPhoneDialog = false;
+                    if (!GlobalStates.sidebarRightPinned) GlobalStates.sidebarRightOpen = false;
+                }
+            }
+        }
+    }
+
+    ToggleDialog {
+        shownPropertyString: "showUpdatesDialog"
+        dialog: ControlsDialog {
+            title: Translation.tr("Updates")
+            UpdateControls {
+                Layout.fillWidth: true
+            }
+        }
     }
 
     ToggleDialog {

@@ -2,8 +2,7 @@ import qs
 import qs.services
 import qs.modules.common
 
-// The system's updates: checks now and opens their panel, in the bar, whose
-// widget is hidden while there is none.
+// The system's updates: checks now and opens their dialog in the panel.
 QuickToggleModel {
     name: Translation.tr("Updates")
     statusText: UpdateState.updating ? Translation.tr("Updating...") : UpdateState.checking ? Translation.tr("Checking...")
@@ -13,9 +12,8 @@ QuickToggleModel {
     icon: "deployed_code_update"
     available: UpdateState.repoUrl !== ""
     mainAction: () => {
-        if (!GlobalStates.sidebarRightPinned) GlobalStates.sidebarRightOpen = false;
         UpdateState.checkUpdate();
-        GlobalStates.barPanelAsked("updates");
+        GlobalStates.sidebarRightDialog = "updates";
     }
     tooltipText: Translation.tr("Check for a system update, and install it")
 }

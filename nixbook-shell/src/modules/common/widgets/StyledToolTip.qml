@@ -21,6 +21,10 @@ ToolTip {
     }
 
     delay: 0
+    // Whole in its window (the right panel is narrow: longer ones were cut at
+    // its edges): kept inside, its text wrapped.
+    margins: 6
+    readonly property real windowWidth: root.parent?.Window.width ?? 0
     visible: internalVisibleCondition
     
     contentItem: StyledToolTipContent {
@@ -28,6 +32,7 @@ ToolTip {
         font: root.font
         text: root.text
         shown: root.internalVisibleCondition
+        maxWidth: root.windowWidth > 0 ? root.windowWidth - 12 : Infinity
         horizontalPadding: root.horizontalPadding
         verticalPadding: root.verticalPadding
     }
