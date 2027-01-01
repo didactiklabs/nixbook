@@ -802,6 +802,7 @@ Singleton {
                     // services/AppTheming.qml.
                     property JsonObject apps: JsonObject {
                         property bool anki: true
+                        property bool ente: true
                         property bool mangabox: true
                         property bool dux: true
                         property bool gmail: true

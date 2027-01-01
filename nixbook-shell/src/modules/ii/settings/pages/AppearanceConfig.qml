@@ -139,6 +139,17 @@ ContentPage {
                     }
                 }
                 ConfigSwitch {
+                    configKey: "appearance.wallpaperTheming.apps.ente";
+                    enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
+                    buttonIcon: "photo_library"
+                    text: Translation.tr("Ente Photos")
+                    checked: Config.options.appearance.wallpaperTheming.apps.ente
+                    onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.ente = checked }
+                    StyledToolTip {
+                        text: Translation.tr("Live: the library and its albums in the theme's colours; a photo opened is still seen on black")
+                    }
+                }
+                ConfigSwitch {
                     configKey: "appearance.wallpaperTheming.apps.dux";
                     enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
                     buttonIcon: "folder"
