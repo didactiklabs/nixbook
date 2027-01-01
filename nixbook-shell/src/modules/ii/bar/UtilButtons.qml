@@ -78,6 +78,7 @@ Item {
 
         Loader {
             active: Config.options.bar.utilButtons.showScreenRecord
+                && (!Config.options.bar.onlyWhenNeeded.screenRecord || Persistent.states.record.enable)
             visible: active
             sourceComponent: isMaterial ? screenRecordM3 : legacyScreenRecord
         }
@@ -211,7 +212,9 @@ Item {
         }
 
         Loader {
+            // Muted, the system icons say so.
             active: Config.options.bar.utilButtons.showMicToggle
+                && (!Config.options.bar.onlyWhenNeeded.microphone || Privacy.micActive && !Audio.micMuted)
             visible: active
             sourceComponent: isMaterial ? micM3 : legacyMic
         }

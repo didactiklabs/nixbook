@@ -2857,5 +2857,19 @@
     "Sidebars, dock, on-screen display, hot corners and screen snipping": "サイドバー、ドック、画面表示、ホットコーナー、切り取り",
     "This computer": "このPC",
     "Screen snipping": "画面の切り取り",
-    "Music": "音楽"
+    "Music": "音楽",
+    "Right click: its chat window (Mod+Space)": "右クリック: チャット画面 (Mod+Space)",
+    "VPN: connect, disconnect, switch": "VPN: 接続・切断・切替",
+    "Your phone: find it, send files, pair one": "電話: 探す・ファイル送信・ペアリング",
+    "Only when needed": "必要時のみ",
+    "These are hidden until they have something to say. Turn one off to keep it always there.": "伝えることがあるときだけ表示します。オフにすると常に表示します。",
+    "What plays": "再生中",
+    "Phone: while connected": "電話: 接続中のみ",
+    "Claude usage: 25% or less left": "Claude残量: 25%以下",
+    "VPN: while connected": "VPN: 接続中のみ",
+    "Microphone: while in use": "マイク: 使用中のみ",
+    "Screen recording: while it runs": "画面録画: 録画中のみ",
+    "Pause agents: while one acts": "AI停止: 操作中のみ",
+    "Updates: one to install, or failed": "更新: あるとき・失敗時",
+    "Network": "ネットワーク"
 }

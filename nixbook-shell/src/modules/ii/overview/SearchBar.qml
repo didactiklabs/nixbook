@@ -34,6 +34,8 @@ RowLayout {
     // Tab/Shift+Tab).
     signal moveItem(int delta)
     property bool gridMode: false
+    // The first tile is the one selected.
+    property bool onFirst: true
 
     enum SearchPrefixType { Action, App, Clipboard, Emojis, Symbols, Themes, Layouts, Math, ShellCommand, WebSearch, Find, DefaultSearch }
 
@@ -114,7 +116,12 @@ RowLayout {
                 root.pageSelection(1);
             } else if (event.key === Qt.Key_PageUp) {
                 root.pageSelection(-1);
-            } else if (root.gridMode && searchInput.text === "" && (event.key === Qt.Key_Right || event.key === Qt.Key_Left)) {
+            // Left/Right go from tile to tile: with nothing typed, or once
+            // the cursor is at the end of what is (Left there only when there
+            // is a tile before: on the first one it goes back in the text).
+            } else if (root.gridMode && !(event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier)) && searchInput.selectedText === ""
+                    && (event.key === Qt.Key_Right && searchInput.cursorPosition === searchInput.length
+                        || event.key === Qt.Key_Left && searchInput.cursorPosition === searchInput.length && (searchInput.length === 0 || !root.onFirst))) {
                 root.moveItem(event.key === Qt.Key_Right ? 1 : -1);
             } else if (root.gridMode && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
                 root.moveItem(event.key === Qt.Key_Tab ? 1 : -1);

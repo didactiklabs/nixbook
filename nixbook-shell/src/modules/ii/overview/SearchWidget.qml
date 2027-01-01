@@ -108,11 +108,18 @@ Item { // Wrapper
     component SelectOnHover: HoverHandler {
         required property var view
         property point lastScenePosition: Qt.point(-1, -1)
+        readonly property bool open: GlobalStates.overviewOpen
+        onOpenChanged: lastScenePosition = Qt.point(-1, -1)
         onPointChanged: {
             const p = point.scenePosition;
             if (p.x === lastScenePosition.x && p.y === lastScenePosition.y)
                 return;
+            // Where it rested as the launcher opened under it: not a choice
+            // (the arrows started from there, and Enter launched it).
+            const resting = lastScenePosition.x < 0;
             lastScenePosition = p;
+            if (resting)
+                return;
             const index = view.indexAt(point.position.x + view.contentX, point.position.y + view.contentY);
             if (index !== -1)
                 view.currentIndex = index;
@@ -294,6 +301,7 @@ Item { // Wrapper
                 onDeleteSelection: root.deleteSelection()
                 onMoveItem: delta => root.moveItem(delta)
                 gridMode: root.gridMode
+                onFirst: appGrid.currentIndex <= 0
                 Synchronizer on searchingText {
                     property alias source: root.searchingText
                 }

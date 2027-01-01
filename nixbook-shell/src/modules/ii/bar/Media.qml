@@ -30,6 +30,19 @@ Item {
     property bool   isPlaying:   activePlayer?.isPlaying   ?? false
     property bool   hasTrack:    trackTitle.length > 0
 
+    // Here while something plays, and a while after a pause, to go on.
+    property bool pausedLately: false
+    onIsPlayingChanged: {
+        root.pausedLately = !root.isPlaying && root.hasTrack;
+        if (root.pausedLately) pausedTimer.restart();
+    }
+    Timer {
+        id: pausedTimer
+        interval: 5 * 60 * 1000
+        onTriggered: root.pausedLately = false
+    }
+    visible: !Config.options.bar.onlyWhenNeeded.media || root.hasTrack && (root.isPlaying || root.pausedLately)
+
     property string artDownloadLocation: Directories.coverArt
     property string artFileName:         Qt.md5(artUrl)
     property string artFilePath:         `${artDownloadLocation}/${artFileName}`
@@ -101,6 +114,8 @@ Item {
             if (event.button === Qt.MiddleButton)      activePlayer?.togglePlaying()
             else if (event.button === Qt.BackButton)   activePlayer?.previous()
             else if (event.button === Qt.ForwardButton || event.button === Qt.RightButton) activePlayer?.next()
+            // The round button in front plays and pauses.
+            else if (!root.vertical && !root.isMaterial && event.x < 28) activePlayer?.togglePlaying()
             else if (event.button === Qt.LeftButton)   GlobalStates.mediaControlsOpen = !GlobalStates.mediaControlsOpen
         }
         // Scroll switches the media source (Spotify / YouTube Music / browser /
@@ -179,7 +194,7 @@ Item {
                     MaterialSymbol {
                         anchors.centerIn: parent
                         fill: 1
-                        text: root.activePlayer?.isPlaying ? "pause" : "music_note"
+                        text: root.activePlayer?.isPlaying ? "pause" : root.hasTrack ? "play_arrow" : "music_note"
                         iconSize: Appearance.font.pixelSize.normal
                         color: Appearance.m3colors.m3onSecondaryContainer
                     }

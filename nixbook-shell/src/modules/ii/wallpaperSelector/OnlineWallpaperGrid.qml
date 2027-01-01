@@ -43,6 +43,21 @@ Item {
         OnlineWallpapers.fetch()
     }
 
+    // The pointer picks what it moves onto, not what comes under it at rest
+    // (the selector opening, a search, a scroll): the arrows started there.
+    property var _pointer: null
+    function pointAt(index, item, x, y) {
+        const p = item.mapToItem(null, x, y);
+        const moved = root._pointer !== null && (p.x !== root._pointer.x || p.y !== root._pointer.y);
+        root._pointer = p;
+        if (moved) grid.currentIndex = index;
+    }
+    Connections {
+        target: GlobalStates
+        function onWallpaperSelectorOpenChanged() { root._pointer = null; }
+    }
+    function selectFirst() { grid.currentIndex = 0 }
+    readonly property int at: grid.currentIndex
     function moveSelection(delta) {
         grid.currentIndex = Math.max(0, Math.min(wallpaperModel.count - 1, grid.currentIndex + delta))
         grid.positionViewAtIndex(grid.currentIndex, GridView.Contain)
@@ -232,14 +247,13 @@ Item {
                 }
 
                 MouseArea {
+                    id: cellArea
                     cursorShape: Qt.PointingHandCursor
                     anchors.fill: parent
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    onEntered: {
-                        grid.currentIndex = delegateItem.index
-                        root.forceActiveFocus()
-                    }
+                    onEntered: root.pointAt(delegateItem.index, cellArea, mouseX, mouseY)
+                    onPositionChanged: mouse => root.pointAt(delegateItem.index, cellArea, mouse.x, mouse.y)
                     onClicked: event => {
                         root.downloadItem(delegateItem.model, event.button === Qt.LeftButton)
                     }

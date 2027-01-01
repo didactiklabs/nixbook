@@ -26,6 +26,9 @@ MouseArea {
     hoverEnabled: true
 
     readonly property bool busy: UpdateState.checking || UpdateState.updating
+    // (A check alone isn't something to say.)
+    visible: !Config.options.bar.onlyWhenNeeded.updates || UpdateState.updateAvailable || UpdateState.pendingRestart || UpdateState.updating
+        || UpdateState.lastResult === "failed" || panel.open
 
     // One shared rotation angle: every icon variant binds `rotation` to it,
     // so stopping the check always snaps them back upright (a per-icon

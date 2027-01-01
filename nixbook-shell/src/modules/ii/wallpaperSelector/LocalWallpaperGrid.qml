@@ -20,6 +20,21 @@ Item {
 
     function moveSelection(delta) { grid.moveSelection(delta) }
     function activateCurrent() { grid.activateCurrent() }
+    // The pointer picks what it moves onto, not what comes under it at rest
+    // (the selector opening, a search, a scroll): the arrows started there.
+    property var _pointer: null
+    function pointAt(index, item, x, y) {
+        const p = item.mapToItem(null, x, y);
+        const moved = root._pointer !== null && (p.x !== root._pointer.x || p.y !== root._pointer.y);
+        root._pointer = p;
+        if (moved) grid.currentIndex = index;
+    }
+    Connections {
+        target: GlobalStates
+        function onWallpaperSelectorOpenChanged() { root._pointer = null; }
+    }
+    function selectFirst() { grid.currentIndex = 0 }
+    readonly property int at: grid.currentIndex
 
     property int columns: Config.options.wallpaperSelector.columns || 4
     property real previewCellAspectRatio: 4 / 3
@@ -396,12 +411,12 @@ Item {
                 id: wallpaperItem
                 anchors.fill: parent
                 fileModelData: delegateCell.modelData
-                colBackground: (delegateCell.index === grid.currentIndex || cellMouseArea.containsMouse)
+                colBackground: delegateCell.index === grid.currentIndex
                     ? Appearance.colors.colPrimary
                     : (delegateCell.modelData.filePath === Config.options.background.wallpaperPath)
                         ? Appearance.colors.colSecondaryContainer
                         : ColorUtils.transparentize(Appearance.colors.colPrimaryContainer)
-                colText: (delegateCell.index === grid.currentIndex || cellMouseArea.containsMouse)
+                colText: delegateCell.index === grid.currentIndex
                     ? Appearance.colors.colOnPrimary
                     : (delegateCell.modelData.filePath === Config.options.background.wallpaperPath)
                         ? Appearance.colors.colOnSecondaryContainer
@@ -432,7 +447,7 @@ Item {
 
                 onEntered: {
                     if (!root.isDragging) {
-                        grid.currentIndex = delegateCell.index;
+                        root.pointAt(delegateCell.index, cellMouseArea, mouseX, mouseY);
                     }
                 }
 
@@ -445,6 +460,7 @@ Item {
                 }
 
                 onPositionChanged: (mouse) => {
+                    if (!root.isDragging) root.pointAt(delegateCell.index, cellMouseArea, mouse.x, mouse.y);
                     if (mouse.buttons & Qt.LeftButton) {
                         if (!root.isDragging) {
                             const dist = Math.hypot(mouse.x - startPressX, mouse.y - startPressY);

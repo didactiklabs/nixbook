@@ -200,6 +200,84 @@ ContentPage {
         }
 
         ContentSection {
+            icon: "visibility"
+            title: Translation.tr("Only when needed")
+
+            StyledText {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: Appearance.colors.colSubtext
+                text: Translation.tr("These are hidden until they have something to say. Turn one off to keep it always there.")
+            }
+            GroupedList {
+                ConfigSwitch {
+                    configKey: "bar.onlyWhenNeeded.media"
+                    enabled: !nixManaged
+                    buttonIcon: "music_note"
+                    text: Translation.tr("What plays")
+                    checked: Config.options.bar.onlyWhenNeeded.media
+                    onCheckedChanged: Config.options.bar.onlyWhenNeeded.media = checked
+                }
+                ConfigSwitch {
+                    configKey: "bar.onlyWhenNeeded.phone"
+                    enabled: !nixManaged
+                    buttonIcon: "devices"
+                    text: Translation.tr("Phone: while connected")
+                    checked: Config.options.bar.onlyWhenNeeded.phone
+                    onCheckedChanged: Config.options.bar.onlyWhenNeeded.phone = checked
+                }
+                ConfigSwitch {
+                    configKey: "bar.onlyWhenNeeded.claudeUsage"
+                    enabled: !nixManaged
+                    buttonIcon: "data_usage"
+                    text: Translation.tr("Claude usage: 25% or less left")
+                    checked: Config.options.bar.onlyWhenNeeded.claudeUsage
+                    onCheckedChanged: Config.options.bar.onlyWhenNeeded.claudeUsage = checked
+                }
+                ConfigSwitch {
+                    configKey: "bar.onlyWhenNeeded.vpn"
+                    enabled: !nixManaged
+                    buttonIcon: "vpn_lock"
+                    text: Translation.tr("VPN: while connected")
+                    checked: Config.options.bar.onlyWhenNeeded.vpn
+                    onCheckedChanged: Config.options.bar.onlyWhenNeeded.vpn = checked
+                }
+                ConfigSwitch {
+                    configKey: "bar.onlyWhenNeeded.microphone"
+                    enabled: !nixManaged
+                    buttonIcon: "mic"
+                    text: Translation.tr("Microphone: while in use")
+                    checked: Config.options.bar.onlyWhenNeeded.microphone
+                    onCheckedChanged: Config.options.bar.onlyWhenNeeded.microphone = checked
+                }
+                ConfigSwitch {
+                    configKey: "bar.onlyWhenNeeded.screenRecord"
+                    enabled: !nixManaged
+                    buttonIcon: "screen_record"
+                    text: Translation.tr("Screen recording: while it runs")
+                    checked: Config.options.bar.onlyWhenNeeded.screenRecord
+                    onCheckedChanged: Config.options.bar.onlyWhenNeeded.screenRecord = checked
+                }
+                ConfigSwitch {
+                    configKey: "bar.onlyWhenNeeded.agentPause"
+                    enabled: !nixManaged
+                    buttonIcon: "pause"
+                    text: Translation.tr("Pause agents: while one acts")
+                    checked: Config.options.bar.onlyWhenNeeded.agentPause
+                    onCheckedChanged: Config.options.bar.onlyWhenNeeded.agentPause = checked
+                }
+                ConfigSwitch {
+                    configKey: "bar.onlyWhenNeeded.updates"
+                    enabled: !nixManaged
+                    buttonIcon: "deployed_code_update"
+                    text: Translation.tr("Updates: one to install, or failed")
+                    checked: Config.options.bar.onlyWhenNeeded.updates
+                    onCheckedChanged: Config.options.bar.onlyWhenNeeded.updates = checked
+                }
+            }
+        }
+
+        ContentSection {
             icon: "pivot_table_chart"
             shape: MaterialShape.Shape.Gem
             title: Translation.tr("Positioning & Styles")

@@ -33,6 +33,8 @@ MouseArea {
     readonly property int fiveHourLeft: fiveHourUtil >= 0 ? Math.max(0, 100 - fiveHourUtil) : -1
     readonly property int sevenDayLeft: sevenDayUtil >= 0 ? Math.max(0, 100 - sevenDayUtil) : -1
     readonly property bool low: available && fiveHourLeft >= 0 && fiveHourLeft <= 20
+    visible: !Config.options.bar.onlyWhenNeeded.claudeUsage || panel.open
+        || root.available && (root.fiveHourLeft >= 0 && root.fiveHourLeft <= 25 || root.sevenDayLeft >= 0 && root.sevenDayLeft <= 25)
 
 
     implicitWidth: vertical ? Appearance.sizes.verticalBarWidth : (contentLoader.item?.implicitWidth ?? 0)

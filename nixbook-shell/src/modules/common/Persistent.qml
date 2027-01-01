@@ -81,6 +81,7 @@ Singleton {
                 property bool duxFiles: false
                 property bool panelFourColumns: false
                 property bool chatWindow: false
+                property bool quietBar: false
             }
 
             // Automatic updates (UpdateState): the run started on its own

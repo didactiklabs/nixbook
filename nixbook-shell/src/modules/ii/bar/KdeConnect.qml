@@ -21,6 +21,13 @@ MouseArea {
     readonly property int battery: device?.battery ?? -1
     readonly property bool lowBattery: connected && battery >= 0 && battery <= 15 && !(device?.charging ?? false)
 
+    visible: !Config.options.bar.onlyWhenNeeded.phone || root.connected || panel.open || summoner.summoned
+        || KdeConnect.pairRequests.length > 0
+    SummonedPanel {
+        id: summoner
+        name: "phone"
+        opens: panel
+    }
 
     readonly property color fg: !KdeConnect.available || !connected ? Appearance.colors.colOnLayer2
         : lowBattery ? Appearance.m3colors.m3error
