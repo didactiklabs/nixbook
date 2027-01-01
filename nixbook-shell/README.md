@@ -1421,14 +1421,12 @@ Before `appearance.theme` the Persona style was the switch
 migrated to `theme = "persona"` when the shell loads it, and the Nix option is
 translated to `appearance.theme` with a deprecation warning.
 
-Under niri the window open/close animation can follow the theme too:
-`services/NiriThemeAnimations.qml` fills
-`~/.config/niri/nixbook-shell-animations.kdl.in` (its `@ACCENT@` and `@INK@`
-GLSL vec3s) with the palette's primary and ink colours and writes
-`nixbook-shell-animations.kdl` next to it whenever they change; a niri config
-that includes that file (`include optional=true`, last) is recoloured live.
-nixbook's `homeManagerModules/niri` ships the template (Persona slash) and
-the include; without a template nothing is written.
+Reduce motion reaches niri too: while it is on, `services/NiriMotion.qml`
+writes `animations { off }` to `~/.config/niri/nixbook-shell-animations.kdl`
+(empty otherwise), for a niri config that includes it
+(`include optional=true`, last; nixbook's does). The windows' own motion is
+niri's config: nixbook's (`homeManagerModules/niri/animations.nix`) has the
+shell's curves and times.
 
 ### App colours
 

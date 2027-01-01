@@ -70,35 +70,10 @@ let
     else
       "#141313";
 
-  # Window open/close slash colours: the Persona variant's own accent and ink
-  # (P5 red/white, P3R cyan, P4 yellow), else the stylix accent/foreground.
+  # "animations off" while the shell's Reduce motion is on, else empty: written by
+  # nixbook-shell (services/NiriMotion.qml).
   shellEnabled = config.programs.nixbook-shell.enable or false;
-  personaAnimations = import ./personaAnimations.nix (
-    if shellEnabled && shellTheme.id == "persona" then
-      {
-        inherit lib;
-        accent = shellTheme.variantPalette.primary;
-        ink = shellTheme.variantPalette.ink;
-      }
-    else
-      {
-        inherit lib;
-        accent = config.lib.stylix.colors.withHashtag.base0D;
-        ink = config.lib.stylix.colors.withHashtag.base05;
-      }
-  );
-  liveAnimations = "${config.xdg.configHome}/niri/nixbook-shell-animations.kdl";
-  # Fails the build if niri would reject the template once filled.
-  animationsTemplate =
-    pkgs.runCommand "nixbook-shell-animations.kdl.in" { template = personaAnimations.kdlTemplate; }
-      ''
-        t=$template
-        t=''${t//@ACCENT@/vec3(1.0, 0.0, 0.0)}
-        t=''${t//@INK@/vec3(1.0, 1.0, 1.0)}
-        printf '%s\n' "$t" >check.kdl
-        ${lib.getExe config.programs.niri.package} validate -c check.kdl
-        printf '%s' "$template" >$out
-      '';
+  shellMotion = "${config.xdg.configHome}/niri/nixbook-shell-animations.kdl";
 in
 {
   config = lib.mkIf cfg.niriConfig.enable {
@@ -276,18 +251,12 @@ in
           }
           ${lib.optionalString shellEnabled ''
 
-            // nixbook-shell's live theme colours for the open/close slash
-            // (last, so it overrides the baked ones above).
-            include optional=true "${liveAnimations}"
+            // Written by nixbook-shell: turns the animations off while
+            // its Reduce motion is on.
+            include optional=true "${shellMotion}"
           ''}
         ''
       );
-
-    # The slash with its colours left open, filled in by nixbook-shell
-    # (services/NiriThemeAnimations.qml) into ${liveAnimations}.
-    xdg.configFile."niri/nixbook-shell-animations.kdl.in" = lib.mkIf shellEnabled {
-      source = animationsTemplate;
-    };
 
     programs.niri = {
       settings = {
@@ -688,41 +657,7 @@ in
           }
         ];
 
-        animations = personaAnimations.animations // {
-          slowdown = 1.0;
-
-          horizontal-view-movement = {
-            kind.spring = {
-              damping-ratio = 1.0;
-              stiffness = 800;
-              epsilon = 0.0001;
-            };
-          };
-
-          window-movement = {
-            kind.spring = {
-              damping-ratio = 1.0;
-              stiffness = 800;
-              epsilon = 0.0001;
-            };
-          };
-
-          window-resize = {
-            kind.spring = {
-              damping-ratio = 1.0;
-              stiffness = 800;
-              epsilon = 0.0001;
-            };
-          };
-
-          config-notification-open-close = {
-            kind.spring = {
-              damping-ratio = 0.6;
-              stiffness = 1000;
-              epsilon = 0.001;
-            };
-          };
-        };
+        animations = import ./animations.nix;
 
         binds = {
           "Mod+A".action.close-window = { };

@@ -47,7 +47,7 @@ ShellRoot {
         Routines.load()
         SelfImprove.load()
         ThemeWallpapers.load()
-        NiriThemeAnimations.load()
+        NiriMotion.load()
         Preloader.load()
         DesktopControl.load()
         WindowLayouts.load()

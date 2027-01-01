@@ -38,7 +38,7 @@ customHomeManagerModules.niriConfig.enable = true;
 - idle management with [hypridle](./#idle-and-locking-niri);
 - the desktop shell's panels bound to keys through `nixbook-shell ipc call …`;
 - `swaybg` for the wallpaper only when nixbook-shell (which paints its own) is off;
-- **theme-coloured window animations** with nixbook-shell: the shell rewrites an included `nixbook-shell-animations.kdl` with its palette, so open/close animations (e.g. the Persona slash) follow the theme live.
+- **window animations** with the desktop shell's curves and times (`animations.nix`): a short fade and growth in, a quicker one out, one spring for everything you move;
 
 ## Screen sharing
 

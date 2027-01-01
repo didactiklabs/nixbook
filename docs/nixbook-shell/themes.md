@@ -69,7 +69,7 @@ Important notifications get the theme's **cut-in** — see [Notifications](./not
 
 ## Window animations
 
-Under Niri, window open/close animations follow the theme: the shell fills a Niri animation template with its palette's colours and Niri reloads it live (nixbook ships the template — a Persona slash — and the include).
+Under Niri, windows move like the shell's own panels, in every theme: they fade in while growing into place, leave faster than they came, and follow your hand without a bounce when you move, resize or switch workspaces. It is plain niri configuration (`homeManagerModules/niri/animations.nix`); **Reduce motion** turns it off.
 
 ## Fonts
 
