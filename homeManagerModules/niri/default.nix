@@ -82,9 +82,6 @@ in
         # "• Discord | @someone"; not its splash ("vesktop") nor popouts
         # ("Discord Popout").
         vesktop.titles = [ "Discord( \\||$)" ];
-        # nixbook-shell's chat, put away while a part of the screen is
-        # picked for it.
-        "org.quickshell".titles = [ "^DAI$" ];
       };
       description = ''
         Apps (by app id) whose window niri should give its place back when

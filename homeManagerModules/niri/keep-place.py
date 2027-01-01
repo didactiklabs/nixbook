@@ -101,33 +101,39 @@ def restore(new_id, ref, workspaces):
     want_w, want_h = size_of(ref)
     pos = lay.get("tile_pos_in_workspace_view") if ref["is_floating"] else None
 
-    def apply(dw=0, dh=0, dx=0.0, dy=0.0):
+    def resize(dw=0, dh=0):
         action("SetWindowWidth", id=new_id, change={"SetFixed": round(want_w + dw)})
         if ref["is_floating"]:
             action("SetWindowHeight", id=new_id, change={"SetFixed": round(want_h + dh)})
-            if pos:
-                action(
-                    "MoveFloatingWindow",
-                    id=new_id,
-                    x={"SetFixed": pos[0] + dx},
-                    y={"SetFixed": pos[1] + dy},
-                )
 
-    # niri's fixed sizes and floating positions don't count the same things
-    # as what it reports (borders, the working area's origin): set them, read
-    # back what came out, and correct once by the difference.
-    apply()
+    # By the difference with where it is: a position given outright counts from
+    # the working area (under the bar), the one niri reports from the screen.
+    # Set outright it was off by the bar's height until corrected, and a window
+    # closed before that left the wrong place to the next one, further each time.
+    def move():
+        now = windows().get(new_id)
+        at = now["layout"].get("tile_pos_in_workspace_view") if now else None
+        if pos and at and max(abs(pos[0] - at[0]), abs(pos[1] - at[1])) > 1:
+            action(
+                "MoveFloatingWindow",
+                id=new_id,
+                x={"AdjustFixed": pos[0] - at[0]},
+                y={"AdjustFixed": pos[1] - at[1]},
+            )
+
+    # niri's fixed sizes don't count the borders like the ones it reports: set
+    # them, read back what came out, and correct once by the difference.
+    move()
+    resize()
     time.sleep(SETTLE)
     now = windows().get(new_id)
     if now:
         got_w, got_h = size_of(now)
-        npos = now["layout"].get("tile_pos_in_workspace_view")
         dw = want_w - got_w
         dh = (want_h - got_h) if ref["is_floating"] else 0
-        dx = (pos[0] - npos[0]) if pos and npos else 0.0
-        dy = (pos[1] - npos[1]) if pos and npos else 0.0
-        if max(abs(dw), abs(dh), abs(dx), abs(dy)) > 1:
-            apply(dw, dh, dx, dy)
+        if max(abs(dw), abs(dh)) > 1:
+            resize(dw, dh)
+        move()
     what.append(f"{want_w}x{want_h}" if ref["is_floating"] else f"width {want_w}")
     if pos:
         what.append(f"at {pos[0]:.0f},{pos[1]:.0f}")
