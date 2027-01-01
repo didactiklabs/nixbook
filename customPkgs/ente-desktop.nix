@@ -10,6 +10,10 @@
 #   a video playing under the pointer (VideoPreview.tsx);
 # - Undo after moving photos to the trash, back in every album they were in
 #   (undo-trash.ts, UndoBar.tsx), and the Delete key;
+# - in an open photo, squares on the faces of the people Ente found, with their
+#   name under the pointer (face-boxes.ts, face-places.ts);
+# - a person's profile picture, chosen in their menu (ProfilePictureDialog.tsx)
+#   or in an open photo, which Ente only lets do on a phone;
 # - "Use a self-hosted server" on the sign-in page, which only opened after
 #   seven clicks on the page's background;
 # - the storage card, a green picture, in the accent's hue (the rest follows
@@ -29,6 +33,12 @@ let
       cp ${./ente-desktop/justified-rows.ts} apps/photos/src/components/justified-rows.ts
       cp ${./ente-desktop/UndoBar.tsx} apps/photos/src/components/UndoBar.tsx
       cp ${./ente-desktop/undo-trash.ts} apps/photos/src/components/undo-trash.ts
+      cp ${./ente-desktop/ProfilePictureDialog.tsx} packages/new/photos/components/gallery/ProfilePictureDialog.tsx
+      cp ${./ente-desktop/face-boxes.ts} packages/gallery/components/viewer/face-boxes.ts
+      cp ${./ente-desktop/face-places.ts} packages/gallery/components/viewer/face-places.ts
+      cp ${./ente-desktop/face-places.ts} /build/face-places.ts
+      cp ${./ente-desktop/face-places.test.mjs} /build/face-places.test.mjs
+      node --experimental-strip-types /build/face-places.test.mjs
       cp ${./ente-desktop/undo-trash.ts} /build/undo-trash.ts
       cp ${./ente-desktop/undo-trash.test.mjs} /build/undo-trash.test.mjs
       node --experimental-strip-types /build/undo-trash.test.mjs
