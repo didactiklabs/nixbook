@@ -78,7 +78,7 @@ The time left is the shell's own estimate, not UPower's. UPower divides the ener
 
 Some widgets are hidden until they have something to say, so what shows is worth a look: what plays (and five minutes after a pause), the phone while connected, Claude's usage at 25% or less left, the VPN while connected, the microphone while something records, the recording button while it records (Shift+Print starts one), the agents' pause button while one acts or while they are paused, and the updates when there is one to install, one running or one that failed. **Settings → Bar → Only when needed** keeps any of them always there (`bar.onlyWhenNeeded.*`).
 
-The **VPN** and **Phone** tiles of the right panel open those widgets' panels while they are hidden. The DAI robot opens its bubble; a right click, its chat window.
+The **VPN**, **Phone** and **Updates** tiles of the right panel open those widgets' panels while they are hidden; Updates checks at once, and its panel can install what it finds, or update anyway. The DAI robot opens its bubble; a right click, its chat window.
 
 Hovering the resources opens a panel with the memory, swap, processor, disk and network speed, then the **five apps using the processor most now**, each with its memory. An app's processes count as one line, a browser's tabs with the browser. The cross at a line's end asks the app to close (a second click within 3 s confirms); the session's own programs have none. Nothing is measured while the panel is closed. **Mod+L** then **T** opens the task manager for every process.
 

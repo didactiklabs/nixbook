@@ -82,6 +82,7 @@ Singleton {
                 property bool panelFourColumns: false
                 property bool chatWindow: false
                 property bool quietBar: false
+                property bool updatesTile: false
             }
 
             // Automatic updates (UpdateState): the run started on its own

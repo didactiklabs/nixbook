@@ -28,7 +28,13 @@ MouseArea {
     readonly property bool busy: UpdateState.checking || UpdateState.updating
     // (A check alone isn't something to say.)
     visible: !Config.options.bar.onlyWhenNeeded.updates || UpdateState.updateAvailable || UpdateState.pendingRestart || UpdateState.updating
-        || UpdateState.lastResult === "failed" || panel.open
+        || UpdateState.lastResult === "failed" || panel.open || summoner.summoned
+    // The right panel's Updates tile opens it while it is hidden.
+    SummonedPanel {
+        id: summoner
+        name: "updates"
+        opens: panel
+    }
 
     // One shared rotation angle: every icon variant binds `rotation` to it,
     // so stopping the check always snaps them back upright (a per-icon
@@ -265,12 +271,12 @@ MouseArea {
 
                 RippleButtonWithIcon {
                     Layout.fillWidth: true
-                    visible: UpdateState.updateAvailable || UpdateState.updating
+                    enabled: !UpdateState.updating && !UpdateState.checking
                     buttonRadius: Appearance.rounding.normal
                     materialIcon: "deployed_code_update"
                     mainText: UpdateState.updating ? Translation.tr("Updating...")
-                        : UpdateState.stagedLatest ? Translation.tr("Apply now") : Translation.tr("Execute")
-                    enabled: !UpdateState.updating
+                        : UpdateState.stagedLatest ? Translation.tr("Apply now")
+                        : UpdateState.updateAvailable ? Translation.tr("Execute") : Translation.tr("Update anyway")
                     onClicked: UpdateState.startUpdate(false)
                 }
 

@@ -2871,5 +2871,9 @@
     "Screen recording: while it runs": "画面録画: 録画中のみ",
     "Pause agents: while one acts": "AI停止: 操作中のみ",
     "Updates: one to install, or failed": "更新: あるとき・失敗時",
-    "Network": "ネットワーク"
+    "Network": "ネットワーク",
+    "Restart to apply": "再起動で適用",
+    "Available": "更新あり",
+    "Check for a system update, and install it": "システム更新を確認・インストール",
+    "Update anyway": "それでも更新"
 }

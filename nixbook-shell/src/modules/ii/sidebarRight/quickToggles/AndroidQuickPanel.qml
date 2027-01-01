@@ -31,7 +31,7 @@ AbstractQuickPanel {
     }
     readonly property real baseCellHeight: 56
 
-    readonly property list<string> availableToggleTypes: ["network", "bluetooth", "idleInhibitor", "easyEffects", "nightLight", "darkMode", "cloudflareWarp", "screenSnip", "colorPicker", "onScreenKeyboard", "mic", "audio", "notifications", "powerProfile","echoCancel", "widgetsPeek", "airplaneMode", "vpn", "phone"]
+    readonly property list<string> availableToggleTypes: ["network", "bluetooth", "idleInhibitor", "easyEffects", "nightLight", "darkMode", "cloudflareWarp", "screenSnip", "colorPicker", "onScreenKeyboard", "mic", "audio", "notifications", "powerProfile","echoCancel", "widgetsPeek", "airplaneMode", "vpn", "phone", "updates"]
     readonly property int columns: root.iconsOnly ? Math.max(5, Config.options.sidebar.quickToggles.android.columns) : Config.options.sidebar.quickToggles.android.columns
     readonly property list<var> toggles: {
         if (!Config.ready) return []
@@ -39,7 +39,7 @@ AbstractQuickPanel {
         const raw = root.iconsOnly ? all.map(t => t ? Object.assign({}, t, { size: 1 }) : t) : all
         // Drop toggles that no longer exist (e.g. from an older config)
         // nor those of what this computer hasn't (but while editing).
-        const missing = root.editMode ? [] : [VpnState.tsAvailable || VpnState.nbAvailable ? "" : "vpn", KdeConnect.available ? "" : "phone"]
+        const missing = root.editMode ? [] : [VpnState.tsAvailable || VpnState.nbAvailable ? "" : "vpn", KdeConnect.available ? "" : "phone", UpdateState.repoUrl !== "" ? "" : "updates"]
         return raw.filter(t => !t || root.availableToggleTypes.includes(t.type) && !missing.includes(t.type))
     }
     readonly property list<var> toggleRows: root.editMode ? toggleRowsForList(toggles)
