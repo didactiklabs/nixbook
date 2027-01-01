@@ -24,6 +24,19 @@ let
       config.programs.nixbook-shell.package.passthru.ankiAddon
     ]
   );
+
+  # Ente's launcher entry says its name only: "photo" didn't find it.
+  ente-photos = pkgs.symlinkJoin {
+    inherit (pkgs.ente-desktop) pname version meta;
+    paths = [ pkgs.ente-desktop ];
+    postBuild = ''
+      entry=share/applications/ente-desktop.desktop
+      rm $out/$entry
+      sed '/^Name=/a GenericName=Photos\nComment=Your photo library, end-to-end encrypted\nKeywords=photo;photos;picture;pictures;image;images;gallery;album;camera;' \
+        ${pkgs.ente-desktop}/$entry > $out/$entry
+      grep -q '^GenericName=Photos' $out/$entry
+    '';
+  };
 in
 {
   options.customHomeManagerModules.desktopApps = {
@@ -99,7 +112,7 @@ in
         obs-studio
         wdisplays # display manager
         (cfg.nixbookShellConfig.electronA11y vesktop "vesktop") # discord
-        (cfg.nixbookShellConfig.electronA11y ente-desktop "ente-desktop") # Ente Photos
+        (cfg.nixbookShellConfig.electronA11y ente-photos "ente-desktop") # Ente Photos
         pinta # paint
         wifi-qr
         anki
