@@ -1,7 +1,17 @@
 --- a/apps/photos/src/components/FileList.tsx
 +++ b/apps/photos/src/components/FileList.tsx
-@@ -1,4 +1,10 @@
+@@ -1,4 +1,20 @@
  import Avatar from "@/components/Avatar";
++import {
++    clampRatio,
++    justifiedRows,
++    type JustifiedRow,
++} from "@/components/justified-rows";
++import {
++    onThumbnailRatios,
++    sawThumbnail,
++    thumbnailRatio,
++} from "@/components/thumbnail-ratios";
 +import {
 +    TimelineBar,
 +    timelineBarWidth,
@@ -11,7 +21,7 @@
  import type { SelectedState } from "@/utils/file";
  import {
      handleSelectCreator,
-@@ -16,7 +22,10 @@
+@@ -16,7 +32,10 @@
  import log from "ente-base/log";
  import { downloadManager } from "ente-gallery/services/download";
  import type { EnteFile } from "ente-media/file";
@@ -23,7 +33,32 @@
  import { FileType } from "ente-media/file-type";
  import {
      FileContextMenu,
-@@ -287,7 +296,7 @@
+@@ -42,7 +61,6 @@
+     getAvailableFileActions,
+     type FileContextAction,
+ } from "ente-new/photos/utils/file-actions";
+-import { batch } from "ente-utils/array";
+ import { t } from "i18next";
+ import React, {
+     memo,
+@@ -89,6 +107,8 @@
+ type FileListItem =
+     | {
+           type: "file";
++          /** nixbook: the row's photos in their own proportions. */
++          gridColumns: string;
+           /**
+            * The height of the row that will render this item.
+            */
+@@ -114,6 +134,7 @@
+       }
+     | {
+           type: "date";
++          gridColumns: string;
+           height: number;
+           groups: {
+               /**
+@@ -287,7 +308,7 @@
   */
  export const FileList: React.FC<FileListProps> = ({
      height,
@@ -32,7 +67,7 @@
      listBorderRadius,
      mode,
      modePlus,
-@@ -313,6 +322,16 @@
+@@ -313,6 +334,23 @@
      onContextMenuOpenChange,
      suppressSelectionUI = false,
  }) => {
@@ -46,14 +81,214 @@
 +    const width = showTimeline ? fullWidth - timelineBarWidth : fullWidth;
 +    const timelineRef = useRef<TimelineBarHandle | null>(null);
 +
++    const [ratiosLearnt, setRatiosLearnt] = useState(0);
++    const itemsRef = useRef<FileListItem[]>([]);
++    const laidOutRef = useRef<FileListAnnotatedFile[] | undefined>(undefined);
++    const anchorRef = useRef<ListAnchor | undefined>(undefined);
++    const scrollOffsetRef = useRef(0);
++    const scrolledAtRef = useRef(0);
++
      const [_items, setItems] = useState<FileListItem[]>([]);
      const items = useDeferredValue(_items);
  
-@@ -510,7 +529,18 @@
+@@ -369,102 +407,45 @@
+ 
+         if (header) items.push(asFullSpanFileListItem(header));
+ 
+-        const { isSmallerLayout, columns } = layoutParams;
+-        const fileItemHeight = layoutParams.itemHeight + layoutParams.gap;
+-        if (disableGrouping) {
+-            items = items.concat(
+-                batch(annotatedFiles, columns).map(
+-                    (batchFiles, batchIndex) => ({
+-                        height: fileItemHeight,
+-                        type: "file",
+-                        groups: [
+-                            {
+-                                annotatedFiles: batchFiles,
+-                                annotatedFilesStartIndex: batchIndex * columns,
+-                            },
+-                        ],
+-                    }),
+-                ),
+-            );
+-        } else {
+-            // A running counter of files that have been pushed into items, and
+-            // a function to push them (incrementing the counter).
+-            let fileIndex = 0;
+-            const createFileItem = (splits: FileListAnnotatedFile[][]) =>
+-                ({
+-                    height: fileItemHeight,
+-                    type: "file",
+-                    groups: splits.map((split) => {
+-                        const group = {
+-                            annotatedFiles: split,
+-                            annotatedFilesStartIndex: fileIndex,
+-                        };
+-                        fileIndex += split.length;
+-                        return group;
+-                    }),
+-                }) satisfies FileListItem;
+-
+-            const pushItemsFromSplits = (splits: FileListAnnotatedFile[][]) => {
+-                if (splits.length > 1) {
+-                    // If we get here, the combined number of files across
+-                    // splits is less than the number of columns.
+-                    items.push({
+-                        height: dateListItemHeight,
+-                        type: "date",
+-                        groups: splits.map((s) => ({
+-                            date: s[0]!.timelineDateString,
+-                            dateSpan: s.length,
+-                        })),
+-                    });
+-                    items.push(createFileItem(splits));
+-                } else {
+-                    // A single group of files, but the number of such files
+-                    // might be more than what fits a single row.
+-                    items.push({
+-                        height: dateListItemHeight,
+-                        type: "date",
+-                        groups: splits.map((s) => ({
+-                            date: s[0]!.timelineDateString,
+-                            dateSpan: columns,
+-                        })),
+-                    });
+-                    items = items.concat(
+-                        batch(splits[0]!, columns).map((batchFiles) =>
+-                            createFileItem([batchFiles]),
+-                        ),
+-                    );
+-                }
+-            };
+-
+-            const spaceBetweenDatesToImageContainerWidthRatio = 0.244;
+-
+-            let pendingSplits = new Array<FileListAnnotatedFile[]>();
+-            for (const split of splitByDate(annotatedFiles)) {
+-                const filledColumns = pendingSplits.reduce(
+-                    (a, s) => a + s.length,
+-                    0,
+-                );
+-                const incomingColumns = split.length;
+-
+-                // Check if the files in this split can be added to same row.
+-                if (
+-                    !isSmallerLayout &&
+-                    filledColumns +
+-                        incomingColumns +
+-                        Math.ceil(
+-                            pendingSplits.length *
+-                                spaceBetweenDatesToImageContainerWidthRatio,
+-                        ) <=
+-                        columns
+-                ) {
+-                    pendingSplits.push(split);
+-                    continue;
+-                }
+-
+-                if (pendingSplits.length) pushItemsFromSplits(pendingSplits);
+-                pendingSplits = [split];
+-            }
+-            if (pendingSplits.length) pushItemsFromSplits(pendingSplits);
++        // nixbook: rows of photos in their own proportions (justified-rows)
++        // in place of a grid of squares.
++        const splits = disableGrouping
++            ? [annotatedFiles]
++            : splitByDate(annotatedFiles);
++        const starts: number[] = [];
++        let fileIndex = 0;
++        for (const split of splits) {
++            starts.push(fileIndex);
++            fileIndex += split.length;
++        }
++        const rows = justifiedRows(
++            splits.map((split) =>
++                split.map(({ file }) => clampRatio(thumbnailRatio(file))),
++            ),
++            width - 2 * layoutParams.paddingInline,
++            layoutParams.gap,
++        );
++        const dateItem = (row: JustifiedRow) =>
++            ({
++                height: dateListItemHeight,
++                type: "date",
++                gridColumns: row.dateColumns,
++                groups: row.groups.map(({ list }) => ({
++                    date: splits[list]![0]!.timelineDateString,
++                    dateSpan: 1,
++                })),
++            }) satisfies FileListItem;
++        for (const row of rows) {
++            if (row.first && !disableGrouping) items.push(dateItem(row));
++            items.push({
++                height: row.height + layoutParams.gap,
++                type: "file",
++                gridColumns: row.columns,
++                groups: row.groups.map(({ list, start, end }) => ({
++                    annotatedFiles: splits[list]!.slice(start, end),
++                    annotatedFilesStartIndex: starts[list]! + start,
++                })),
++            });
+         }
+ 
+         if (!annotatedFiles.length) {
+@@ -496,6 +477,15 @@
+ 
+         if (footer) items.push(asFullSpanFileListItem(footer));
+ 
++        // The same photos laid out anew (another width, proportions learnt):
++        // the one at the top stays there.
++        if (laidOutRef.current == annotatedFiles && !anchorRef.current)
++            anchorRef.current = anchorAt(
++                itemsRef.current,
++                scrollOffsetRef.current,
++            );
++        laidOutRef.current = annotatedFiles;
++
+         setItems(items);
+     }, [
+         width,
+@@ -505,12 +495,53 @@
+         annotatedFiles,
+         disableGrouping,
+         layoutParams,
++        ratiosLearnt,
+     ]);
+ 
++    // Proportions learnt from the thumbnails drawn: laid out again once the
++    // list rests.
      useEffect(() => {
++        let timer: ReturnType<typeof setTimeout> | undefined;
++        const later = () => {
++            clearTimeout(timer);
++            timer = setTimeout(() => {
++                if (Date.now() - scrolledAtRef.current < 500) later();
++                else setRatiosLearnt((n) => n + 1);
++            }, 300);
++        };
++        const stop = onThumbnailRatios(later);
++        return () => {
++            clearTimeout(timer);
++            stop();
++        };
++    }, []);
++
++    useEffect(() => {
++        itemsRef.current = items;
          // Refresh list
          listRef.current?.resetAfterIndex(0);
 -    }, [items]);
++        const anchor = anchorRef.current;
++        anchorRef.current = undefined;
++        if (anchor) {
++            const offset = anchorOffset(items, anchor);
++            // Once the list has its new height.
++            if (offset !== undefined)
++                requestAnimationFrame(
++                    () => outerRef.current?.scrollTo({ top: offset }),
++                );
++        }
 +        // nixbook: react-window guesses the height of the rows it hasn't
 +        // drawn, and a far jump of the timeline lands short. Asked for the
 +        // last one, it measures them all (their heights are known here).
@@ -69,15 +304,17 @@
  
      useEffect(() => {
          const notSelectedFiles = annotatedFiles.filter(
-@@ -959,6 +989,7 @@
+@@ -959,6 +990,9 @@
      const handleScroll = useCallback(
          ({ scrollOffset }: { scrollOffset: number }) => {
              onScroll?.(scrollOffset);
 +            timelineRef.current?.update(scrollOffset);
++            scrollOffsetRef.current = scrollOffset;
++            scrolledAtRef.current = Date.now();
  
              // Show back-to-top button when scrolled past threshold
              setShowBackToTop(scrollOffset > 500);
-@@ -989,6 +1020,38 @@
+@@ -989,6 +1023,38 @@
          [onScroll, onVisibleDateChange, items],
      );
  
@@ -116,7 +353,7 @@
      const handleScrollToTop = useCallback(() => {
          outerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
      }, []);
-@@ -1014,7 +1077,15 @@
+@@ -1014,7 +1080,15 @@
      }
  
      return (
@@ -133,7 +370,7 @@
              <VariableSizeList
                  key={key}
                  ref={listRef}
-@@ -1032,9 +1103,23 @@
+@@ -1032,9 +1106,23 @@
              >
                  {FileListRow}
              </VariableSizeList>
@@ -157,6 +394,121 @@
                      aria-label="scroll to top"
                      onClick={handleScrollToTop}
                  >
+@@ -1054,6 +1142,47 @@
+     );
+ };
+ 
++/** nixbook: what the list shows at its top: a photo, and how far into it. */
++interface ListAnchor {
++    fileIndex: number;
++    /** From the top of the photo's row (px, negative above it). */
++    delta: number;
++}
++
++/** undefined: at the very top (or nothing there), where it stays. */
++const anchorAt = (items: FileListItem[], scrollOffset: number) => {
++    if (scrollOffset < 1) return undefined;
++    let offset = 0;
++    for (const item of items) {
++        if (item.type == "file" && offset + item.height > scrollOffset)
++            return {
++                fileIndex: item.groups[0]!.annotatedFilesStartIndex,
++                delta: scrollOffset - offset,
++            };
++        offset += item.height;
++    }
++    return undefined;
++};
++
++const anchorOffset = (
++    items: FileListItem[],
++    { fileIndex, delta }: ListAnchor,
++) => {
++    let offset = 0;
++    for (const item of items) {
++        if (item.type == "file") {
++            const last = item.groups.at(-1)!;
++            if (
++                last.annotatedFilesStartIndex + last.annotatedFiles.length >
++                fileIndex
++            )
++                return Math.max(0, offset + Math.min(delta, item.height));
++        }
++        offset += item.height;
++    }
++    return undefined;
++};
++
+ /**
+  * Return a new array of splits, each split containing {@link annotatedFiles}
+  * which have the same {@link timelineDateString}.
+@@ -1165,32 +1294,25 @@
+         data,
+     }: ListChildComponentProps<FileListItemData>) => {
+         const { items, layoutParams, renderListItem } = data;
+-        const { itemWidth, paddingInline, gap } = layoutParams;
++        const { paddingInline, gap } = layoutParams;
+ 
+         const item = items[index]!;
+-        const itemSpans = (() => {
+-            switch (item.type) {
+-                case "date":
+-                    return item.groups.map((g) => g.dateSpan);
+-                case "file":
+-                    return item.groups.map((g) => g.annotatedFiles.length);
+-                case "span":
+-                    return [];
+-            }
+-        })();
+         const px =
+             item.type == "span" && item.extendToInlineEdges ? 0 : paddingInline;
+ 
+         return (
+             <Box
+-                style={style}
++                style={
++                    item.type == "span"
++                        ? style
++                        : // Inline: each row has its own, and a style sheet
++                          // rule apiece would pile up.
++                          { ...style, gridTemplateColumns: item.gridColumns }
++                }
+                 sx={[
+                     { width: "100%", paddingInline: `${px}px` },
+-                    itemSpans.length > 0 && {
++                    item.type != "span" && {
+                         display: "grid",
+-                        gridTemplateColumns: itemSpans
+-                            .map((x) => `repeat(${x}, ${itemWidth}px)`)
+-                            .join(" 44px "),
+                         columnGap: `${gap}px`,
+                     },
+                 ]}
+@@ -1331,7 +1453,10 @@
+             {file.metadata.hasStaticThumbnail ? (
+                 <StaticThumbnail fileType={file.metadata.fileType} />
+             ) : imageURL ? (
+-                <img src={imageURL} />
++                <img
++                    src={imageURL}
++                    onLoad={(e) => sawThumbnail(file, e.currentTarget)}
++                />
+             ) : (
+                 <LoadingThumbnail />
+             )}
+@@ -1385,9 +1510,9 @@
+     user-select: none;
+     & > img {
+         object-fit: cover;
+-        max-width: 100%;
+-        min-height: 100%;
+-        flex: 1;
++        width: 100%;
++        height: 100%;
++        min-width: 0;
+         pointer-events: none;
+     }
+ 
 --- a/apps/photos/src/components/SubscriptionCard.tsx
 +++ b/apps/photos/src/components/SubscriptionCard.tsx
 @@ -57,16 +57,29 @@
