@@ -23,7 +23,8 @@ import qs.modules.ii.sidebarRight.iconPicker
 
 Item {
     id: root
-    property int sidebarWidth: Appearance.sizes.sidebarWidth
+    property int sidebarWidth: root.slim ? Appearance.sizes.sidebarWidthSlim : Appearance.sizes.sidebarWidth
+    readonly property bool slim: GlobalStates.sidebarRightSlim
     property int sidebarPadding: 10
     property bool showAudioOutputDialog: false
     property bool showAudioInputDialog: false
@@ -36,10 +37,12 @@ Item {
 
     readonly property bool sidebarOpen: GlobalStates.sidebarRightOpen
     // One row of toggles and no sliders: the page gets the room.
-    readonly property bool folded: Persistent.states.sidebar.controlsFolded && !root.editMode
+    // (Slim: from the start, remembered apart.)
+    readonly property bool folded: (root.slim ? Persistent.states.sidebar.controlsFoldedSlim : Persistent.states.sidebar.controlsFolded) && !root.editMode
     function fold(on) {
         root.editMode = false;
-        Persistent.states.sidebar.controlsFolded = on;
+        if (root.slim) Persistent.states.sidebar.controlsFoldedSlim = on;
+        else Persistent.states.sidebar.controlsFolded = on;
     }
     // The panel's keys (SidebarRight.qml). True: taken.
     function key(event): bool {
@@ -193,6 +196,7 @@ Item {
                 sourceComponent: AndroidQuickPanel {
                     editMode: root.editMode
                     folded: root.folded
+                    slim: root.slim
                 }
             }
 
@@ -438,7 +442,7 @@ Item {
             spacing: 10
 
             ClippingRectangle {
-                visible: header.banner
+                visible: header.banner && !root.slim
                 implicitWidth: 40
                 implicitHeight: 40
                 radius: width / 2
@@ -488,7 +492,7 @@ Item {
                 StyledText {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
-                    text: (Config.options.profile.displayName === "" ? SystemInfo.username : Config.options.profile.displayName) + "@" + SystemInfo.hostname
+                    text: (Config.options.profile.displayName === "" ? SystemInfo.username : Config.options.profile.displayName) + (root.slim ? "" : "@" + SystemInfo.hostname)
                     font.weight: Font.DemiBold
                     color: Appearance.colors.colOnLayer1
                 }

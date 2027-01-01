@@ -291,7 +291,7 @@ Item {
         property string symbol
         property bool lit: false
         property string tip
-        implicitWidth: 34
+        implicitWidth: GlobalStates.sidebarRightSlim ? 32 : 34
         implicitHeight: 34
         buttonRadius: Appearance.rounding.full
         colBackground: ib.lit ? Appearance.colors.colSecondaryContainer : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
@@ -387,10 +387,12 @@ Item {
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 color: Appearance.colors.colSubtext
             }
+        }
+        // Over the row's end while it is hovered: the title has the room.
+        RowActions {
+            shown: (rowHover.hovered || removeButton.asked || removeButton.busy) && (Party.enabled || row.removable)
             IconButton {
                 visible: Party.enabled
-                opacity: rowHover.hovered ? 1 : 0
-                enabled: opacity > 0
                 implicitWidth: 30
                 implicitHeight: 30
                 symbol: "group_add"
@@ -398,12 +400,11 @@ Item {
                 onClicked: row.together()
             }
             IconButton {
+                id: removeButton
                 readonly property bool asked: root.removeAsk !== "" && root.removeAsk === row.itemKey
                 readonly property bool busy: root.removeBusy !== "" && root.removeBusy === row.itemKey
                 visible: row.removable
-                // Kept in the layout (no jump on hover), shown while hovered.
-                opacity: rowHover.hovered || asked || busy ? 1 : 0
-                enabled: opacity > 0 && !busy
+                enabled: !busy
                 implicitWidth: 30
                 implicitHeight: 30
                 symbol: busy ? "hourglass_empty" : asked ? "delete" : "playlist_remove"
@@ -426,6 +427,7 @@ Item {
             width: parent.width
             spacing: 8
             RowLayout {
+                Layout.fillWidth: true
                 spacing: 8
                 MaterialSymbol {
                     text: "queue_music"
@@ -433,6 +435,8 @@ Item {
                     color: Appearance.colors.colPrimary
                 }
                 StyledText {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
                     text: Translation.tr("YouTube Music in the background")
                     font.pixelSize: Appearance.font.pixelSize.normal
                     font.weight: Font.DemiBold
@@ -502,7 +506,7 @@ Item {
                 }
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
-                    spacing: 4
+                    spacing: GlobalStates.sidebarRightSlim ? 0 : 4
                     IconButton {
                         symbol: "shuffle"
                         lit: root.player?.shuffle ?? false
@@ -769,15 +773,15 @@ Item {
                 parent: playlistsView
                 anchors.fill: parent
                 shown: (YouTubeMusic.playlists ?? []).length === 0 && YouTubeMusic.playlistsLoading
-                columns: 3
+                columns: GlobalStates.sidebarRightSlim ? 2 : 3
             }
             GridLayout {
                 id: grid
                 width: parent.width
-                columns: 3
+                columns: GlobalStates.sidebarRightSlim ? 2 : 3
                 rowSpacing: 8
                 columnSpacing: 8
-                readonly property real cell: (grid.width - 2 * grid.columnSpacing) / 3
+                readonly property real cell: (grid.width - (grid.columns - 1) * grid.columnSpacing) / grid.columns
                 Repeater {
                     model: YouTubeMusic.playlists ?? []
                     delegate: RippleButton {
@@ -1107,13 +1111,31 @@ Item {
                 tip: root.deleteAsk ? Translation.tr("Click again to delete this playlist (no undo)") : Translation.tr("Delete this playlist")
                 onClicked: root.deleteDetail()
             }
+            // Icons alone in the narrow panel: the name has the room.
+            IconButton {
+                visible: GlobalStates.sidebarRightSlim
+                enabled: (root.detail?.tracks ?? []).length > 0
+                symbol: "play_arrow"
+                lit: true
+                tip: Translation.tr("Play")
+                onClicked: root.play(root.detail.tracks, 0, false, root.detail.id, root.detail.title)
+            }
+            IconButton {
+                visible: GlobalStates.sidebarRightSlim
+                enabled: (root.detail?.tracks ?? []).length > 1
+                symbol: "shuffle"
+                tip: Translation.tr("Shuffle")
+                onClicked: root.play(root.detail.tracks, Math.floor(Math.random() * root.detail.tracks.length), true, root.detail.id, root.detail.title)
+            }
             RippleButtonWithIcon {
+                visible: !GlobalStates.sidebarRightSlim
                 enabled: (root.detail?.tracks ?? []).length > 0
                 materialIcon: "play_arrow"
                 mainText: Translation.tr("Play")
                 onClicked: root.play(root.detail.tracks, 0, false, root.detail.id, root.detail.title)
             }
             RippleButtonWithIcon {
+                visible: !GlobalStates.sidebarRightSlim
                 enabled: (root.detail?.tracks ?? []).length > 1
                 materialIcon: "shuffle"
                 mainText: Translation.tr("Shuffle")

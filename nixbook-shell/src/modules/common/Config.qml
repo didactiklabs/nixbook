@@ -1569,6 +1569,8 @@ Singleton {
                 property bool youtubeMusicTab: true // A YouTube Music tab: your playlists, played in the background (nixbook-ytmusic)
                 // Your day at a glance, the right panel's first page.
                 property bool overviewTab: true
+                // Pinned, the right panel is narrower, its controls folded.
+                property bool slimWhenPinned: true
                 property bool youtubeTab: true // A YouTube tab: your home page, subscriptions and a search, played in mpv (nixbook-ytmusic videos)
                 property bool mediaPlayer: false
                 property string bannerImage: ""

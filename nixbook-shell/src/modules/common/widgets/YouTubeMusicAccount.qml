@@ -162,17 +162,22 @@ ColumnLayout {
             color: Appearance.colors.colSubtext
             text: Translation.tr("Last.fm needs an API key for this computer: create one (free, at once) on its API account page, then paste the key and the secret here.")
         }
-        RowLayout {
+        GridLayout {
             Layout.fillWidth: true
-            spacing: 6
+            // One under the other where both don't fit (the narrow panel).
+            columns: root.width < 400 ? 1 : 2
+            columnSpacing: 6
+            rowSpacing: 6
             MaterialTextField {
                 id: apiKey
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 placeholderText: Translation.tr("API key")
             }
             MaterialTextField {
                 id: apiSecret
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 placeholderText: Translation.tr("Shared secret")
                 echoMode: TextInput.Password
             }

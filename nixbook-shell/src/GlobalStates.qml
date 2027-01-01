@@ -23,6 +23,8 @@ Singleton {
     // The screen the open left panel covers (unpinned, over the windows), in
     // pixels from the left: DAI's bubble goes beside it (AgentSpeech.qml).
     property real sidebarLeftCovers: 0
+    // The right panel at its narrow size (pinned).
+    readonly property bool sidebarRightSlim: root.sidebarRightPinned && Config.options.sidebar.slimWhenPinned
     // A part of the screen for DAI to look at (ChatAttacher.snip): the chat
     // hides (chatSnipping), the region selector opens, `done` gets the
     // picture's path, or "" when given up.
