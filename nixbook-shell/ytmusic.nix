@@ -6,6 +6,23 @@
 let
   inherit (pkgs) lib;
   pythonEnv = pkgs.python3.withPackages (ps: [ ps.ytmusicapi ]);
+  # What mpv asks YouTube with (scripts/ytdl.sh): a video opened in 3 s
+  # instead of 10, in 1 when it was asked for ahead.
+  ytdl = pkgs.writeShellApplication {
+    name = "nixbook-ytdl";
+    bashOptions = [ ];
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.diffutils
+      pkgs.findutils
+      pkgs.jq
+      pkgs.util-linux
+    ];
+    text = ''
+      export NIXBOOK_YTMUSIC_YT_DLP="''${NIXBOOK_YTMUSIC_YT_DLP:-${lib.getExe pkgs.yt-dlp}}"
+    ''
+    + builtins.readFile ./scripts/ytdl.sh;
+  };
 in
 pkgs.writeShellScriptBin "nixbook-ytmusic" ''
   export PATH="${
@@ -17,11 +34,12 @@ pkgs.writeShellScriptBin "nixbook-ytmusic" ''
   }:$PATH"
   export NIXBOOK_YTMUSIC_MPV="''${NIXBOOK_YTMUSIC_MPV:-${lib.getExe pkgs.mpv}}"
   export NIXBOOK_YTMUSIC_YT_DLP="''${NIXBOOK_YTMUSIC_YT_DLP:-${lib.getExe pkgs.yt-dlp}}"
+  export NIXBOOK_YTMUSIC_YTDL="''${NIXBOOK_YTMUSIC_YTDL:-${lib.getExe ytdl}}"
   export NIXBOOK_DUX_MUSIC_PY=${./scripts/dux_music.py}
   # -P: not /nix/store (the script's directory) on sys.path: see package.nix.
   exec ${pythonEnv}/bin/python3 -P ${./scripts/ytmusic.py} "$@"
 ''
-# The Python environment, for the tests.
+# The Python environment, for the tests; ytdl, for nixbook's own mpv.
 // {
-  inherit pythonEnv;
+  inherit pythonEnv ytdl;
 }

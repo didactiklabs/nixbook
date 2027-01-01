@@ -162,6 +162,11 @@ in
         # YouTube's HLS audio ("233/234 - audio only (Default, …) (null)"),
         # which play silence when picked. Only the ones with a codec.
         scriptOpts.ytdl_hook.force_all_formats = "no";
+        # YouTube asked the quick way (3 s to the first frame instead of 10),
+        # however mpv is started: nixbook-shell's scripts/ytdl.sh.
+        scriptOpts.ytdl_hook.ytdl_path = lib.mkIf cfg.nixbookShellConfig.enable (
+          lib.getExe config.programs.nixbook-shell.package.passthru.ytmusic.ytdl
+        );
         config = {
           # Hardware decoding (VA-API on AMD/Intel, NVDEC on NVIDIA) instead
           # of the CPU: far less power and heat for video. auto-safe only
