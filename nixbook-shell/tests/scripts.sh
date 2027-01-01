@@ -456,7 +456,9 @@ done
 mkdir -p "$home/.config/nixbook-shell"
 echo '{"appearance":{"fonts":{"main":"Test Sans","monospace":"Test Mono"}}}' >"$home/.config/nixbook-shell/config.json"
 dux="$home/.cache/dms"
-in_home "$colors/apply-app-colors.sh" "$full_palette" vesktop,youtube-music,gmail,zen,zen-pages,anki,dux
+in_home "$colors/apply-app-colors.sh" "$full_palette" vesktop,youtube-music,gmail,zen,zen-pages,anki,mangabox,dux
+expect_eq "apply-app-colors.sh: MangaBox's colours, every one a colour" "light #abcdef true" \
+  "$(jq -r '"\(.mode) \(.colors.surface) \([.colors[] | test("^#[0-9a-f]{6}$")] | all)"' "${anki_json%/*}/mangabox.json")"
 expect_eq "apply-app-colors.sh: the Dux apps' colours, dark and light, every one filled" "#abcdef #abcdef false" \
   "$(jq -r '.colors.dark.surface + " " + .colors.light.surface' "$dux/dms-colors.json") $(grep -q '{{' "$dux/dms-colors.json" && echo true || echo false)"
 expect_eq "apply-app-colors.sh: ...and the shell's fonts" "Test Sans Test Mono" \
@@ -509,6 +511,7 @@ expect_eq "apply-app-colors.sh: switched off, Vesktop theme turned off" '["other
 expect_eq "apply-app-colors.sh: ...YouTube Music CSS removed" "false" "$([ -e "$ytm_css" ] && echo true || echo false)"
 expect_eq "apply-app-colors.sh: ...Gmail CSS removed" "false" "$([ -e "$gmail_css" ] && echo true || echo false)"
 expect_eq "apply-app-colors.sh: ...Anki's colours removed (Anki's own again)" "false" "$([ -e "$anki_json" ] && echo true || echo false)"
+expect_eq "apply-app-colors.sh: ...MangaBox's colours removed" "false" "$([ -e "${anki_json%/*}/mangabox.json" ] && echo true || echo false)"
 expect_eq "apply-app-colors.sh: ...the Dux apps' files removed" "" "$(ls "$dux")"
 expect_eq "apply-app-colors.sh: ...Zen's web pages turned off in the running Zen" '{"cmd":"theme","theme":null}' "$(tail -1 "$tmp/zen-bridge.log")"
 expect_eq "apply-app-colors.sh: ...their colours removed" "false" "$([ -e "$zen_pages" ] && echo true || echo false)"

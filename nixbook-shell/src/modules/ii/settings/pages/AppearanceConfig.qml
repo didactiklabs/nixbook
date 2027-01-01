@@ -128,6 +128,17 @@ ContentPage {
                     }
                 }
                 ConfigSwitch {
+                    configKey: "appearance.wallpaperTheming.apps.mangabox";
+                    enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
+                    buttonIcon: "menu_book"
+                    text: Translation.tr("MangaBox (Komga)")
+                    checked: Config.options.appearance.wallpaperTheming.apps.mangabox
+                    onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.mangabox = checked }
+                    StyledToolTip {
+                        text: Translation.tr("Live: the library and both readers in the theme's colours")
+                    }
+                }
+                ConfigSwitch {
                     configKey: "appearance.wallpaperTheming.apps.dux";
                     enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
                     buttonIcon: "folder"

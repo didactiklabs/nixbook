@@ -18,7 +18,7 @@
   const EPUB_SIDE = 0.3;
   const BARS =
     "#topControls, #bottomControls, #zoomControls, #thumbStrip, #thumbStripWT, " +
-    "#thumbStripButton, #thumbStripButtonWT, #nextBookPanel, #prevBookPanel, .epub-bar, #windowControls";
+    "#thumbStripButton, #thumbStripButtonWT, #nextBookPanel, #prevBookPanel, .epub-bar, .epub-type, #windowControls";
 
   const body = document.body;
   let peek = null; // 'top' | 'bottom': the bar shown because the pointer is there
@@ -307,6 +307,12 @@
       case "m":
         toggleBars();
         return true;
+      case "a":
+        if (kind == "epub") reading.togglePanel();
+        return true;
+      case "p":
+        if (kind == "pages") reading.togglePaper();
+        return true;
       case "Escape":
         if (document.fullscreenElement) document.exitFullscreen();
         else if (menuOpen()) toggleBars();
@@ -336,7 +342,7 @@
   // The book is a document of its own: what happens over it is said there only
   const appPrepareFont = epubPrepareFont;
   epubPrepareFont = (contents) => {
-    appPrepareFont(contents);
+    const ready = appPrepareFont(contents);
     const doc = contents.document;
     const style = doc.createElement("style");
     style.textContent =
@@ -357,6 +363,7 @@
     });
     doc.defaultView.addEventListener("keydown", onKey, true);
     doc.defaultView.addEventListener("mouseup", onMouseUp, true);
+    return ready;
   };
 
   // Text being selected isn't a click on the page
@@ -449,7 +456,7 @@
     "reader-buttons press-button corner-left ico icon-maximize reader-fullscreen";
   fullscreenButton.title = "Full screen (F)";
   fullscreenButton.addEventListener("click", toggleFullscreen);
-  readerTheme.before(fullscreenButton);
+  readerPaper.before(fullscreenButton);
   readerTheme.classList.replace("corner-left", "pill-mid");
   topControls.classList.replace("buttons3", "buttons4");
 
