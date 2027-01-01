@@ -78,7 +78,7 @@ RowLayout {
         }
     }
 
-    NixManagedBadge { pinned: root.nixManaged }
+    NixManagedBadge { pinned: root.nixManaged; configKey: root.configKey; label: root.text }
     Rectangle {
         id: fieldBg
         Layout.preferredWidth: root.fieldWidth

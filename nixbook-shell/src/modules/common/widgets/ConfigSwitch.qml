@@ -59,7 +59,7 @@ RippleButton {
             color: Appearance.colors.colOnSecondaryContainer
             opacity: root.enabled ? 1 : 0.4
         }
-        NixManagedBadge { pinned: root.nixManaged }
+        NixManagedBadge { pinned: root.nixManaged; configKey: root.configKey; label: root.text }
         StyledSwitch {
             id: switchWidget
             down: root.down

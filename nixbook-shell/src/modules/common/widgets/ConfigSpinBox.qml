@@ -58,7 +58,7 @@ RowLayout {
         }
     }
 
-    NixManagedBadge { pinned: root.nixManaged }
+    NixManagedBadge { pinned: root.nixManaged; configKey: root.configKey; label: root.text }
     StyledSpinBox {
         id: spinBoxWidget
         Layout.fillWidth: false

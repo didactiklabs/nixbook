@@ -22,9 +22,19 @@ Item {
     // (SettingsSearchIndex); a result opens its page and scrolls to it.
     property string searchQuery: ""
     readonly property var searchResults: root.searchQuery.trim() === "" ? [] : searchIndex.search(root.searchQuery, 60).filter(e => root.pageAvailable(root.pages[e.page])).slice(0, 40)
-    function focusSearch() {
+    // The result the arrows are on.
+    property int selectedResult: 0
+    onSearchResultsChanged: root.selectedResult = 0
+    // In a narrow window the sidebar opens for the time of a search.
+    property bool searching: false
+    // `typed`: a letter typed with nothing focused starts one.
+    function focusSearch(typed = "") {
+        root.searching = true;
         searchField.forceActiveFocus();
-        searchField.selectAll();
+        if (typed !== "") {
+            searchField.text = typed;
+            searchField.cursorPosition = typed.length;
+        } else searchField.selectAll();
     }
     SettingsSearchIndex {
         id: searchIndex
@@ -36,6 +46,8 @@ Item {
         root.showingProfile = false;
         root.currentPage = entry.page;
         root.revealing = entry;
+        // (Narrow: the sidebar makes way for the page.)
+        if (root.width <= 860) searchField.text = "";
         revealTimer.tries = 0;
         revealTimer.settling = false;
         revealTimer.interval = 120;
@@ -111,7 +123,7 @@ Item {
     }
     property bool isMinimal: Config.options.settings.style === "minimal"
     // Icon-only sidebar when the window is narrow (or in the minimal style).
-    readonly property bool railExpanded: !isMinimal && root.width > 860
+    readonly property bool railExpanded: root.searching || (!isMinimal && root.width > 860)
 
     // A link asked before this window was built is still there.
     Component.onCompleted: Qt.callLater(root.goToSettingsPage)
@@ -484,11 +496,26 @@ Item {
                     placeholderText: Translation.tr("Search settings")
                     text: root.searchQuery
                     onTextChanged: root.searchQuery = text
-                    Keys.onReturnPressed: root.openSearchResult(root.searchResults[0])
-                    Keys.onEnterPressed: root.openSearchResult(root.searchResults[0])
+                    onActiveFocusChanged: if (!activeFocus && text === "") root.searching = false
+                    Keys.onReturnPressed: root.openSearchResult(root.searchResults[root.selectedResult])
+                    Keys.onEnterPressed: root.openSearchResult(root.searchResults[root.selectedResult])
+                    Keys.onDownPressed: event => step(1, event)
+                    Keys.onUpPressed: event => step(-1, event)
+                    function step(by, event) {
+                        event.accepted = root.searchResults.length > 0;
+                        root.selectedResult = Math.max(0, Math.min(root.searchResults.length - 1, root.selectedResult + by));
+                        const row = resultsRepeater.itemAt(root.selectedResult);
+                        if (!row) return;
+                        if (row.y < resultsFlick.contentY) resultsFlick.contentY = row.y;
+                        else if (row.y + row.height > resultsFlick.contentY + resultsFlick.height)
+                            resultsFlick.contentY = row.y + row.height - resultsFlick.height;
+                    }
                     Keys.onEscapePressed: event => {
                         if (text !== "") {
                             text = "";
+                            event.accepted = true;
+                        } else if (root.searching && root.width <= 860) {
+                            root.searching = false;
                             event.accepted = true;
                         } else {
                             event.accepted = false;
@@ -504,6 +531,13 @@ Item {
                         iconSize: Appearance.font.pixelSize.larger
                         color: Appearance.colors.colSubtext
                     }
+                }
+
+                NavItem {
+                    visible: !root.railExpanded
+                    navIcon: "search"
+                    navLabel: Translation.tr("Search settings")
+                    onClicked: root.focusSearch()
                 }
 
                 // Search results, instead of the pages while searching.
@@ -531,7 +565,15 @@ Item {
                             color: Appearance.colors.colSubtext
                             font.pixelSize: Appearance.font.pixelSize.small
                         }
+                        // In one's own words: DAI finds it.
+                        NavItem {
+                            visible: root.searchResults.length === 0 && Initiative.online && Ai.models["claude"] !== undefined
+                            navIcon: "smart_toy"
+                            navLabel: Translation.tr("Ask DAI")
+                            onClicked: Initiative.order(Translation.trSaid("In the shell's settings, how do I change this: %1").arg(root.searchQuery.trim()))
+                        }
                         Repeater {
+                            id: resultsRepeater
                             model: root.searchResults
                             delegate: RippleButton {
                                 id: resultButton
@@ -540,6 +582,9 @@ Item {
                                 Layout.fillWidth: true
                                 implicitHeight: resultText.implicitHeight + 16
                                 buttonRadius: Appearance.rounding.normal
+                                colBackground: index === root.selectedResult ? Appearance.colors.colLayer1Active : "transparent"
+                                colBackgroundToggled: Appearance.colors.colSecondaryContainer
+                                colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
                                 toggled: root.revealing?.page === modelData.page && root.revealing?.label === modelData.label
                                 onClicked: root.openSearchResult(modelData)
                                 contentItem: RowLayout {
@@ -823,6 +868,65 @@ Item {
 
                     StyledToolTip {
                         text: Translation.tr("Hide locked settings (marked with a lock icon).\nThey are managed outside the shell, e.g. by your Nix configuration,\nand can only be changed there.")
+                    }
+                }
+            }
+
+            // A long page's sections, the one in view marked: a click goes there.
+            ListView {
+                id: sectionStrip
+                readonly property var page: GlobalStates.currentPageInstance
+                readonly property var sections: page?.sections ?? []
+                property int chosen: -1
+                onSectionsChanged: chosen = -1
+                readonly property int current: {
+                    const y = sectionStrip.page?.contentY ?? 0;
+                    // At the end, several are in view: the one clicked, else the last.
+                    if (sectionStrip.page?.atYEnd && y > 0) return sectionStrip.chosen >= 0 ? sectionStrip.chosen : sectionStrip.count - 1;
+                    let at = 0;
+                    sectionStrip.sections.forEach((s, i) => { if (sectionStrip.page.topOf(s) <= y + 120) at = i; });
+                    return at;
+                }
+                visible: sections.length > 2 && (page?.contentHeight ?? 0) > (page?.height ?? 0) * 1.3
+                Layout.fillWidth: true
+                Layout.leftMargin: 14
+                Layout.rightMargin: 8
+                Layout.bottomMargin: 6
+                implicitHeight: 32
+                orientation: ListView.Horizontal
+                spacing: 4
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: sections.length
+                onCurrentChanged: positionViewAtIndex(current, ListView.Contain)
+                WheelHandler {
+                    onWheel: event => sectionStrip.contentX = Math.max(0, Math.min(Math.max(0, sectionStrip.contentWidth - sectionStrip.width), sectionStrip.contentX - event.angleDelta.y / 2))
+                }
+                delegate: RippleButton {
+                    id: sectionChip
+                    required property int index
+                    readonly property var section: sectionStrip.sections[index] ?? null
+                    implicitHeight: 32
+                    implicitWidth: chipText.implicitWidth + 24
+                    buttonRadius: Appearance.rounding.full
+                    toggled: index === sectionStrip.current
+                    colBackground: "transparent"
+                    colBackgroundHover: Appearance.colors.colLayer1Hover
+                    colBackgroundToggled: Appearance.colors.colSecondaryContainer
+                    colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
+                    colRippleToggled: Appearance.colors.colSecondaryContainerActive
+                    onClicked: {
+                        if (!section) return;
+                        sectionStrip.chosen = index;
+                        sectionStrip.page.reveal(section);
+                    }
+                    contentItem: StyledText {
+                        id: chipText
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        text: sectionChip.section?.title ?? ""
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        color: sectionChip.toggled ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colSubtext
                     }
                 }
             }

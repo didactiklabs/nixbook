@@ -108,6 +108,13 @@ Scope {
                         return;
                     }
 
+                    // Typing anywhere but in a field: a search.
+                    if (/^[^\s\x00-\x1f\x7f]$/.test(event.text) && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+                        settingsContent.focusSearch(event.text === "/" ? "" : event.text);
+                        event.accepted = true;
+                        return;
+                    }
+
                     if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
                         const instance = GlobalStates.currentPageInstance;
                         if (instance && instance.contentY !== undefined) {

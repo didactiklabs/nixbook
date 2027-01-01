@@ -46,7 +46,7 @@ RowLayout {
         text: root.text
         color: Appearance.colors.colOnLayer0
     }
-    NixManagedBadge { pinned: root.nixManaged }
+    NixManagedBadge { pinned: root.nixManaged; configKey: root.configKey; label: root.text }
 
     Item {
         visible: root.showLabel

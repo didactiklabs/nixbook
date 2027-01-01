@@ -4,7 +4,7 @@ nixbook-shell's settings live in `~/.config/nixbook-shell/config.json` and are e
 
 > **Every key set in Nix is locked; every other key stays editable.**
 
-**Keyboard**: Tab goes from one control to the next, outlined and scrolled into view; Space or Enter uses it, the arrows move a slider. Ctrl+Tab and Ctrl+Shift+Tab change page, Ctrl+F searches, Escape closes.
+**Keyboard**: Tab goes from one control to the next, outlined and scrolled into view; Space or Enter uses it, the arrows move a slider. Ctrl+Tab and Ctrl+Shift+Tab change page, typing or Ctrl+F searches, Escape closes.
 
 ## The Settings window
 
@@ -21,7 +21,9 @@ Pages are grouped as:
 | **System**       | General, Sound, Services, Niri                                          |
 | —                | Profile (the card at the top), About, and a shortcut to the config file |
 
-- **Ctrl+F** searches every setting and section on every page and scrolls to it.
+- **Just type** (or **Ctrl+F**) to search every setting and section on every page: the arrows pick a result, Enter scrolls to it. When nothing matches, **Ask DAI** takes your words.
+- A long page lists its **sections** above it, the one in view marked: click one to go there. Click a section's title to fold it, right click to fold or unfold them all.
+- A setting **changed from its default** has a small undo arrow: hover it for the default, click to go back to it. A bar at the bottom offers Undo.
 - Click a group's name to fold it away (going to one of its pages unfolds it again).
 - Where things are: colours and fonts on **Appearance**, the theme and each theme's style on **Themes**; notification rules on **Notifications**; ringtones, the notification sound and echo cancellation on **Sound**; Google Keep, Jellyfin and YouTube Music on **Apps & accounts**; the AI chat, DAI in the side panel and desktop control on **Assistant**; private details and the trust ladder on **Privacy & trust**; updates, launcher search and save paths on **Services**. **Self-improvement** shows only on machines where it is enabled.
 - `nixbook-shell ipc call settings openPage "Page:section"` opens a page (by its name, or its former one: _Desktop agents_, _Desktop_) and scrolls to a section; a section that moved is found on its new page.

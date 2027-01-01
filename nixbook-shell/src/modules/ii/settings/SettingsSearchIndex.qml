@@ -91,7 +91,9 @@ Item {
         const scored = [];
         for (const e of root.entries) {
             const label = Translation.tr(e.label).toLowerCase();
-            const haystack = `${label} ${e.label.toLowerCase()} ${Translation.tr(e.section).toLowerCase()} ${(root.pages[e.page]?.name ?? "").toLowerCase()}`;
+            const haystack = `${label} ${e.label.toLowerCase()} ${Translation.tr(e.section).toLowerCase()} ${(root.pages[e.page]?.name ?? "").toLowerCase()}`
+                // The page's own words lead to its sections ("sidebars", "volume").
+                + (e.kind === "section" ? ` ${(root.pages[e.page]?.description ?? "").toLowerCase()}` : "");
             if (!words.every(w => haystack.includes(w))) continue;
             const score = (label.startsWith(q) ? 0 : label.includes(q) ? 1 : 2) + (e.kind === "section" ? 0.5 : 0);
             scored.push({ entry: e, score: score });

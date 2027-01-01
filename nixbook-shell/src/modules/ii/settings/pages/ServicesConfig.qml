@@ -17,22 +17,6 @@ ContentPage {
         spacing: 20
 
         ContentSection {
-            icon: "cell_tower"
-            shape: MaterialShape.Shape.PixelCircle
-            title: Translation.tr("Networking")
-
-            MaterialTextArea {
-                Layout.fillWidth: true
-                placeholderText: Translation.tr("User agent (for services that require it)")
-                text: Config.options.networking.userAgent
-                wrapMode: TextEdit.Wrap
-                onTextChanged: {
-                    Config.options.networking.userAgent = text;
-                }
-            }
-        }
-
-        ContentSection {
             icon: "file_open"
             shape: MaterialShape.Shape.Slanted
             title: Translation.tr("Save paths")
@@ -95,7 +79,7 @@ ContentPage {
                 ConfigSwitch {
                     configKey: "search.sloppy";
                     enabled: !nixManaged;
-                    text: Translation.tr("Use Levenshtein distance-based algorithm instead of fuzzy")
+                    text: Translation.tr("Forgive typos (instead of matching letters in order)")
                     checked: Config.options.search.sloppy
                     onCheckedChanged: {
                         Config.options.search.sloppy = checked;
@@ -217,6 +201,10 @@ ContentPage {
                                 Config.options.search.prefix.themes = value;
                             }
                         }
+                    }
+
+                    ConfigRow {
+                        uniform: true
                         ConfigTextArea {
                             configKey: "search.prefix.layouts";
                             enabled: !nixManaged;
@@ -229,10 +217,6 @@ ContentPage {
                                 Config.options.search.prefix.layouts = value;
                             }
                         }
-                    }
-
-                    ConfigRow {
-                        uniform: true
                         ConfigTextArea {
                             configKey: "search.prefix.find";
                             enabled: !nixManaged;
@@ -245,7 +229,6 @@ ContentPage {
                                 Config.options.search.prefix.find = value;
                             }
                         }
-                        Item { Layout.fillWidth: true }
                     }
                 }
             }
@@ -540,6 +523,22 @@ ContentPage {
         WorldMap {
             Layout.fillWidth: true
             Layout.preferredHeight: 300
+        }
+
+        ContentSection {
+            icon: "cell_tower"
+            shape: MaterialShape.Shape.PixelCircle
+            title: Translation.tr("Networking")
+
+            MaterialTextArea {
+                Layout.fillWidth: true
+                placeholderText: Translation.tr("User agent (for services that require it)")
+                text: Config.options.networking.userAgent
+                wrapMode: TextEdit.Wrap
+                onTextChanged: {
+                    Config.options.networking.userAgent = text;
+                }
+            }
         }
     }
 }
