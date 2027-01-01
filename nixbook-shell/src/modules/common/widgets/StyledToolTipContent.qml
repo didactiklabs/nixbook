@@ -8,10 +8,12 @@ Item {
     id: root
     required property string text
     property bool shown: false
+    // Past it the text wraps.
+    property real maxWidth: Infinity
     property real horizontalPadding: 10
     property real verticalPadding: 5
     property alias font: tooltipTextObject.font
-    implicitWidth: tooltipTextObject.implicitWidth + 2 * root.horizontalPadding
+    implicitWidth: tooltipTextObject.width + 2 * root.horizontalPadding
     implicitHeight: tooltipTextObject.implicitHeight + 2 * root.verticalPadding
 
 
@@ -24,7 +26,7 @@ Item {
         color: Appearance?.colors.colTooltip ?? "#3C4043"
         radius: Appearance?.rounding.verysmall ?? 7
         opacity: shown ? 1 : 0
-        implicitWidth: shown ? (tooltipTextObject.implicitWidth + 2 * root.horizontalPadding) : 0
+        implicitWidth: shown ? (tooltipTextObject.width + 2 * root.horizontalPadding) : 0
         implicitHeight: shown ? (tooltipTextObject.implicitHeight + 2 * root.verticalPadding) : 0
         clip: true
 
@@ -46,6 +48,7 @@ Item {
             font.hintingPreference: Font.PreferNoHinting // Prevent shaky text
             color: Appearance?.colors.colOnTooltip ?? "#FFFFFF"
             wrapMode: Text.Wrap
+            width: Math.min(Math.ceil(implicitWidth), root.maxWidth - 2 * root.horizontalPadding)
         }
     }   
 }

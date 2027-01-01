@@ -68,7 +68,8 @@ Singleton {
     // reserved, kept across restarts (modules/ii/sidebarRight/SidebarRight).
     property bool sidebarRightPinned: false
     // A dialog of the right panel asked for from outside it (the bar's
-    // icons): "wifi", "bluetooth", "audioOutput", "audioInput"; the panel
+    // icons, its own tiles): "wifi", "bluetooth", "audioOutput", "audioInput",
+    // "dnd", "vpn", "phone", "updates"; the panel
     // shows it when its content is there (now, or once built) and clears
     // it. `sidebarRightDialogShown`: the one on screen ("" none), told by
     // the panel.
@@ -85,9 +86,6 @@ Singleton {
         root.sidebarRightTabAsked = true;
         root.sidebarRightOpen = true;
     }
-    // A bar widget's panel asked for from elsewhere ("vpn", "phone": the right
-    // panel's tiles), the widget hidden while it has nothing to say or not.
-    signal barPanelAsked(string name)
     // Where the notification popups are on their screen (empty: none), for
     // the open right panel's click-outside to leave them their clicks.
     property rect popupArea: Qt.rect(0, 0, 0, 0)
