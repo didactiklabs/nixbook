@@ -53,7 +53,12 @@ pkgs.stdenvNoCC.mkDerivation {
 
   # The text EPUB reader: margins to choose, and a text size every book follows
   # (it left the sizes a book sets in px or pt alone).
-  patches = [ ./mangabox/epub-margins.patch ];
+  # And the library: covers without a stutter, what was there last time at
+  # once, a book opened without waiting for its neighbours.
+  patches = [
+    ./mangabox/epub-margins.patch
+    ./mangabox/library.patch
+  ];
 
   # The page can reach the keyring and read files (its preload script): it
   # stays the app's own page, and links go to the browser.
@@ -86,12 +91,16 @@ pkgs.stdenvNoCC.mkDerivation {
     ${lib.getExe pkgs.nodejs} ${./mangabox}/text-tools.test.mjs
     cp ${./mangabox/text-tools.js} script-text-tools.js
     cp ${./mangabox/book-text.js} script-book-text.js
+    # Notes in place, the next book, borders cut off
+    ${lib.getExe pkgs.nodejs} ${./mangabox}/crop-tools.test.mjs
+    cp ${./mangabox/crop-tools.js} script-crop-tools.js
+    cp ${./mangabox/extras.js} script-extras.js
     cp ${./mangabox/desktop.js} script-desktop.js
     cp ${./mangabox/desktop.css} style-mangabox-desktop.css
     substituteInPlace index.html \
       --replace-fail '<link rel="stylesheet" href="style-mangabox-epub.css">' \
         '<link rel="stylesheet" href="style-mangabox-epub.css"><link rel="stylesheet" href="style-mangabox-desktop.css"><link rel="stylesheet" href="style-mangabox-reading.css">' \
-      --replace-fail '</body>' '<script src="script-reading.js"></script><script src="script-text-tools.js"></script><script src="script-book-text.js"></script><script src="script-desktop.js"></script></body>'
+      --replace-fail '</body>' '<script src="script-reading.js"></script><script src="script-text-tools.js"></script><script src="script-book-text.js"></script><script src="script-crop-tools.js"></script><script src="script-extras.js"></script><script src="script-desktop.js"></script></body>'
     cat >> package-main.js <<'EOF'
 
     app.on('web-contents-created', (_, contents) => {

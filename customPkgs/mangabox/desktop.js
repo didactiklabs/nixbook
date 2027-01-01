@@ -18,7 +18,7 @@
   const EPUB_SIDE = 0.3;
   const BARS =
     "#topControls, #bottomControls, #zoomControls, #thumbStrip, #thumbStripWT, " +
-    "#thumbStripButton, #thumbStripButtonWT, #nextBookPanel, #prevBookPanel, .epub-bar, .epub-type, .epub-search, #windowControls";
+    "#thumbStripButton, #thumbStripButtonWT, #nextBookPanel, #prevBookPanel, .epub-bar, .epub-type, .epub-search, .epub-note, .epub-end, #windowControls";
 
   const body = document.body;
   let peek = null; // 'top' | 'bottom': the bar shown because the pointer is there
@@ -317,7 +317,14 @@
       case "p":
         if (kind == "pages") reading.togglePaper();
         return true;
+      case "c":
+        if (kind == "pages") extras.toggleCrop();
+        return true;
+      case "s":
+        if (kind == "pages") extras.toggleShift();
+        return true;
       case "Escape":
+        if (kind == "epub" && extras.close()) return true;
         if (bookText.isOpen()) bookText.close();
         else if (document.fullscreenElement) document.exitFullscreen();
         else if (menuOpen()) toggleBars();
@@ -461,7 +468,7 @@
     "reader-buttons press-button corner-left ico icon-maximize reader-fullscreen";
   fullscreenButton.title = "Full screen (F)";
   fullscreenButton.addEventListener("click", toggleFullscreen);
-  readerPaper.before(fullscreenButton);
+  readerCrop.before(fullscreenButton);
   readerTheme.classList.replace("corner-left", "pill-mid");
   topControls.classList.replace("buttons3", "buttons4");
 
