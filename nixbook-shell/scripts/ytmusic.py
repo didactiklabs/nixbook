@@ -97,6 +97,9 @@ lists your playlists with it.
                                        from where it was left unless --start;
                                        in your YouTube history (the shell
                                        setting media.youtubeHistory)
+  nixbook-ytmusic video-ready VIDEO    what mpv will ask YouTube for that
+                                       video asked now (20 minutes): it
+                                       opens at once
   nixbook-ytmusic video-window PID     under niri, until process PID ends:
                                        the column of each window it opens is
                                        maximized (what Mod+Z does)
@@ -130,6 +133,8 @@ APP = "nixbook-ytmusic"
 SECRET_TOOL = os.environ.get("NIXBOOK_YTMUSIC_SECRET_TOOL", "secret-tool")
 MPV = os.environ.get("NIXBOOK_YTMUSIC_MPV", "mpv")
 YT_DLP = os.environ.get("NIXBOOK_YTMUSIC_YT_DLP", "yt-dlp")
+# The same for a video mpv opens, sooner (ytdl.sh).
+YTDL = os.environ.get("NIXBOOK_YTMUSIC_YTDL", YT_DLP)
 # YouTube signs a stream's link for the address that asked for it. yt-dlp
 # (Python) connects in the system's address order, which puts IPv4 before a
 # private (ULA, NAT66) IPv6 address; mpv's libcurl stream prefers IPv6 all
@@ -1850,6 +1855,14 @@ def cmd_video_window(args):
             video_window(int(args[0]), path)
 
 
+def cmd_video_ready(args):
+    if not args or not VIDEO_ID.match(args[0]):
+        out({"error": "usage: nixbook-ytmusic video-ready VIDEO"}, 1)
+    with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+        subprocess.run([YTDL, "--ready", args[0]], timeout=40, stdin=subprocess.DEVNULL)
+    out({"ok": True})
+
+
 def cmd_watch(args):
     """A video in mpv, on its own (the shell starts this through niri, so it
     outlives the shell): the user's mpv first, for their configuration, its
@@ -1882,8 +1895,11 @@ def cmd_watch(args):
     # Every format of the video is a track (mpv's all_formats), but not those
     # yt-dlp gives no codec for (YouTube's HLS audio, 233/234): picked in the
     # audio menu, they played silence.
-    argv = [mpv, f"--script-opts-append=ytdl_hook-ytdl_path={YT_DLP}",
+    argv = [mpv, f"--script-opts-append=ytdl_hook-ytdl_path={YTDL}",
             "--script-opts-append=ytdl_hook-force_all_formats=no", *MPV_NETWORK,
+            # Nothing looked for in the streams before playing: YouTube says
+            # what they are (1 to 2 s less for a 4K one).
+            "--demuxer-lavf-probe-info=no",
             "--force-window=immediate"]
     # The window takes the whole width, as Mod+Z would make it (beside a
     # pinned side panel, gaps kept): under niri a child of this process, which
@@ -2175,7 +2191,7 @@ COMMANDS = {"browsers": cmd_browsers, "login-from-browser": cmd_login, "forget":
             "playlists": cmd_playlists, "playlist": cmd_playlist, "search": cmd_search, "lyrics": cmd_lyrics, "add": cmd_add, "remove": cmd_remove, "create": cmd_create, "delete": cmd_delete, "rename": cmd_rename, "play": cmd_play,
             "play-tracks": cmd_play_tracks, "play-id": cmd_play_id, "control": cmd_control,
             "lastfm": cmd_lastfm, "offline": cmd_offline, "videos": cmd_videos,
-            "watch": cmd_watch, "video-window": cmd_video_window}
+            "watch": cmd_watch, "video-ready": cmd_video_ready, "video-window": cmd_video_window}
 
 
 def main(argv):

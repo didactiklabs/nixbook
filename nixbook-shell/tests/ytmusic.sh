@@ -639,9 +639,44 @@ EOF
 chmod +x "$tmp/bin/mpv"
 PATH="$tmp/bin:$PATH" NIRI_SOCKET='' ytm watch home1111111 --start 42 --volume 35 >/dev/null
 expect "watch: the user's mpv, the video, from the time and at the volume asked" \
-  "--script-opts-append=ytdl_hook-ytdl_path=$tmp/bin/yt-dlp --script-opts-append=ytdl_hook-force_all_formats=no --curl-enabled=no --force-window=immediate --window-maximized=yes --start=42 --volume=35 --input-ipc-server=$tmp/run/nixbook-ytmusic/video-PID.sock https://www.youtube.com/watch?v=home1111111" \
+  "--script-opts-append=ytdl_hook-ytdl_path=$tmp/bin/yt-dlp --script-opts-append=ytdl_hook-force_all_formats=no --curl-enabled=no --demuxer-lavf-probe-info=no --force-window=immediate --window-maximized=yes --start=42 --volume=35 --input-ipc-server=$tmp/run/nixbook-ytmusic/video-PID.sock https://www.youtube.com/watch?v=home1111111" \
   "$(sed 's/video-[0-9]*\.sock/video-PID.sock/' "$tmp/mpv-argv")"
 expect "watch: the music paused for the video" "paused" "$(ytm status | j 'r["player"]["status"].lower()')"
+# What mpv asks YouTube with (scripts/ytdl.sh): one client first, yt-dlp's own
+# way when that gives nothing; ready ahead, then served once, only to the same
+# question; anything but a YouTube video goes to yt-dlp as it is.
+cat >"$tmp/bin/yt-dlp-video" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >>"$tmp/ytdl.log"
+case "\$*" in *player_client*agelocked11*) echo nope >&2; exit 1;; esac
+# (Direct links beside the HLS ones, a sound without its codec.)
+echo '{"id": "x", "formats": [{"format_id": "251", "protocol": "https"}, {"format_id": "234", "protocol": "m3u8_native", "vcodec": "none"}], "requested_formats": [{"format_id": "234", "protocol": "m3u8_native", "vcodec": "none"}]}'
+EOF
+chmod +x "$tmp/bin/yt-dlp-video"
+ytdl() { NIXBOOK_YTMUSIC_YT_DLP="$tmp/bin/yt-dlp-video" bash "$here/../scripts/ytdl.sh" "$@"; }
+n() { wc -l <"$tmp/ytdl.log"; }
+w="https://www.youtube.com/watch?v="
+: >"$tmp/ytdl.log"
+ytdl --ready early111111
+expect "ytdl: nothing asked ahead before mpv's own question is known" "0" "$(n)"
+expect "ytdl: its HLS streams alone, the sound's codec said" '["234"] mp4a.40.2' \
+  "$(ytdl -J --format best -- "${w}video111111" | jq -r '"\([.formats[].format_id]) \(.requested_formats[0].acodec)"')"
+expect "ytdl: one client asked, for HLS" "--extractor-args youtube:player_client=visionos -J --format bv*[protocol^=m3u8]+ba[protocol^=m3u8] -- ${w}video111111" "$(cat "$tmp/ytdl.log")"
+ytdl -J --format best -- "${w}agelocked11" >/dev/null
+expect "ytdl: yt-dlp's own way when that client gives nothing" "-J --format best -- ${w}agelocked11" "$(tail -1 "$tmp/ytdl.log")"
+before=$(n)
+ytdl --ready video222222
+ytdl --ready video222222
+expect "ytdl: ready ahead, asked once" "1" "$(($(n) - before))"
+expect "ytdl: served as it was, yt-dlp not asked" "x 0" \
+  "$(ytdl -J --format best -- "${w}video222222" | jq -r .id) $(($(n) - before - 1))"
+ytdl -J --format best -- "${w}video222222" >/dev/null
+expect "ytdl: once only, then asked anew" "2" "$(($(n) - before))"
+ytdl --ready video333333
+ytdl -J --format worst -- "${w}video333333" >/dev/null
+expect "ytdl: another question isn't given that answer" "1" "$(($(grep -c video333333 "$tmp/ytdl.log") - 1))"
+ytdl -J -- https://vimeo.com/1 >/dev/null
+expect "ytdl: another site as it is" "-J -- https://vimeo.com/1" "$(tail -1 "$tmp/ytdl.log")"
 # Where a video was left: resumed there unless told where to start.
 printf '{"videos": {"home1111111": {"pos": 125.4, "len": 600, "at": %s}}}' "$(date +%s)" \
   >"$tmp/state/nixbook-ytmusic/video-positions.json"

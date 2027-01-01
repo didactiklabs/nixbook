@@ -320,9 +320,32 @@ Singleton {
         if (root.videoPlayer) MprisController.setPlayerVolume(root.videoPlayer, v);
         Persistent.states.media.videoVolume = v;
     }
+    // The pointer rests on a video: what mpv will ask YouTube for it is
+    // asked now, so a click opens it at once (kept 20 minutes). One at a
+    // time, the latest wanted next; not while saving power.
+    property var _readyAt: ({})
+    property string _readying: ""
+    property string _readyNext: ""
+    function prepareVideo(videoId) {
+        const id = String(videoId ?? "");
+        if (!/^[A-Za-z0-9_-]{11}$/.test(id) || Wallpapers.savingPower || Date.now() - (root._readyAt[id] ?? 0) < 15 * 60 * 1000) return;
+        if (root._readying !== "") {
+            root._readyNext = id;
+            return;
+        }
+        root._readying = id;
+        root._readyAt[id] = Date.now();
+        root.run(["video-ready", id], "", () => {
+            root._readying = "";
+            const next = root._readyNext;
+            root._readyNext = "";
+            if (next !== "") root.prepareVideo(next);
+        });
+    }
     // `start`: from that second (a link's time, where the browser left it).
     function watch(videoId, start) {
         if (!/^[A-Za-z0-9_-]{11}$/.test(String(videoId ?? ""))) return false;
+        delete root._readyAt[videoId]; // what was ready serves once
         // At the volume the tab was last left at.
         const volume = Math.round(Math.max(0, Math.min(1, Persistent.states.media.videoVolume ?? 1)) * 100);
         const from = Math.floor(Number(start ?? 0));

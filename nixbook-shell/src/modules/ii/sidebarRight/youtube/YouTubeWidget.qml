@@ -839,6 +839,12 @@ Item {
         HoverHandler {
             id: rowHover
         }
+        // Resting on it: made ready, a click then opens it at once.
+        Timer {
+            interval: 350
+            running: rowHover.hovered && !(row.video?.live ?? false) && !(row.video?.upcoming ?? false)
+            onTriggered: YouTubeMusic.prepareVideo(row.video?.id)
+        }
         // Over the row's end while it is hovered: in it, the title would
         // wrap again under the pointer.
         RowActions {
