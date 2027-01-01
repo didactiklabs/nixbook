@@ -1,8 +1,10 @@
 { pkgs }:
-# Ente Photos with three additions of nixbook's to its interface, which nixpkgs
+# Ente Photos with additions of nixbook's to its interface, which nixpkgs
 # builds from source (ente-desktop/):
 # - a timeline beside the gallery (TimelineBar.tsx), years and months to click
 #   or drag, in place of the scrollbar;
+# - the photos in their own proportions, in rows that fill the width
+#   (justified-rows.ts, thumbnail-ratios.ts), in place of squares;
 # - "Use a self-hosted server" on the sign-in page, which only opened after
 #   seven clicks on the page's background;
 # - the storage card, a green picture, in the accent's hue (the rest follows
@@ -16,6 +18,11 @@ let
     patches = (old.patches or [ ]) ++ [ ./ente-desktop/interface.patch ];
     postPatch = old.postPatch + ''
       cp ${./ente-desktop/TimelineBar.tsx} apps/photos/src/components/TimelineBar.tsx
+      cp ${./ente-desktop/thumbnail-ratios.ts} apps/photos/src/components/thumbnail-ratios.ts
+      cp ${./ente-desktop/justified-rows.ts} apps/photos/src/components/justified-rows.ts
+      cp ${./ente-desktop/justified-rows.ts} /build/justified-rows.ts
+      cp ${./ente-desktop/justified-rows.test.mjs} /build/justified-rows.test.mjs
+      node --experimental-strip-types /build/justified-rows.test.mjs
       ${pkgs.lib.optionalString (testPages != null) "cp ${testPages}/* apps/photos/src/pages/"}
     '';
   };

@@ -247,6 +247,7 @@ The server is `PAPERLESS_URL`, else the address `credentials save` kept (`$XDG_S
 [Ente Photos](https://ente.com) with nixbook's additions to its interface, built from source as nixpkgs does (`customPkgs/ente-desktop.nix`, installed by `desktopApps`):
 
 - **A timeline beside the gallery**, as Immich has: the years (and a dot per month) of what you look at. Click or drag to go there; the month is said beside the pointer, and while you scroll. It stands in for the scrollbar, in the library and in albums of 100 photos or more; not in search results, which aren't by date.
+- **Photos in their own proportions**, in rows that fill the width, in place of squares; days with few photos share a row. A photo whose size Ente doesn't know (or has on its side) starts cropped and takes its shape once its thumbnail has been seen, without moving what you look at; that is remembered on the computer.
 - **Use a self-hosted server**, a button on the sign-in page, with the server in use under it. Ente only opens that dialog after seven clicks on the page's background. An address without `https://` or with a slash at the end is understood.
 - **The storage card** in the theme's accent; the rest of the app follows the [shell's theme](../nixbook-shell/themes#app-colours).
 
