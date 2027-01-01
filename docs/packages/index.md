@@ -31,6 +31,7 @@
 | [paperless-mcp](#paperless-mcp)             | MCP server for your Paperless-ngx documents                                     | `nixbookShellConfig`           |
 | [moonfin](#moonfin)                         | Jellyfin & Emby media client (AppImage)                                         | profiles                       |
 | [mangabox](#mangabox)                       | Reader for a Komga server: manga, comics, EPUB books                            | profiles                       |
+| [dux-music](#dux-music)                     | Music player for local files and YouTube Music, behind the right panel too      | `nixbookShellConfig`           |
 | [meru](#meru)                               | Gmail as a desktop app (AppImage), its Pro features on                          | profiles                       |
 | [cerbos](#cerbos)                           | Stateless authorization policy decision point (PDP)                             | profiles                       |
 | [rusty-teams](#rusty-teams)                 | Native Microsoft Teams client (release binary)                                  | `desktopApps`                  |
@@ -239,6 +240,13 @@ The server is `PAPERLESS_URL`, else the address `credentials save` kept (`$XDG_S
 - **Text EPUBs**: the Aa button (or `A`) has the text size, line spacing, margins, font, alignment and colours, kept for every book. By default: Literata where the book names no font, 19 px, lines of about 70 characters. `+` / `-` change the size too.
 - **Manga and comics**: pages are shown as they were scanned; the book button (or `P`) brings back the app's paper look (yellowed tint, grain, shaded spine). The − and + buttons in the bottom bar size the page.
 - **Updates are by hand**: the `mangabox` pin is frozen, since a personal fork holds your login. Read its changes, then `npins unfreeze mangabox` and add it again at the new tag.
+
+## dux-music
+
+[Dux Music](https://github.com/duxlabs-dev/dux-music) (`dmusic`), a music player for local files and YouTube Music (Subsonic and Jellyfin too, when you add them), from the makers of [Dux Files](#dux-files). Installed by `nixbookShellConfig.duxMusic.enable` (totoro); it takes the shell's colours, and can be [the player of the right panel](../nixbook-shell/media#dux-music-as-the-player).
+
+- **Upstream as it is**, but for three lines: the playing song's link in its media information, which the shell's lyrics and playlists go by, and the shell's colours and font without Dux Shell. The build stops if one of them has moved.
+- **To update it**: the three pins and the hash at the top of `customPkgs/dux-music.nix`, then `bash nixbook-shell/tests/dux-music.sh BIN_DIR PYTHON`, which runs the real app with nixbook's commands (it needs the network, so CI doesn't run it).
 
 ## cerbos
 

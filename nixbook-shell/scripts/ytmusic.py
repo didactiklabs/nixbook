@@ -569,8 +569,11 @@ def cmd_status(_args):
     lf = lastfm_creds()
     out({"signedIn": signed, "account": login.get("account") if signed else None,
          "browser": login.get("browser") if signed else None,
+         "duxMusic": os.path.exists(os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
+                                                 "systemd/user/nixbook-dux-music.service")),
          "player": player.get("result") if player.get("ok") else None,
-         "lastfm": {"on": bool(lf), "user": (lf or {}).get("user")}})
+         "lastfm": {"on": bool((player.get("result") or {}).get("lastfm")) if dux() else bool(lf),
+                    "user": (lf or {}).get("user")}})
 
 
 # -- the library ------------------------------------------------------------
@@ -1161,6 +1164,8 @@ def offline_settings_path():
 def offline_settings():
     s = read_json(offline_settings_path(), {}) or {}
     kept = s.get("kept") if isinstance(s.get("kept"), dict) else {}
+    if dux():
+        kept = {pid: {} for pid in dux().kept_playlists()}
     try:
         limit = int(s.get("limitMB") or OFFLINE_LIMIT_MB)
     except (TypeError, ValueError):
@@ -1174,7 +1179,32 @@ def save_offline_settings(s):
     write_private(offline_settings_path(), s)
 
 
+# -- Dux Music as the player ---------------------------------------------------
+def dux():
+    """The module driving Dux Music (dux_music.py) when it is the player: the
+    shell setting media.duxMusic, where it is installed; else None."""
+    env = os.environ.get("NIXBOOK_YTMUSIC_DUX")
+    path = os.environ.get("NIXBOOK_DUX_MUSIC_PY") or os.path.join(os.path.dirname(os.path.realpath(__file__)),
+                                                                  "dux_music.py")
+    on = env == "1" if env in ("0", "1") else (shell_config().get("media") or {}).get("duxMusic") is True
+    if not on or not os.path.isfile(path):
+        return None
+    if "dux_music" not in sys.modules:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("dux_music", path)
+        sys.modules["dux_music"] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sys.modules["dux_music"])
+    return sys.modules["dux_music"]
+
+
+def dux_state():
+    return os.path.join(state_dir(), "dux-music.json")
+
+
 def read_index():
+    if dux():
+        return {"songs": {t["videoId"]: {"file": "", "size": 0, "track": t, "played": -n}
+                          for n, t in enumerate(dux().cached_songs())}}
     idx = read_json(os.path.join(offline_dir(), "index.json"), {}) or {}
     songs = idx.get("songs") if isinstance(idx.get("songs"), dict) else {}
     return {"songs": {k: v for k, v in songs.items() if VIDEO_ID.match(k) and isinstance(v, dict)}}
@@ -1349,6 +1379,11 @@ def offline_summary():
 
 
 def cmd_offline(args):
+    if dux():
+        try:
+            out(dux().offline(args, session, dux_state()))
+        except (dux().DuxError, ValueError) as exc:
+            out({"error": str(exc)}, 1)
     what = args[0] if args else "status"
     s = offline_settings()
     if what == "status":
@@ -1399,6 +1434,8 @@ def cmd_offline(args):
 
 # -- the player's socket, from the command line ----------------------------
 def ask_player(req, start=True, timeout=30):
+    if dux():
+        return dux().ask(req, session, dux_state(), start, history_on())
     path = player_socket()
     if start and not os.path.exists(path):
         subprocess.run(["systemctl", "--user", "start", APP], capture_output=True, timeout=20)
@@ -1432,11 +1469,11 @@ def cmd_play(args):
         out({"error": "usage: nixbook-ytmusic play ID [--index N] [--shuffle]"}, 1)
     index = int(args[args.index("--index") + 1]) if "--index" in args else 0
     try:
-        _, tracks = playlist_tracks(args[0])
+        title, tracks = playlist_tracks(args[0])
     except Error as exc:
         out({"error": str(exc)}, 1)
     reply(ask_player({"cmd": "play", "tracks": tracks, "index": index, "shuffle": "--shuffle" in args,
-                      "playlist": args[0]}))
+                      "playlist": args[0], "title": title}))
 
 
 def cmd_play_tracks(_args):
@@ -2245,6 +2282,11 @@ def stdin_json():
 
 def cmd_lastfm(args):
     what = args[0] if args else "status"
+    if dux():
+        try:
+            out(dux().lastfm(what, stdin_json() if what == "start" else {}))
+        except dux().DuxError as exc:
+            out({"error": str(exc)}, 1)
     if what == "start":
         # Step 1 of the desktop sign-in: a token, and the page where the user
         # allows it ({apiKey, secret} on stdin, else the app's).

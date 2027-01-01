@@ -29,7 +29,21 @@ Singleton {
     readonly property string account: root.state?.account ?? ""
     readonly property bool lastfmOn: root.state?.lastfm?.on ?? false
     // The player on the bus (only while something is loaded).
-    readonly property MprisPlayer player: Mpris.players.values.find(p => String(p?.dbusName ?? "").includes("nixbook_ytmusic")) ?? null
+    readonly property MprisPlayer player: Mpris.players.values.find(p => String(p?.dbusName ?? "").includes("nixbook_ytmusic")) ?? root.duxPlayer
+    // Dux Music's, when it is the player (media.duxMusic). It stays on the bus
+    // with nothing on.
+    readonly property bool duxAvailable: root.state?.duxMusic ?? false
+    readonly property MprisPlayer duxPlayer: Config.options.media.duxMusic ? (Mpris.players.values.find(p => /\.dmusic$/.test(p?.dbusName ?? "")
+        && p.playbackState !== MprisPlaybackState.Stopped) ?? null) : null
+    Connections {
+        target: Config.options.media
+        // The song on stops: two players at once otherwise.
+        function onDuxMusicChanged() {
+            Quickshell.execDetached(["systemctl", "--user", "stop", Config.options.media.duxMusic ? "nixbook-ytmusic" : "nixbook-dux-music"]);
+            root.refresh();
+            root.refreshOffline();
+        }
+    }
 
     function refresh() {
         root.run(["status"], "", (ok, answer) => {

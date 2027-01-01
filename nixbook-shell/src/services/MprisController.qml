@@ -339,7 +339,8 @@ Singleton {
 		if (!player || root.playerSource(player) === "phone") return null;
 		// nixbook-ytmusic's player sets its mpv's volume from MPRIS; its keys
 		// (the YouTube Music app's desktop entry) would find the app's stream.
-		if (String(player.dbusName ?? "").includes("nixbook_ytmusic")) return null;
+		// Dux Music's the same.
+		if (/nixbook_ytmusic|\.dmusic$/.test(player.dbusName ?? "")) return null;
 		// mpv's MPRIS volume is its own; its stream is found by the binary,
 		// which every mpv shares (a YouTube video, the background player,
 		// Jellyfin's): the wrong one could be set.
