@@ -152,3 +152,158 @@
       --mb-button-size
     );
 }
+
+/* Searching in a text book: a list beside the page, over it in a narrow window */
+.epub-reader {
+  --search-width: 24em;
+}
+
+.epub-search {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 2;
+  width: min(var(--search-width), 100%);
+  box-sizing: border-box;
+  padding: calc(var(--mb-drag-bar-height) + 0.6em) 0.8em 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  border-left: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  background: inherit;
+}
+
+.epub-search[hidden],
+.epub-search [hidden] {
+  display: none;
+}
+
+.epub-reader:not(.searching) .epub-search {
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.3);
+}
+
+.searching .epub-viewer {
+  margin-right: calc(var(--search-width) + 1em * var(--epub-margin, 1));
+}
+
+.searching .epub-bar,
+.searching .epub-foot {
+  right: var(--search-width);
+}
+
+body:has(.epub-reader.searching) .side-arrow-right {
+  right: calc(24em + 14px);
+}
+
+.search-row {
+  display: flex;
+  gap: 0.3em;
+}
+
+.search-row input {
+  flex: 1;
+  min-width: 0;
+  height: 2.6em;
+  box-sizing: border-box;
+  padding: 0 0.7em;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 0.4em;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.search-row input:focus {
+  border-color: var(--mb-accent);
+}
+
+.search-row .epub-btn {
+  min-width: 2.2em;
+  padding: 0;
+  border-color: transparent;
+}
+
+.search-count,
+.search-chapter {
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+.search-count:empty {
+  display: none;
+}
+
+.search-back {
+  flex: none;
+  font-weight: normal;
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.search-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -0.8em;
+  padding: 0 0.8em 0.8em;
+}
+
+.search-chapter {
+  padding: 0.9em 0.6em 0.3em;
+  font-weight: bold;
+}
+
+.search-list button {
+  display: block;
+  width: 100%;
+  padding: 0.55em 0.6em;
+  border: 0;
+  border-radius: 0.5em;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.45;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.search-list button:hover {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.search-list button.chosen {
+  background: color-mix(in srgb, var(--mb-accent) 22%, transparent);
+}
+
+.search-list mark {
+  background: none;
+  color: inherit;
+  font-weight: bold;
+  text-decoration: underline 2px var(--mb-accent);
+  text-underline-offset: 0.2em;
+}
+
+/* The time left, at the foot of the page */
+.epub-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: none;
+  justify-content: space-between;
+  padding: 0 1.6em 0.4em;
+  line-height: 1;
+  opacity: 0.6;
+}
+
+.epub-foot span {
+  font-size: 0.75em;
+}
+
+.with-foot .epub-foot {
+  display: flex;
+}
+
+.with-foot .epub-viewer {
+  margin-bottom: max(1.2em * var(--epub-margin, 1), 1.9em);
+}

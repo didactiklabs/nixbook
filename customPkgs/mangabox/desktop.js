@@ -18,7 +18,7 @@
   const EPUB_SIDE = 0.3;
   const BARS =
     "#topControls, #bottomControls, #zoomControls, #thumbStrip, #thumbStripWT, " +
-    "#thumbStripButton, #thumbStripButtonWT, #nextBookPanel, #prevBookPanel, .epub-bar, .epub-type, #windowControls";
+    "#thumbStripButton, #thumbStripButtonWT, #nextBookPanel, #prevBookPanel, .epub-bar, .epub-type, .epub-search, #windowControls";
 
   const body = document.body;
   let peek = null; // 'top' | 'bottom': the bar shown because the pointer is there
@@ -255,6 +255,10 @@
       searchInput.select();
       return true;
     }
+    if (event.ctrlKey && event.key == "f" && kind == "epub") {
+      bookText.open();
+      return true;
+    }
     if (event.key == "Escape" && !kind) {
       if (event.target == searchInput) searchInput.blur();
       else if (isLogoScreenHidden()) goBack();
@@ -314,7 +318,8 @@
         if (kind == "pages") reading.togglePaper();
         return true;
       case "Escape":
-        if (document.fullscreenElement) document.exitFullscreen();
+        if (bookText.isOpen()) bookText.close();
+        else if (document.fullscreenElement) document.exitFullscreen();
         else if (menuOpen()) toggleBars();
         else closeReader();
         return true;
