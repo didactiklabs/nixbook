@@ -295,6 +295,14 @@ Singleton {
             }
             done.quietBar = true;
         }
+        // The Updates tile: a check by hand while the bar's icon is hidden.
+        if (!done.updatesTile) {
+            const android = root.options.sidebar?.quickToggles?.android;
+            const toggles = android ? Array.from(android.toggles ?? []) : null;
+            if (toggles && !toggles.some(t => t?.type === "updates") && !NixManaged.isPinned("sidebar.quickToggles.android.toggles"))
+                android.toggles = [...toggles, { size: 1, type: "updates" }];
+            done.updatesTile = true;
+        }
     }
     property int readWriteDelay: 50 // milliseconds
     property bool blockWrites: false
@@ -1662,7 +1670,8 @@ Singleton {
                             { "size": 1, "type": "nightLight" },
                             { "size": 1, "type": "widgetsPeek" },
                             { "size": 1, "type": "vpn" },
-                            { "size": 1, "type": "phone" }
+                            { "size": 1, "type": "phone" },
+                            { "size": 1, "type": "updates" }
                         ]
                     }
                 }

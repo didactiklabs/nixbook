@@ -956,6 +956,10 @@
           {
             "size": 1,
             "type": "phone"
+          },
+          {
+            "size": 1,
+            "type": "updates"
           }
         ]
       },
