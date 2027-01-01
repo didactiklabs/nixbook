@@ -258,6 +258,8 @@ The server is `PAPERLESS_URL`, else the address `credentials save` kept (`$XDG_S
 
 **What these keep private**: they add no address Ente doesn't already talk to. Photos and videos are fetched and decrypted by Ente's own code, previews held in memory only and dropped with the gallery. Kept on the computer, until you log out: the zoom, and a file's number with its proportions. A server on the internet must be `https://` (`http://` only on your own network or VPN). Ente's window is treated as a password manager's by the [desktop agents](../nixbook-shell/desktop-agents): never read, no screenshot while it is in view, and it isn't started with the accessibility they read apps through.
 
+**Signed in between starts**: Ente's key is kept in your keyring, encrypted, so it opens without your password while your session is unlocked. Log out of Ente to take it out.
+
 An update of Ente may move the code these change: the build then stops, saying where, and the patch (`customPkgs/ente-desktop/interface.patch`) is made again.
 
 ## dux-music
