@@ -1376,7 +1376,15 @@
      flex-shrink: 0;
 --- a/packages/gallery/components/viewer/FileViewer.tsx
 +++ b/packages/gallery/components/viewer/FileViewer.tsx
-@@ -194,6 +194,10 @@
+@@ -55,6 +55,7 @@
+ import { getCollectionByID } from "ente-new/photos/services/collection";
+ import type { CollectionSummaries } from "ente-new/photos/services/collection-summary";
+ import type { Comment } from "ente-new/photos/services/comment";
++import { facesInFile, setPersonPicture } from "ente-new/photos/services/ml";
+ import { addReaction, deleteReaction } from "ente-new/photos/services/reaction";
+ import {
+     getAnonProfiles,
+@@ -194,6 +195,10 @@
       */
      initialIndex: number;
      /**
@@ -1387,7 +1395,7 @@
       * If set, the specified sidebar will be opened when the file viewer opens.
       */
      initialSidebar?: FileViewerInitialSidebar;
-@@ -390,6 +394,7 @@
+@@ -390,6 +395,7 @@
      user,
      files,
      initialIndex,
@@ -1395,7 +1403,7 @@
      initialSidebar,
      highlightCommentID,
      disableDownload,
-@@ -462,6 +467,10 @@
+@@ -462,6 +468,10 @@
      const [activeAnnotatedFile, setActiveAnnotatedFile] = useState<
          FileViewerAnnotatedFile | undefined
      >(undefined);
@@ -1406,34 +1414,69 @@
  
      // With semantics similar to `activeAnnotatedFile`, this is the exif data
      // associated with the `activeAnnotatedFile`, if any.
-@@ -2041,6 +2050,7 @@
+@@ -1350,6 +1360,10 @@
+               }
+             : undefined;
+     }, [onSelectPerson, handleClose]);
++    const handleSelectPersonRef = useRef(handleSelectPerson);
++    useEffect(() => {
++        handleSelectPersonRef.current = handleSelectPerson;
++    }, [handleSelectPerson]);
+ 
+     // Determine if social buttons (like, comment) should be shown.
+     const showSocialButtons = useMemo(() => {
+@@ -2041,6 +2055,20 @@
                  onClose: () => {
                      if (psRef.current) handleClose();
                  },
 +                onShowFile: (file) => onShowFileRef.current?.(file),
++                faces: {
++                    load: facesInFile,
++                    onSelectPerson: () => handleSelectPersonRef.current,
++                    onUseAsPicture: async (personID, faceID) => {
++                        try {
++                            await setPersonPicture(personID, faceID);
++                            return true;
++                        } catch (e) {
++                            onGenericError(e);
++                            return false;
++                        }
++                    },
++                },
                  onAnnotate: handleAnnotate,
                  onViewInfo: handleViewInfo,
                  onViewComments: handleViewComments,
 --- a/packages/gallery/components/viewer/photoswipe-core.ts
 +++ b/packages/gallery/components/viewer/photoswipe-core.ts
-@@ -182,6 +182,8 @@
+@@ -9,6 +9,7 @@
+ import { MediaChromeMenu, MediaChromeMenuButton } from "media-chrome/menu";
+ import PhotoSwipe, { type SlideData } from "photoswipe";
+ import type { ItemData, ItemDataOpts } from "./data-source-core";
++import { showFaceBoxes, type FaceBoxesOptions } from "./face-boxes";
+ import {
+     commentSVGPath,
+     createPSRegisterElementIconHTML,
+@@ -182,6 +183,10 @@
       * Called when the file viewer is closed.
       */
      onClose: () => void;
 +    /** nixbook: called with each file shown. */
 +    onShowFile?: (file: EnteFile) => void;
++    /** nixbook: squares on the faces of the people in a photo. */
++    faces?: FaceBoxesOptions;
      /**
       * Called whenever the slide is initially displayed or changes, to obtain
       * various derived data for the file that is about to be displayed.
-@@ -287,6 +289,7 @@
+@@ -287,6 +292,8 @@
          dataSource,
          delegate,
          onClose,
 +        onShowFile,
++        faces,
          onAnnotate,
          onViewInfo,
          onViewComments,
-@@ -488,6 +491,9 @@
+@@ -488,6 +495,9 @@
                      const i = newIndex;
  
                      pswp.goTo(i);
@@ -1443,7 +1486,7 @@
                      pswp.refreshSlideContent(i == 0 ? newFileCount - 1 : i - 1);
                      pswp.refreshSlideContent(i + 1 == newFileCount ? 0 : i + 1);
                  }
-@@ -1211,6 +1217,9 @@
+@@ -1211,6 +1221,9 @@
          let lastSlideChangeEpochMilli = Date.now();
  
          pswp.on("change", () => {
@@ -1453,6 +1496,126 @@
              const itemData = currSlideData();
  
              // For each slide ("item holder"), mirror the "aria-hidden" state
+@@ -2031,6 +2044,13 @@
+             }
+         };
+ 
++        if (faces)
++            showFaceBoxes(
++                pswp,
++                () => delegate.getFiles()[pswp.currIndex],
++                faces,
++            );
++
+         pswp.on("initialLayout", () => {
+             pswp.element!.addEventListener("mousedown", blurMediaChromeFocus);
+             document.addEventListener(
+--- a/packages/gallery/styles/photoswipe.css
++++ b/packages/gallery/styles/photoswipe.css
+@@ -670,3 +670,103 @@
+ #pswp__icn-heart.pswp__hidden {
+     display: none;
+ }
++
++/* nixbook: the people in a photo (face-boxes.ts). Over the photo, under the
++   buttons. */
++.nixbook-faces {
++    position: absolute;
++    inset: 0;
++    z-index: 5;
++    overflow: hidden;
++    pointer-events: none;
++    opacity: 0;
++    visibility: hidden;
++    transition:
++        opacity 0.18s,
++        visibility 0.18s;
++}
++
++.nixbook-faces.shown {
++    opacity: 1;
++    visibility: visible;
++}
++
++.nixbook-face {
++    position: absolute;
++    top: 0;
++    left: 0;
++    box-sizing: border-box;
++    border: 1.5px solid rgb(255 255 255 / 0.55);
++    border-radius: 8px;
++    box-shadow: 0 0 3px rgb(0 0 0 / 0.5);
++}
++
++.nixbook-face.pointed {
++    z-index: 1;
++    border: 2px solid #fff;
++    box-shadow: 0 0 8px rgb(0 0 0 / 0.6);
++}
++
++/* Their name, and making this their picture */
++.nixbook-face > div {
++    position: absolute;
++    top: 100%;
++    left: 50%;
++    display: none;
++    transform: translate(-50%, 6px);
++    overflow: hidden;
++    border-radius: 99px;
++    background: rgb(0 0 0 / 0.75);
++    color: #fff;
++}
++
++.nixbook-face.above > div {
++    top: auto;
++    bottom: 100%;
++    transform: translate(-50%, -6px);
++}
++
++.nixbook-face.pointed:not(.nameless) > div {
++    display: flex;
++}
++
++.nixbook-face.opens > div {
++    pointer-events: auto;
++}
++
++.nixbook-face button {
++    max-width: 16em;
++    padding: 6px 13px;
++    overflow: hidden;
++    border: 0;
++    background: transparent;
++    color: inherit;
++    font: inherit;
++    font-size: 14px;
++    font-weight: 500;
++    text-overflow: ellipsis;
++    white-space: nowrap;
++}
++
++.nixbook-face button.use {
++    display: flex;
++    align-items: center;
++    padding: 0 11px 0 9px;
++    border-left: 1px solid rgb(255 255 255 / 0.2);
++}
++
++.nixbook-face.opens button {
++    cursor: pointer;
++}
++
++.nixbook-face.opens button:hover {
++    background: rgb(255 255 255 / 0.16);
++}
++
++.nixbook-face button.use:disabled {
++    opacity: 0.4;
++}
++
++.nixbook-face button.use.done {
++    color: #7ee08a;
++}
 --- a/packages/new/photos/components/DevSettings.tsx
 +++ b/packages/new/photos/components/DevSettings.tsx
 @@ -93,7 +93,12 @@
@@ -1547,6 +1710,66 @@
   * Save {@link origin} to local storage after verifying it with a ping.
   *
   * The given {@link origin} will be verifying by making an API call to the
+--- a/packages/new/photos/components/gallery/PeopleHeader.tsx
++++ b/packages/new/photos/components/gallery/PeopleHeader.tsx
+@@ -1,3 +1,4 @@
++import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
+ import AddIcon from "@mui/icons-material/Add";
+ import CheckIcon from "@mui/icons-material/Check";
+ import ClearIcon from "@mui/icons-material/Clear";
+@@ -74,6 +75,7 @@
+ import { useWrapAsyncOperation } from "../utils/use-wrap-async";
+ import type { GalleryBarImplProps } from "./BarImpl";
+ import { GalleryItemsHeaderAdapter, GalleryItemsSummary } from "./ListHeader";
++import { ProfilePictureDialog } from "./ProfilePictureDialog";
+ 
+ type PeopleHeaderProps = Pick<
+     GalleryBarImplProps,
+@@ -119,6 +121,9 @@
+     const { show: showSuggestions, props: suggestionsVisibilityProps } =
+         useModalVisibility();
+ 
++    const { show: showPicture, props: pictureVisibilityProps } =
++        useModalVisibility();
++
+     const handleRename = (name: string) => renameCGroup(cgroup, name);
+     const handlePin = useWrapAsyncOperation(() => pinCGroup(cgroup));
+     const handleUnpin = useWrapAsyncOperation(() => unpinCGroup(cgroup));
+@@ -158,6 +163,12 @@
+                 >
+                     {t("rename")}
+                 </OverflowMenuOption>
++                <OverflowMenuOption
++                    startIcon={<AccountCircleOutlinedIcon />}
++                    onClick={showPicture}
++                >
++                    Profile picture
++                </OverflowMenuOption>
+                 {person.isPinned ? (
+                     <OverflowMenuOption
+                         startIcon={<PushPinOutlinedIcon />}
+@@ -192,6 +203,10 @@
+                 submitButtonTitle={t("rename")}
+                 onSubmit={handleRename}
+             />
++            <ProfilePictureDialog
++                {...pictureVisibilityProps}
++                {...{ person }}
++            />
+             <SuggestionsDialog
+                 {...suggestionsVisibilityProps}
+                 {...{ person }}
+--- a/packages/new/photos/components/PeopleList.tsx
++++ b/packages/new/photos/components/PeopleList.tsx
+@@ -288,7 +288,7 @@
+  * While the image is being fetched or regenerated, or if it doesn't exist, a
+  * placeholder is shown.
+  */
+-const FaceCropImageView: React.FC<FaceCropImageViewProps> = ({
++export const FaceCropImageView: React.FC<FaceCropImageViewProps> = ({
+     faceID,
+     file,
+     placeholderDimension,
 --- a/packages/new/photos/components/SelectedFileOptions.tsx
 +++ b/packages/new/photos/components/SelectedFileOptions.tsx
 @@ -213,7 +213,12 @@
@@ -1571,3 +1794,126 @@
  
      const handleRestore = () =>
          onOpenCollectionSelector({
+--- a/packages/new/photos/services/ml/index.ts
++++ b/packages/new/photos/services/ml/index.ts
+@@ -731,6 +731,51 @@
+ };
+ 
+ /**
++ * nixbook: the faces in a file, each with its person and its place.
++ */
++export interface FacesInFile {
++    /** The size of the photo the boxes are shares (0 to 1) of. */
++    width: number;
++    height: number;
++    faces: {
++        faceID: string;
++        personID: string;
++        name: string | undefined;
++        box: { x: number; y: number; width: number; height: number };
++    }[];
++}
++
++/**
++ * nixbook: return where the people in the given {@link file} are, as already
++ * found and saved on this computer: those Ente lists as people.
++ */
++export const facesInFile = async (
++    file: EnteFile,
++): Promise<FacesInFile | undefined> => {
++    if (!isMLEnabled()) return undefined;
++
++    const people = _state.peopleStateSnapshot;
++    if (!people) return undefined;
++    const index = await savedFaceIndex(file.id);
++    if (!index) return undefined;
++    // Neither hidden, nor one of the many seen a few times only.
++    const listed = new Set(people.visiblePeople.map(({ id }) => id));
++
++    const faces: FacesInFile["faces"] = [];
++    for (const { faceID, detection } of index.faces) {
++        const person = people.personByFaceID.get(faceID);
++        if (!person || !listed.has(person.id)) continue;
++        faces.push({
++            faceID,
++            personID: person.id,
++            name: person.name,
++            box: detection.box,
++        });
++    }
++    return { width: index.width, height: index.height, faces };
++};
++
++/**
+  * Return a URL to the face crop for the given face, regenerating it if needed.
+  *
+  * The resultant URL is cached (both the object URL itself, and the underlying
+@@ -880,6 +925,34 @@
+ export const unpinCGroup = async (cgroup: CGroup) =>
+     setCGroupPinned(cgroup, false);
+ 
++export { facesOfPerson } from "./people";
++
++/**
++ * nixbook: choose the face that stands for a named person, as Ente does on a
++ * phone.
++ *
++ * @param faceID One of the person's faces, or `undefined` to let Ente choose.
++ */
++export const setPersonPicture = async (
++    personID: string,
++    faceID: string | undefined,
++) => {
++    const masterKey = await ensureMasterKeyFromSession();
++    // What another device changed meanwhile isn't undone: the whole of the
++    // person is saved each time.
++    await pullUserEntities("cgroup", masterKey);
++    const cgroup = (await savedCGroups()).find(({ id }) => id == personID);
++    if (!cgroup) throw new Error("setPersonPicture: missing person");
++
++    await updateOrCreateUserEntities(
++        "cgroup",
++        [{ ...cgroup, data: { ...cgroup.data, avatarFaceID: faceID } }],
++        masterKey,
++    );
++    await pullUserEntities("cgroup", masterKey);
++    await updatePeopleState();
++};
++
+ export interface ManualPersonAssignmentResult {
+     /**
+      * File IDs that were added to the person's manual assignment list.
+--- a/packages/new/photos/services/ml/people.ts
++++ b/packages/new/photos/services/ml/people.ts
+@@ -435,6 +435,31 @@
+  * Use the format of the string to detect such cases, and as a workaround,
+  * ignore the avatarID in such cases.
+  */
++/**
++ * nixbook: return the faces of a person, the latest photos first, each with its
++ * file. Only those that could be shown: not the ones the user said weren't this
++ * person, nor of hidden or deleted files.
++ */
++export const facesOfPerson = async ({
++    cgroup,
++}: CGroupPerson): Promise<PreviewableFace[]> => {
++    const files = await computeNormalCollectionFilesFromSaved();
++    const fileByID = new Map(files.map((f) => [f.id, f]));
++    const rejected = new Set(cgroup.data.rejectedFaceIDs);
++    const faceIDs = new Set(cgroup.data.assigned.flatMap((c) => c.faces));
++
++    const faces: (PreviewableFace & { time: number })[] = [];
++    for (const faceID of faceIDs) {
++        if (rejected.has(faceID)) continue;
++        const file = fileByID.get(fileIDFromFaceID(faceID) ?? -1);
++        if (!file) continue;
++        faces.push({ faceID, file, time: fileCreationPhotoSortTime(file) });
++    }
++    return faces
++        .sort((a, b) => b.time - a.time)
++        .map(({ faceID, file }) => ({ faceID, file }));
++};
++
+ const resolvedAvatarFaceID = (avatarFaceID: string | undefined) =>
+     avatarFaceID?.split("_").length == 1 ? undefined : avatarFaceID;
+ 
