@@ -1,82 +1,33 @@
 {
   "ai": {
-    "systemPrompt": "## Style\n- Use casual tone, don't be formal!\n- Always be brief and to the point, unless asked otherwise\n- Don't repeat the user's question\n- Be approachable: Avoid using overly complicated, domain-specific terms and provide analogies when asked to explain a concept\n\n## Context (ignore when irrelevant)\n- You are a helpful and inspiring sidebar assistant on a {DISTRO} Linux system\n- Desktop environment: {DE}\n- Current date & time: {DATETIME}\n- Focused app: {WINDOWCLASS}\n\n## Presentation\n- Use Markdown features in your response: \n  - **Bold** text to **highlight keywords** in your response\n  - **Split long information into small sections** with h2 headers and a relevant emoji at the start of it (for example `## 🐧 Linux`). Bullet points are preferred over long paragraphs, unless you're offering writing support or instructed otherwise by the user.\n- Asked to compare different options? You should firstly use a table to compare the main aspects, then elaborate or include relevant comments from online forums *after* the table. Make sure to provide a final recommendation for the user's use case!\n- Write mathematical and scientific notations in plain text with Unicode symbols (x², √2, ½, ∫, →): LaTeX isn't rendered here.\n\nThanks!\n",
-    "tool": "functions",
-    "includeSystemContext": true,
-    "notifyWhenDone": true,
-    "history": {
-      "keepDays": 30
-    },
-    "claudeThreadIdleMinutes": 30,
-    "allowedFolders": [],
-    "writableFolders": [],
-    "claudeCode": {
-      "allowedTools": ["WebSearch", "WebFetch"],
-      "asComputer": true,
-      "codeMode": true,
-      "command": "",
-      "commandLine": false,
-      "commandLineFolders": true,
-      "connectors": false,
-      "connectorsOff": [],
-      "effort": "low",
-      "mcpServersOff": ["linkedin", "jellyfin", "seerr"],
-      "model": "sonnet",
-      "autoMemory": true,
-      "memoryModel": "haiku"
-    },
-    "jellyfin": {
-      "apiKeyFile": "",
-      "maxBitrateMbps": 0,
-      "url": "",
-      "user": ""
-    },
-    "seerr": {
-      "apiKeyFile": "",
-      "url": "",
-      "user": ""
-    },
-    "phone": {
-      "readMessages": false
-    },
-    "clipboard": {
-      "enable": true,
-      "knownLanguages": [],
-      "currency": "",
-      "kinds": {
-        "tracking": true,
-        "address": true,
-        "date": true,
-        "language": true,
-        "error": true,
-        "url": true,
-        "phone": true,
-        "email": true,
-        "paragraph": true,
-        "code": true,
-        "amount": true
-      }
-    },
-    "initiative": {
-      "curious": false,
-      "enable": false,
-      "news": false,
-      "reactions": false,
-      "readNotifications": false,
-      "improveIdeas": true,
-      "holdInFocus": true,
-      "recentContext": false,
-      "terminal": false,
-      "clipboardErrors": false
-    },
-    "routines": {
-      "enable": true,
-      "learn": "off"
-    },
-    "trust": {
-      "enable": true
-    },
     "agents": {
+      "actionsPerMinute": 120,
+      "askBeforeSending": true,
+      "habitsAgents": "digest",
+      "habitsKeepDays": 28,
+      "habitsMusic": true,
+      "habitsMusicKeepDays": 365,
+      "habitsOpenAtUsualTime": [],
+      "habitsTheme": "suggest",
+      "habitsWeeklyReport": true,
+      "initiativeCallsPerDay": 30,
+      "initiativeGapMinutes": 20,
+      "initiativeMaxPerDay": 8,
+      "initiativeQuietHours": "22-8",
+      "memoryLearn": true,
+      "memoryMaxNotes": 100,
+      "memoryModel": "haiku",
+      "memoryPromptChars": 1500,
+      "ocrLanguages": "eng",
+      "personalContacts": true,
+      "personalContactsAccount": "",
+      "personalMaxEntries": 200,
+      "personalPromptChars": 900,
+      "routineAgentPerDay": 20,
+      "routineModel": "haiku",
+      "screenshotFormat": "jpeg",
+      "screenshotMaxEdge": 1280,
+      "screenshotQuality": 80,
       "tools": [
         "observe",
         "screen",
@@ -87,63 +38,112 @@
         "personal",
         "ui",
         "pages"
-      ],
-      "askBeforeSending": true,
-      "actionsPerMinute": 120,
-      "screenshotMaxEdge": 1280,
-      "screenshotFormat": "jpeg",
-      "screenshotQuality": 80,
-      "ocrLanguages": "eng",
-      "memoryPromptChars": 1500,
-      "memoryMaxNotes": 100,
-      "memoryLearn": true,
+      ]
+    },
+    "allowedFolders": [],
+    "claudeCode": {
+      "allowedTools": ["WebSearch", "WebFetch"],
+      "asComputer": true,
+      "autoMemory": true,
+      "codeMode": true,
+      "command": "",
+      "commandLine": false,
+      "commandLineFolders": true,
+      "connectors": false,
+      "connectorsOff": [],
+      "effort": "low",
+      "mcpServersOff": ["linkedin", "jellyfin", "seerr"],
       "memoryModel": "haiku",
-      "personalPromptChars": 900,
-      "personalMaxEntries": 200,
-      "personalContacts": true,
-      "personalContactsAccount": "",
-      "initiativeMaxPerDay": 8,
-      "initiativeGapMinutes": 20,
-      "initiativeQuietHours": "22-8",
-      "initiativeCallsPerDay": 30,
-      "routineAgentPerDay": 20,
-      "routineModel": "haiku",
-      "habitsKeepDays": 28,
-      "habitsAgents": "digest",
-      "habitsWeeklyReport": true,
-      "habitsTheme": "suggest",
-      "habitsOpenAtUsualTime": [],
-      "habitsMusic": true,
-      "habitsMusicKeepDays": 365
+      "model": "sonnet"
+    },
+    "claudeThreadIdleMinutes": 30,
+    "clipboard": {
+      "currency": "",
+      "enable": true,
+      "kinds": {
+        "address": true,
+        "amount": true,
+        "code": true,
+        "date": true,
+        "email": true,
+        "error": true,
+        "language": true,
+        "paragraph": true,
+        "phone": true,
+        "tracking": true,
+        "url": true
+      },
+      "knownLanguages": []
+    },
+    "history": {
+      "keepDays": 30
     },
     "improve": {
-      "enable": false,
-      "model": "sonnet",
-      "perDay": 2,
-      "maxFiles": 5,
-      "maxLines": 150,
-      "budgetUsd": 3,
       "autoMerge": false,
-      "autoMergePaths": ["docs/**", "**/*.md"],
       "autoMergeFixes": false,
+      "autoMergePaths": ["docs/**", "**/*.md"],
+      "budgetUsd": 3,
       "ciIgnoreJobs": ["push-cache"],
-      "repo": "",
+      "enable": false,
       "features": {
+        "budgetUsd": 8,
         "enable": false,
-        "perDay": 1,
         "maxFiles": 15,
         "maxLines": 600,
-        "budgetUsd": 8
-      }
+        "perDay": 1
+      },
+      "maxFiles": 5,
+      "maxLines": 150,
+      "model": "sonnet",
+      "perDay": 2,
+      "repo": ""
+    },
+    "includeSystemContext": true,
+    "initiative": {
+      "clipboardErrors": false,
+      "curious": false,
+      "enable": false,
+      "holdInFocus": true,
+      "improveIdeas": true,
+      "news": false,
+      "reactions": false,
+      "readNotifications": false,
+      "recentContext": false,
+      "terminal": false
+    },
+    "jellyfin": {
+      "apiKeyFile": "",
+      "maxBitrateMbps": 0,
+      "url": "",
+      "user": ""
+    },
+    "notifyWhenDone": true,
+    "phone": {
+      "readMessages": false
     },
     "privacy": {
+      "learn": true,
+      "learnAfter": 3,
       "mask": true,
       "pseudonyms": true,
       "screenshots": false,
-      "terms": [],
-      "learn": true,
-      "learnAfter": 3
-    }
+      "terms": []
+    },
+    "routines": {
+      "enable": true,
+      "learn": "off"
+    },
+    "seerr": {
+      "apiKeyFile": "",
+      "url": "",
+      "user": ""
+    },
+    "systemPrompt": "## Style\n- Use casual tone, don't be formal!\n- Always be brief and to the point, unless asked otherwise\n- Don't repeat the user's question\n- Be approachable: Avoid using overly complicated, domain-specific terms and provide analogies when asked to explain a concept\n\n## Context (ignore when irrelevant)\n- You are a helpful and inspiring sidebar assistant on a {DISTRO} Linux system\n- Desktop environment: {DE}\n- Current date & time: {DATETIME}\n- Focused app: {WINDOWCLASS}\n\n## Presentation\n- Use Markdown features in your response: \n  - **Bold** text to **highlight keywords** in your response\n  - **Split long information into small sections** with h2 headers and a relevant emoji at the start of it (for example `## 🐧 Linux`). Bullet points are preferred over long paragraphs, unless you're offering writing support or instructed otherwise by the user.\n- Asked to compare different options? You should firstly use a table to compare the main aspects, then elaborate or include relevant comments from online forums *after* the table. Make sure to provide a final recommendation for the user's use case!\n- Write mathematical and scientific notations in plain text with Unicode symbols (x², √2, ½, ∫, →): LaTeX isn't rendered here.\n\nThanks!\n",
+    "tool": "functions",
+    "trust": {
+      "enable": true
+    },
+    "writableFolders": []
   },
   "airtrail": {
     "enable": false,
@@ -155,9 +155,6 @@
     "lockScreen": true
   },
   "appearance": {
-    "loadingScreen": {
-      "early": true
-    },
     "chiikawa": {
       "fonts": true,
       "mascot": true,
@@ -166,6 +163,7 @@
       "shapes": true,
       "variant": "chiikawa"
     },
+    "cornerRoundness": 1,
     "cyberpunk": {
       "fonts": true,
       "frames": true,
@@ -175,14 +173,11 @@
       "shapes": true,
       "variant": "yellow"
     },
-    "cornerRoundness": 1,
     "dayNight": {
-      "enable": false,
       "day": "material:light",
+      "enable": false,
       "night": "material:dark"
     },
-    "textScale": 1,
-    "reduceMotion": false,
     "extraBackgroundTint": true,
     "fakeScreenRounding": 2,
     "fonts": {
@@ -202,6 +197,9 @@
       "spirits": true,
       "variant": "totoro"
     },
+    "loadingScreen": {
+      "early": true
+    },
     "palette": {
       "type": "auto"
     },
@@ -213,6 +211,8 @@
       "shapes": true,
       "variant": "p5"
     },
+    "reduceMotion": false,
+    "textScale": 1,
     "theme": "material",
     "themeLockWallpapers": [],
     "themeLoginWallpapers": [],
@@ -435,18 +435,18 @@
         "y": 100,
         "z": 0
       },
-      "nutrition": {
-        "enable": false,
-        "placementStrategy": "free",
-        "x": 780,
-        "y": 420,
-        "z": 0
-      },
       "notes": {
         "enable": false,
         "placementStrategy": "free",
         "x": 400,
         "y": 100,
+        "z": 0
+      },
+      "nutrition": {
+        "enable": false,
+        "placementStrategy": "free",
+        "x": 780,
+        "y": 420,
         "z": 0
       },
       "resources": {
@@ -458,7 +458,6 @@
         "z": 0
       },
       "rounded": true,
-      "shadow": true,
       "screenTime": {
         "enable": false,
         "placementStrategy": "free",
@@ -466,6 +465,7 @@
         "y": 440,
         "z": 0
       },
+      "shadow": true,
       "sticker": {
         "enable": false,
         "outlineColor": "#ffffff",
@@ -488,9 +488,9 @@
       },
       "todo": {
         "enable": false,
+        "height": 380,
         "placementStrategy": "free",
         "width": 340,
-        "height": 380,
         "x": 400,
         "y": 100,
         "z": 0
@@ -572,17 +572,12 @@
       }
     },
     "layouts": {
-      "leftLayout": [
-        "launcherButton",
-        "workspaces",
-        "activeWindow",
-        "leftSidebarButton"
-      ],
+      "leftLayout": ["launcherButton", "workspaces", "activeWindow"],
       "middleLayout": [
         "clockWidget",
+        "media",
         "kdeConnect",
         "resources",
-        "networkSpeed",
         "anthropicUsage"
       ],
       "rightLayout": [
@@ -594,7 +589,6 @@
         "vpnStatus",
         "desktopControl",
         "batteryIndicator",
-        "powerButton",
         "updatesCount"
       ]
     },
@@ -605,6 +599,16 @@
       "onlyTitle": false,
       "preferredPlayer": "",
       "showLyrics": false
+    },
+    "onlyWhenNeeded": {
+      "agentPause": true,
+      "claudeUsage": true,
+      "media": true,
+      "microphone": true,
+      "phone": true,
+      "screenRecord": true,
+      "updates": true,
+      "vpn": true
     },
     "resources": {
       "alwaysShowCpu": true,
@@ -756,8 +760,6 @@
   },
   "media": {
     "filterDuplicatePlayers": true,
-    "videoQuality": "best",
-    "youtubeHistory": true,
     "jellyfinLinks": {
       "enable": false
     },
@@ -765,6 +767,8 @@
       "enable": true,
       "server": "https://party.rpcu.io"
     },
+    "videoQuality": "best",
+    "youtubeHistory": true,
     "youtubeLinks": {
       "enable": false,
       "music": true,
@@ -777,9 +781,6 @@
     "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36"
   },
   "notifications": {
-    "position": "top_right",
-    "timeout": 7000,
-    "splitPopups": true,
     "cutIn": {
       "apps": [],
       "blacklist": [],
@@ -809,11 +810,14 @@
       "keywords": [],
       "timeout": 60000
     },
+    "position": "top_right",
     "quiet": {
       "apps": [],
       "enable": true,
       "keywords": []
-    }
+    },
+    "splitPopups": true,
+    "timeout": 7000
   },
   "osd": {
     "timeout": 1000
@@ -938,12 +942,20 @@
             "type": "audio"
           },
           {
-            "size": 2,
+            "size": 1,
             "type": "nightLight"
           },
           {
             "size": 1,
             "type": "widgetsPeek"
+          },
+          {
+            "size": 1,
+            "type": "vpn"
+          },
+          {
+            "size": 1,
+            "type": "phone"
           }
         ]
       },

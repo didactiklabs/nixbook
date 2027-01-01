@@ -22,7 +22,40 @@ MouseArea {
     property string selectedResolution: "1080p"
     property string selectedColorGroup: ""
     property bool toolbarVisible: showControls || Config.options.wallpaperSelector.showSearchbar
-    property bool filterFieldFocused: false
+    // The search field being typed in (the local or the online one). Said by
+    // the field itself, gone with it: a flag stayed on when its field was
+    // taken down while focused, and the arrows were dead from then on.
+    property Item focusedField: null
+    readonly property bool filterFieldFocused: root.focusedField !== null
+    function fieldFocus(field, on) {
+        if (on) root.focusedField = field;
+        else if (root.focusedField === field) root.focusedField = null;
+    }
+    // The arrows go through the wallpapers, the cursor in the search field or
+    // not. What is typed keeps Left and Right until its end, and Left there
+    // when the first wallpaper is the one selected.
+    function gridKey(event): bool {
+        const sideways = event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Right ? 1 : 0;
+        const rows = event.key === Qt.Key_Up ? -1 : event.key === Qt.Key_Down ? 1 : 0;
+        if (sideways === 0 && rows === 0 || event.modifiers & (Qt.AltModifier | Qt.ControlModifier | Qt.ShiftModifier)) return false;
+        const field = root.focusedField;
+        if (sideways !== 0 && field && field.text !== "") {
+            if (field.selectedText !== "" || field.cursorPosition < field.length) return false;
+            if (sideways < 0 && (gridLoader.item?.at ?? 0) <= 0) return false;
+        }
+        gridLoader.item?.moveSelection(sideways + rows * root.columns);
+        return true;
+    }
+    // The keyboard never ends up on nothing: what had it can go (a button, a
+    // row, the field), and no key reached the selector any more.
+    readonly property Item focusItem: root.Window.activeFocusItem
+    onFocusItemChanged: Qt.callLater(root.keepFocus)
+    function keepFocus() {
+        if (!GlobalStates.wallpaperSelectorOpen || sortMenuPopup.visible) return;
+        for (let item = root.focusItem; item; item = item.parent)
+            if (item === root) return;
+        root.forceActiveFocus();
+    }
     // The local search field, built inside a Loader whose ids this scope can't
     // see: a bare `filterField` here threw ReferenceError, so opening the
     // selector or typing never reached the search.
@@ -138,17 +171,7 @@ MouseArea {
         } else if (event.modifiers & Qt.AltModifier && event.key === Qt.Key_Right) {
             Wallpapers.navigateForward();
             event.accepted = true;
-        } else if (event.key === Qt.Key_Left) {
-            if (!root.filterFieldFocused) gridLoader.item?.moveSelection(-1);
-            event.accepted = true;
-        } else if (event.key === Qt.Key_Right) {
-            if (!root.filterFieldFocused) gridLoader.item?.moveSelection(1);
-            event.accepted = true;
-        } else if (event.key === Qt.Key_Up) {
-            if (!root.filterFieldFocused) gridLoader.item?.moveSelection(-root.columns);
-            event.accepted = true;
-        } else if (event.key === Qt.Key_Down) {
-            if (!root.filterFieldFocused) gridLoader.item?.moveSelection(root.columns);
+        } else if (root.gridKey(event)) {
             event.accepted = true;
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             if (!root.filterFieldFocused) gridLoader.item?.activateCurrent();
@@ -672,14 +695,20 @@ MouseArea {
                                 ToolbarTextField {
                                     id: filterField
                                     Component.onCompleted: root.filterField = filterField
-                                    Component.onDestruction: if (root.filterField === filterField) root.filterField = null
+                                    Component.onDestruction: {
+                                        root.fieldFocus(filterField, false);
+                                        if (root.filterField === filterField) root.filterField = null;
+                                    }
                                     placeholderText: focus
                                         ? Translation.tr("Search wallpapers")
                                         : Translation.tr("Search wallpapers")
                                     clip: true
                                     font.pixelSize: Appearance.font.pixelSize.small
-                                    onTextChanged: Wallpapers.searchQuery = text
-                                    onActiveFocusChanged: root.filterFieldFocused = activeFocus
+                                    onTextChanged: {
+                                        Wallpapers.searchQuery = text;
+                                        gridLoader.item?.selectFirst();
+                                    }
+                                    onActiveFocusChanged: root.fieldFocus(filterField, activeFocus)
                                     Keys.onPressed: event => {
                                         if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) {
                                             root.handleFilePasting(event);
@@ -687,14 +716,11 @@ MouseArea {
                                             return;
                                         }
                                         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                            gridLoader.item?.activateCurrent();
                                             event.accepted = true;
                                             return;
                                         }
-                                        if (text.length !== 0) {
-                                            if (event.key === Qt.Key_Down) { event.accepted = true; return; }
-                                            if (event.key === Qt.Key_Up)   { event.accepted = true; return; }
-                                        }
-                                        event.accepted = false;
+                                        event.accepted = root.gridKey(event);
                                     }
                                 }
                             }
@@ -711,7 +737,8 @@ MouseArea {
                                     font.pixelSize: Appearance.font.pixelSize.small
                                     onTextChanged: OnlineWallpapers.query = text
                                     onAccepted: OnlineWallpapers.fetch()
-                                    onActiveFocusChanged: root.filterFieldFocused = activeFocus
+                                    onActiveFocusChanged: root.fieldFocus(onlineSearchField, activeFocus)
+                                    Component.onDestruction: root.fieldFocus(onlineSearchField, false)
                                     Connections {
                                         target: GlobalStates
                                         function onWallpaperSelectorOpenChanged() {
@@ -720,10 +747,11 @@ MouseArea {
                                     }
                                     Keys.onPressed: event => {
                                         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                            OnlineWallpapers.fetch();
                                             event.accepted = true;
                                             return;
                                         }
-                                        event.accepted = false;
+                                        event.accepted = root.gridKey(event);
                                     }
                                 }
                                 IconToolbarButton {

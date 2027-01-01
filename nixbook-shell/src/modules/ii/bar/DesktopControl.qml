@@ -10,7 +10,7 @@ import Quickshell
 // The desktop agent in the bar, one button per thing a click does (each its
 // own hover and tooltip saying what it does):
 // - Claude (a robot): ask Claude anything in its speech bubble, again to put
-//   it away (Mod+C). It hops when Claude has something new to say and nods
+//   it away (Mod+C); right click: its chat window. It hops when Claude has something new to say and nods
 //   while Claude answers in its bubble.
 // - What Claude has for the user (a speech bubble, breathing slowly for a
 //   while when it comes and when the user is back; only then): something
@@ -20,7 +20,8 @@ import Quickshell
 //   stays dark; a count says how many they haven't.
 // - Desktop control (services/DesktopControl.qml): a pause button while
 //   agents may act (faint idle, pulsing in the accent colour while one
-//   acts), a red play button while paused. Click pauses every agent, or
+//   acts; hidden while idle with bar.onlyWhenNeeded.agentPause), a red play
+//   button while paused. Click pauses every agent, or
 //   allows them again.
 // - Fixing nixbook (a wrench, services/SelfImprove.qml; only then): click
 //   opens it in Settings.
@@ -164,7 +165,11 @@ Item {
             onChip: Initiative.thinking ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
             iconOpacity: Initiative.thinking ? root.pulse : Initiative.speaking ? 1 : 0.6
             offset: root.hop
-            onClicked: Initiative.toggle()
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton) GlobalStates.toggleChat();
+                else Initiative.toggle();
+            }
             StyledPopup {
                 hoverTarget: claudeButton
                 ColumnLayout {
@@ -183,6 +188,9 @@ Item {
                     Hint {
                         text: Initiative.speaking ? Translation.tr("Click to put its bubble away (Mod+C)")
                             : Translation.tr("Click to ask DAI anything (Mod+C)")
+                    }
+                    Hint {
+                        text: Translation.tr("Right click: its chat window (Mod+Space)")
                     }
                 }
             }
@@ -253,6 +261,7 @@ Item {
         // Desktop control: pause every agent, or allow them again.
         AgentButton {
             id: pauseButton
+            visible: !Config.options.bar.onlyWhenNeeded.agentPause || DesktopControl.paused || DesktopControl.active || pauseHint.active
             icon: DesktopControl.paused ? "play_arrow" : "pause"
             filled: DesktopControl.paused || DesktopControl.active
             tone: DesktopControl.paused ? Appearance.m3colors.m3error
@@ -265,6 +274,7 @@ Item {
             iconOpacity: DesktopControl.active ? root.pulse : DesktopControl.paused ? 1 : 0.45
             onClicked: DesktopControl.toggle()
             StyledPopup {
+                id: pauseHint
                 hoverTarget: pauseButton
                 ColumnLayout {
                     spacing: 4

@@ -27,6 +27,14 @@ MouseArea {
 
     readonly property bool locked: VpnState.busy
 
+    visible: !Config.options.bar.onlyWhenNeeded.vpn || VpnState.tsConnected || VpnState.nbConnected || VpnState.busy
+        || VpnState.opError !== "" || panel.open || summoner.summoned
+    SummonedPanel {
+        id: summoner
+        name: "vpn"
+        opens: panel
+    }
+
     implicitWidth: vertical ? Appearance.sizes.verticalBarWidth : (contentLoader.item?.implicitWidth ?? 0)
     implicitHeight: vertical ? (contentLoader.item?.implicitHeight ?? 0) : Appearance.sizes.barHeight
 

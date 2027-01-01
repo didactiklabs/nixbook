@@ -111,7 +111,6 @@ Singleton {
             const same = (a, b) => JSON.stringify(Array.isArray(a) ? Array.from(a) : a) === JSON.stringify(b);
             const old = {
                 "bar.cornerStyle": 0,
-                "bar.layouts.leftLayout": ["launcherButton", "workspaces", "activeWindow"],
                 "bar.layouts.middleLayout": ["clockWidget"],
                 "bar.layouts.rightLayout": ["sysTray", "utilButtons", "systemIcons", "powerButton"],
                 "bar.utilButtons.showScreenSnip": true,
@@ -130,9 +129,8 @@ Singleton {
             };
             const now = {
                 "bar.cornerStyle": 1,
-                "bar.layouts.leftLayout": ["launcherButton", "workspaces", "activeWindow", "leftSidebarButton"],
-                "bar.layouts.middleLayout": ["clockWidget", "kdeConnect", "resources", "networkSpeed", "anthropicUsage"],
-                "bar.layouts.rightLayout": ["sysTray", "utilButtons", "systemIcons", "vpnStatus", "desktopControl", "batteryIndicator", "powerButton", "updatesCount"],
+                "bar.layouts.middleLayout": ["clockWidget", "media", "kdeConnect", "resources", "anthropicUsage"],
+                "bar.layouts.rightLayout": ["sysTray", "utilButtons", "systemIcons", "vpnStatus", "desktopControl", "batteryIndicator", "updatesCount"],
                 "bar.utilButtons.showScreenSnip": false,
                 "bar.utilButtons.showColorPicker": false,
                 "bar.utilButtons.showMicToggle": true,
@@ -268,6 +266,34 @@ Singleton {
                 if (corner?.[key] === "sidebarLeftOpen" && !NixManaged.isPinned(`sidebar.cornerOpen.${key}`))
                     corner[key] = "chatWindowOpen";
             done.chatWindow = true;
+        }
+        // The bar made quieter: the chat's star (the robot opens both), the
+        // network speed (in the resources' popup) and the power button (Mod+L,
+        // the right panel) go, what plays comes, where the layout was still the
+        // built-in one. The right panel's VPN and phone tiles, which open
+        // those widgets' panels while they are hidden.
+        if (!done.quietBar) {
+            const same = (a, b) => JSON.stringify(Array.from(a ?? [])) === JSON.stringify(b);
+            const l = root.options.bar?.layouts;
+            if (l && same(l.leftLayout, ["launcherButton", "workspaces", "activeWindow", "leftSidebarButton"])
+                    && same(l.middleLayout, ["clockWidget", "kdeConnect", "resources", "networkSpeed", "anthropicUsage"])
+                    && same(l.rightLayout, ["sysTray", "utilButtons", "systemIcons", "notificationButton", "japanesePeek", "vpnStatus", "desktopControl", "batteryIndicator", "powerButton", "updatesCount"])
+                    && !["leftLayout", "middleLayout", "rightLayout"].some(side => NixManaged.isPinned(`bar.layouts.${side}`))) {
+                l.leftLayout = ["launcherButton", "workspaces", "activeWindow"];
+                l.middleLayout = ["clockWidget", "media", "kdeConnect", "resources", "anthropicUsage"];
+                l.rightLayout = ["sysTray", "utilButtons", "systemIcons", "notificationButton", "japanesePeek", "vpnStatus", "desktopControl", "batteryIndicator", "updatesCount"];
+            }
+            const android = root.options.sidebar?.quickToggles?.android;
+            const toggles = android ? Array.from(android.toggles ?? []).filter(t => t).map(t => Object.assign({}, t)) : null;
+            if (toggles && !NixManaged.isPinned("sidebar.quickToggles.android.toggles")) {
+                // Four tiles fill the last row of the built-in grid.
+                const end = toggles.slice(-2);
+                if (end[0]?.type === "nightLight" && end[1]?.type === "widgetsPeek") end[0].size = 1;
+                for (const type of ["vpn", "phone"])
+                    if (!toggles.some(t => t.type === type)) toggles.push({ size: 1, type: type });
+                android.toggles = toggles;
+            }
+            done.quietBar = true;
         }
     }
     property int readWriteDelay: 50 // milliseconds
@@ -1187,9 +1213,21 @@ Singleton {
                 }
 
                 property JsonObject layouts: JsonObject {
-                    property list<string> leftLayout: ["launcherButton", "workspaces", "activeWindow", "leftSidebarButton"]
-                    property list<string> middleLayout: ["clockWidget", "kdeConnect", "resources", "networkSpeed", "anthropicUsage"]
-                    property list<string> rightLayout: ["sysTray", "utilButtons", "systemIcons", "notificationButton", "japanesePeek", "vpnStatus", "desktopControl", "batteryIndicator", "powerButton", "updatesCount"]
+                    property list<string> leftLayout: ["launcherButton", "workspaces", "activeWindow"]
+                    property list<string> middleLayout: ["clockWidget", "media", "kdeConnect", "resources", "anthropicUsage"]
+                    property list<string> rightLayout: ["sysTray", "utilButtons", "systemIcons", "notificationButton", "japanesePeek", "vpnStatus", "desktopControl", "batteryIndicator", "updatesCount"]
+                }
+                // Widgets shown only while they have something to say (off:
+                // always there).
+                property JsonObject onlyWhenNeeded: JsonObject {
+                    property bool media: true // something plays (or was paused a moment ago)
+                    property bool phone: true // a phone is connected, or asks to pair
+                    property bool claudeUsage: true // a quarter or less is left
+                    property bool vpn: true // connected, or connecting
+                    property bool microphone: true // something records
+                    property bool screenRecord: true // the screen is being recorded
+                    property bool agentPause: true // an agent acts, or they are paused
+                    property bool updates: true // one to install, running, or failed
                 }
                 
                 property list<string> screenList: [] // List of names, like "eDP-1", find out with `niri msg outputs`
@@ -1621,8 +1659,10 @@ Singleton {
                             { "size": 1, "type": "idleInhibitor" },
                             { "size": 1, "type": "mic" },
                             { "size": 2, "type": "audio" },
-                            { "size": 2, "type": "nightLight" },
-                            { "size": 1, "type": "widgetsPeek" }
+                            { "size": 1, "type": "nightLight" },
+                            { "size": 1, "type": "widgetsPeek" },
+                            { "size": 1, "type": "vpn" },
+                            { "size": 1, "type": "phone" }
                         ]
                     }
                 }

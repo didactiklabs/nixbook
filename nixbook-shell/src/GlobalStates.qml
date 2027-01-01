@@ -85,6 +85,9 @@ Singleton {
         root.sidebarRightTabAsked = true;
         root.sidebarRightOpen = true;
     }
+    // A bar widget's panel asked for from elsewhere ("vpn", "phone": the right
+    // panel's tiles), the widget hidden while it has nothing to say or not.
+    signal barPanelAsked(string name)
     property string sidebarRightDialog: ""
     property string sidebarRightDialogShown: ""
     // Opens the right panel on that dialog; again while it shows closes

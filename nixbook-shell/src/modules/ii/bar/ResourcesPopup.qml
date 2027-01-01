@@ -3,6 +3,7 @@ import qs.modules.common.widgets
 import qs.services
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Io
 
 StyledPopup {
     id: root
@@ -65,6 +66,85 @@ StyledPopup {
                     iconShape: MaterialShape.Shape.Circle
                     value: ResourceUsage.diskUsedPercentage
                     sublabel: root.formatKB(ResourceUsage.diskUsed) + " / " + root.formatKB(ResourceUsage.diskTotal)
+                }
+            }
+        }
+
+        // The network now: read with the rest, only while this is open.
+        Rectangle {
+            id: network
+            width: cards.width
+            height: networkRow.implicitHeight + 16
+            radius: 16
+            color: Appearance.colors.colSurfaceContainerLow
+            property var last: null
+            property real down: -1
+            property real up: -1
+            function rate(r) {
+                if (r < 0) return "…";
+                return r >= 1048576 ? `${(r / 1048576).toFixed(1)} MB/s` : `${Math.round(r / 1024)} KB/s`;
+            }
+            function read() {
+                netFile.reload();
+                let down = 0, up = 0;
+                for (const line of netFile.text().split("\n")) {
+                    const [name, rest] = line.split(":");
+                    const f = (rest ?? "").trim().split(/\s+/);
+                    if (f.length < 9 || name.trim() === "lo") continue;
+                    down += Number(f[0]);
+                    up += Number(f[8]);
+                }
+                const now = Date.now();
+                if (network.last && now - network.last.at > 300) {
+                    const s = (now - network.last.at) / 1000;
+                    network.down = Math.max(0, down - network.last.down) / s;
+                    network.up = Math.max(0, up - network.last.up) / s;
+                }
+                network.last = { at: now, down: down, up: up };
+            }
+            FileView {
+                id: netFile
+                path: "/proc/net/dev"
+                blockLoading: true
+                printErrors: false
+            }
+            Timer {
+                interval: 1500
+                repeat: true
+                triggeredOnStart: true
+                running: root.active
+                onTriggered: network.read()
+                onRunningChanged: if (!running) network.last = null
+            }
+            RowLayout {
+                id: networkRow
+                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 12 }
+                spacing: 6
+                StyledText {
+                    Layout.fillWidth: true
+                    text: Translation.tr("Network")
+                    font.pixelSize: Appearance.font.pixelSize.small
+                    color: Appearance.colors.colOnSurface
+                }
+                Repeater {
+                    model: [{ icon: "arrow_downward", up: false }, { icon: "arrow_upward", up: true }]
+                    RowLayout {
+                        required property var modelData
+                        spacing: 2
+                        MaterialSymbol {
+                            text: parent.modelData.icon
+                            iconSize: Appearance.font.pixelSize.normal
+                            color: Appearance.colors.colPrimary
+                        }
+                        StyledText {
+                            Layout.preferredWidth: 72 * Math.max(1, Appearance.textScale)
+                            horizontalAlignment: Text.AlignRight
+                            text: network.rate(parent.modelData.up ? network.up : network.down)
+                            font.pixelSize: Appearance.font.pixelSize.small
+                            font.features: { "tnum": 1 }
+                            color: Appearance.colors.colOnSurface
+                        }
+                    }
                 }
             }
         }
