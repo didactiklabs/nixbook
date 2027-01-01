@@ -9,8 +9,7 @@ import Quickshell.Wayland
 
 Scope {
     id: root
-    // Two sizes: wide when called, slim when it stays (pinned).
-    property int sidebarWidth: GlobalStates.sidebarRightSlim ? Appearance.sizes.sidebarWidthSlim : Appearance.sizes.sidebarWidth
+    property int sidebarWidth: Appearance.sizes.sidebarWidth
     readonly property bool centerOnly: Config.options.bar.layouts.leftLayout.length === 0 && Config.options.bar.layouts.rightLayout.length === 0 && !Config.options.bar.vertical
     readonly property real barCenterOnlyOffset: (Config.options.bar.centerOnlyReserveFrame && root.centerOnly)
         ? Config.options.bar.frameThickness

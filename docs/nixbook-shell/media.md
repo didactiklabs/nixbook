@@ -2,6 +2,8 @@
 
 ## Players
 
+**Mod+M**, a click on the dock's media card or on the bar's media widget opens the **media popup**: what plays with its controls and, once YouTube Music is signed in, your [playlists and its search](#youtube-music-in-the-background) right under it. Type to search at once, pick a song or a playlist, and Escape or a click elsewhere closes it: no need to keep a panel open for music.
+
 The shell follows every MPRIS player (Spotify, browsers, mpv, YouTube Music, phone players via KDE Connect) and lets you pick which one the controls drive:
 
 - a **source selector** — _Auto_ plus one chip per player, with its icon and a playing pulse — at the top of the media popup and the sidebar player; **scroll** the bar's media widget or the dock card to switch;

@@ -36,13 +36,13 @@ Changes go to the event's account at once. The shell syncs every `calendar.refre
 ## Where events show up
 
 - **Calendars**: dots on the days of the sidebar, desktop and bar-clock calendars. The sidebar's Calendar page lists the day's events under the month, with an _add event_ button: today's, or those of the day you click.
-- **Next events**: the bar clock popup lists them, and so do:
+- **Next events**: resting on the bar's clock shows the next one, and so do:
   - the **Next Event** bar widget — "in 12 min" and the title, the following ones on hover; click **joins the meeting** when it starts within 10 minutes, otherwise opens the Calendar window;
   - the **Next Event** desktop widget — the next event large with a _Join_ button, and the three after it.
 
 ## Tasks
 
-The **to-do list** — in the sidebar, as a desktop widget, in the bar clock popup, and from the launcher's _add task_ — is your accounts' task lists: Google Tasks, the to-do lists of a CalDAV server such as iCloud's Reminders, and those kept on [this computer](./accounts#without-sync-this-computer). The **Tasks** window shows each list as a column, subtasks under their parent, and a _Deadlines_ column.
+The **to-do list** — in the sidebar, as a desktop widget, and from the launcher's _add task_ — is your accounts' task lists: Google Tasks, the to-do lists of a CalDAV server such as iCloud's Reminders, and those kept on [this computer](./accounts#without-sync-this-computer). The **Tasks** window shows each list as a column, subtasks under their parent, and a _Deadlines_ column.
 
 ## Reminders
 

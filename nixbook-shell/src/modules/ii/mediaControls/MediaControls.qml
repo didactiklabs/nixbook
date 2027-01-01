@@ -4,6 +4,7 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
+import qs.modules.ii.sidebarRight.youtubeMusic
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -28,6 +29,9 @@ Scope {
         if (filtered.length === 0) return filterDuplicatePlayers(realPlayers)
         return filterDuplicatePlayers(filtered)
     }
+    // YouTube Music signed in here: its playlists and search under what
+    // plays, to pick something without the side panel.
+    readonly property bool musicHere: YouTubeMusic.signedIn && Config.options.sidebar.youtubeMusicTab
     readonly property real osdWidth: Appearance.sizes.osdWidth
     readonly property real widgetWidth: Appearance.sizes.mediaControlsWidth
     readonly property real widgetHeight: Appearance.sizes.mediaControlsHeight
@@ -252,6 +256,8 @@ Scope {
 
             ColumnLayout {
                 id: playerColumnLayout
+                // From the music's search field too.
+                Keys.onEscapePressed: GlobalStates.mediaControlsOpen = false
                 opacity: panelWindow.shown ? 1 : (Preloader.prerender ? 0.004 : 0)
                 Behavior on opacity {
                     NumberAnimation { duration: Appearance.animation.elementMoveFast.duration; easing.type: Easing.OutCubic }
@@ -314,6 +320,52 @@ Scope {
                 }
 
                 Item {
+                    Layout.fillWidth: true
+                    visible: root.musicHere
+                    implicitHeight: Math.min(380, (panelWindow.screen?.height ?? 1080) * 0.4) + Appearance.sizes.elevationMargin * 2
+                    StyledRectangularShadow {
+                        target: musicCard
+                        visible: !Persona.shapes
+                    }
+                    Rectangle {
+                        id: musicCard
+                        anchors {
+                            fill: parent
+                            margins: Appearance.sizes.elevationMargin
+                        }
+                        radius: root.popupRounding
+                        color: Persona.shapes ? "transparent" : Appearance.colors.colLayer0
+                        border.width: Persona.shapes ? 0 : 1
+                        border.color: Appearance.colors.colLayer0Border
+                        PersonaFrame {
+                            visible: Persona.shapes
+                            anchors.fill: parent
+                            z: -1
+                            color: Appearance.colors.colLayer0
+                        }
+                        // Built the first time the popup shows it, then kept.
+                        Loader {
+                            id: music
+                            property bool everShown: false
+                            readonly property bool wanted: panelWindow.shown && root.musicHere
+                            onWantedChanged: {
+                                if (!music.wanted) return;
+                                music.everShown = true;
+                                Qt.callLater(() => music.item?.focusSearch());
+                            }
+                            Component.onCompleted: if (music.wanted) music.everShown = true
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            active: music.everShown && root.musicHere
+                            sourceComponent: YouTubeMusicWidget {
+                                inPopup: true
+                            }
+                            onLoaded: if (music.wanted) music.item.focusSearch()
+                        }
+                    }
+                }
+
+                Item {
                     // No player placeholder
                     Layout.alignment: {
                         if (panelWindow.anchors.left)
@@ -324,7 +376,7 @@ Scope {
                     }
                     Layout.leftMargin: Appearance.sizes.gapsOut
                     Layout.rightMargin: Appearance.sizes.gapsOut
-                    visible: root.meaningfulPlayers.length === 0
+                    visible: root.meaningfulPlayers.length === 0 && !root.musicHere
                     implicitWidth: placeholderBackground.implicitWidth + Appearance.sizes.elevationMargin
                     implicitHeight: placeholderBackground.implicitHeight + Appearance.sizes.elevationMargin
 

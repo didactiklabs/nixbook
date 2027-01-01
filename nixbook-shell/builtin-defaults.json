@@ -916,7 +916,7 @@
     },
     "quickToggles": {
       "android": {
-        "columns": 5,
+        "columns": 4,
         "toggles": [
           {
             "size": 2,
@@ -950,7 +950,6 @@
       },
       "style": "android"
     },
-    "slimWhenPinned": true,
     "translator": {
       "delay": 300,
       "enable": false

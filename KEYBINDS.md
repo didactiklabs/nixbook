@@ -38,6 +38,7 @@ Niri is column/scroll based; it has no numbered workspaces (workspaces stack ver
 | `Mod+D`            | Launcher / search overlay                                                                    |
 | `Mod+Q`            | Launcher in clipboard-history mode                                                           |
 | `Mod+N`            | Toggle right sidebar (pinned: closes it, frees its room; again: pinned)                      |
+| `Mod+M`            | What plays and your music: playlists, search (again / Escape: closes)                        |
 | `Mod+B`            | Toggle top bar                                                                               |
 | `Mod+O`            | Toggle workspaces overview                                                                   |
 | `Mod+W`            | Open wallpaper selector                                                                      |
@@ -240,6 +241,7 @@ below reflects the shared default module.
 | -------------- | -------------------------------------------------------- |
 | `Mod4+Return`  | Launch Kitty terminal                                    |
 | `Mod4+n`       | Kitty with Neovim (nixbook-shell: toggle right sidebar)  |
+| `Mod4+m`       | nixbook-shell: what plays and your music                 |
 | `Mod4+d`       | nixbook-shell: launcher / search overlay                 |
 | `Mod4+q`       | nixbook-shell: launcher in clipboard-history mode        |
 | `Mod4+b`       | nixbook-shell: toggle top bar                            |

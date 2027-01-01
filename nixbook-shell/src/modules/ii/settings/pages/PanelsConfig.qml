@@ -118,16 +118,6 @@ ContentPage {
                 }
 
                 ConfigSwitch {
-                    configKey: "sidebar.slimWhenPinned";
-                    enabled: !nixManaged;
-                    buttonIcon: "dock_to_left"
-                    text: Translation.tr('Narrow when pinned')
-                    checked: Config.options.sidebar.slimWhenPinned
-                    onCheckedChanged: {
-                        Config.options.sidebar.slimWhenPinned = checked;
-                    }
-                }
-                ConfigSwitch {
                     configKey: "sidebar.overviewTab";
                     enabled: !nixManaged;
                     buttonIcon: "space_dashboard"

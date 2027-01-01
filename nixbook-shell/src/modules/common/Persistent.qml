@@ -79,6 +79,7 @@ Singleton {
                 property bool japanesePeek: false
                 property bool japaneseSwitch: false
                 property bool duxFiles: false
+                property bool panelFourColumns: false
             }
 
             // Automatic updates (UpdateState): the run started on its own
@@ -128,8 +129,6 @@ Singleton {
                 // The right sidebar's controls folded to one row of toggles,
                 // the room left to the page under them.
                 property bool controlsFolded: false
-                // The same while it is pinned and slim.
-                property bool controlsFoldedSlim: true
                 // The page last shown of each tab with several (SidebarTabs).
                 property string mediaPage: "youtubeMusic"
                 property string taskPage: "todo"

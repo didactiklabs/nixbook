@@ -176,10 +176,10 @@ IPC = {
         "den Koffein-Modus umschalten (Ruhezustand verhindern): hält den Bildschirm an und deaktiviert automatisches Sperren und Standby",
         "bật/tắt chế độ caffeine (chặn ngủ): giữ màn hình sáng, tắt tự động khóa và ngủ"),
     ("mediaControls", "toggle"): t(
-        "open the media controls",
-        "ouvrir les contrôles multimédia",
-        "die Mediensteuerung öffnen",
-        "mở điều khiển đa phương tiện"),
+        "open the media controls and your music (YouTube Music playlists and search)",
+        "ouvrir les contrôles multimédia et votre musique (playlists et recherche YouTube Music)",
+        "die Mediensteuerung und deine Musik öffnen (YouTube-Music-Playlists und Suche)",
+        "mở điều khiển đa phương tiện và nhạc của bạn (danh sách phát và tìm kiếm YouTube Music)"),
 }
 
 NIRI = {

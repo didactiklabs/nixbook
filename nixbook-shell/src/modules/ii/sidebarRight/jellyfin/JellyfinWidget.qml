@@ -215,7 +215,7 @@ Item {
         anchors.fill: parent
         anchors.bottomMargin: root.bottomReserve
         shown: root.shelf === null && Jellyfin.shelfLoading && !root.showDownloads
-        columns: GlobalStates.sidebarRightSlim ? 2 : 3
+        columns: 2
         cardExtra: 100
     }
 
@@ -390,14 +390,14 @@ Item {
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 color: Appearance.colors.colSubtext
             }
-            // Posters, three a row (two in the narrow panel), each a column wide at 2:3. The column's
+            // Posters, two a row, each a column wide at 2:3. The column's
             // width comes from the panel (the grid's own width followed its
             // posters' and settled at two thirds of it), and the button has no
             // padding, so the picture is the column wide.
             GridLayout {
                 id: grid
                 Layout.fillWidth: true
-                columns: GlobalStates.sidebarRightSlim ? 2 : 3
+                columns: 2
                 rowSpacing: 8
                 columnSpacing: 8
                 readonly property real cell: Math.max(0, Math.floor((column.width - (grid.columns - 1) * grid.columnSpacing) / grid.columns))

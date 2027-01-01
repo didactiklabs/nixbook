@@ -55,7 +55,8 @@ Rectangle {
         color: Appearance.m3colors.m3surfaceContainerHigh // Use opaque version of layer3
         
         y: (root.height - height) / 2
-        implicitWidth: root.backgroundWidth
+        // Never wider than what it opens in (the right panel).
+        implicitWidth: Math.min(root.backgroundWidth, root.width - 24)
         // The dialog's own height, or its content's.
         height: root.backgroundHeight
         implicitHeight: contentColumn.implicitHeight + dialogBackground.radius * 2

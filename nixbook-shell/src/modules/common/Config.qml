@@ -253,6 +253,14 @@ Singleton {
             }
             done.widgetsPeekToggle = true;
         }
+        // The right panel became narrower: four columns of toggles (two
+        // named ones a row) where it still had the old built-in five.
+        if (!done.panelFourColumns) {
+            const android = root.options.sidebar?.quickToggles?.android;
+            if (android?.columns === 5 && !NixManaged.isPinned("sidebar.quickToggles.android.columns"))
+                android.columns = 4;
+            done.panelFourColumns = true;
+        }
     }
     property int readWriteDelay: 50 // milliseconds
     property bool blockWrites: false
@@ -1569,8 +1577,6 @@ Singleton {
                 property bool youtubeMusicTab: true // A YouTube Music tab: your playlists, played in the background (nixbook-ytmusic)
                 // Your day at a glance, the right panel's first page.
                 property bool overviewTab: true
-                // Pinned, the right panel is narrower, its controls folded.
-                property bool slimWhenPinned: true
                 property bool youtubeTab: true // A YouTube tab: your home page, subscriptions and a search, played in mpv (nixbook-ytmusic videos)
                 property bool mediaPlayer: false
                 property string bannerImage: ""
@@ -1601,7 +1607,7 @@ Singleton {
                 property JsonObject quickToggles: JsonObject {
                     property string style: "android" // Options: classic, android
                     property JsonObject android: JsonObject {
-                        property int columns: 5
+                        property int columns: 4
                         property list<var> toggles: [
                             { "size": 2, "type": "network" },
                             { "size": 2, "type": "bluetooth"  },
