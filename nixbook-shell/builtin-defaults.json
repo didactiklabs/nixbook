@@ -893,7 +893,7 @@
     "bottomGroup": true,
     "cornerOpen": {
       "bottom": false,
-      "bottomLeftAction": "sidebarLeftOpen",
+      "bottomLeftAction": "chatWindowOpen",
       "bottomRightAction": "sidebarRightOpen",
       "clickless": false,
       "enable": true,
@@ -902,7 +902,6 @@
     "edgeHandles": {
       "hoverDelay": 200,
       "hoverToOpen": true,
-      "left": true,
       "right": true
     },
     "jellyfinTab": true,

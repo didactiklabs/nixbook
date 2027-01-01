@@ -101,7 +101,7 @@ Singleton {
     }
 
     // The row's main action: open what was found (a file with its app, a
-    // link in the browser, a conversation in the side panel), else copy it.
+    // link in the browser, a conversation in the chat window), else copy it.
     function verb(r) {
         const a = r.action ?? {};
         if (a.chat) return Translation.tr("Open");
@@ -112,7 +112,7 @@ Singleton {
     function open(r) {
         const a = r.action ?? {};
         if (a.chat) {
-            GlobalStates.sidebarLeftOpen = true;
+            GlobalStates.openChat();
             Ai.openChatInNewTab(a.chat);
         } else if (a.open && /^https?:\/\//i.test(a.open)) {
             AppLaunch.openUrl(a.open);

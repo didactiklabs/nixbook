@@ -52,7 +52,7 @@ let
     // lib.optionalAttrs cfg.linkedinMcp.enable {
       linkedin.command = lib.getExe pkgs.customPkgs.linkedin-mcp-server;
     }
-    # The phone through KDE Connect, for the side panel's Claude only: not on
+    # The phone through KDE Connect, for the chat's Claude only: not on
     # the PATH, so no other agent gets it. Reading its texts and
     # notifications is a separate switch (ai.phone.readMessages, off).
     // lib.optionalAttrs config.services.kdeconnect.enable {
@@ -374,7 +374,7 @@ in
     type = lib.types.bool;
     default = true;
     description = ''
-      Whether to offer the nixbook-shell AI chat (DAI in the side panel, and
+      Whether to offer the nixbook-shell AI chat (DAI in the chat window, and
       nothing else: not your own Claude Code or other agents) LinkedIn, through
       [linkedin-mcp-server](https://github.com/stickerdaniel/linkedin-mcp-server)
       (`customPkgs.linkedin-mcp-server`): profiles, people and company
@@ -435,7 +435,7 @@ in
     default = null;
     defaultText = lib.literalMD "`null`: follows `jellyfinMcp.enable`";
     description = ''
-      Whether to offer the nixbook-shell AI chat (DAI in the side panel and
+      Whether to offer the nixbook-shell AI chat (DAI in the chat window and
       its speech bubble) the user's Seerr (Overseerr / Jellyseerr) through
       `customPkgs.seerr-mcp`: search films and series and see what is
       available or on its way, request them (a film, a series' seasons),
@@ -452,7 +452,7 @@ in
       type = lib.types.bool;
       default = true;
       description = ''
-        Whether to offer the nixbook-shell AI chat (DAI in the side panel
+        Whether to offer the nixbook-shell AI chat (DAI in the chat window
         and its speech bubble) the user's Jellyfin library through
         `customPkgs.jellyfin-mcp`: search, details, continue watching, next
         up, what plays where; play and control it in this computer's

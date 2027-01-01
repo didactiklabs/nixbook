@@ -202,7 +202,7 @@ ContentPage {
                 wrapMode: Text.WordWrap
                 color: Appearance.colors.colSubtext
                 text: Config.options.policies.ai === 0
-                    ? Translation.tr("Off: no AI anywhere. No chat in the side panel, DAI never speaks on its own, no routine runs, no memory pass, no fix made, the equalizer agent rests, and every agent's desktop tools are refused (desktop control). What it remembers stays, unused.")
+                    ? Translation.tr("Off: no AI anywhere. No chat in the chat window, DAI never speaks on its own, no routine runs, no memory pass, no fix made, the equalizer agent rests, and every agent's desktop tools are refused (desktop control). What it remembers stays, unused.")
                     : Config.options.policies.ai === 2
                     ? Translation.tr("Local models only: nothing goes to an online model like Claude (no DAI: no chat, no speaking on its own, no memory pass, fix or equalizer agent); local agents keep the desktop tools, and fixed routines run.")
                     : Translation.tr("On: the features below, each with its own switch. Turn this off to stop all of them at once (Settings > Panels also has \"Local\": local models only).")
@@ -361,7 +361,7 @@ ContentPage {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Appearance.colors.colSubtext
-                text: Translation.tr("DAI speaks first when it can help, not on a schedule: when you come back (your day, a plan coming up or just past, your usual setup), when an app it has a broken recipe for is in front, when it learned something. Time-critical things come as its own speech bubble on the left, in the theme's look: answer right in it and DAI answers there (the expand button moves the talk to the side panel; quick answers, Not now, Don't tell me this; at most 8 a day, none at night, in a meeting or fullscreen); the rest waits as a bubble beside the robot in the bar. It learns from your answers what is worth saying. Plain code decides; a small model only reads notifications.")
+                text: Translation.tr("DAI speaks first when it can help, not on a schedule: when you come back (your day, a plan coming up or just past, your usual setup), when an app it has a broken recipe for is in front, when it learned something. Time-critical things come as its own speech bubble on the left, in the theme's look: answer right in it and DAI answers there (the expand button moves the talk to the chat window; quick answers, Not now, Don't tell me this; at most 8 a day, none at night, in a meeting or fullscreen); the rest waits as a bubble beside the robot in the bar. It learns from your answers what is worth saying. Plain code decides; a small model only reads notifications.")
             }
 
             GroupedList {
@@ -547,7 +547,7 @@ ContentPage {
             // small-model pass and the context sent with a question, as sent.
             ContentSubsection {
                 title: Translation.tr("What it sent")
-                tooltip: Translation.tr("Everything the small model was given (notifications, curiosity, news, memory passes…) and what went with a question asked in the bubble, the last 7 days. A local model's are marked: they never left this computer. Not your chats in the side panel: you wrote those.")
+                tooltip: Translation.tr("Everything the small model was given (notifications, curiosity, news, memory passes…) and what went with a question asked in the bubble, the last 7 days. A local model's are marked: they never left this computer. Not your chats in the chat window: you wrote those.")
                 // Wraps onto more lines on a narrow page (a RowLayout widened the page).
                 Flow {
                     Layout.fillWidth: true
@@ -812,7 +812,7 @@ ContentPage {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Appearance.colors.colSubtext
-                text: Translation.tr("How much DAI does on its own in the side panel and the bubble, per kind of action (a tool, its action, the app it acts on). Ask: Allow / Always / No before it runs. Tell after: done, then a \"Did: …\" line. Silent: just done. Reading never asks. By default it asks before what deletes, sends, pays or cancels, and tells after the rest; after three yeses in a row it offers to stop asking. Always, beside Allow, stops the asking for that kind at once, sending a message included: what sends, pays or deletes is then told after, never silent. The desktop tools still ask by notification before what speaks, pays or deletes in your name, unless you set that kind to Tell after here; that notification's Always allow stops asking for that one thing (sending in that Discord channel, that button on that site) and lists it here, Ask takes it back. Only you change a kind; an agent never can.")
+                text: Translation.tr("How much DAI does on its own in the chat window and the bubble, per kind of action (a tool, its action, the app it acts on). Ask: Allow / Always / No before it runs. Tell after: done, then a \"Did: …\" line. Silent: just done. Reading never asks. By default it asks before what deletes, sends, pays or cancels, and tells after the rest; after three yeses in a row it offers to stop asking. Always, beside Allow, stops the asking for that kind at once, sending a message included: what sends, pays or deletes is then told after, never silent. The desktop tools still ask by notification before what speaks, pays or deletes in your name, unless you set that kind to Tell after here; that notification's Always allow stops asking for that one thing (sending in that Discord channel, that button on that site) and lists it here, Ask takes it back. Only you change a kind; an agent never can.")
             }
             ConfigSwitch {
                 configKey: "ai.trust.enable"
@@ -1682,7 +1682,7 @@ ContentPage {
             shown: page.tab === tab
             id: claudeSection
             icon: "neurology"
-            title: Translation.tr("DAI in the side panel")
+            title: Translation.tr("DAI in the chat window")
             shape: MaterialShape.Shape.Ghostish
 
             readonly property var tools: Config.options.ai.claudeCode.allowedTools ?? []
@@ -1722,7 +1722,7 @@ ContentPage {
                 SmallButton {
                     visible: Ai.claudeCodePath.length > 0
                     materialIcon: Ai.currentModelId === "claude" ? "check" : "chat"
-                    mainText: Ai.currentModelId === "claude" ? Translation.tr("In use") : Translation.tr("Use in the side panel")
+                    mainText: Ai.currentModelId === "claude" ? Translation.tr("In use") : Translation.tr("Use in the chat window")
                     enabled: Ai.currentModelId !== "claude"
                     onClicked: Ai.setModel("claude")
                 }
@@ -2358,7 +2358,7 @@ ContentPage {
                 checked: Config.options.ai.notifyWhenDone
                 onCheckedChanged: Config.options.ai.notifyWhenDone = checked
                 StyledToolTip {
-                    text: Translation.tr("Only while the side panel is closed, and not in Do Not Disturb.")
+                    text: Translation.tr("Only while the chat window is closed, and not in Do Not Disturb.")
                 }
             }
             ConfigSpinBox {
@@ -2398,7 +2398,7 @@ ContentPage {
                     Layout.fillWidth: true
                     Layout.leftMargin: 8
                     wrapMode: Text.Wrap
-                    text: Translation.tr("%1 saved conversations, %2 pinned (open them with Ctrl+H in the side panel)")
+                    text: Translation.tr("%1 saved conversations, %2 pinned (open them with Ctrl+H in the chat window)")
                         .arg(Ai.history.length).arg(Ai.history.length - chatHistoryRow.unpinned)
                     color: Appearance.colors.colSubtext
                     font.pixelSize: Appearance.font.pixelSize.small
@@ -2882,7 +2882,7 @@ ContentPage {
             ConfigSwitch {
                 configKey: "ai.claudeCode.autoMemory"
                 buttonIcon: "auto_awesome"
-                text: Translation.tr("Remember on their own: after a chat in the side panel, a small model keeps what matters")
+                text: Translation.tr("Remember on their own: after a chat in the chat window, a small model keeps what matters")
                 checked: Config.options.ai.claudeCode.autoMemory
                 onCheckedChanged: Config.options.ai.claudeCode.autoMemory = checked
             }
@@ -2890,7 +2890,7 @@ ContentPage {
             StyledText {
                 visible: DesktopControl.personal.length === 0
                 color: Appearance.colors.colSubtext
-                text: Translation.tr("Nothing yet. Tell DAI in the side panel about yourself, or ask it to remember something.")
+                text: Translation.tr("Nothing yet. Tell DAI in the chat window about yourself, or ask it to remember something.")
             }
 
             Repeater {

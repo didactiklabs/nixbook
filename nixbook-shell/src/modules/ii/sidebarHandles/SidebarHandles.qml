@@ -32,10 +32,10 @@ Scope {
 
     component Handle: PanelWindow {
         id: handleWindow
-        required property bool right
+        readonly property bool right: true
         property var monitor: WM.monitorFor(screen)
 
-        readonly property bool sidebarOpen: right ? GlobalStates.sidebarRightOpen : GlobalStates.sidebarLeftOpen
+        readonly property bool sidebarOpen: GlobalStates.sidebarRightOpen
         readonly property bool shown: !sidebarOpen
             && !GlobalStates.screenLocked
             && WM.focusedMonitor?.name === monitor?.name
@@ -56,13 +56,8 @@ Scope {
                 + (barOpts.cornerStyle === 3 ? (Appearance.sizes.gapsOut || 5) : 0)
 
         function open(peek) {
-            if (right) {
-                GlobalStates.sidebarRightPeek = peek;
-                GlobalStates.sidebarRightOpen = true;
-            } else {
-                GlobalStates.sidebarLeftPeek = peek;
-                GlobalStates.sidebarLeftOpen = true;
-            }
+            GlobalStates.sidebarRightPeek = peek;
+            GlobalStates.sidebarRightOpen = true;
         }
 
         anchors.left: !right
@@ -145,12 +140,8 @@ Scope {
             required property var modelData
 
             LazyLoader {
-                active: root.cfg?.left ?? true
-                Handle { screen: screenScope.modelData; right: false }
-            }
-            LazyLoader {
                 active: root.cfg?.right ?? true
-                Handle { screen: screenScope.modelData; right: true }
+                Handle { screen: screenScope.modelData }
             }
         }
     }

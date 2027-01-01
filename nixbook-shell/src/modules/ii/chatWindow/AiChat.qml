@@ -3,7 +3,7 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
-import qs.modules.ii.sidebarLeft.aiChat
+import qs.modules.ii.chatWindow.aiChat
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -580,70 +580,9 @@ Item {
         }
 
         // The commands DAI left running in the background, each with its Stop.
-        Rectangle {
-            id: jobsBar
-            readonly property var chat: Ai.current ?? null
-            readonly property var jobs: jobsBar.chat?.jobs ?? []
-            property real now: Date.now()
+        ChatJobs {
             Layout.fillWidth: true
-            visible: jobsBar.jobs.length > 0
-            implicitHeight: jobsColumn.implicitHeight + 12
-            radius: Appearance.rounding.small
-            color: Appearance.colors.colLayer2
-            onJobsChanged: jobsBar.now = Date.now()
-            Timer {
-                interval: 15000
-                repeat: true
-                running: jobsBar.visible && ObjectUtils.shown(jobsBar)
-                triggeredOnStart: true
-                onTriggered: jobsBar.now = Date.now()
-            }
-            function since(started) {
-                const minutes = Math.floor(Math.max(0, jobsBar.now - started) / 60000);
-                if (started <= 0 || minutes < 1) return Translation.tr("just started");
-                return minutes < 60 ? Translation.tr("%1 min").arg(minutes)
-                    : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
-            }
-            ColumnLayout {
-                id: jobsColumn
-                anchors.fill: parent
-                anchors.margins: 6
-                spacing: 2
-                Repeater {
-                    model: ScriptModel {
-                        values: jobsBar.jobs
-                        objectProp: "id"
-                    }
-                    RowLayout {
-                        id: jobRow
-                        required property var modelData
-                        Layout.fillWidth: true
-                        spacing: 6
-                        MaterialSymbol {
-                            text: "hourglass_top"
-                            iconSize: Appearance.font.pixelSize.normal
-                            color: Appearance.colors.colOnLayer2
-                        }
-                        StyledText {
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            textFormat: Text.PlainText
-                            text: jobRow.modelData.what
-                            font.pixelSize: Appearance.font.pixelSize.small
-                            color: Appearance.colors.colOnLayer2
-                        }
-                        StyledText {
-                            text: jobsBar.since(jobRow.modelData.started)
-                            font.pixelSize: Appearance.font.pixelSize.smaller
-                            color: Appearance.colors.colSubtext
-                        }
-                        DialogButton {
-                            buttonText: Translation.tr("Stop")
-                            onClicked: jobsBar.chat?.stopJob(jobRow.modelData.id)
-                        }
-                    }
-                }
-            }
+            chat: Ai.current ?? null
         }
 
         // Written while it answers: sent once it is done.
@@ -765,10 +704,6 @@ Item {
                         }
 
                         Keys.onPressed: event => {
-                            if (GlobalStates.sidebarLeftKey(event)) {
-                                event.accepted = true;
-                                return;
-                            }
                             if (root.tabKey(event)) {
                                 event.accepted = true;
                                 return;

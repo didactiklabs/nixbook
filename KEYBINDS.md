@@ -47,7 +47,7 @@ Niri is column/scroll based; it has no numbered workspaces (workspaces stack ver
 | `Mod+Shift+D`      | Peek at the desktop widgets over the windows (again / Escape: back)                          |
 | `Mod+Shift+J`      | Learning Japanese: the interface in your language, again: back to Japanese                   |
 | `Mod+L`            | Session screen (power menu)                                                                  |
-| `Mod+Space`        | Toggle left sidebar (pinned: closes it, frees its room; again: pinned)                       |
+| `Mod+Space`        | DAI's chat window: open, call back, close                                                    |
 | `Mod+I`            | Caffeine: no auto-lock or suspend                                                            |
 | `Mod+Escape`       | Toggle Settings panel                                                                        |
 | `Mod+X`            | Launcher in theme/variant switcher mode                                                      |
@@ -61,7 +61,7 @@ Niri is column/scroll based; it has no numbered workspaces (workspaces stack ver
 
 All but `Mod+Return` and `Ctrl+Space` exist only with nixbook-shell; they spawn `nixbook-shell ipc call <target> <function>`.
 
-Inside the right sidebar (nixbook-shell): `Ctrl+P` pins it (open beside the windows, kept across reboots) or unpins it, like `Ctrl+P` in the left sidebar; `Escape` closes it unless it is pinned.
+Inside the right sidebar (nixbook-shell): `Ctrl+P` pins it (open beside the windows, kept across reboots) or unpins it; `Escape` closes it unless it is pinned.
 
 > Note: `Mod+I` is overloaded — it maps to **focus workspace up** _and_ to **toggle idle
 > inhibitor**; the shell spawn bind is merged in last and wins. nixbook-shell exposes no
@@ -249,7 +249,7 @@ below reflects the shared default module.
 | `Mod4+w`       | nixbook-shell: wallpaper selector                        |
 | `Mod4+i`       | nixbook-shell: start/stop `hypridle` (idle inhibit)      |
 | `Mod4+l`       | nixbook-shell: session screen (power menu)               |
-| `Mod4+space`   | nixbook-shell: toggle left sidebar                       |
+| `Mod4+space`   | nixbook-shell: DAI's chat window                         |
 | `Mod4+Escape`  | nixbook-shell: toggle Settings panel                     |
 | `Ctrl+space`   | Toggle fcitx5 input method (when `fcitx5Config` enabled) |
 | `Mod4+Shift+v` | Run `wlprop` (window property inspector)                 |

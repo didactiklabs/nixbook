@@ -45,7 +45,6 @@ Rectangle {
                 background: null
                 onTextChanged: root.inputTextChanged()
                 Keys.onPressed: event => {
-                    if (GlobalStates.sidebarLeftKey(event)) event.accepted = true;
                 }
             }
         }

@@ -28,7 +28,7 @@ import qs.services
  * What it says comes out loud (`speaking`: its own bubble on the left,
  * AgentSpeech.qml) or waits in the bar (`pending`: the robot's bubble),
  * until it expires. The bubble is a small chat: the user answers in it and
- * Claude answers there (`chat`, a thread of its own, the side panel's "From
+ * Claude answers there (`chat`, a thread of its own, the chat window's "From
  * Claude" tab, opened there only on expand()); the answer teaches it what
  * the user values. Mod+C calls the bubble up to ask anything.
  */
@@ -317,11 +317,11 @@ Singleton {
     // What it says out loud now (modules/ii/notificationPopup/AgentSpeech.qml,
     // on the left under the bar): one at a time, the one before to the bar.
     // {id, kind, text, chat?, accept?, actions?}; kind "ask" (the user
-    // called it: Mod+C) and "done" (a chat of the side panel
+    // called it: Mod+C) and "done" (a chat of the chat window
     // answered while it was closed) have no id: nothing to learn from.
     property var speaking: null
     // The conversation in the bubble (an AiChatSession): Claude's own thread
-    // (Ai.claudeThread, the side panel's "From Claude" tab) once the user
+    // (Ai.claudeThread, the chat window's "From Claude" tab) once the user
     // answers in the bubble, or the panel's tab whose answer it shows. The
     // bubble is the chat: the panel only when asked (expand()).
     property var chat: null
@@ -377,10 +377,10 @@ Singleton {
     }
     // Mod+C: called up; shown without the keys (DAI spoke, or is at work:
     // the keys went back to your window once you sent), it takes them, to
-    // answer; with them, put away. With the side panel open on the chat, its
-    // field is the one to type in.
+    // answer; with them, put away. In the chat window already, its field is the
+    // one to type in.
     function key() {
-        if (GlobalStates.sidebarLeftOpen && !Persistent.states.sidebar.left.pinned && !root.speaking) GlobalStates.aiChatRequested()
+        if (GlobalStates.chatWindowFocused && !root.speaking) GlobalStates.aiChatRequested()
         else if (root.speaking && root.holdsKeys) root.hush("wait")
         else root.summon()
     }
@@ -398,16 +398,20 @@ Singleton {
         return { id: "", kind: "ask", text: root._pick([Translation.tr("What can I do for you?"),
             Translation.tr("I'm here. What do you need?"), Translation.tr("Yes? Ask me anything.")]) }
     }
-    // Its threads (the "From Claude" ones of the history, and those the user
-    // started in the bubble), newest first, to go back to one in the bubble.
-    readonly property var threads: Ai.history.filter(c => c.fromClaude || c.fromBubble).slice(0, 8)
+    // The conversations to go back to in the bubble: pinned ones first then
+    // the latest, or those whose title has the words searched.
+    function findThreads(query) {
+        const words = query.toLowerCase().split(/\s+/).filter(w => w.length > 0)
+        const found = Ai.history.filter(c => words.every(w => (c.title ?? "").toLowerCase().includes(w)))
+        return [...found.filter(c => c.pinned), ...found.filter(c => !c.pinned)].slice(0, words.length > 0 ? 60 : 30)
+    }
     function openThread(id) {
         let chat = Ai.chats.find(c => c.chatId === id)
         if (!chat) {
             if (root.chat?.chatId === id) chat = root.chat
             else {
                 // One the user started comes back as theirs, not Claude's.
-                chat = Ai.history.find(c => c.id === id)?.fromBubble ? Ai.askThread(false) : Ai.claudeThread(false)
+                chat = Ai.history.find(c => c.id === id)?.fromClaude ? Ai.claudeThread(false) : Ai.askThread(false)
                 if (!Ai.openChatIn(chat, id)) return
             }
         }
@@ -417,7 +421,7 @@ Singleton {
         root.speaking = { id: "", kind: "done", text: "", title: Ai.history.find(c => c.id === id)?.title ?? "" }
     }
     // A new conversation in the bubble (its new-chat button, /new or
-    // /clear): the one before is left as it is, in the side panel's history
+    // /clear): the one before is left as it is, in the chat window's history
     // (the next message's thread saves it, Ai.claudeThread); one still
     // answering goes on in its tab.
     function fresh() {
@@ -604,7 +608,7 @@ Singleton {
             else Quickshell.execDetached(["notify-send", "-a", "DAI", "DAI", extractError.text.trim() || Translation.tr("Couldn't extract it")])
         }
     }
-    // The conversation (or what it said) in the side panel, for more room.
+    // The conversation (or what it said) in the chat window, for more room.
     function expand() {
         const item = root.speaking
         if (!root.chat && item) {
@@ -618,8 +622,7 @@ Singleton {
         root.speaking = null
         root.chat = null
         root.typing = false
-        GlobalStates.sidebarLeftOpen = true
-        GlobalStates.aiChatRequested()
+        GlobalStates.openChat()
     }
     // The conversation put away, to the bar's bubble; brought back.
     function park() {
@@ -655,7 +658,7 @@ Singleton {
         if (!root.speaking && !root.busy()) root.resume()
         else if (!root.parked.unread) root.parked = Object.assign({}, root.parked, { unread: true })
     }
-    // A chat of the side panel answered while it is closed: said in the
+    // A chat of the chat window answered while it is closed: said in the
     // bubble, to answer there. False when the bubble is taken.
     function chatDone(c) {
         if (root.typing || (root.speaking && root.chat?.responding)) return false

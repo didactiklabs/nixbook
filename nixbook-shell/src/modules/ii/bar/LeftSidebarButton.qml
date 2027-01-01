@@ -26,22 +26,22 @@ RippleButton {
     colBackgroundToggled: Appearance.colors.colSecondaryContainer
     colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
     colRippleToggled: Appearance.colors.colSecondaryContainerActive
-    toggled: GlobalStates.sidebarLeftOpen
+    toggled: GlobalStates.chatWindowOpen
 
     onPressed: {
-        GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen;
+        GlobalStates.toggleChat();
     }
 
     Connections {
         target: Ai
         function onResponseFinished() {
-            if (GlobalStates.sidebarLeftOpen) return;
+            if (GlobalStates.chatWindowSeen) return;
             root.showPing = true;
         }
     }
     Connections {
         target: GlobalStates
-        function onSidebarLeftOpenChanged() {
+        function onChatWindowSeenChanged() {
             root.showPing = false;
         }
     }

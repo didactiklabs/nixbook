@@ -17,12 +17,25 @@ Singleton {
     // drops back to 0 so the recolour doesn't stall the transition shader.
     property int wallpaperTransitionsBusy: 0
     property bool equalizerOpen: false
-    property bool sidebarLeftOpen: false
-    // The side panel's chat to the front (services/Initiative.qml: a reply).
+    // DAI's chat window (modules/ii/chatWindow): open; on screen (its
+    // workspace is shown); with the keyboard. The last two are said by it.
+    property bool chatWindowOpen: false
+    property bool chatWindowSeen: false
+    property bool chatWindowFocused: false
+    // The chat to the front, its field focused.
     signal aiChatRequested()
-    // The screen the open left panel covers (unpinned, over the windows), in
-    // pixels from the left: DAI's bubble goes beside it (AgentSpeech.qml).
-    property real sidebarLeftCovers: 0
+    function openChat() {
+        root.chatWindowOpen = true;
+        root.aiChatRequested();
+    }
+    // Its key (Mod+Space): opened, called back from under something else or
+    // another workspace, closed when it is where you are.
+    function toggleChat() {
+        if (root.chatWindowOpen && root.chatWindowFocused) root.chatWindowOpen = false;
+        // What is said in the bubble goes on there, not in both.
+        else if (Initiative.speaking !== null && Initiative.conversing) Initiative.expand();
+        else root.openChat();
+    }
     // A part of the screen for DAI to look at (ChatAttacher.snip): the chat
     // hides (chatSnipping), the region selector opens, `done` gets the
     // picture's path, or "" when given up.
@@ -37,7 +50,8 @@ Singleton {
     }
     Timer {
         id: chatSnipTimer
-        interval: 120
+        // (A window closing is animated by niri.)
+        interval: root.chatWindowOpen ? 400 : 120
         onTriggered: {
             root.chatSnipRequested();
             if (!root.regionSelectorOpen) root.chatSnipped(""); // no selector to open
@@ -110,7 +124,6 @@ Singleton {
     }
     // Opened by hovering its edge handle (sidebarHandles): the sidebar closes
     // again once the pointer leaves it. Cleared when it closes.
-    property bool sidebarLeftPeek: false
     property bool sidebarRightPeek: false
     property bool mediaControlsOpen: false
     property bool settingsOpen: false
@@ -199,14 +212,9 @@ Singleton {
     // re-mapped to stack above a video wallpaper that just started.
     property int backgroundRestack: 0
 
-    // Left sidebar shortcuts (Ctrl+O extend, Ctrl+P pin, Ctrl+D detach),
-    // handled by SidebarLeft. Its text fields call sidebarLeftKey() first:
-    // a text field takes Ctrl+D as "delete", so the key never reached the
-    // panel's own handler.
-    signal sidebarLeftShortcut(int key)
     // A bar window was created on this output (startup, every unlock, a
-    // screen plugged in): a pinned left sidebar checks it is placed behind it
-    // (SidebarLeft.checkBarOrder).
+    // screen plugged in): a pinned right sidebar checks it is placed behind it
+    // (SidebarRight.checkBarOrder).
     signal barCreated(string screenName)
     // A bar popup came up (StyledPopup), for this widget: every other one goes
     // at once, so two are never on screen together.
@@ -214,12 +222,6 @@ Singleton {
     // When a hover card last went (ms): the next one, on a neighbour, comes
     // without the wait.
     property real barHintClosedAt: 0
-    function sidebarLeftKey(event): bool {
-        const mods = event.modifiers & ~Qt.KeypadModifier;
-        if (mods !== Qt.ControlModifier || ![Qt.Key_O, Qt.Key_P, Qt.Key_D].includes(event.key)) return false;
-        root.sidebarLeftShortcut(event.key);
-        return true;
-    }
     property bool desktopWidgetKeyboardFocus: false
     // Desktop widgets under the pointer (AbstractWidget): the background
     // layer turns keyboard-focusable *before* the click, so the click that
@@ -293,7 +295,7 @@ Singleton {
 
     readonly property var hotCornerOptions: [
         { displayName: Translation.tr("None"),                  value: "none" },
-        { displayName: Translation.tr("Left Sidebar"),           value: "sidebarLeftOpen" },
+        { displayName: Translation.tr("DAI's chat"),             value: "chatWindowOpen" },
         { displayName: Translation.tr("Right Sidebar"),          value: "sidebarRightOpen" },
         { displayName: Translation.tr("Overview Launcher"),               value: "overviewOpen" },
         { displayName: Translation.tr("Wallpaper Selector"),     value: "wallpaperSelectorOpen" },
@@ -308,7 +310,8 @@ Singleton {
     function toggleState(name) {
         // (One removed since it was chosen: nothing.)
         if (!name || name === "none" || root[name] === undefined) return;
-        root[name] = !root[name];
+        if (name === "chatWindowOpen") root.toggleChat();
+        else root[name] = !root[name];
     }
     
     onSidebarRightOpenChanged: {

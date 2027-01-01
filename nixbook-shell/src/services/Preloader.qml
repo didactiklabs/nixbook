@@ -48,17 +48,17 @@ Singleton {
     property bool desktopMenu: false
     property bool launcher: false
     property bool sidebarRight: false
-    property bool sidebarLeft: false
+    property bool chat: false
     property bool equalizer: false
     property bool wallpaperSelector: false
     property bool settings: false
 
-    readonly property var lightStages: ["osd", "session", "media", "desktopMenu", "launcher", "sidebarRight", "sidebarLeft"]
+    readonly property var lightStages: ["osd", "session", "media", "desktopMenu", "launcher", "sidebarRight", "chat"]
     readonly property var heavyStages: ["equalizer", "wallpaperSelector", "settings"]
     readonly property var stageLabels: ({
         osd: "On-screen display", session: "Power menu", media: "Media controls",
         desktopMenu: "Desktop menu", launcher: "Launcher", sidebarRight: "Quick settings",
-        sidebarLeft: "Sidebar", equalizer: "Equalizer", wallpaperSelector: "Wallpapers", settings: "Settings"
+        chat: "DAI", equalizer: "Equalizer", wallpaperSelector: "Wallpapers", settings: "Settings"
     })
 
     // ---- boot
@@ -92,7 +92,7 @@ Singleton {
         && (UPower.displayDevice?.percentage ?? 1) <= Math.max(0.2, (Config.options?.battery?.low ?? 20) / 100)
 
     readonly property bool userBusy: GlobalStates.screenLocked
-        || GlobalStates.overviewOpen || GlobalStates.sidebarLeftOpen || GlobalStates.sidebarRightOpen
+        || GlobalStates.overviewOpen || GlobalStates.sidebarRightOpen
         || GlobalStates.sessionOpen || GlobalStates.mediaControlsOpen
         || GlobalStates.wallpaperSelectorOpen || GlobalStates.settingsOpen
 

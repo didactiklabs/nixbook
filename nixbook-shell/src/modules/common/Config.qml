@@ -261,6 +261,14 @@ Singleton {
                 android.columns = 4;
             done.panelFourColumns = true;
         }
+        // The chat's panel became a window: the corner that opened it still does.
+        if (!done.chatWindow) {
+            const corner = root.options.sidebar?.cornerOpen;
+            for (const key of ["bottomLeftAction", "bottomRightAction"])
+                if (corner?.[key] === "sidebarLeftOpen" && !NixManaged.isPinned(`sidebar.cornerOpen.${key}`))
+                    corner[key] = "chatWindowOpen";
+            done.chatWindow = true;
+        }
     }
     property int readWriteDelay: 50 // milliseconds
     property bool blockWrites: false
@@ -1590,7 +1598,6 @@ Singleton {
                 }
                 // Pills on the left/right screen edges that open the sidebars
                 property JsonObject edgeHandles: JsonObject {
-                    property bool left: true
                     property bool right: true
                     property bool hoverToOpen: true // Open after a short hover, not only on click
                     property int hoverDelay: 200 // How long the pointer stays on the edge first, in ms
@@ -1600,7 +1607,7 @@ Singleton {
                     property bool bottom: false
                     property bool valueScroll: true
                     property bool clickless: false
-                    property string bottomLeftAction: "sidebarLeftOpen"
+                    property string bottomLeftAction: "chatWindowOpen"
                     property string bottomRightAction: "sidebarRightOpen"
                 }
 

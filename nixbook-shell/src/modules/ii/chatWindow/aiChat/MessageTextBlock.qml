@@ -107,7 +107,6 @@ ColumnLayout {
                 // Web and mail links only: the answer could point xdg-open at a local file.
                 if (!/^(https?|mailto):/i.test(link)) return
                 AppLaunch.openUrl(link)
-                GlobalStates.sidebarLeftOpen = false
             }
 
             MouseArea { // Pointing hand for links

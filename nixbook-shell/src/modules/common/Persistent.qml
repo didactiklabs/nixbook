@@ -80,6 +80,7 @@ Singleton {
                 property bool japaneseSwitch: false
                 property bool duxFiles: false
                 property bool panelFourColumns: false
+                property bool chatWindow: false
             }
 
             // Automatic updates (UpdateState): the run started on its own
@@ -112,20 +113,18 @@ Singleton {
                 property int tabIndex: 0
             }
 
+            // DAI's chat window (ChatWindow): tiled by hand the last time, and
+            // its sizes (0: the default).
+            property JsonObject chatWindow: JsonObject {
+                property bool tiled: false
+                property real width: 0
+                property real height: 0
+                property real tiledWidth: 0
+            }
+
             property JsonObject sidebar: JsonObject {
                 // The right sidebar's page (SidebarTabs).
                 property string tab: "overview"
-                // The left sidebar pinned (Ctrl+P), and open while pinned:
-                // it opens pinned again after a restart or reboot, on the
-                // monitor it was pinned on (output name, e.g. "eDP-1").
-                property JsonObject left: JsonObject {
-                    property bool pinned: false
-                    property bool open: false
-                    property string screen: ""
-                    // Closed with its key while pinned (Mod+Space): unpinned
-                    // for now, pinned again when that key opens it.
-                    property bool parked: false
-                }
                 // The right sidebar's controls folded to one row of toggles,
                 // the room left to the page under them.
                 property bool controlsFolded: false
