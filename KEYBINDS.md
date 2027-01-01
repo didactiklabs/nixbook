@@ -161,14 +161,15 @@ In the app's share dialog, pick the window "niri Dynamic Cast Target" once; thes
 
 #### nixbook-shell screenshot selector (open with `Print`)
 
-| Key / click       | Action                                                                                        |
-| ----------------- | --------------------------------------------------------------------------------------------- |
-| Drag + left click | Copy the rectangle to the clipboard                                                           |
-| `A`               | Annotate: the selection opens in satty to draw on; `Enter` there copies and saves it          |
-| Right click       | Annotate this selection                                                                       |
-| `W`               | Window selection: hovering a window selects it, a click takes it whole (`W` again: rectangle) |
-| `S`               | Screen selection: hovering a screen selects it, a click takes it (`S` again: rectangle)       |
-| `Esc`             | Cancel                                                                                        |
+| Key / click       | Action                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| Drag + left click | Copy the rectangle to the clipboard                                                  |
+| `A`               | Annotate: the selection opens in satty to draw on; `Enter` there copies and saves it |
+| Right click       | Annotate this selection                                                              |
+| `W`               | Window selection: hovering a window selects it, a click takes it whole               |
+| `S`               | Screen selection: hovering a screen selects it, a click takes it                     |
+| `R` / `C`         | Rectangle / circle selection                                                         |
+| `Esc`             | Cancel                                                                               |
 
 The same selector opens to record the screen (`Shift+Print`, the bar's record button, or `nixbook-shell ipc call region recordWithSound`): a rectangle, `W` a window (the area it is shown in when clicked) or `S` a whole screen, recorded with the desktop audio. `Shift+Print` or the record button again stops it; the video is then copied to the clipboard as a file.
 

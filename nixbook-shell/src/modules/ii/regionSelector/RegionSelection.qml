@@ -101,8 +101,23 @@ PanelWindow {
     readonly property bool isTargetSelection: root.selectionMode === RegionSelection.SelectionMode.Window
         || root.selectionMode === RegionSelection.SelectionMode.Screen
 
-    function toggleSelectionMode(mode) {
-        root.selectionModeRequested(root.selectionMode === mode ? RegionSelection.SelectionMode.RectCorners : mode);
+    // The keys, whatever has the focus here (the picture, or the toolbar once
+    // clicked: its buttons took the keyboard and every key was lost). Each
+    // goes to its mode, pressed again too.
+    function key(event) {
+        const modes = {
+            [Qt.Key_R]: RegionSelection.SelectionMode.RectCorners,
+            [Qt.Key_C]: RegionSelection.SelectionMode.Circle,
+            [Qt.Key_W]: RegionSelection.SelectionMode.Window,
+            [Qt.Key_S]: RegionSelection.SelectionMode.Screen
+        };
+        if (root.phase !== RegionSelection.Phase.Select) return;
+        if (event.key === Qt.Key_Escape) Qt.callLater(root.dismiss);
+        else if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return;
+        else if (modes[event.key] !== undefined) root.selectionModeRequested(modes[event.key]);
+        else if (event.key === Qt.Key_A && root.canAnnotate) root.annotateRequested(!root.annotate); // draw on the capture first
+        else return;
+        event.accepted = true;
     }
 
     // Window/screen selection: the windows of this screen's workspace, and
@@ -367,22 +382,16 @@ PanelWindow {
         opacity: root.shown ? 1 : 0 // stays focusable (Esc) meanwhile
 
         focus: root.visible
-        Keys.onPressed: (event) => {
-            if (event.key === Qt.Key_Escape) { // Esc to close
-                Qt.callLater(root.dismiss);
-            } else if (event.key === Qt.Key_S) { // hover a screen to select it
-                root.toggleSelectionMode(RegionSelection.SelectionMode.Screen);
-            } else if (event.key === Qt.Key_W) { // hover a window to select it
-                root.toggleSelectionMode(RegionSelection.SelectionMode.Window);
-            } else if (event.key === Qt.Key_A && root.canAnnotate) { // draw on the capture first
-                root.annotateRequested(!root.annotate);
-            }
-        }
+        Keys.onPressed: event => root.key(event)
+        // Never on nothing.
+        readonly property Item focusItem: frozenView.Window.activeFocusItem
+        onFocusItemChanged: if (frozenView.focusItem === null && root.visible) Qt.callLater(() => frozenView.forceActiveFocus())
     }
 
     MouseArea {
         id: mouseArea
         anchors.fill: parent
+        Keys.onPressed: event => root.key(event) // the toolbar's, in it
         // Takes input from the start (opacity doesn't block it); its overlay
         // (dimming, guides, toolbar) shows once the capture is ready.
         opacity: root.shown ? 1 : 0

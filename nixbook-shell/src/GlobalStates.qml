@@ -88,6 +88,9 @@ Singleton {
     // A bar widget's panel asked for from elsewhere ("vpn", "phone": the right
     // panel's tiles), the widget hidden while it has nothing to say or not.
     signal barPanelAsked(string name)
+    // Where the notification popups are on their screen (empty: none), for
+    // the open right panel's click-outside to leave them their clicks.
+    property rect popupArea: Qt.rect(0, 0, 0, 0)
     property string sidebarRightDialog: ""
     property string sidebarRightDialogShown: ""
     // Opens the right panel on that dialog; again while it shows closes
@@ -318,10 +321,13 @@ Singleton {
     }
     
     onSidebarRightOpenChanged: {
-        if (GlobalStates.sidebarRightOpen) {
+        // Read when they are what it opens on (SidebarTabs chooses the page on
+        // this same signal).
+        if (GlobalStates.sidebarRightOpen) Qt.callLater(() => {
+            if (!GlobalStates.sidebarRightOpen || Persistent.states.sidebar.tab !== "notifications") return;
             Notifications.timeoutAll();
             Notifications.markAllRead();
-        }
+        });
     }
 
     Timer {

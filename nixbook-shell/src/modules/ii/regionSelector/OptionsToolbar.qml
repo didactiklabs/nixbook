@@ -37,7 +37,13 @@ Toolbar {
             {"icon": "select_window", "name": Translation.tr("Window")},
             {"icon": "monitor", "name": Translation.tr("Screen")}
         ]
-        currentIndex: root.selectionMode
+        // Set, not bound: a click on a tab ended the binding, and a mode
+        // chosen after it with the keyboard didn't show here.
+        Component.onCompleted: currentIndex = root.selectionMode
+        Connections {
+            target: root
+            function onSelectionModeChanged() { tabBar.currentIndex = root.selectionMode }
+        }
         onCurrentIndexChanged: {
             if (currentIndex !== root.selectionMode)
                 root.selectionModeSelected(currentIndex);

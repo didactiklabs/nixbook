@@ -73,6 +73,22 @@ Scope {
             right: root.isRight
         }
 
+        // Beside the open right panel, not under it (pinned, its reserved
+        // strip moves them already).
+        margins.right: root.isRight && GlobalStates.sidebarRightOpen && !GlobalStates.sidebarRightPinned
+            ? Appearance.sizes.sidebarWidth : 0
+        Binding {
+            target: GlobalStates
+            property: "popupArea"
+            value: {
+                const w = root.implicitWidth, W = root.screen?.width ?? 0, H = root.screen?.height ?? 0;
+                if (!root.hasPopups || W === 0) return Qt.rect(0, 0, 0, 0);
+                // (The bar's height too: the popups start under it.)
+                const h = Math.min(H, listview.contentHeight + 8 + Appearance.sizes.barHeight);
+                return Qt.rect(root.isLeft ? 0 : root.isCenter ? (W - w) / 2 : W - w - root.margins.right, root.isBottom ? H - h : 0, w, h);
+            }
+        }
+
         // An agent working underneath (services/MakeWay.qml): clicks go
         // through, faded, gone from its screenshots.
         mask: MakeWay.active ? noInput : listRegion

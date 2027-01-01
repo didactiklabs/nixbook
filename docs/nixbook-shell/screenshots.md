@@ -12,6 +12,7 @@
 | Right click | Annotate this selection                                                        |
 | `W`         | Window mode: hover highlights a window, click captures it whole and borderless |
 | `S`         | Screen mode: hover highlights a monitor, click captures it                     |
+| `R` / `C`   | Back to the rectangle / circle mode                                            |
 | `Esc`       | Cancel                                                                         |
 
 Every capture is copied to the clipboard, shown in a notification with the image, and saved as `Screenshot-YYYY-MM-DD-HH-MM-SS.png` in `screenSnip.savePath` (default `~/Pictures/Screenshots`; empty = clipboard only; Settings → Services → Screenshot path).
