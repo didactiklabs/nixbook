@@ -74,7 +74,7 @@
            height: number;
            groups: {
                /**
-@@ -280,6 +311,11 @@
+@@ -280,6 +311,13 @@
       * Hide selection visuals/interactions while keeping selection data.
       */
      suppressSelectionUI?: boolean;
@@ -83,10 +83,12 @@
 +     * once `closed`, pointed out for a moment.
 +     */
 +    viewed?: { fileID: number; closed: boolean };
++    /** nixbook: the Delete key was pressed on these. */
++    onTrashFiles?: (files: EnteFile[]) => void;
  }
  
  /**
-@@ -287,7 +323,7 @@
+@@ -287,7 +325,7 @@
   */
  export const FileList: React.FC<FileListProps> = ({
      height,
@@ -95,11 +97,12 @@
      listBorderRadius,
      mode,
      modePlus,
-@@ -312,7 +348,36 @@
+@@ -312,7 +350,37 @@
      showEditLocationAction,
      onContextMenuOpenChange,
      suppressSelectionUI = false,
 +    viewed,
++    onTrashFiles,
  }) => {
 +    // nixbook: the timeline beside the list, where it is the gallery (not the
 +    // map's or a dialog's) and holds more than a few screens.
@@ -132,7 +135,7 @@
      const [_items, setItems] = useState<FileListItem[]>([]);
      const items = useDeferredValue(_items);
  
-@@ -369,102 +434,46 @@
+@@ -369,102 +437,46 @@
  
          if (header) items.push(asFullSpanFileListItem(header));
  
@@ -275,7 +278,7 @@
          }
  
          if (!annotatedFiles.length) {
-@@ -496,6 +505,16 @@
+@@ -496,6 +508,16 @@
  
          if (footer) items.push(asFullSpanFileListItem(footer));
  
@@ -292,7 +295,7 @@
          setItems(items);
      }, [
          width,
-@@ -505,12 +524,56 @@
+@@ -505,12 +527,56 @@
          annotatedFiles,
          disableGrouping,
          layoutParams,
@@ -350,7 +353,7 @@
  
      useEffect(() => {
          const notSelectedFiles = annotatedFiles.filter(
-@@ -866,6 +929,10 @@
+@@ -866,6 +932,10 @@
                                          }}
                                          file={file}
                                          selected={isFileSelected(file)}
@@ -361,7 +364,7 @@
                                          selectOnClick={haveSelection}
                                          isRangeSelectActive={
                                              isShiftKeyPressed && haveSelection
-@@ -912,6 +979,8 @@
+@@ -912,6 +982,8 @@
              activeCollectionID,
              checkedTimelineDateStrings,
              contextMenu,
@@ -370,7 +373,7 @@
              emailByUserID,
              favoriteFileIDs,
              handleContextMenu,
-@@ -959,6 +1028,10 @@
+@@ -959,6 +1031,10 @@
      const handleScroll = useCallback(
          ({ scrollOffset }: { scrollOffset: number }) => {
              onScroll?.(scrollOffset);
@@ -381,7 +384,7 @@
  
              // Show back-to-top button when scrolled past threshold
              setShowBackToTop(scrollOffset > 500);
-@@ -989,6 +1062,223 @@
+@@ -989,6 +1065,266 @@
          [onScroll, onVisibleDateChange, items],
      );
  
@@ -554,6 +557,49 @@
 +                setCursorID(undefined);
 +                return;
 +            }
++            if (e.key == "Delete") {
++                if (!onTrashFiles || e.repeat || suppressSelectionUI) return;
++                const files =
++                    selected.count > 0
++                        ? annotatedFiles
++                              .map(({ file }) => file)
++                              .filter(isFileSelected)
++                        : cursor === undefined
++                          ? []
++                          : [annotatedFiles[cursor]!.file];
++                // Where Ente's own menu has it, and the user's photos only.
++                const canTrash = getAvailableFileActions({
++                    barMode: mode,
++                    isInSearchMode: modePlus === "search",
++                    collectionSummary,
++                    hasOnlyOwnFiles: files.every(
++                        (f) => f.ownerID === user?.id,
++                    ),
++                    showAddPerson: false,
++                    showEditLocation: false,
++                }).includes("trash");
++                // All the photos selected are here (none hidden by a search).
++                if (
++                    !files.length ||
++                    !canTrash ||
++                    (selected.count > 0 && files.length != selected.count)
++                )
++                    return;
++                e.preventDefault();
++                // The keyboard goes on from the photo after them.
++                const gone = new Set(files.map(({ id }) => id));
++                const from = cursor ?? indexByID.get(files[0]!.id) ?? 0;
++                const next =
++                    annotatedFiles
++                        .slice(from)
++                        .find(({ file }) => !gone.has(file.id)) ??
++                    annotatedFiles
++                        .slice(0, from)
++                        .findLast(({ file }) => !gone.has(file.id));
++                setCursorID(next?.file.id);
++                onTrashFiles(files);
++                return;
++            }
 +            if (e.key == "Enter" || e.key == " ") {
 +                if (cursor === undefined || onButton) return;
 +                e.preventDefault();
@@ -605,7 +651,7 @@
      const handleScrollToTop = useCallback(() => {
          outerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
      }, []);
-@@ -1014,7 +1304,16 @@
+@@ -1014,7 +1350,16 @@
      }
  
      return (
@@ -623,7 +669,7 @@
              <VariableSizeList
                  key={key}
                  ref={listRef}
-@@ -1032,9 +1331,37 @@
+@@ -1032,9 +1377,37 @@
              >
                  {FileListRow}
              </VariableSizeList>
@@ -661,7 +707,7 @@
                      aria-label="scroll to top"
                      onClick={handleScrollToTop}
                  >
-@@ -1054,6 +1381,134 @@
+@@ -1054,6 +1427,134 @@
      );
  };
  
@@ -796,7 +842,7 @@
  /**
   * Return a new array of splits, each split containing {@link annotatedFiles}
   * which have the same {@link timelineDateString}.
-@@ -1165,32 +1620,25 @@
+@@ -1165,32 +1666,25 @@
          data,
      }: ListChildComponentProps<FileListItemData>) => {
          const { items, layoutParams, renderListItem } = data;
@@ -838,7 +884,7 @@
                          columnGap: `${gap}px`,
                      },
                  ]}
-@@ -1205,6 +1653,8 @@
+@@ -1205,6 +1699,8 @@
  type FileThumbnailProps = {
      file: EnteFile;
      selected: boolean;
@@ -847,7 +893,7 @@
      isRangeSelectActive: boolean;
      selectOnClick: boolean;
      isInSelectRange: boolean;
-@@ -1224,6 +1674,7 @@
+@@ -1224,6 +1720,7 @@
      user,
      enableSelect,
      selected,
@@ -855,7 +901,7 @@
      selectOnClick,
      isRangeSelectActive,
      isInSelectRange,
-@@ -1240,6 +1691,7 @@
+@@ -1240,6 +1737,7 @@
  }) => {
      const [imageURL, setImageURL] = useState<string | undefined>(undefined);
      const [isLongPressing, setIsLongPressing] = useState(false);
@@ -863,7 +909,7 @@
  
      const longPressHandlers = useMemo(
          () => ({
-@@ -1315,6 +1767,10 @@
+@@ -1315,6 +1813,10 @@
              onClick={handleClick}
              onContextMenu={onContextMenu}
              onMouseEnter={handleHover}
@@ -874,7 +920,7 @@
              disabled={!imageURL}
              style={style}
              {...(enableSelect && longPressHandlers)}
-@@ -1331,10 +1787,19 @@
+@@ -1331,10 +1833,19 @@
              {file.metadata.hasStaticThumbnail ? (
                  <StaticThumbnail fileType={file.metadata.fileType} />
              ) : imageURL ? (
@@ -895,7 +941,7 @@
              {file.metadata.fileType == FileType.livePhoto ? (
                  <FileTypeIndicatorOverlay>
                      <AlbumOutlinedIcon fontSize="small" />
-@@ -1345,6 +1810,7 @@
+@@ -1345,6 +1856,7 @@
                  )
              )}
              {selected && <SelectedOverlay />}
@@ -903,7 +949,7 @@
              {shouldShowAvatar(file, user) && (
                  <AvatarOverlay>
                      <Avatar {...{ user, file, emailByUserID }} />
-@@ -1385,9 +1851,9 @@
+@@ -1385,9 +1897,9 @@
      user-select: none;
      & > img {
          object-fit: cover;
@@ -916,7 +962,7 @@
          pointer-events: none;
      }
  
-@@ -1555,6 +2021,16 @@
+@@ -1555,6 +2067,16 @@
  `,
  );
  
@@ -935,7 +981,25 @@
  }
 --- a/apps/photos/src/components/FileListWithViewer.tsx
 +++ b/apps/photos/src/components/FileListWithViewer.tsx
-@@ -208,6 +208,14 @@
+@@ -107,7 +107,8 @@
+     onVisibleDateChange?: (date: string | undefined) => void;
+ } & Pick<
+     FileListProps,
+-    | "mode"
++    | "onTrashFiles"
++        | "mode"
+     | "modePlus"
+     | "header"
+     | "footer"
+@@ -172,6 +173,7 @@
+     favoriteFileIDs,
+     emailByUserID,
+     listBorderRadius,
++    onTrashFiles,
+     onContextMenuAction,
+     onContextMenuOpenChange,
+     showAddPersonAction,
+@@ -208,6 +210,14 @@
  }) => {
      const [openFileViewer, setOpenFileViewer] = useState(false);
      const [currentIndex, setCurrentIndex] = useState(0);
@@ -950,7 +1014,7 @@
      const [initialSidebar, setInitialSidebar] = useState<
          FileViewerInitialSidebar | undefined
      >(undefined);
-@@ -251,6 +259,7 @@
+@@ -251,6 +261,7 @@
          setHighlightCommentID(undefined);
          onSetOpenFileViewer?.(false);
          setOpenFileViewer(false);
@@ -958,15 +1022,16 @@
      }, [onSetOpenFileViewer]);
  
      const annotatedFiles = useMemo(
-@@ -384,6 +393,7 @@
+@@ -384,6 +395,8 @@
                              showAddPersonAction,
                              showEditLocationAction,
                              suppressSelectionUI,
 +                            viewed,
++                            onTrashFiles,
                          }}
                          onItemClick={handleThumbnailClick}
                      />
-@@ -393,6 +403,7 @@
+@@ -393,6 +406,7 @@
                  open={openFileViewer}
                  onClose={handleCloseFileViewerInternal}
                  initialIndex={currentIndex}
@@ -1016,6 +1081,194 @@
  );
  
  const ClickOverlay: React.FC<ButtonishProps> = ({ onClick }) => (
+--- a/apps/photos/src/pages/gallery.tsx
++++ b/apps/photos/src/pages/gallery.tsx
+@@ -2,6 +2,13 @@
+ // the file it depends on have been audited and their interfaces fixed).
+ /* eslint-disable react-hooks/exhaustive-deps */
+ /* eslint-disable @typescript-eslint/no-floating-promises */
++import {
++    restorePlan,
++    together,
++    undoTrash,
++    type Trashed,
++} from "@/components/undo-trash";
++import { UndoBar } from "@/components/UndoBar";
+ import type { AddToAlbumPhase } from "@/components/AlbumAddedNotification";
+ import { AlbumAddedNotification } from "@/components/AlbumAddedNotification";
+ import { AuthenticateUser } from "@/components/AuthenticateUser";
+@@ -113,8 +120,10 @@
+     createAlbum,
+     createPublicURL,
+     createQuickLinkCollection,
++    moveToTrash,
+     removeFromCollection,
+     removeFromFavoritesCollection,
++    restoreToCollection,
+     updateCollectionCover,
+ } from "ente-new/photos/services/collection";
+ import {
+@@ -189,6 +198,10 @@
+  *     ---------------------      |
+  *           Photo List           v
+  */
++/** nixbook: so many at most go to the trash without a question, as they come
++ * back with Undo. */
++const trashUnasked = 50;
++
+ const Page: React.FC = () => {
+     const { logout, showMiniDialog, onGenericError } = useBaseContext();
+     const {
+@@ -445,6 +458,30 @@
+         [state.collectionFiles],
+     );
+ 
++    // nixbook: the photos last moved to the trash, to be put back.
++    const [trashed, setTrashed] = useState<Trashed<EnteFile> | undefined>(
++        undefined,
++    );
++    const fileCollectionIDsRef = useRef(fileCollectionIDs);
++    useEffect(() => {
++        fileCollectionIDsRef.current = fileCollectionIDs;
++    }, [fileCollectionIDs]);
++    /** {@link files} are in the trash; not yet out of our own lists. */
++    const offerUndo = useCallback((files: EnteFile[]) => {
++        const albumsOf = new Map(
++            files.map((file) => [
++                file.id,
++                [
++                    ...(fileCollectionIDsRef.current.get(file.id) ?? [
++                        file.collectionID,
++                    ]),
++                ],
++            ]),
++        );
++        setTrashed((before) => together(before, { files, albumsOf }));
++    }, []);
++    const closeUndo = useCallback(() => setTrashed(undefined), []);
++
+     /**
+      * the below function is used to conditionallay render the setCover option in the dropdown
+      */
+@@ -1315,6 +1352,7 @@
+                                 showFixCreationTime();
+                             },
+                         );
++                        if (op == "trash") offerUndo(ownedSelectedFiles);
+                     }
+ 
+                     // Apart from download, the other operations currently only work
+@@ -1340,6 +1378,60 @@
+             })();
+         };
+ 
++    // nixbook: back in the albums they were in.
++    const handleUndoTrash = async () => {
++        if (!trashed) return { restored: 0, left: 0, albumMissed: false };
++        showLoadingBar();
++        try {
++            const result = await undoTrash(
++                restorePlan(trashed, state.collections, user!.id),
++                restoreToCollection,
++                addToCollection,
++            );
++            dispatch({ type: "clearTempDeleted" });
++            await remotePull({ silent: true, source: "undo-trash" });
++            return result;
++        } finally {
++            hideLoadingBar();
++        }
++    };
++
++    // nixbook: the Delete key, on the photos selected or the keyboard's.
++    const handleTrashFiles = (files: EnteFile[]) => {
++        const move = () => {
++            void (async () => {
++                showLoadingBar();
++                try {
++                    handleMarkTempDeleted(files);
++                    try {
++                        await moveToTrash(files);
++                    } catch (e) {
++                        dispatch({ type: "clearTempDeleted" });
++                        throw e;
++                    }
++                    offerUndo(files);
++                    clearSelection();
++                    await remotePull({ silent: true, source: "delete-key" });
++                } catch (e) {
++                    onGenericError(e);
++                } finally {
++                    hideLoadingBar();
++                }
++            })();
++        };
++        if (files.length <= trashUnasked) move();
++        else
++            showMiniDialog({
++                title: t("trash_files_title"),
++                message: t("trash_files_message"),
++                continue: {
++                    text: t("move_to_trash"),
++                    color: "critical",
++                    action: move,
++                },
++            });
++    };
++
+     const handleAddPersonToSelectedFiles = useCallback(
+         async (personID: string) => {
+             showLoadingBar();
+@@ -1630,6 +1722,14 @@
+         [],
+     );
+ 
++    const handleFileViewerTrashed = useCallback(
++        (files: EnteFile[]) => {
++            offerUndo(files);
++            handleMarkTempDeleted(files);
++        },
++        [offerUndo, handleMarkTempDeleted],
++    );
++
+     const handleSelectCollection = useCallback(
+         (collectionID: number) =>
+             dispatch({
+@@ -1742,6 +1842,12 @@
+                     createFileOpHandler("fixTime", { suppressSelectionBar })();
+                     break;
+                 case "trash":
++                    if (selected.count <= trashUnasked) {
++                        createFileOpHandler("trash", {
++                            suppressSelectionBar,
++                        })();
++                        break;
++                    }
+                     showMiniDialog({
+                         title: t("trash_files_title"),
+                         message: t("trash_files_message"),
+@@ -2118,6 +2224,11 @@
+             {isFirstLoad && <FirstLoadMessage />}
+             {isOffline && <OfflineMessage />}
+ 
++            <UndoBar
++                count={trashed?.files.length}
++                onUndo={handleUndoTrash}
++                onClose={closeUndo}
++            />
+             <GalleryBarAndListHeader
+                 {...{
+                     user,
+@@ -2279,7 +2390,8 @@
+                         handleFileViewerFileVisibilityUpdate
+                     }
+                     onSendLink={handleFileViewerSendLink}
+-                    onMarkTempDeleted={handleMarkTempDeleted}
++                    onMarkTempDeleted={handleFileViewerTrashed}
++                    onTrashFiles={handleTrashFiles}
+                     onSetOpenFileViewer={setIsFileViewerOpen}
+                     onRemotePull={remotePull}
+                     onRemoteFilesPull={remoteFilesPull}
 --- a/apps/photos/src/pages/index.tsx
 +++ b/apps/photos/src/pages/index.tsx
 @@ -1,4 +1,4 @@
@@ -1180,7 +1433,17 @@
          onAnnotate,
          onViewInfo,
          onViewComments,
-@@ -1211,6 +1214,9 @@
+@@ -488,6 +491,9 @@
+                     const i = newIndex;
+ 
+                     pswp.goTo(i);
++                    // nixbook: and itself. What is at its new place is what was
++                    // there before: another photo (seen after an undo).
++                    pswp.refreshSlideContent(i);
+                     pswp.refreshSlideContent(i == 0 ? newFileCount - 1 : i - 1);
+                     pswp.refreshSlideContent(i + 1 == newFileCount ? 0 : i + 1);
+                 }
+@@ -1211,6 +1217,9 @@
          let lastSlideChangeEpochMilli = Date.now();
  
          pswp.on("change", () => {
@@ -1284,3 +1547,27 @@
   * Save {@link origin} to local storage after verifying it with a ping.
   *
   * The given {@link origin} will be verifying by making an API call to the
+--- a/packages/new/photos/components/SelectedFileOptions.tsx
++++ b/packages/new/photos/components/SelectedFileOptions.tsx
+@@ -213,7 +213,12 @@
+ 
+     const handleUnarchive = createFileOpHandler("unarchive");
+ 
+-    const handleDelete = () =>
++    const handleDelete = () => {
++        // nixbook: a few are moved at once, and come back with Undo.
++        if (selectedFileCount <= 50) {
++            createFileOpHandler("trash")();
++            return;
++        }
+         showMiniDialog({
+             title: t("trash_files_title"),
+             message: t("trash_files_message"),
+@@ -223,6 +228,7 @@
+                 action: createFileOpHandler("trash"),
+             },
+         });
++    };
+ 
+     const handleRestore = () =>
+         onOpenCollectionSelector({

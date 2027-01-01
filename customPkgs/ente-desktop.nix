@@ -8,6 +8,8 @@
 # - their size by Ctrl and the wheel, the day kept at the top (StickyDate.tsx),
 #   the arrows from photo to photo, the gallery left where the viewer was, and
 #   a video playing under the pointer (VideoPreview.tsx);
+# - Undo after moving photos to the trash, back in every album they were in
+#   (undo-trash.ts, UndoBar.tsx), and the Delete key;
 # - "Use a self-hosted server" on the sign-in page, which only opened after
 #   seven clicks on the page's background;
 # - the storage card, a green picture, in the accent's hue (the rest follows
@@ -25,6 +27,11 @@ let
       cp ${./ente-desktop/VideoPreview.tsx} apps/photos/src/components/VideoPreview.tsx
       cp ${./ente-desktop/thumbnail-ratios.ts} apps/photos/src/components/thumbnail-ratios.ts
       cp ${./ente-desktop/justified-rows.ts} apps/photos/src/components/justified-rows.ts
+      cp ${./ente-desktop/UndoBar.tsx} apps/photos/src/components/UndoBar.tsx
+      cp ${./ente-desktop/undo-trash.ts} apps/photos/src/components/undo-trash.ts
+      cp ${./ente-desktop/undo-trash.ts} /build/undo-trash.ts
+      cp ${./ente-desktop/undo-trash.test.mjs} /build/undo-trash.test.mjs
+      node --experimental-strip-types /build/undo-trash.test.mjs
       cp ${./ente-desktop/justified-rows.ts} /build/justified-rows.ts
       cp ${./ente-desktop/justified-rows.test.mjs} /build/justified-rows.test.mjs
       node --experimental-strip-types /build/justified-rows.test.mjs

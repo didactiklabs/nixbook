@@ -435,6 +435,8 @@ In the track menu:
 | `Enter`                      | Open it                                                       |
 | `Space`                      | Select it, or no longer                                       |
 | `Escape`                     | Leave it (Ente also clears the selection)                     |
+| `Delete`                     | Move it, or the selection, to the trash                       |
+| `Ctrl+Z`                     | Undo that, while its bar is shown                             |
 | `Ctrl+wheel`, `Ctrl++` / `-` | Larger / smaller photos                                       |
 | `Ctrl+0`                     | Their usual size                                              |
 
