@@ -22,6 +22,7 @@ pkgs.writeShellScriptBin "nixbook-ytmusic" ''
   }:$PATH"
   export NIXBOOK_YTMUSIC_MPV="''${NIXBOOK_YTMUSIC_MPV:-${lib.getExe pkgs.mpv}}"
   export NIXBOOK_YTMUSIC_YT_DLP="''${NIXBOOK_YTMUSIC_YT_DLP:-${lib.getExe pkgs.yt-dlp}}"
+  export NIXBOOK_DUX_MUSIC_PY=${./scripts/dux_music.py} # Dux Music as the player
   # -P: not /nix/store (the script's directory) on sys.path: see package.nix.
   exec ${pythonEnv}/bin/python3 -P ${./scripts/ytmusic.py} "$@"
 ''

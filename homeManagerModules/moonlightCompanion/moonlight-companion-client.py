@@ -28,6 +28,7 @@ with their levels, left/right, how mono, two tone shelves in dB).
 
 import base64
 import http.client
+import glob
 import json
 import math
 import os
@@ -424,6 +425,13 @@ class Mpv:
         self.n = 0
         self.restarted = False
 
+    def where(self):
+        """The panel's player's socket; Dux Music's when that is the player."""
+        if os.path.exists(self.path):
+            return self.path
+        dux = glob.glob(os.path.join(runtime_dir(), "dmusic", "mpv-*.sock"))
+        return max(dux, key=os.path.getmtime) if dux else self.path
+
     def close(self):
         if self.sock:
             try:
@@ -467,7 +475,7 @@ class Mpv:
             if not self.sock:
                 sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
                 sock.settimeout(2)
-                sock.connect(self.path)
+                sock.connect(self.where())
                 self.sock = sock
                 self.restarted = True
             first = self.n + 1

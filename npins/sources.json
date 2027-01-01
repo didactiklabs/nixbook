@@ -103,6 +103,51 @@
       "hash": "sha256-OkkmZPfhptDaV6RIn0QaNXXBYj3IlsPcJvLLO6ZKqb4=",
       "frozen": true
     },
+    "dux-music": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "duxlabs-dev",
+        "repo": "dux-music"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v0.2.0",
+      "revision": "2e8ded20a42531bde254c4a6ce6a1e214f6d4c64",
+      "url": "https://api.github.com/repos/duxlabs-dev/dux-music/tarball/refs/tags/v0.2.0",
+      "hash": "sha256-fVx3nyfJ/xyBnCCjeF5vJ0Z4Ckr01fLyTZry1vok9To=",
+      "frozen": true
+    },
+    "dux-music-qml-common": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "duxlabs-dev",
+        "repo": "dux-qml-common"
+      },
+      "branch": "master",
+      "submodules": false,
+      "revision": "63303f654b83bb38f5df9f68f61a588c357119c3",
+      "url": "https://github.com/duxlabs-dev/dux-qml-common/archive/63303f654b83bb38f5df9f68f61a588c357119c3.tar.gz",
+      "hash": "sha256-ecMomexOrDLtOAbk3Sdx7vg3s1rVZkhtXomhoMkNTEU=",
+      "frozen": true
+    },
+    "dux-music-qt-runtime": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "duxlabs-dev",
+        "repo": "dux-qt-runtime"
+      },
+      "branch": "master",
+      "submodules": false,
+      "revision": "7f84b7edb82296416b17c19f1424f9a76d33e4a9",
+      "url": "https://github.com/duxlabs-dev/dux-qt-runtime/archive/7f84b7edb82296416b17c19f1424f9a76d33e4a9.tar.gz",
+      "hash": "sha256-//uTprCf+iH2Z/8KPDoxeklGnF2+gZYN+D+dnNs3nxk=",
+      "frozen": true
+    },
     "dux-qml-common": {
       "type": "Git",
       "repository": {

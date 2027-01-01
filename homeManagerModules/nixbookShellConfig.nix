@@ -387,6 +387,16 @@ in
     '';
   };
 
+  options.customHomeManagerModules.nixbookShellConfig.duxMusic.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = false;
+    description = ''
+      Installs Dux Music (`customPkgs.dux-music`), a player for local files
+      and YouTube Music, which can be the player behind the right panel's
+      music page: Settings > Apps & accounts > YouTube Music > Play music
+      with Dux Music (`settings.media.duxMusic`).
+    '';
+  };
   options.customHomeManagerModules.nixbookShellConfig.sparkyFitnessMcp.enable = lib.mkOption {
     type = lib.types.bool;
     default = true;
@@ -622,6 +632,7 @@ in
       appTheming.qt.enable = true;
 
       selfImprove.enable = cfg.selfImprove.enable;
+      duxMusic.package = lib.mkIf cfg.duxMusic.enable pkgs.customPkgs.dux-music;
       # zenBrowserConfig brings YouTube links to the shell (its Zen
       # extension, the link router): Settings > Apps & accounts > YouTube
       # links shows the switches (media.youtubeLinks, off by default; set in

@@ -1463,6 +1463,9 @@ Singleton {
                 // play goes in the YouTube account's history, with how far
                 // it went (nixbook-ytmusic's WatchHistory reads it).
                 property bool youtubeHistory: true
+                // Music plays in Dux Music (dmusic), driven by nixbook-ytmusic
+                // (scripts/dux_music.py): one queue for the app and the panel.
+                property bool duxMusic: false
                 property JsonObject youtubeLinks: JsonObject {
                     property bool enable: false
                     property bool videos: true

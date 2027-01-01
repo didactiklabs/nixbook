@@ -593,6 +593,18 @@ ContentPage {
             GroupedList {
                 Layout.fillWidth: true
                 ConfigSwitch {
+                    configKey: "media.duxMusic";
+                    shown: YouTubeMusic.duxAvailable || Config.options.media.duxMusic
+                    enabled: !nixManaged;
+                    buttonIcon: "queue_music"
+                    text: Translation.tr("Play music with Dux Music")
+                    checked: Config.options.media.duxMusic
+                    onCheckedChanged: { Config.options.media.duxMusic = checked }
+                    StyledToolTip {
+                        text: Translation.tr("One player for the Dux Music app and this panel: what you start in one is managed in the other, and goes on with the app closed")
+                    }
+                }
+                ConfigSwitch {
                     configKey: "media.youtubeHistory";
                     enabled: !nixManaged;
                     buttonIcon: "history"

@@ -38,6 +38,17 @@ The song playing has a seek bar with its time in the tab, and the dock's media c
 
 The session (that login's YouTube cookies) is kept in your keyring, never in a file; **Sign out** takes it out (your browser stays signed in). Your browser renews those cookies as you use it, and YouTube Music then refuses the copy kept here (edits answered "401 not authorized", an empty library): the player copies the session again from the same browser, the same account only, and tries once more, so you only sign in again when that browser has signed out. The songs play without it; it's only tried for a song that won't play otherwise (age-restricted…).
 
+### Dux Music as the player
+
+[Dux Music](/packages/#dux-music) is a full music app (local files and YouTube Music) whose player keeps going with its window closed. Where it is installed (`nixbookShellConfig.duxMusic.enable`), **Settings → Apps & accounts → YouTube Music → Play music with Dux Music** makes it the player of this page too: one queue, started in the app or here, managed from either, from **Mod+M**, the media keys, the bar or DAI.
+
+- **Signed in by itself** with the session above, the first time something plays; a source you signed in yourself in the app is left alone.
+- **Offline listening** is then Dux Music's: the playlists to keep are chosen again, songs already downloaded don't move over.
+- **Last.fm** is its own sign-in (the button here opens its page; no API key needed). Local files are scrobbled too.
+- **YouTube history** follows the switch below; Dux Music starts it once you have answered its question about online services, in its window.
+- **The end of a list** is the end, as before: the similar songs Dux Music can add after it are a setting in the app, turned off the first time.
+- It never uses your account to fetch the sound: a song YouTube only plays signed in may not play.
+
 **Last.fm**: **Sign in to Last.fm** opens Last.fm's page where you allow nixbook, then click **I've allowed it**. Last.fm asks for an API key: the YouTube Music app's is used when it is installed; on another computer, **Create an API key** (free, at once) and paste the key and the secret. **Use the YouTube Music app's sign-in** takes its Last.fm sign-in as it is. A song is scrobbled once it has played half its length or 4 minutes (songs over 30 seconds), and shown as now playing when it starts.
 
 Under the hood: `nixbook-ytmusic` (`programs.nixbook-shell.ytmusic.enable`, on by default) reads the library with [ytmusicapi](https://github.com/sigma67/ytmusicapi) and plays through mpv and yt-dlp, the next song's stream resolved while the current one plays (no pause between songs); its player (the `nixbook-ytmusic` user unit) starts when something plays and is the MPRIS player "YouTube Music (background)" only while a song is loaded. `nixbook-ytmusic control next|toggle|shuffle|repeat…` drives it from a terminal or a shortcut.
