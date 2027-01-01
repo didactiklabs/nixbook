@@ -26,6 +26,8 @@ RowLayout {
     // the result list's selection while typing.
     signal moveSelection(int delta)
     signal pageSelection(int direction)
+    // Home/End with nothing typed.
+    signal goToEnd(bool last)
     signal acceptSelection()
     signal completeSelection()
     // Shift+Delete: the selected result's Delete action (clipboard, layouts).
@@ -116,6 +118,8 @@ RowLayout {
                 root.pageSelection(1);
             } else if (event.key === Qt.Key_PageUp) {
                 root.pageSelection(-1);
+            } else if (searchInput.length === 0 && (event.key === Qt.Key_Home || event.key === Qt.Key_End)) {
+                root.goToEnd(event.key === Qt.Key_End);
             // Left/Right go from tile to tile: with nothing typed, or once
             // the cursor is at the end of what is (Left there only when there
             // is a tile before: on the first one it goes back in the text).
@@ -133,20 +137,6 @@ RowLayout {
                 return;
             }
             event.accepted = true;
-        }
-    }
-
-    IconToolbarButton {
-        Layout.topMargin: 4
-        Layout.bottomMargin: 4
-        Layout.rightMargin: 4
-        onClicked: {
-            GlobalStates.overviewOpen = false;
-            Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call", "region", "search"]);
-        }
-        text: "image_search"
-        StyledToolTip {
-            text: Translation.tr("Google Lens")
         }
     }
 }

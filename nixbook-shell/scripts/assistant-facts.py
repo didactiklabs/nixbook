@@ -134,11 +134,6 @@ IPC = {
         "enregistrer une zone de l'écran",
         "einen Bildschirmbereich aufnehmen",
         "quay một vùng màn hình"),
-    ("region", "search"): t(
-        "search a screen region with Google Lens",
-        "rechercher une zone de l'écran avec Google Lens",
-        "einen Bildschirmbereich mit Google Lens suchen",
-        "tìm một vùng màn hình bằng Google Lens"),
     ("bar", "toggle"): t(
         "show or hide the bar",
         "afficher ou masquer la barre",

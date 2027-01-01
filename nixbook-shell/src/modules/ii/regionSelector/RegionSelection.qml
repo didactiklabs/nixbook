@@ -36,7 +36,7 @@ PanelWindow {
 
     // Modes
     // TODO: Ask: sidebar AI
-    enum SnipAction { Copy, Edit, Search, CharRecognition, Record, RecordWithSound, Attach }
+    enum SnipAction { Copy, Edit, CharRecognition, Record, RecordWithSound, Attach }
     // Window / Screen: hovering a window or a screen selects it, a click takes it.
     enum SelectionMode { RectCorners, Circle, Window, Screen }
     enum Phase { Select, Post }
@@ -276,8 +276,6 @@ PanelWindow {
                 return ScreenshotAction.Action.Copy;
             case RegionSelection.SnipAction.Edit:
                 return ScreenshotAction.Action.Edit;
-            case RegionSelection.SnipAction.Search:
-                return ScreenshotAction.Action.Search;
             case RegionSelection.SnipAction.CharRecognition:
                 return ScreenshotAction.Action.CharRecognition;
             case RegionSelection.SnipAction.Record:

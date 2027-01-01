@@ -345,8 +345,23 @@ Singleton {
         function onLauncherChanged() {
             if (!Preloader.launcher) return;
             AppSearch.searchIndex();
-            prewarmTimer.pending = Array.from(AppSearch.list);
-            prewarmTimer.start();
+            root.prewarm();
+        }
+    }
+    function prewarm() {
+        if (root.appsReady || prewarmTimer.running)
+            return;
+        prewarmTimer.pending = Array.from(AppSearch.list);
+        prewarmTimer.start();
+    }
+    // Opened before that stage (it waits for an idle moment, and for a charged
+    // battery): the apps are listed all the same, a moment later.
+    Connections {
+        target: GlobalStates
+        function onOverviewOpenChanged() {
+            if (!GlobalStates.overviewOpen) return;
+            root.prewarm();
+            root.sortApps();
         }
     }
     // A few apps per tick: result object + one icon-theme lookup each (the
@@ -385,22 +400,23 @@ Singleton {
 
     // Shown before anything is typed (like DankLauncher): every app, the most
     // used first (AppSearch frecency), then A-Z. Typing filters from there.
-    // While the launcher is closed the last order is kept: the usage and the
-    // focused app change all the time (every focus change, every minute),
-    // and re-sorting every app then reset the launcher's models unseen. It
-    // is sorted again as the launcher opens.
-    property var _appOrder: ({ list: [] })
-    function allAppResults() {
-        if (!GlobalStates.overviewOpen && root._appOrder.list.length > 0)
-            return root._appOrder.list;
-        AppSearch.usageRevision; // Re-sort after a launch
-        AppSearch.habitsFocus; // and with the focused app (usage habits)
-        root._appOrder.list = AppSearch.list
+    // Sorted as the launcher opens, and when apps are installed or removed:
+    // the usage and the focused app change all the time (every focus change,
+    // every minute), and an app must not move while the arrows are on it.
+    property var allApps: []
+    onAppsReadyChanged: root.sortApps()
+    Connections {
+        target: AppSearch
+        function onListChanged() { root.sortApps() }
+    }
+    function sortApps() {
+        if (!root.appsReady)
+            return;
+        root.allApps = AppSearch.list
             .map(entry => ({ entry: entry, score: AppSearch.frecencyBonus(entry.id) }))
             .sort((a, b) => (b.score - a.score) || a.entry.name.localeCompare(b.entry.name))
             .map(item => root.appResultFor(item.entry))
             .filter(r => r !== null);
-        return root._appOrder.list;
     }
 
     function appResultFor(entry) {
@@ -582,7 +598,7 @@ Singleton {
         // Search results are handled here
         ////////////////// Skip? //////////////////
         if (root.query == "")
-            return root.appsReady ? root.allAppResults() : [];
+            return root.allApps;
         root.trimEntryCache();
 
         ///////////// Special cases ///////////////

@@ -18,8 +18,6 @@ Item {
         return root.target === "window" ? Translation.tr("Copy window (LMB) or annotate (RMB)")
             : root.target === "screen" ? Translation.tr("Copy screen (LMB) or annotate (RMB)")
             : Translation.tr("Copy region (LMB) or annotate (RMB)");
-    case RegionSelection.SnipAction.Search:
-        return Translation.tr("Search with Google Lens");
     case RegionSelection.SnipAction.CharRecognition:
         return Translation.tr("Recognize text");
     case RegionSelection.SnipAction.Record:
@@ -33,8 +31,6 @@ Item {
     case RegionSelection.SnipAction.Edit:
         return root.annotate ? "ink_pen"
             : root.target === "window" ? "select_window" : root.target === "screen" ? "monitor" : "content_cut";
-    case RegionSelection.SnipAction.Search:
-        return "image_search";
     case RegionSelection.SnipAction.CharRecognition:
         return "document_scanner";
     case RegionSelection.SnipAction.Record:

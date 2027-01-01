@@ -21,7 +21,7 @@ Item { // Wrapper
     readonly property int typingResultLimit: root.searchingText === "" ? 9999 : root.gridMode ? root.gridColumns * 5 : 15
 
     property string searchingText: LauncherSearch.query
-    // Apps are listed before anything is typed (LauncherSearch.allAppResults).
+    // Apps are listed before anything is typed (LauncherSearch.allApps).
     property bool showResults: searchingText != "" || LauncherSearch.results.length > 0
     // The query without its mode prefix, for the rows' match highlighting:
     // worked out once here instead of in every row.
@@ -143,6 +143,7 @@ Item { // Wrapper
         id: gridModel
     }
     property var shownResults: []
+    property string answeredText: ""
     function setShownResults(values) {
         root.shownResults = values;
         root.applyShownResults();
@@ -165,8 +166,16 @@ Item { // Wrapper
     Connections {
         target: LauncherSearch
         function onResultsChanged() {
+            // The same search answered again (an app installed, results that
+            // came late): what the arrows had reached stays selected.
+            const view = root.resultView;
+            const moved = root.searchingText === root.answeredText && view.currentIndex > 0;
+            const selected = moved ? root.shownResults[view.currentIndex] : null;
+            root.answeredText = root.searchingText;
             root.setShownResults(LauncherSearch.results.slice(0, root.typingResultLimit));
-            root.focusFirstItem();
+            const index = selected ? root.shownResults.indexOf(selected) : -1;
+            if (index !== -1) root.selectIndex(index);
+            else root.focusFirstItem();
             debounceTimer.restart();
         }
     }
@@ -296,6 +305,7 @@ Item { // Wrapper
                 Layout.bottomMargin: verticalPadding
                 onMoveSelection: delta => root.moveSelection(delta)
                 onPageSelection: direction => root.pageSelection(direction)
+                onGoToEnd: last => root.selectIndex(last ? root.resultView.count - 1 : 0)
                 onAcceptSelection: root.acceptSelection()
                 onCompleteSelection: root.completeSelection()
                 onDeleteSelection: root.deleteSelection()

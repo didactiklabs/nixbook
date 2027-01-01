@@ -864,10 +864,6 @@
   "search": {
     "engineBaseUrl": "https://www.google.com/search?q=",
     "excludedSites": ["quora.com", "facebook.com"],
-    "imageSearch": {
-      "imageSearchEngineBaseUrl": "https://lens.google.com/uploadbyurl?url=",
-      "useCircleSelection": false
-    },
     "prefix": {
       "action": "/",
       "app": ">",
