@@ -19,6 +19,8 @@
 #     nixbook-shell's Anki add-on (anki-addon/theme.py) watches: Anki's
 #     windows and pages take it live, light or dark as the palette is;
 #     removed, Anki's own colours again.
+#   ente: a stylesheet which nixbook's Ente Photos
+#     (homeManagerModules/ente) watches: live; removed, its own colours again.
 #   mangabox: the palette as JSON, which the app (nixbook's
 #     customPkgs/mangabox) watches: live; removed, its own colours again.
 #   dux: the palette and the shell's font where the Dux apps (Dux Files…)
@@ -56,6 +58,7 @@ gmail_css="$APPS_DIR/gmail.css"
 gmail_socket="$XDG_RUNTIME_DIR/nixbook-electron/gmail.sock"
 anki_json="$APPS_DIR/anki.json"
 mangabox_json="$APPS_DIR/mangabox.json"
+ente_css="$APPS_DIR/ente.css"
 dux_colors="${XDG_CACHE_HOME:-$HOME/.cache}/dms/dms-colors.json"
 dux_fonts="${XDG_CACHE_HOME:-$HOME/.cache}/dms/dms-typography.json"
 zen_pages="$APPS_DIR/zen-pages.json"
@@ -89,6 +92,7 @@ on vesktop && pairs+=("$TEMPLATES/vesktop.css" "$vesktop_css")
 on youtube-music && pairs+=("$TEMPLATES/youtube-music.css" "$ytm_css")
 on gmail && pairs+=("$TEMPLATES/gmail.css" "$gmail_css")
 on anki && pairs+=("$TEMPLATES/anki.json" "$anki_json")
+on ente && pairs+=("$TEMPLATES/ente.css" "$ente_css")
 on mangabox && pairs+=("$TEMPLATES/mangabox.json" "$mangabox_json")
 on dux && pairs+=("$TEMPLATES/dux.json" "$dux_colors")
 on zen-pages && pairs+=("$TEMPLATES/zen-pages.json" "$zen_pages")
@@ -159,6 +163,9 @@ on anki || rm -f "$anki_json"
 
 # MangaBox: the same.
 on mangabox || rm -f "$mangabox_json"
+
+# Ente Photos: the same.
+on ente || rm -f "$ente_css"
 
 # The Dux apps: the fonts beside the colours; both files gone, their own look.
 if on dux; then

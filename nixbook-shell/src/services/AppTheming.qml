@@ -48,7 +48,7 @@ Singleton {
         const theming = Config.options.appearance.wallpaperTheming;
         if (!theming.enableQtApps)
             return [];
-        const names = { anki: "anki", dux: "dux", gmail: "gmail", mangabox: "mangabox", qt: "qt", vesktop: "vesktop", youtubeMusic: "youtube-music", zen: "zen", zenPages: "zen-pages" };
+        const names = { anki: "anki", dux: "dux", ente: "ente", gmail: "gmail", mangabox: "mangabox", qt: "qt", vesktop: "vesktop", youtubeMusic: "youtube-music", zen: "zen", zenPages: "zen-pages" };
         return Object.keys(names).filter(key => theming.apps[key]).map(key => names[key]);
     }
 
@@ -100,6 +100,7 @@ Singleton {
         target: Config.options.appearance.wallpaperTheming.apps
         function onAnkiChanged() { applyTimer.restart() }
         function onDuxChanged() { applyTimer.restart() }
+        function onEnteChanged() { applyTimer.restart() }
         function onGmailChanged() { applyTimer.restart() }
         function onMangaboxChanged() { applyTimer.restart() }
         function onQtChanged() { applyTimer.restart() }

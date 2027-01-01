@@ -1,0 +1,96 @@
+/* nixbook-shell: Ente Photos recoloured from the shell's palette. Ente draws
+ * with MUI's colour variables, one set for each of its light and dark looks:
+ * both get the palette. The photo viewer keeps its own (fixed-dark-*), so a
+ * photo is always seen on black. Put in the running app by nixbook's loader
+ * (homeManagerModules/ente/shell-colors.js). */
+html:root,
+html:root.light,
+html:root.dark {
+  color-scheme: {{mode}} !important;
+  --mui-palette-background-default: {{colors.surface.default.hex}} !important;
+  --mui-palette-background-paper: {{colors.surface_container_low.default.hex}} !important;
+  --mui-palette-background-paper2: {{colors.surface_container.default.hex}} !important;
+  --mui-palette-background-elevatedPaper: {{colors.surface_container.default.hex}} !important;
+  --mui-palette-background-searchInput: {{colors.surface_container.default.hex}} !important;
+  --mui-palette-background-defaultChannel: {{colors.surface.default.red}} {{colors.surface.default.green}} {{colors.surface.default.blue}} !important;
+  --mui-palette-background-paperChannel: {{colors.surface_container_low.default.red}} {{colors.surface_container_low.default.green}} {{colors.surface_container_low.default.blue}} !important;
+  --mui-palette-backdrop-base: rgb({{colors.surface.default.red}} {{colors.surface.default.green}} {{colors.surface.default.blue}} / 0.92) !important;
+  --mui-palette-backdrop-muted: rgb({{colors.surface.default.red}} {{colors.surface.default.green}} {{colors.surface.default.blue}} / 0.7) !important;
+  --mui-palette-backdrop-faint: rgb({{colors.surface.default.red}} {{colors.surface.default.green}} {{colors.surface.default.blue}} / 0.25) !important;
+  --mui-palette-text-primary: {{colors.on_surface.default.hex}} !important;
+  --mui-palette-text-primaryChannel: {{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} !important;
+  --mui-palette-text-secondary: {{colors.on_surface_variant.default.hex}} !important;
+  --mui-palette-text-secondaryChannel: {{colors.on_surface_variant.default.red}} {{colors.on_surface_variant.default.green}} {{colors.on_surface_variant.default.blue}} !important;
+  --mui-palette-text-base: {{colors.on_surface.default.hex}} !important;
+  --mui-palette-text-muted: {{colors.on_surface_variant.default.hex}} !important;
+  --mui-palette-text-faint: {{colors.outline.default.hex}} !important;
+  --mui-palette-text-disabled: {{colors.outline.default.hex}} !important;
+  --mui-palette-primary-main: {{colors.on_surface.default.hex}} !important;
+  --mui-palette-primary-mainChannel: {{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} !important;
+  --mui-palette-primary-contrastText: {{colors.surface.default.hex}} !important;
+  --mui-palette-primary-contrastTextChannel: {{colors.surface.default.red}} {{colors.surface.default.green}} {{colors.surface.default.blue}} !important;
+  --mui-palette-primary-dark: {{colors.on_surface_variant.default.hex}} !important;
+  --mui-palette-primary-light: {{colors.on_surface.default.hex}} !important;
+  --mui-palette-secondary-main: {{colors.surface_container_high.default.hex}} !important;
+  --mui-palette-secondary-mainChannel: {{colors.surface_container_high.default.red}} {{colors.surface_container_high.default.green}} {{colors.surface_container_high.default.blue}} !important;
+  --mui-palette-secondary-dark: {{colors.surface_container_highest.default.hex}} !important;
+  --mui-palette-secondary-darkChannel: {{colors.surface_container_highest.default.red}} {{colors.surface_container_highest.default.green}} {{colors.surface_container_highest.default.blue}} !important;
+  --mui-palette-secondary-contrastText: {{colors.on_surface.default.hex}} !important;
+  --mui-palette-secondary-contrastTextChannel: {{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} !important;
+  --mui-palette-accent-main: {{colors.primary.default.hex}} !important;
+  --mui-palette-accent-mainChannel: {{colors.primary.default.red}} {{colors.primary.default.green}} {{colors.primary.default.blue}} !important;
+  --mui-palette-accent-light: {{colors.primary.default.hex}} !important;
+  --mui-palette-accent-lightChannel: {{colors.primary.default.red}} {{colors.primary.default.green}} {{colors.primary.default.blue}} !important;
+  --mui-palette-accent-contrastText: {{colors.on_primary.default.hex}} !important;
+  --mui-palette-accent-contrastTextChannel: {{colors.on_primary.default.red}} {{colors.on_primary.default.green}} {{colors.on_primary.default.blue}} !important;
+  --mui-palette-accent-dark: color-mix(in srgb, {{colors.primary.default.hex}} 88%, {{colors.on_surface.default.hex}}) !important;
+  --mui-palette-accent-darkChannel: {{colors.primary.default.red}} {{colors.primary.default.green}} {{colors.primary.default.blue}} !important;
+  --mui-palette-critical-main: {{colors.error.default.hex}} !important;
+  --mui-palette-critical-mainChannel: {{colors.error.default.red}} {{colors.error.default.green}} {{colors.error.default.blue}} !important;
+  --mui-palette-critical-light: {{colors.error.default.hex}} !important;
+  --mui-palette-critical-lightChannel: {{colors.error.default.red}} {{colors.error.default.green}} {{colors.error.default.blue}} !important;
+  --mui-palette-critical-contrastText: {{colors.on_error.default.hex}} !important;
+  --mui-palette-critical-contrastTextChannel: {{colors.on_error.default.red}} {{colors.on_error.default.green}} {{colors.on_error.default.blue}} !important;
+  --mui-palette-critical-dark: color-mix(in srgb, {{colors.error.default.hex}} 88%, {{colors.on_surface.default.hex}}) !important;
+  --mui-palette-critical-darkChannel: {{colors.error.default.red}} {{colors.error.default.green}} {{colors.error.default.blue}} !important;
+  --mui-palette-fill-base: {{colors.on_surface.default.hex}} !important;
+  --mui-palette-fill-muted: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.14) !important;
+  --mui-palette-fill-faint: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.08) !important;
+  --mui-palette-fill-faintHover: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.13) !important;
+  --mui-palette-fill-fainter: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.04) !important;
+  --mui-palette-stroke-base: {{colors.on_surface.default.hex}} !important;
+  --mui-palette-stroke-muted: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.26) !important;
+  --mui-palette-stroke-faint: {{colors.outline_variant.default.hex}} !important;
+  --mui-palette-stroke-fainter: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.1) !important;
+  --mui-palette-divider: {{colors.outline_variant.default.hex}} !important;
+  --mui-palette-dividerChannel: {{colors.outline_variant.default.red}} {{colors.outline_variant.default.green}} {{colors.outline_variant.default.blue}} !important;
+  --mui-palette-action-active: {{colors.on_surface.default.hex}} !important;
+  --mui-palette-action-activeChannel: {{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} !important;
+  --mui-palette-action-hover: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.13) !important;
+  --mui-palette-action-disabled: {{colors.outline.default.hex}} !important;
+  --mui-palette-action-disabledBackground: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.08) !important;
+  --mui-palette-FilledInput-bg: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.08) !important;
+  --mui-palette-FilledInput-hoverBg: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.13) !important;
+  --mui-palette-FilledInput-disabledBg: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.04) !important;
+  --mui-palette-fixed-switchOn: {{colors.primary.default.hex}} !important;
+  --mui-palette-primary-lightChannel: {{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} !important;
+  --mui-palette-primary-darkChannel: {{colors.on_surface_variant.default.red}} {{colors.on_surface_variant.default.green}} {{colors.on_surface_variant.default.blue}} !important;
+  --mui-palette-action-selected: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.16) !important;
+  --mui-palette-action-selectedChannel: {{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} !important;
+  --mui-palette-action-focus: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.14) !important;
+  --mui-palette-error-main: {{colors.error.default.hex}} !important;
+  --mui-palette-error-mainChannel: {{colors.error.default.red}} {{colors.error.default.green}} {{colors.error.default.blue}} !important;
+  --mui-palette-error-light: {{colors.error.default.hex}} !important;
+  --mui-palette-error-dark: {{colors.error.default.hex}} !important;
+  --mui-palette-error-contrastText: {{colors.on_error.default.hex}} !important;
+  --mui-palette-LinearProgress-primaryBg: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.2) !important;
+  --mui-palette-LinearProgress-secondaryBg: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.2) !important;
+  --mui-palette-Slider-primaryTrack: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.3) !important;
+  --mui-palette-Slider-secondaryTrack: rgb({{colors.on_surface.default.red}} {{colors.on_surface.default.green}} {{colors.on_surface.default.blue}} / 0.3) !important;
+  --mui-palette-Chip-defaultBorder: {{colors.outline_variant.default.hex}} !important;
+  --mui-palette-Chip-defaultIconColor: {{colors.on_surface_variant.default.hex}} !important;
+  --mui-palette-Button-inheritContainedBg: {{colors.surface_container_high.default.hex}} !important;
+  --mui-palette-Button-inheritContainedHoverBg: {{colors.surface_container_highest.default.hex}} !important;
+  --mui-palette-SnackbarContent-bg: {{colors.inverse_surface.default.hex}} !important;
+  --mui-palette-SnackbarContent-color: {{colors.inverse_on_surface.default.hex}} !important;
+}
