@@ -72,6 +72,13 @@ pkgs.stdenvNoCC.mkDerivation {
     			await fs.writeFile(path.join(bookFolder, "book.epub"), Buffer.from(await res.arrayBuffer()));
     			downloadedPages = bookMeta.media.pagesCount;
     		} else for (const page of pagesMeta) {'
+    # The readers with a mouse and a keyboard.
+    cp ${./mangabox/desktop.js} script-desktop.js
+    cp ${./mangabox/desktop.css} style-mangabox-desktop.css
+    substituteInPlace index.html \
+      --replace-fail '<link rel="stylesheet" href="style-mangabox-epub.css">' \
+        '<link rel="stylesheet" href="style-mangabox-epub.css"><link rel="stylesheet" href="style-mangabox-desktop.css">' \
+      --replace-fail '</body>' '<script src="script-desktop.js"></script></body>'
     cat >> package-main.js <<'EOF'
 
     app.on('web-contents-created', (_, contents) => {
