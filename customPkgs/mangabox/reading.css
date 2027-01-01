@@ -125,12 +125,13 @@
 
 #topControls.buttons4 {
   grid-template-columns: var(--mb-pill-width) 1fr repeat(
-      5,
+      7,
       var(--mb-pill-width)
     );
 }
 
-#readerPaper.off {
+#readerPaper.off,
+#readerCrop.off {
   color: color-mix(in srgb, currentColor 50%, transparent);
 }
 
@@ -306,4 +307,84 @@ body:has(.epub-reader.searching) .side-arrow-right {
 
 .with-foot .epub-viewer {
   margin-bottom: max(1.2em * var(--epub-margin, 1), 1.9em);
+}
+
+/* A note of a text book, where it is called */
+.epub-note {
+  position: fixed;
+  z-index: 3;
+  width: max-content;
+  max-width: min(26em, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 0.9em 1em;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 0.8em;
+  background: inherit;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+}
+
+.note-text {
+  max-height: 40vh;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+
+.epub-note .epub-btn {
+  height: 2em;
+  margin-top: 0.7em;
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
+  font-size: 0.85em;
+  font-weight: normal;
+}
+
+/* The end of a text book */
+.epub-end {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  z-index: 3;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  padding: 1.2em;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 1em;
+  background: inherit;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.end-title {
+  opacity: 0.75;
+}
+
+.end-next {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  margin-top: 0.7em;
+  font-size: 1.15em;
+  font-weight: bold;
+}
+
+.end-next img {
+  height: 5.2em;
+  border-radius: 0.3em;
+}
+
+.end-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-top: 1em;
+}
+
+.end-row .epub-btn {
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
+  font-weight: normal;
+}
+
+.end-row .epub-btn.chosen {
+  border-color: var(--mb-accent);
+  background: var(--mb-accent);
+  color: var(--on-accent, #ffffff);
 }

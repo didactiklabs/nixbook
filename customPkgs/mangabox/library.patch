@@ -1,0 +1,358 @@
+--- a/index.html
++++ b/index.html
+@@ -2136,8 +2136,16 @@
+ 				}
+ 			}
+ 
++			// Once a frame: measuring at each event laid the page out again
++			let thumbFrame = null;
++			const updateSoon = () => {
++				thumbFrame ??= requestAnimationFrame(() => {
++					thumbFrame = null;
++					updateScrollbarThumb();
++				});
++			};
+ 			content.addEventListener('scroll', () => {
+-				updateScrollbarThumb();
++				updateSoon();
+ 				showScrollbarTemporarily();
+ 			});
+ 
+@@ -2183,7 +2191,7 @@
+ 				}
+ 			});
+ 
+-			const observer = new MutationObserver(updateScrollbarThumb);
++			const observer = new MutationObserver(updateSoon);
+ 			observer.observe(content, {
+ 				childList: true,
+ 				subtree: true,
+@@ -4084,46 +4092,30 @@
+ 
+ 		//MBX Series Items Creation
+ 
++		// A card is built once, a screen ahead, and stays: taking it away and measuring it each time
++		// laid the whole grid out again for every card that went by
+ 		const attachedObserver = new IntersectionObserver(async (entries) => {
+-			for (const entry of entries) {
+-
+-				if (entry.isIntersecting) {
+-					if (!seriesItemProxy[entry.target.id]) {
+-						seriesItemProxy[entry.target.id] = await buildSeriesItem(entry.target, entry.target.dat_serie, entry.target.dat_target, true)
+-					}
+-
+-
+-					entry.target.append(seriesItemProxy[entry.target.id]);
+-					entry.target.classList.remove('unattached');
+-
+-					if (mb.pendingScale === entry.target) {
+-						mb.currentlyScaled = seriesItemProxy[entry.target.id];
+-						mb.currentlyScaled.classList.add('scaled');
+-						mb.pendingScale = null;
+-					}
+-
+-					let frameRect = seriesItemProxy[entry.target.id].getBoundingClientRect()
+-					entry.target.style.aspectRatio = frameRect.width / frameRect.height
+-				} else {
+-					if (mb.currentlyScaled?.parentElement?.id == entry.target.id) {
+-						mb.currentlyScaled.classList.remove('scaled');
+-						mb.currentlyScaled.parentElement.classList.remove('top-pop');
+-						mb.currentlyScaled = null;
+-					}
+-					const child = seriesItemProxy[entry.target.id];
+-
+-					if (child && entry.target.contains(child)) {
+-						entry.target.removeChild(child);
+-					}
+-					entry.target.classList.add('unattached');
++			for (const { isIntersecting, target: container } of entries) {
++				if (!isIntersecting) continue;
++				attachedObserver.unobserve(container);
++				if (seriesItemProxy[container.id]) continue;
++				const item = seriesItemProxy[container.id] = await buildSeriesItem(container, container.dat_serie, container.dat_target, true);
++				container.append(item);
++				container.classList.remove('unattached');
++				if (mb.pendingScale === container) {
++					mb.currentlyScaled = item;
++					item.classList.add('scaled');
++					mb.pendingScale = null;
+ 				}
+-			};
++			}
+ 		}, {
+ 			root: mainContainer,
+-			rootMargin: '500px 0px 500px 0px',
++			rootMargin: '1000px 0px 1000px 0px',
+ 			threshold: 0
+ 		});
+ 
++		//MBX Series Items Functions
++
+ 		function buildSeriesData(item, serie) {
+ 			const unreadCount = serie.booksUnreadCount;
+ 			const altTitle = getAltTitles(serie);
+@@ -4656,18 +4648,18 @@
+ 
+ 		// Function that fetches all the series list within a library, sorted by name, then calls displaySeries to show the fetched series
+ 		async function fetchAllSeries(libraryId) {
+-			let allSeries = [];
+-			const allSeriesPage = await callAPI(`c_serieslist${libraryId}`,
++			return callAPI(`c_serieslist${libraryId}`,
+ 				`/api/v1/series/list?page=0&unpaged=true&sort=metadata.titleSort,asc`,
+ 				'POST', `{"condition": {"libraryId": {"operator": "is","value": "${libraryId}"}}}`
+ 			);
+-			allSeries = allSeriesPage?.content || [];
+-			// now it gets the series sorted by name so no need to elaborate the sorting, but for custom sorting based for example on title time?
+-			// allSeries.sort((a, b) => a.metadata.title.localeCompare(b.metadata.title));
+-			return (allSeries);
+ 		}
+ 
+ 		function focusItem(focus) {
++			if (mb.keepScroll != null) {
++				mainContainer.scrollTo({ top: mb.keepScroll });
++				mb.keepScroll = null;
++				return;
++			}
+ 			if (focus == 'top') {
+ 				mainContainer.scrollTo({ top: 0 });
+ 			} else if (focus) {
+@@ -4698,11 +4690,45 @@
+ 		}
+ 
+ 		// Compose function that opens a specific library based on it ID
++		// What was there last time at once, and again only where the server's answer differs.
++		// load: the request, which writes the cache; show(data, again)
++		async function cachedFirst(key, load, show) {
++			const place = location.hash;
++			const before = offlineSession ? null : await getCachedData(await openIndexedDB(), key).catch(() => null);
++			if (!before) return show(await load(), false);
++			await show(before, false);
++			load().then(async fresh => {
++				if (!fresh || location.hash != place) return;
++				if (JSON.stringify(fresh) != JSON.stringify(before)) await show(fresh, true);
++			}).catch(err => console.warn('Refresh failed:', err));
++		}
++
++		// The cards that changed, without touching the others. False: another list of series
++		async function refreshSeries(series) {
++			const same = seriesContainerProxy.length == series.length && series.every((serie, i) => seriesContainerProxy[i].id == serie.id);
++			if (!same) return false;
++			await Promise.all(series.map(async (serie, i) => {
++				const container = seriesContainerProxy[i];
++				if (JSON.stringify(container.dat_serie) == JSON.stringify(serie)) return;
++				container.dat_serie = serie;
++				buildSeriesData(container, serie);
++				if (!seriesItemProxy[serie.id]) return;
++				const item = await buildSeriesItem(container, serie, container.dat_target, true);
++				seriesItemProxy[serie.id] = item;
++				container.replaceChildren(item);
++			}));
++			seriesOld = series;
++			return true;
++		}
++
+ 		async function openLibrary(libraryId, seriesId) {
+ 			await libraryHighlight(libraryId, true);		// Triggers and manages the library menu
+-			const allSeries = await fetchAllSeries(libraryId);		// Updates the series within the library
+-			//fetchLibraryFilters(libraryId);
+-			await displaySeries(allSeries, seriesGrid, seriesId, libraryId);
++			await cachedFirst(`c_serieslist${libraryId}`, () => fetchAllSeries(libraryId), async (page, again) => {
++				const content = page?.content || [];
++				if (again && await refreshSeries(content)) return;
++				if (again) mb.keepScroll = mainContainer.scrollTop;
++				await displaySeries(content, seriesGrid, seriesId, libraryId);
++			});
+ 			//focusItem(seriesId || 'top');
+ 			//TODO Move here the logic that enables the library options buttons?
+ 		}
+@@ -5787,11 +5813,15 @@
+ 			sectionShow(homeStripsContainer);
+ 
+ 			await Promise.all(
+-				Object.entries(dashboardElements).map(async ([name, item]) => {
+-					const resultsObject = await item.getItems(0, 20);
+-					item.element.style.display = resultsObject.empty ? 'none' : 'block';
+-					item.showItems(resultsObject.content, item.homeStrip);
+-				})
++				Object.entries(dashboardElements).map(([name, item]) => cachedFirst(item.cacheKey, () => item.getItems(0, 20), async (results, again) => {
++					const left = item.homeStrip.scrollLeft;
++					item.element.style.display = results?.empty ?? true ? 'none' : 'block';
++					if (results) item.showItems(results.content, item.homeStrip);
++					if (again) {
++						item.homeStrip.scrollLeft = left;
++						setTimeout(updateSliderProperties, 10);
++					}
++				}))
+ 			);
+ 			setTimeout(updateSliderProperties, 10);
+ 
+@@ -5799,6 +5829,7 @@
+ 
+ 		dashboardElements = {
+ 			keepReading: {
++				cacheKey: 'c_keepreading',
+ 				headerCode: '<span class="ico header-left icon-bookmark glyph-dark"></span><span class="header" data-i18n="header.keepreading"></span>',
+ 				getItems: async (page, size) => {
+ 					const out = await callAPI(`c_keepreading`,
+@@ -5818,6 +5849,7 @@
+ 
+ 
+ 			onDeck: {
++				cacheKey: 'c_ondeck',
+ 				headerCode: '<span class="ico header-left icon-inbox glyph-dark"></span><span class="header" data-i18n="header.ondeck"></span>',
+ 				getItems: async (page, size) => {
+ 					return (await callAPI(`c_ondeck`, `/api/v1/books/ondeck`));
+@@ -5828,6 +5860,7 @@
+ 			},
+ 
+ 			recentBooks: {
++				cacheKey: 'c_recentbooks',
+ 				headerCode: '<span class="ico header-left icon-book-alert glyph-dark"></span><span class="header" data-i18n="header.lastaddedbooks"></span>',
+ 				getItems: async (page, size) => {
+ 					return (await callAPI(`c_recentbooks`,
+@@ -5841,6 +5874,7 @@
+ 			},
+ 
+ 			recentSeries: {
++				cacheKey: 'c_recentseries',
+ 				headerCode: '<span class="ico header-left icon-library-big glyph-dark"></span><span class="header" data-i18n="header.lastaddedseries"></span>',
+ 				getItems: async (page, size) => {
+ 					return (await callAPI(`c_recentseries`, `/api/v1/series/new?page=${page}&size=${size}`));
+@@ -5851,6 +5885,7 @@
+ 			},
+ 
+ 			updatedSeries: {
++				cacheKey: 'c_updatedseries',
+ 				headerCode: '<span class="ico header-left icon-megaphone glyph-dark"></span><span class="header" data-i18n="header.lastupdatedseries"></span>',
+ 				getItems: async (page, size) => {
+ 					return (await callAPI(`c_updatedseries`, `/api/v1/series/updated?page=${page}&size=${size}`));
+@@ -5861,6 +5896,7 @@
+ 			},
+ 
+ 			readBooks: {
++				cacheKey: 'c_readbooks',
+ 				headerCode: '<span class="ico header-left icon-book-check glyph-dark"></span><span class="header" data-i18n="header.lastreadbooks"></span>',
+ 				getItems: async (page, size) => {
+ 					return (await callAPI(`c_readbooks`,
+@@ -5957,19 +5993,17 @@
+ 		// if seriesdata is not available at the moment of the call, it fetches it from the server
+ 		async function openSeries(libraryId, seriesId, bookId) {
+ 
+-			let books = [];
+-			const seriesData = await callAPI(`c_seriesdata${seriesId}`, `/api/v1/series/${seriesId}`);
+-
+-			const booksData = (await callAPI(`c_bookslist${seriesId}`,
+-				`/api/v1/books/list?page=0&unpaged=true&sort=metadata.numberSort,asc`,
+-				'POST', `{"condition": {"seriesId": {"operator": "is","value": "${seriesId}"}}}`
+-			));
+-
+-			books = booksData?.content || [];
+-
+-			await libraryHighlight(libraryId, false);
+-			if (seriesData != null) displayHeader(seriesData);
+-			displayBooks(books, booksGrid, 'longname', bookId);
++			const condition = JSON.stringify({ condition: { seriesId: { operator: 'is', value: seriesId } } });
++			await Promise.all([
++				libraryHighlight(libraryId, false),
++				cachedFirst(`c_seriesdata${seriesId}`, () => callAPI(`c_seriesdata${seriesId}`, `/api/v1/series/${seriesId}`), async (series) => {
++					if (series) displayHeader(series);
++				}),
++				cachedFirst(`c_bookslist${seriesId}`, () => callAPI(`c_bookslist${seriesId}`, `/api/v1/books/list?page=0&unpaged=true&sort=metadata.numberSort,asc`, 'POST', condition), async (books, again) => {
++					if (again) mb.keepScroll = mainContainer.scrollTop;
++					displayBooks(books?.content || [], booksGrid, 'longname', bookId);
++				}),
++			]);
+ 		}
+ 
+ 		async function openReadlist(itemId) {
+@@ -6574,6 +6608,22 @@
+ 			thumbStripWT.style.display = thumbStripButtonWT.style.display = rd.webtoon ? '' : 'none';
+ 		}
+ 
++		// The books before and after: their panels are on the first and the last page
++		async function loadNeighbours(bookId) {
++			const show = async (which, path, panel, cover, atEdge) => {
++				const book = await callAPI(`c_books${bookId}${path == 'next' ? 'next' : 'prev'}`, `/api/v1/books/${bookId}/${path}`) || null;
++				if (rd.bookId != bookId || !book) return;
++				rd[which] = book;
++				if (atEdge()) panel.classList.remove('hidden');
++				const url = await fetchMedia(`${mb.baseUrl}/api/v1/books/${book.id}/thumbnail`, false);
++				if (rd.bookId == bookId) cover.src = url;
++			};
++			await Promise.all([
++				show('prevBook', 'previous', prevBookPanel, prevBookCover, () => rd.currentSpreadIndex == 0),
++				show('nextBook', 'next', nextBookPanel, nextBookCover, () => rd.currentSpreadIndex == spreadsTotal() - 1),
++			]);
++		}
++
+ 		// Initialize viewer with page data
+ 		async function initViewer() {
+ 			//TODO questa si può estrarre come quella di buildbookitem
+@@ -6589,26 +6639,19 @@
+ 				}
+ 			}
+ 
++			// The pages asked for with the book, and its neighbours once it is open: one after the
++			// other, five answers were waited for before the first page
++			if (!useOfflineCopy) rd.pagesAsked = callAPI(`c_bookpages${rd.bookId}`, `/api/v1/books/${rd.bookId}/pages`);
+ 			const bookData = useOfflineCopy ? offline.bookMetadata : await callAPI(`c_bookdata${rd.bookId}`, `/api/v1/books/${rd.bookId}`);
+ 
+-			prevBookCover.src = "transparent.png";
+-			rd.prevBook = await callAPI(`c_books${rd.bookId}prev`, `/api/v1/books/${rd.bookId}/previous`) || null;
+-			if (rd.prevBook) {
+-				const blobPrevUrl = await fetchMedia(`${mb.baseUrl}/api/v1/books/${rd.prevBook.id}/thumbnail`, false);
+-				prevBookCover.src = blobPrevUrl;
+-			}
+-			nextBookCover.src = "transparent.png";
+-			rd.nextBook = await callAPI(`c_books${rd.bookId}next`, `/api/v1/books/${rd.bookId}/next`) || null;
+-			if (rd.nextBook) {
+-				const blobNextUrl = await fetchMedia(`${mb.baseUrl}/api/v1/books/${rd.nextBook.id}/thumbnail`, false);
+-				nextBookCover.src = blobNextUrl;
+-			}
++			prevBookCover.src = nextBookCover.src = "transparent.png";
++			rd.prevBook = rd.nextBook = null;
+ 
+ 			if (!prevBookPanel.classList.contains('hidden')) prevBookPanel.classList.add('hidden');
+ 			if (!nextBookPanel.classList.contains('hidden')) nextBookPanel.classList.add('hidden');
+ 
+ 			const noCover = bookData.metadata.tags.includes('no-cover');
+-			const noWhitePage = bookData.metadata.tags.includes('no-blank-page');
++			const noWhitePage = bookData.metadata.tags.includes('no-blank-page') != (localStorage.getItem(`mb00Shifted_${rd.bookId}`) == '1');
+ 			const coverIsPageOne = bookData.metadata.tags.includes('cover-is-page-one');
+ 
+ 			const pagesData = !rd.webtoon ?
+@@ -6626,6 +6669,7 @@
+ 			initReaderUI(pagesData, bookData)
+ 
+ 			jumpToSpreadSkipHistory(rd.currentSpreadIndex);
++			loadNeighbours(rd.bookId);
+ 
+ 			if (rd.webtoon) {
+ 				rd.webtoonScrollRatio = webtoonRatio()
+@@ -6885,7 +6929,7 @@
+ 			let useOfflineCopy = !(offline == null);
+ 
+ 			// Get the pages data structure from server for the current book
+-			const serverPageData = useOfflineCopy ? offline.pagesMetadata : await callAPI(`c_bookpages${bookId}`, `/api/v1/books/${bookId}/pages`);
++			const serverPageData = useOfflineCopy ? offline.pagesMetadata : await rd.pagesAsked;
+ 
+ 			/*
+ 			readerViewer.style.width = webtoonScale * (serverPageData.map(item => ((item.width)))
+@@ -7055,7 +7099,7 @@
+ 			let useOfflineCopy = !(offline == null);
+ 
+ 			// Get the pages data structure from server for the current book
+-			const serverPageData = useOfflineCopy ? offline.pagesMetadata : await callAPI(`c_bookpages${bookId}`, `/api/v1/books/${bookId}/pages`);
++			const serverPageData = useOfflineCopy ? offline.pagesMetadata : await rd.pagesAsked;
+ 
+ 
+ 			// mb.readerMaxRatioOLD = Math.max(...dataOut.map(item => (item.isCover || item.isDoubleSpread) ? 0 : ((item.width / item.height) < 1 ? 2 * item.width / item.height : 2 * item.width / item.height)));
+@@ -8488,7 +8532,7 @@
+ 					observer.unobserve(img);
+ 				}
+ 			});
+-		});
++		}, { rootMargin: '600px' });
+ 
+ 		// Function to add lazy loading to an image
+ 		function addLazyLoading(img) {

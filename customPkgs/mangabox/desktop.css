@@ -160,3 +160,19 @@ body[data-peek="bottom"] .epub-bottom {
 .epub-seek:disabled {
   opacity: 0.35;
 }
+
+/* Covers simply appear: a spinner and a fade for each put hundreds of them on graphics
+   layers of their own, and scrolling a library dropped three frames out of four */
+.series-container,
+.series-container.unattached {
+  transition: none;
+}
+
+.series-thumbnail,
+.book-thumbnail {
+  transition: none !important;
+}
+
+.thumbnail-wrapper:has(.series-thumbnail, .book-thumbnail)::before {
+  display: none !important;
+}
