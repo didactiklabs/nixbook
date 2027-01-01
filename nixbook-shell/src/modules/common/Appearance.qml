@@ -529,6 +529,8 @@ Singleton {
         property real searchResultHeight: 64
         property real searchResultsHeight: 552 // 8 rows + the list's margins
         property real sidebarWidth: 460
+        // The right panel pinned beside the windows: it stays, so it takes less.
+        property real sidebarWidthSlim: 340 * Math.max(1, root.textScale)
         property real leftSidebarWidth: 540 // the AI chat panel: room for answers
         property real sidebarWidthExtended: 750
         property real baseVerticalBarWidth: 46

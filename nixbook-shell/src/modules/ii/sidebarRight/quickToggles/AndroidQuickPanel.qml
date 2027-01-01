@@ -13,6 +13,8 @@ AbstractQuickPanel {
     property bool editMode: false
     // Folded: the first row only.
     property bool folded: false
+    // Narrow: icons alone, one cell each (their name on hover).
+    property bool slim: false
     Layout.fillWidth: true
     color: "transparent" // the tiles are the cards
 
@@ -34,7 +36,8 @@ AbstractQuickPanel {
     readonly property int columns: Config.options.sidebar.quickToggles.android.columns
     readonly property list<var> toggles: {
         if (!Config.ready) return []
-        const raw = Config.options.sidebar.quickToggles.android.toggles
+        const all = Config.options.sidebar.quickToggles.android.toggles
+        const raw = root.slim && !root.editMode ? all.map(t => t ? Object.assign({}, t, { size: 1 }) : t) : all
         // Drop toggles that no longer exist (e.g. from an older config)
         return raw.filter(t => !t || root.availableToggleTypes.includes(t.type))
     }

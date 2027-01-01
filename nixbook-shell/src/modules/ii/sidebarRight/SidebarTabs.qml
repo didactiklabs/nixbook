@@ -43,6 +43,7 @@ ColumnLayout {
         if (Config.options.sidebar.jellyfinTab && Jellyfin.ready) {
             list.push({
                 "type": "jellyfin",
+                "group": "media",
                 "name": Translation.tr("Jellyfin"),
                 "icon": "live_tv",
                 "widget": "jellyfin/JellyfinWidget.qml"
@@ -53,6 +54,7 @@ ColumnLayout {
         if (Config.options.sidebar.youtubeMusicTab) {
             list.push({
                 "type": "youtubeMusic",
+                "group": "media",
                 "name": Translation.tr("YouTube Music"),
                 "icon": "queue_music",
                 "widget": "youtubeMusic/YouTubeMusicWidget.qml"
@@ -63,6 +65,7 @@ ColumnLayout {
         if (Config.options.sidebar.youtubeTab) {
             list.push({
                 "type": "youtube",
+                "group": "media",
                 "name": Translation.tr("YouTube"),
                 "icon": "smart_display",
                 "widget": "youtube/YouTubeWidget.qml"
@@ -76,11 +79,13 @@ ColumnLayout {
                 "widget": "calendar/CalendarWidget.qml"
             }, {
                 "type": "todo",
+                "group": "tasks",
                 "name": Translation.tr("To Do"),
                 "icon": "done_outline",
                 "widget": "todo/TodoWidget.qml"
             }, {
                 "type": "timer",
+                "group": "tasks",
                 "name": Translation.tr("Timer"),
                 "icon": "schedule",
                 "widget": "pomodoro/PomodoroWidget.qml"
@@ -88,17 +93,47 @@ ColumnLayout {
         }
         return list;
     }
+    // The strip's tabs: pages of one kind share one (what plays; what there is
+    // to do), a row of chips above them says which. The page shown stays what
+    // is remembered and asked for from elsewhere (Persistent.states.sidebar.tab).
+    readonly property var groups: {
+        const out = [];
+        for (const tab of root.tabs) {
+            const there = tab.group ? out.find(g => g.type === tab.group) : null;
+            if (there) there.pages.push(tab);
+            else out.push({
+                type: tab.group ?? tab.type,
+                name: tab.group === "media" ? Translation.tr("Media") : tab.name,
+                icon: tab.group === "media" ? "subscriptions" : tab.icon,
+                pages: [tab],
+            });
+        }
+        // A kind with one page is that page.
+        return out.map(g => g.pages.length > 1 ? g : Object.assign({}, g, { name: g.pages[0].name, icon: g.pages[0].icon }));
+    }
+    readonly property int selectedGroup: Math.max(0, root.groups.findIndex(g => g.pages.some(p => p.type === root.tabs[root.selectedTab]?.type)))
+    readonly property var groupPages: root.groups[root.selectedGroup]?.pages ?? []
     readonly property int selectedTab: Math.max(0, tabs.findIndex(tab => tab.type === Persistent.states.sidebar.tab))
     property int previousIndex: -1
 
-    function selectTab(index) {
-        const tab = root.tabs[Math.max(0, Math.min(index, root.tabs.length - 1))];
-        Persistent.states.sidebar.tab = tab.type;
+    // A tab: the page of it shown last.
+    function selectGroup(index) {
+        const group = root.groups[Math.max(0, Math.min(index, root.groups.length - 1))];
+        const last = group.type === "media" ? Persistent.states.sidebar.mediaPage : group.type === "tasks" ? Persistent.states.sidebar.taskPage : "";
+        root.showPage((group.pages.find(p => p.type === last) ?? group.pages[0]).type);
+    }
+    function showPage(type) {
+        Persistent.states.sidebar.tab = type;
+    }
+    onSelectedTabChanged: {
+        const tab = root.tabs[root.selectedTab];
+        if (tab?.group === "media") Persistent.states.sidebar.mediaPage = tab.type;
+        else if (tab?.group === "tasks") Persistent.states.sidebar.taskPage = tab.type;
     }
 
-    // Round and round (Ctrl+Tab, Ctrl+Shift+Tab, the wheel on the strip).
+    // Round and round (Ctrl+Tab, Ctrl+Shift+Tab).
     function cycle(step) {
-        root.selectTab((root.selectedTab + step + root.tabs.length) % root.tabs.length);
+        root.selectGroup((root.selectedGroup + step + root.groups.length) % root.groups.length);
     }
     // What a tab has for you, seen from another one: how many, or a dot for
     // what runs.
@@ -139,7 +174,7 @@ ColumnLayout {
 
     Keys.onPressed: event => {
         if ((event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp) && event.modifiers === Qt.ControlModifier) {
-            root.selectTab(root.selectedTab + (event.key === Qt.Key_PageDown ? 1 : -1));
+            root.selectGroup(root.selectedGroup + (event.key === Qt.Key_PageDown ? 1 : -1));
             event.accepted = true;
         }
     }
@@ -148,21 +183,21 @@ ColumnLayout {
     Rectangle {
         id: tabStrip
         Layout.fillWidth: true
-        visible: root.tabs.length > 1
+        visible: root.groups.length > 1
         implicitHeight: 44
         radius: Appearance.rounding.full
         color: Appearance.colors.colLayer1
 
         readonly property real padding: 4
         readonly property real spacing: 2
-        readonly property real innerWidth: width - padding * 2 - spacing * (root.tabs.length - 1)
+        readonly property real innerWidth: width - padding * 2 - spacing * (root.groups.length - 1)
         // The open tab gets the room its icon and name need (the others
         // narrower, down to 36 px each, when there are many tabs); a name
         // still too long is elided in it rather than drawn over its
         // neighbours.
         readonly property real currentWanted: 22 + 6 + currentName.advanceWidth + 28
-        readonly property real otherTabWidth: root.tabs.length < 2 ? 0 : Math.max(36, Math.min(innerWidth / (root.tabs.length + 1.4), (innerWidth - currentWanted) / (root.tabs.length - 1)))
-        readonly property real currentTabWidth: innerWidth - otherTabWidth * (root.tabs.length - 1)
+        readonly property real otherTabWidth: root.groups.length < 2 ? 0 : Math.max(36, Math.min(innerWidth / (root.groups.length + 1.4), (innerWidth - currentWanted) / (root.groups.length - 1)))
+        readonly property real currentTabWidth: innerWidth - otherTabWidth * (root.groups.length - 1)
 
         WheelHandler {
             property real turned: 0
@@ -170,14 +205,14 @@ ColumnLayout {
             onWheel: event => {
                 turned += event.angleDelta.y;
                 if (Math.abs(turned) < 120) return;
-                const next = root.selectedTab + (turned > 0 ? -1 : 1);
+                const next = root.selectedGroup + (turned > 0 ? -1 : 1);
                 turned = 0;
-                root.selectTab(next);
+                root.selectGroup(next);
             }
         }
         TextMetrics {
             id: currentName
-            text: root.tabs[root.selectedTab]?.name ?? ""
+            text: root.groups[root.selectedGroup]?.name ?? ""
             font.family: Appearance.font.family.main
             font.pixelSize: Appearance.font.pixelSize.small
             font.weight: Font.DemiBold
@@ -189,8 +224,55 @@ ColumnLayout {
             spacing: tabStrip.spacing
 
             Repeater {
-                model: root.tabs
+                model: root.groups
                 delegate: TabButton {}
+            }
+        }
+    }
+
+    // The pages of a tab with several.
+    Row {
+        id: pageChips
+        Layout.fillWidth: true
+        visible: root.groupPages.length > 1
+        spacing: 4
+        Repeater {
+            model: root.groupPages
+            RippleButton {
+                id: chip
+                required property var modelData
+                readonly property bool current: modelData.type === root.tabs[root.selectedTab]?.type
+                width: (pageChips.width - pageChips.spacing * (root.groupPages.length - 1)) / root.groupPages.length
+                implicitHeight: 32
+                buttonRadius: Appearance.rounding.full
+                toggled: current
+                colBackground: "transparent"
+                colBackgroundToggled: Appearance.colors.colLayer2
+                colBackgroundToggledHover: Appearance.colors.colLayer2Hover
+                colRippleToggled: Appearance.colors.colLayer2Active
+                onClicked: root.showPage(modelData.type)
+                contentItem: Item {
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 6
+                        MaterialSymbol {
+                            id: chipIcon
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: chip.modelData.icon
+                            iconSize: Appearance.font.pixelSize.normal
+                            fill: chip.current ? 1 : 0
+                            color: chip.current ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
+                        }
+                        StyledText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, chip.width - chipIcon.width - 18)
+                            elide: Text.ElideRight
+                            text: chip.modelData.type === "youtubeMusic" ? Translation.tr("Music") : chip.modelData.name
+                            font.pixelSize: Appearance.font.pixelSize.small
+                            color: chip.current ? Appearance.colors.colOnLayer2 : Appearance.colors.colSubtext
+                        }
+                    }
+                }
             }
         }
     }
@@ -306,11 +388,11 @@ ColumnLayout {
         id: tabButton
         required property int index
         required property var modelData
-        readonly property bool current: root.selectedTab === index
+        readonly property bool current: root.selectedGroup === index
         // The list says how many on its own page, so only another tab
         // shows it here.
-        readonly property int badge: current ? 0 : root.countOf(modelData.type)
-        readonly property bool running: !current && root.runs(modelData.type)
+        readonly property int badge: current ? 0 : modelData.pages.reduce((n, p) => n + root.countOf(p.type), 0)
+        readonly property bool running: !current && badge === 0 && modelData.pages.some(p => root.runs(p.type))
 
         width: current ? tabStrip.currentTabWidth : tabStrip.otherTabWidth
         height: parent.height
@@ -322,7 +404,7 @@ ColumnLayout {
         colBackgroundToggled: Appearance.colors.colSecondaryContainer
         colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
         colRippleToggled: Appearance.colors.colSecondaryContainerActive
-        onClicked: root.selectTab(index)
+        onClicked: root.selectGroup(index)
 
         contentItem: Item {
             Row {

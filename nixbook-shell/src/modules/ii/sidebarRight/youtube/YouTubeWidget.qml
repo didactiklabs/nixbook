@@ -712,8 +712,8 @@ Item {
             spacing: 10
             Rectangle {
                 id: pic
-                implicitWidth: 120
-                implicitHeight: 68
+                implicitWidth: GlobalStates.sidebarRightSlim ? 104 : 120
+                implicitHeight: GlobalStates.sidebarRightSlim ? 58 : 68
                 radius: Appearance.rounding.small
                 color: Appearance.colors.colLayer2
                 MaterialSymbol {
@@ -794,13 +794,17 @@ Item {
                     font.weight: row.fresh && root.view !== "new" ? Font.DemiBold : Font.Normal
                     color: Appearance.colors.colOnLayer1
                 }
-                RowLayout {
+                // In the narrow panel the channel has a line of its own.
+                GridLayout {
                     Layout.fillWidth: true
-                    spacing: 0
+                    columns: GlobalStates.sidebarRightSlim ? 1 : 2
+                    columnSpacing: 0
+                    rowSpacing: 0
                     // The channel: its latest videos (not in its own list).
                     StyledText {
                         id: channelName
-                        Layout.maximumWidth: parent.width - viewsText.implicitWidth
+                        Layout.maximumWidth: GlobalStates.sidebarRightSlim ? parent.width : parent.width - viewsText.implicitWidth
+                        visible: text !== ""
                         readonly property bool linked: root.view !== "channel" && (row.video?.channel ?? "") !== ""
                         readonly property bool hovered: channelHover.hovered
                         text: row.video?.channel ?? ""
@@ -827,35 +831,39 @@ Item {
                         id: viewsText
                         Layout.fillWidth: true
                         readonly property string age: root.ago(row.video?.published ?? 0)
-                        text: [root.views(row.video?.views ?? 0), age].filter(t => t !== "").map(t => " · " + t).join("").slice(row.video?.channel ? 0 : 3)
+                        text: [root.views(row.video?.views ?? 0), age].filter(t => t !== "").map(t => " · " + t).join("").slice(row.video?.channel && !GlobalStates.sidebarRightSlim ? 0 : 3)
                         elide: Text.ElideRight
                         font.pixelSize: Appearance.font.pixelSize.smaller
                         color: Appearance.colors.colSubtext
                     }
                 }
             }
+        }
+        HoverHandler {
+            id: rowHover
+        }
+        // Over the row's end while it is hovered: in it, the title would
+        // wrap again under the pointer.
+        RowActions {
+            shown: rowHover.hovered
             IconButton {
-                visible: rowHover.hovered && Party.enabled && !Party.active && !(row.video?.live ?? false)
+                visible: Party.enabled && !Party.active && !(row.video?.live ?? false)
                 symbol: "group_add"
                 tip: Translation.tr("Watch together: starts a party and copies its invite link")
                 onClicked: root.together(row.video)
             }
             IconButton {
-                visible: rowHover.hovered
                 symbol: "link"
                 tip: Translation.tr("Copy the video's link")
                 onClicked: root.copyLink(root.videoLink(row.video?.id ?? ""))
             }
             // New's (here or on a channel's page): seen without watching it here.
             IconButton {
-                visible: rowHover.hovered && row.fresh
+                visible: row.fresh
                 symbol: "done"
                 tip: Translation.tr("Mark as seen")
                 onClicked: root.markSeen([row.video?.id ?? ""])
             }
-        }
-        HoverHandler {
-            id: rowHover
         }
         StyledToolTip {
             text: Party.active ? Translation.tr("Add to the party") : Translation.tr("Play in mpv")
