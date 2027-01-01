@@ -32,6 +32,7 @@
 | [moonfin](#moonfin)                         | Jellyfin & Emby media client (AppImage)                                         | profiles                       |
 | [mangabox](#mangabox)                       | Reader for a Komga server: manga, comics, EPUB books                            | profiles                       |
 | [dux-music](#dux-music)                     | Music player for local files and YouTube Music, behind the right panel too      | `nixbookShellConfig`           |
+| [ente-desktop](#ente-desktop)               | Ente Photos with a timeline and a button for a self-hosted server               | `desktopApps`                  |
 | [meru](#meru)                               | Gmail as a desktop app (AppImage), its Pro features on                          | profiles                       |
 | [cerbos](#cerbos)                           | Stateless authorization policy decision point (PDP)                             | profiles                       |
 | [rusty-teams](#rusty-teams)                 | Native Microsoft Teams client (release binary)                                  | `desktopApps`                  |
@@ -240,6 +241,16 @@ The server is `PAPERLESS_URL`, else the address `credentials save` kept (`$XDG_S
 - **Text EPUBs**: the Aa button (or `A`) has the text size, line spacing, margins, font, alignment and colours, kept for every book. By default: Literata where the book names no font, 19 px, lines of about 70 characters. `+` / `-` change the size too.
 - **Manga and comics**: pages are shown as they were scanned; the book button (or `P`) brings back the app's paper look (yellowed tint, grain, shaded spine). The − and + buttons in the bottom bar size the page.
 - **Updates are by hand**: the `mangabox` pin is frozen, since a personal fork holds your login. Read its changes, then `npins unfreeze mangabox` and add it again at the new tag.
+
+## ente-desktop
+
+[Ente Photos](https://ente.com) with nixbook's additions to its interface, built from source as nixpkgs does (`customPkgs/ente-desktop.nix`, installed by `desktopApps`):
+
+- **A timeline beside the gallery**, as Immich has: the years (and a dot per month) of what you look at. Click or drag to go there; the month is said beside the pointer, and while you scroll. It stands in for the scrollbar, in the library and in albums of 100 photos or more; not in search results, which aren't by date.
+- **Use a self-hosted server**, a button on the sign-in page, with the server in use under it. Ente only opens that dialog after seven clicks on the page's background. An address without `https://` or with a slash at the end is understood.
+- **The storage card** in the theme's accent; the rest of the app follows the [shell's theme](../nixbook-shell/themes#app-colours).
+
+An update of Ente may move the code these change: the build then stops, saying where, and the patch (`customPkgs/ente-desktop/interface.patch`) is made again.
 
 ## dux-music
 

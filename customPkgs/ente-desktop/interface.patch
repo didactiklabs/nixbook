@@ -1,0 +1,378 @@
+--- a/apps/photos/src/components/FileList.tsx
++++ b/apps/photos/src/components/FileList.tsx
+@@ -1,4 +1,10 @@
+ import Avatar from "@/components/Avatar";
++import {
++    TimelineBar,
++    timelineBarWidth,
++    type TimelineBarHandle,
++    type TimelineMonth,
++} from "@/components/TimelineBar";
+ import type { SelectedState } from "@/utils/file";
+ import {
+     handleSelectCreator,
+@@ -16,7 +22,10 @@
+ import log from "ente-base/log";
+ import { downloadManager } from "ente-gallery/services/download";
+ import type { EnteFile } from "ente-media/file";
+-import { fileDurationString } from "ente-media/file-metadata";
++import {
++    fileCreationPhotoDate,
++    fileDurationString,
++} from "ente-media/file-metadata";
+ import { FileType } from "ente-media/file-type";
+ import {
+     FileContextMenu,
+@@ -287,7 +296,7 @@
+  */
+ export const FileList: React.FC<FileListProps> = ({
+     height,
+-    width,
++    width: fullWidth,
+     listBorderRadius,
+     mode,
+     modePlus,
+@@ -313,6 +322,16 @@
+     onContextMenuOpenChange,
+     suppressSelectionUI = false,
+ }) => {
++    // nixbook: the timeline beside the list, where it is the gallery (not the
++    // map's or a dialog's) and holds more than a few screens.
++    const showTimeline =
++        !disableGrouping &&
++        !onVisibleDateChange &&
++        fullWidth >= 720 &&
++        annotatedFiles.length >= 100;
++    const width = showTimeline ? fullWidth - timelineBarWidth : fullWidth;
++    const timelineRef = useRef<TimelineBarHandle | null>(null);
++
+     const [_items, setItems] = useState<FileListItem[]>([]);
+     const items = useDeferredValue(_items);
+ 
+@@ -510,7 +529,18 @@
+     useEffect(() => {
+         // Refresh list
+         listRef.current?.resetAfterIndex(0);
+-    }, [items]);
++        // nixbook: react-window guesses the height of the rows it hasn't
++        // drawn, and a far jump of the timeline lands short. Asked for the
++        // last one, it measures them all (their heights are known here).
++        if (!showTimeline) return;
++        const list = listRef.current as unknown as {
++            _getItemStyle?: (index: number) => unknown;
++            forceUpdate: () => void;
++        } | null;
++        if (!list?._getItemStyle) return;
++        list._getItemStyle(items.length - 1);
++        list.forceUpdate();
++    }, [items, showTimeline]);
+ 
+     useEffect(() => {
+         const notSelectedFiles = annotatedFiles.filter(
+@@ -959,6 +989,7 @@
+     const handleScroll = useCallback(
+         ({ scrollOffset }: { scrollOffset: number }) => {
+             onScroll?.(scrollOffset);
++            timelineRef.current?.update(scrollOffset);
+ 
+             // Show back-to-top button when scrolled past threshold
+             setShowBackToTop(scrollOffset > 500);
+@@ -989,6 +1020,38 @@
+         [onScroll, onVisibleDateChange, items],
+     );
+ 
++    const timeline = useMemo(() => {
++        const months: TimelineMonth[] = [];
++        let contentHeight = 0;
++        // A day's photos start at its date's row.
++        let dateOffset: number | undefined;
++        for (const item of items) {
++            if (item.type == "date") dateOffset = contentHeight;
++            if (item.type == "file") {
++                for (const group of item.groups) {
++                    const first = group.annotatedFiles[0];
++                    if (!first) continue;
++                    const date = fileCreationPhotoDate(first.file);
++                    const [year, month] = [date.getFullYear(), date.getMonth()];
++                    const last = months.at(-1);
++                    if (last?.year == year && last.month == month) continue;
++                    months.push({
++                        year,
++                        month,
++                        offset: dateOffset ?? contentHeight,
++                    });
++                }
++                dateOffset = undefined;
++            }
++            contentHeight += item.height;
++        }
++        return { months, contentHeight };
++    }, [items]);
++
++    const handleTimelineScrollTo = useCallback((scrollOffset: number) => {
++        outerRef.current?.scrollTo({ top: scrollOffset });
++    }, []);
++
+     const handleScrollToTop = useCallback(() => {
+         outerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+     }, []);
+@@ -1014,7 +1077,15 @@
+     }
+ 
+     return (
+-        <Box sx={{ position: "relative", width, height }}>
++        <Box
++            sx={[
++                { position: "relative", width: fullWidth, height },
++                // The timeline is its scrollbar.
++                showTimeline && {
++                    "& > div:first-of-type": { scrollbarWidth: "none" },
++                },
++            ]}
++        >
+             <VariableSizeList
+                 key={key}
+                 ref={listRef}
+@@ -1032,9 +1103,23 @@
+             >
+                 {FileListRow}
+             </VariableSizeList>
++            {showTimeline && (
++                <TimelineBar
++                    ref={timelineRef}
++                    height={height}
++                    months={timeline.months}
++                    contentHeight={timeline.contentHeight}
++                    onScrollTo={handleTimelineScrollTo}
++                />
++            )}
+             {showBackToTop && (
+                 <BackToTopButton
+                     size="small"
++                    style={
++                        showTimeline
++                            ? { right: 24 + timelineBarWidth }
++                            : undefined
++                    }
+                     aria-label="scroll to top"
+                     onClick={handleScrollToTop}
+                 >
+--- a/apps/photos/src/components/SubscriptionCard.tsx
++++ b/apps/photos/src/components/SubscriptionCard.tsx
+@@ -57,16 +57,29 @@
+     );
+ 
+ const BackgroundOverlay: React.FC = () => (
+-    <img
+-        style={{
+-            aspectRatio: "2/1",
+-            // Remove extra whitespace below the image.
+-            verticalAlign: "bottom",
+-        }}
+-        width="100%"
+-        src="/images/subscription-card-background/1x.png"
+-        srcSet="/images/subscription-card-background/2x.png 2x, /images/subscription-card-background/3x.png 3x"
+-    />
++    // nixbook: the (green) picture in the accent's hue, its light and dark
++    // kept: the text on it reads as before.
++    <Box sx={{ position: "relative", isolation: "isolate" }}>
++        <img
++            style={{
++                aspectRatio: "2/1",
++                // Remove extra whitespace below the image.
++                verticalAlign: "bottom",
++            }}
++            width="100%"
++            src="/images/subscription-card-background/1x.png"
++            srcSet="/images/subscription-card-background/2x.png 2x, /images/subscription-card-background/3x.png 3x"
++        />
++        <Box
++            sx={{
++                position: "absolute",
++                inset: 0,
++                borderRadius: "8px",
++                backgroundColor: "accent.main",
++                mixBlendMode: "color",
++            }}
++        />
++    </Box>
+ );
+ 
+ const ClickOverlay: React.FC<ButtonishProps> = ({ onClick }) => (
+--- a/apps/photos/src/pages/index.tsx
++++ b/apps/photos/src/pages/index.tsx
+@@ -1,4 +1,4 @@
+-import { Box, Stack, Typography, styled } from "@mui/material";
++import { Stack, Typography, styled } from "@mui/material";
+ import { LoginContents } from "ente-accounts/components/LoginContents";
+ import { SignUpContents } from "ente-accounts/components/SignUpContents";
+ import { savedPartialLocalUser } from "ente-accounts/services/accounts-db";
+@@ -31,6 +31,9 @@
+     const [loading, setLoading] = useState(true);
+     const [showLogin, setShowLogin] = useState(true);
+     const [host, setHost] = useState<string | undefined>(undefined);
++    // nixbook: the server's dialog, opened by a button (not only by seven
++    // clicks on the page).
++    const [showServer, setShowServer] = useState(false);
+ 
+     const router = useRouter();
+ 
+@@ -116,6 +119,13 @@
+ 
+     return (
+         <TappableContainer onMaybeChangeHost={refreshHost}>
++            <DevSettings
++                open={showServer}
++                onClose={() => {
++                    setShowServer(false);
++                    refreshHost();
++                }}
++            />
+             {loading ? (
+                 <ActivityIndicator />
+             ) : (
+@@ -138,7 +148,10 @@
+                         >
+                             {t("existing_user")}
+                         </FocusVisibleButton>
+-                        <MobileBoxFooter {...{ host }} />
++                        <ServerButton
++                            {...{ host }}
++                            onClick={() => setShowServer(true)}
++                        />
+                     </MobileBox>
+                     <DesktopBox
+                         sx={[
+@@ -152,15 +165,19 @@
+                         <Stack sx={{ width: "320px", py: 4, gap: 4 }}>
+                             {showLogin ? (
+                                 <LoginContents
+-                                    {...{ host }}
++                                    host={undefined /* said below */}
+                                     onSignUp={() => setShowLogin(false)}
+                                 />
+                             ) : (
+                                 <SignUpContents
+-                                    {...{ router, host }}
++                                    {...{ router, host: undefined }}
+                                     onLogin={() => setShowLogin(true)}
+                                 />
+                             )}
++                            <ServerButton
++                                {...{ host }}
++                                onClick={() => setShowServer(true)}
++                            />
+                         </Stack>
+                     </DesktopBox>
+                 </>
+@@ -294,21 +311,27 @@
+     }
+ `;
+ 
+-interface MobileBoxFooterProps {
++interface ServerButtonProps {
++    /** Your own server's host, when one is set. */
+     host: string | undefined;
++    onClick: () => void;
+ }
+ 
+-const MobileBoxFooter: React.FC<MobileBoxFooterProps> = ({ host }) => {
+-    return (
+-        <Box sx={{ pt: 4, textAlign: "center" }}>
+-            {host && (
+-                <Typography variant="mini" sx={{ color: "text.faint" }}>
+-                    {host}
+-                </Typography>
+-            )}
+-        </Box>
++/** Which server it signs in to, and the way to another. */
++const ServerButton: React.FC<ServerButtonProps> = ({ host, onClick }) =>
++    shouldAllowChangingAPIOrigin() && (
++        <Stack sx={{ alignItems: "center", gap: 1 }}>
++            <FocusVisibleButton fullWidth color="secondary" onClick={onClick}>
++                {host ? "Change server" : "Use a self-hosted server"}
++            </FocusVisibleButton>
++            <Typography
++                variant="mini"
++                sx={{ color: "text.muted", textAlign: "center" }}
++            >
++                {host ? `Your server: ${host}` : "Signing in to ente.com"}
++            </Typography>
++        </Stack>
+     );
+-};
+ 
+ const DesktopBox = styled(CenteredRow)`
+     flex-shrink: 0;
+--- a/packages/new/photos/components/DevSettings.tsx
++++ b/packages/new/photos/components/DevSettings.tsx
+@@ -93,7 +93,7 @@
+             try {
+                 // The expression is not unused, it is used to validate the URL.
+                 // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+-                apiOrigin && new URL(apiOrigin);
++                apiOrigin.trim() && new URL(normalizedOrigin(apiOrigin));
+             } catch {
+                 return { apiOrigin: "Invalid endpoint" };
+             }
+@@ -101,13 +101,13 @@
+         },
+         onSubmit: async (values, { setSubmitting, setErrors }) => {
+             try {
+-                await updateAPIOrigin(values.apiOrigin);
++                await updateAPIOrigin(normalizedOrigin(values.apiOrigin));
+             } catch (e) {
+                 // The person using this functionality is likely a developer and
+                 // might be helped more by the original error instead of a
+                 // friendlier but less specific message.
+                 setErrors({
+-                    apiOrigin: e instanceof Error ? e.message : String(e),
++                    apiOrigin: `No Ente server answers there (${e instanceof Error ? e.message : String(e)})`,
+                 });
+                 return;
+             }
+@@ -128,7 +128,7 @@
+     return (
+         <form onSubmit={formik.handleSubmit}>
+             <DialogTitle sx={{ "&&": { padding: "24px 24px 12px 24px" } }}>
+-                {t("developer_settings")}
++                Self-hosted server
+             </DialogTitle>
+             <DialogContent sx={{ "&&": { padding: "0 24px 0 24px" } }}>
+                 <TextField
+@@ -136,7 +136,7 @@
+                     autoFocus
+                     name="apiOrigin"
+                     label={t("server_endpoint")}
+-                    placeholder="http://localhost:8080"
++                    placeholder="https://ente-api.example.org"
+                     value={formik.values.apiOrigin}
+                     onChange={formik.handleChange}
+                     onBlur={formik.handleBlur}
+@@ -144,7 +144,7 @@
+                     helperText={
+                         hasError
+                             ? formik.errors.apiOrigin
+-                            : " " /* always show an empty string to prevent a layout shift */
++                            : "The address of its API (museum). Empty: ente.com."
+                     }
+                     slotProps={{
+                         input: {
+@@ -191,6 +191,17 @@
+ };
+ 
+ /**
++ * nixbook: as typed or pasted: https:// when no scheme is given, no slash at
++ * the end (the API's paths are added to it).
++ */
++const normalizedOrigin = (typed: string) => {
++    const origin = typed.trim().replace(/\/+$/, "");
++    return !origin || /^https?:\/\//i.test(origin)
++        ? origin
++        : `https://${origin}`;
++};
++
++/**
+  * Save {@link origin} to local storage after verifying it with a ping.
+  *
+  * The given {@link origin} will be verifying by making an API call to the
