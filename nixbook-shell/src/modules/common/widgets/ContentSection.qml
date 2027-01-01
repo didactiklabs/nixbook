@@ -27,22 +27,11 @@ ColumnLayout {
         Config.save()
     }
 
-    function collapseAllSiblings() {
-        if (!root.parent) return
-
-        let siblingIds = []
-        for (let i = 0; i < root.parent.children.length; i++) {
-            let sibling = root.parent.children[i]
-            if (sibling.sectionId !== undefined && sibling.collapsible) {
-                siblingIds.push(sibling.sectionId)
-            }
-        }
-
-        let current = Config.options.settings.collapsedSections.slice()
-        let preserved = current.filter(id => !siblingIds.includes(id))
-        let result = preserved.concat(siblingIds)
-
-        Config.options.settings.collapsedSections = result
+    // Every section beside this one folded, or all unfolded when it is.
+    function toggleAll() {
+        const ids = Array.from(root.parent?.children ?? []).filter(s => s.sectionId !== undefined && s.collapsible).map(s => s.sectionId)
+        const others = Config.options.settings.collapsedSections.filter(id => !ids.includes(id))
+        Config.options.settings.collapsedSections = root.collapsed ? others : others.concat(ids)
         Config.save()
     }
 
@@ -84,29 +73,22 @@ ColumnLayout {
 
             MaterialSymbol {
                 visible: root.collapsible
-                text: root.collapsed ? "expand_more" : ""
+                text: root.collapsed ? "expand_more" : "expand_less"
                 iconSize: Appearance.font.pixelSize.larger
                 color: Appearance.colors.colOnSecondaryContainer
-                opacity: 0.7
+                opacity: root.collapsed || headerMouse.containsMouse ? 0.8 : 0.3
             }
         }
 
+        // A click folds it, a right click all those of the page.
         MouseArea {
+            id: headerMouse
             hoverEnabled: true
             anchors.fill: parent
             enabled: root.collapsible
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: root.collapsible ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: clickTimer.restart()
-            onDoubleClicked: {
-                clickTimer.stop()
-                root.collapseAllSiblings()
-            }
-
-            Timer {
-                id: clickTimer
-                interval: 250
-                onTriggered: root.toggleCollapsed()
-            }
+            onClicked: mouse => mouse.button === Qt.RightButton ? root.toggleAll() : root.toggleCollapsed()
         }
     }
 

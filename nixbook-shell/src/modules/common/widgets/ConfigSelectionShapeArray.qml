@@ -79,7 +79,7 @@ Flow {
         }
     }
 
-    NixManagedBadge { pinned: root.nixManaged }
+    NixManagedBadge { pinned: root.nixManaged; configKey: root.configKey; label: root.text }
     Repeater {
         model: root.options
         delegate: GroupButton {

@@ -91,7 +91,7 @@ RowLayout {
         }
     }
 
-    NixManagedBadge { pinned: root.nixManaged }
+    NixManagedBadge { pinned: root.nixManaged; configKey: root.configKey; label: root.text }
     Flow {
         id: buttonsFlow
         Layout.fillWidth: true

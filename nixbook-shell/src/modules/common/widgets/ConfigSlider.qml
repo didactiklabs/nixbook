@@ -62,7 +62,7 @@ RowLayout {
             text: root.text
             color: Appearance.colors.colOnSecondaryContainer
         }
-        NixManagedBadge { pinned: root.nixManaged }
+        NixManagedBadge { pinned: root.nixManaged; configKey: root.configKey; label: root.text }
     }
     StyledSlider {
         id: slider

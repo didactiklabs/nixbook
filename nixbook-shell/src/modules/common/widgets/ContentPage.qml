@@ -11,6 +11,36 @@ StyledFlickable {
 
     default property alias data: contentColumn.data
 
+    // The page's sections on show, in order (the settings window lists them
+    // above a long page), and going to one.
+    readonly property var sections: {
+        const found = [];
+        const walk = item => {
+            for (const c of Array.from(item.children)) {
+                if (!c.visible) continue;
+                if (c.sectionId !== undefined) {
+                    if (c.title) found.push(c);
+                } else walk(c);
+            }
+        };
+        walk(contentColumn);
+        return found;
+    }
+    function topOf(section) {
+        return contentColumn.y + section.mapToItem(contentColumn, 0, 0).y;
+    }
+    function reveal(section) {
+        if (section.collapsed) section.toggleCollapsed();
+        revealTimer.section = section;
+        revealTimer.restart(); // once it has its height
+    }
+    Timer {
+        id: revealTimer
+        property Item section: null
+        interval: section?.collapsed === false ? 30 : 230
+        onTriggered: if (section) root.contentY = Math.max(0, Math.min(root.topOf(section) - 10, root.contentHeight - root.height))
+    }
+
     // Scrolls to the section (or subsection) whose title has these words
     // (GlobalStates.settingsPage "Page:section").
     function goTo(term) {

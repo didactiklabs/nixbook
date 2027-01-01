@@ -2880,5 +2880,11 @@
     "Edit the panel": "パネルを編集",
     "More room for the page (Ctrl+Up)": "ページを広げる (Ctrl+Up)",
     "Nothing to do": "タスクなし",
-    "Show all the controls (Ctrl+Down)": "操作をすべて表示 (Ctrl+Down)"
+    "Show all the controls (Ctrl+Down)": "操作をすべて表示 (Ctrl+Down)",
+    "%1: back to its default": "%1: 初期値に戻しました",
+    "Ask DAI": "DAIに聞く",
+    "Back to its default": "初期値に戻しました",
+    "Changed. Click to go back to the default: %1": "変更済み。クリックで初期値に戻す: %1",
+    "Forgive typos (instead of matching letters in order)": "入力ミスを許容（文字順の一致の代わり）",
+    "empty": "空"
 }

@@ -34,6 +34,8 @@ ContentSubsection {
 
         NixManagedBadge {
             pinned: root.nixManaged
+            configKey: root.configKey
+            label: root.sectionTitle
             Layout.alignment: Qt.AlignVCenter
         }
 

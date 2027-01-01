@@ -75,7 +75,7 @@ RowLayout {
         }
     }
 
-    NixManagedBadge { pinned: root.nixManaged }
+    NixManagedBadge { pinned: root.nixManaged; configKey: root.configKey; label: root.text }
     StyledComboBox {
         id: comboBox
         // Its own width, not a share of the row's: two of them line up.

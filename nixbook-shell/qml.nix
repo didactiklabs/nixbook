@@ -152,6 +152,8 @@ pkgs.stdenvNoCC.mkDerivation {
     cp -r --no-preserve=mode ${generatedAssets}/. assets/
     # Learning Japanese: the interface's levels (translations/ja_JP@*.json).
     cp -r --no-preserve=mode ${japaneseUi}/. ./
+    # The settings' defaults, to go back to (ConfigDefaults.qml).
+    cp --no-preserve=mode ${./builtin-defaults.json} builtin-defaults.json
     runHook postBuild
   '';
 
