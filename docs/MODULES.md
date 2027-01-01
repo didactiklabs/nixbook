@@ -797,7 +797,7 @@ Whether to follow the games watched here through Moonlight: the `moonlight-compa
 - **Type:** `boolean`
 - **Default:** `false`
 
-Be the companion program of the Cyberpunk 2077 mod Music Radio (Nexus 38098) for the game on the host: while its "Music" station is on, the YouTube Music panel's own player (nixbook-shell's nixbook-ytmusic) gets the acoustics the game asks for (in the car, beside it, tunnels, clubs...), as a filter chain whose values glide from one place's sound to the next, and the station's play / pause / next / previous run on it. The music is played here and mixed with the stream's sound; the game's now-playing card stays empty (the link goes one way). Needs nixbook-shell.
+Be the companion program of the Cyberpunk 2077 mod Music Radio (Nexus 38098) for the game on the host: while its "Music" station is on, the YouTube Music panel's player (nixbook-shell's Dux Music) gets the acoustics the game asks for (in the car, beside it, tunnels, clubs...), as a filter chain whose values glide from one place's sound to the next, and the station's play / pause / next / previous run on it. The music is played here and mixed with the stream's sound; the game's now-playing card stays empty (the link goes one way). Needs nixbook-shell.
 
 ---
 
@@ -813,13 +813,20 @@ Whether to enable per-user Niri compositor configuration. Manages the full Niri 
 ### `customHomeManagerModules.niriConfig.keepPlace.apps`
 
 - **Type:** `attribute set of (submodule)`
-- **Default:** `{"com.moonlight_stream.Moonlight":{},"org.quickshell":{"titles":["^DAI$"]},"vesktop":{"titles":["Discord( \\\|\|$)"]}}`
+- **Default:** `{"com.moonlight_stream.Moonlight":{},"vesktop":{"titles":["Discord( \\\|\|$)"]}}`
 
 Apps (by app id) whose window niri should give its place back when the app closes it and opens a new one. niri opens every new window at the default width, beside whatever has focus, on the focused workspace: Moonlight hides its window while a game streams and opens a stream window, then the reverse when the game ends, and Vesktop restarts itself (updates, the Electron bridge) through a splash. The `niri-keep-place` user service follows niri's event stream: a new window of one of these apps (whose title matches `titles`, when set) opening while another of the app is open, or closed less than 30 s ago, goes to that window's workspace, floating or tiled like it, its size, and its column (when it has the focus: niri only moves the focused column) or floating position. Nothing is kept longer: an app launched later opens like any other window. `{ }` turns the service off.
 
 ---
 
 ## nixbookShellConfig
+
+### `customHomeManagerModules.nixbookShellConfig.duxMusic.enable`
+
+- **Type:** `boolean`
+- **Default:** `true`
+
+Installs Dux Music (`customPkgs.dux-music`), a player for local files and YouTube Music: what the right panel's music page, Mod+M and DAI play with. Without it nothing plays there.
 
 ### `customHomeManagerModules.nixbookShellConfig.electronAccessibility`
 

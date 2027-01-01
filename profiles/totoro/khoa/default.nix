@@ -29,7 +29,7 @@ in
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y actual-budget "actual-budget")
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y mangabox "mangabox")
     moonfin
-    # (YouTube Music is Dux Music's and the right panel's: nixbookShellConfig.duxMusic.)
+    # (YouTube Music is Dux Music's and the right panel's: nixbookShellConfig.)
     # (Meru, Gmail's app, comes with desktopApps.)
   ];
   programs = {
@@ -107,7 +107,6 @@ in
     };
     nixbookShellConfig = {
       enable = true;
-      duxMusic.enable = true;
       # The desktop agent fixing nixbook by PR: this machine only, for now.
       selfImprove.enable = true;
     };

@@ -138,7 +138,7 @@ def ytmp_search(args):
     "youtube_music_player",
     "shell",
     "YouTube Music in the background: the right panel's YouTube Music tab, the user's YouTube Music "
-    "played by mpv without a window (the MPRIS player \"YouTube Music (background)\"), signed in "
+    "played by Dux Music (the MPRIS player \"dmusic\", the same queue as its app; no window needed), signed in "
     "with their browser's session. Not the YouTube Music app (`youtube_music` reads that one's library). "
     "Few calls: every action that takes several songs takes them in one. "
     "status: signed in, the song playing, position, volume, shuffle/repeat. search {query, count?}: the "

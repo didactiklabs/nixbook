@@ -10,40 +10,26 @@ import Quickshell.Services.Mpris
 import QtQuick
 
 /**
- * YouTube Music in the background, without a window (no AI): `nixbook-ytmusic`
+ * YouTube Music and YouTube's videos (no AI): `nixbook-ytmusic`
  * (scripts/ytmusic.py) reads the library with the YouTube session signed in
- * from a browser or the YouTube Music app, and its player (the
- * `nixbook-ytmusic` user unit, started when something plays) plays it with
- * mpv, audio only, as the MPRIS player "YouTube Music (background)" —
- * scrobbled to Last.fm once signed in there. The right sidebar's YouTube
- * Music tab (sidebar.youtubeMusicTab) lists the playlists; Settings >
- * Services > YouTube Music signs in.
+ * from a browser, and plays it with Dux Music (`dmusic`), whose player goes
+ * on without its window and is the same as the app's: one queue, scrobbled
+ * to Last.fm once signed in there. The right sidebar's YouTube Music tab
+ * (sidebar.youtubeMusicTab) lists the playlists; Settings > Apps & accounts
+ * > YouTube Music signs in.
  */
 Singleton {
     id: root
 
     readonly property string bin: "nixbook-ytmusic"
-    // {signedIn, account, browser, player, lastfm: {on, user}}; null until read.
+    // {signedIn, account, browser, player, lastfm: {on}}; null until read.
     property var state: null
     readonly property bool signedIn: root.state?.signedIn ?? false
     readonly property string account: root.state?.account ?? ""
     readonly property bool lastfmOn: root.state?.lastfm?.on ?? false
-    // The player on the bus (only while something is loaded).
-    readonly property MprisPlayer player: Mpris.players.values.find(p => String(p?.dbusName ?? "").includes("nixbook_ytmusic")) ?? root.duxPlayer
-    // Dux Music's, when it is the player (media.duxMusic). It stays on the bus
-    // with nothing on.
-    readonly property bool duxAvailable: root.state?.duxMusic ?? false
-    readonly property MprisPlayer duxPlayer: Config.options.media.duxMusic ? (Mpris.players.values.find(p => /\.dmusic$/.test(p?.dbusName ?? "")
-        && p.playbackState !== MprisPlaybackState.Stopped) ?? null) : null
-    Connections {
-        target: Config.options.media
-        // The song on stops: two players at once otherwise.
-        function onDuxMusicChanged() {
-            Quickshell.execDetached(["systemctl", "--user", "stop", Config.options.media.duxMusic ? "nixbook-ytmusic" : "nixbook-dux-music"]);
-            root.refresh();
-            root.refreshOffline();
-        }
-    }
+    // Dux Music's player, which stays on the bus with nothing on.
+    readonly property MprisPlayer player: Mpris.players.values.find(p => /\.dmusic$/.test(p?.dbusName ?? "")
+        && p.playbackState !== MprisPlaybackState.Stopped) ?? null
 
     function refresh() {
         root.run(["status"], "", (ok, answer) => {
@@ -87,10 +73,8 @@ Singleton {
 
     // Offline listening (`nixbook-ytmusic offline`): {limitMB, auto, used,
     // count, kept: [{id, title, total, cached}], downloading: {videoId,
-    // title, artist}|null, left, full, error}. Songs heard 30 s (auto) and
-    // the playlists kept offline are downloaded by the player's service, in
-    // ~/.cache/nixbook-ytmusic/offline; over limitMB the least recently
-    // played go, never a kept playlist's. Read while the tab shows (every
+    // title, artist}|null, left, full, error}: Dux Music's copies, of the
+    // songs played (auto) and the playlists kept offline. Read while the tab shows (every
     // 2 s while something downloads), and after each change.
     property var offline: null
     readonly property bool downloading: (root.offline?.downloading ?? null) !== null
@@ -114,8 +98,8 @@ Singleton {
     function isKept(id) {
         return (root.offline?.kept ?? []).some(k => k.id === id);
     }
-    function keepOffline(id, title, then) {
-        root.offlineDo(["keep", id, ...String(title ?? "").split(/\s+/).filter(w => w !== "")], then);
+    function keepOffline(id, then) {
+        root.offlineDo(["keep", id], then);
     }
     function unkeepOffline(id, then) {
         root.offlineDo(["unkeep", id], then);
@@ -205,7 +189,7 @@ Singleton {
         root.run(["control", action, ...(value !== undefined && value !== "" ? [String(value)] : [])], "", then);
     }
 
-    // Signing in: the browsers (and the YouTube Music app) with a YouTube
+    // Signing in: the browsers with a YouTube
     // login, the most recent first; the session of one (or the most recent).
     function browsers(then) {
         root.run(["browsers"], "", then);
@@ -223,10 +207,10 @@ Singleton {
         });
     }
 
-    // Last.fm: the desktop sign-in (start opens the page where you allow it;
-    // finish once allowed), or the YouTube Music app's own sign-in.
-    function lastfm(what, input, then) {
-        root.run(["lastfm", what], input ?? "", (ok, answer) => {
+    // Last.fm: Dux Music's sign-in (start opens the page where you allow it;
+    // finish once allowed).
+    function lastfm(what, then) {
+        root.run(["lastfm", what], "", (ok, answer) => {
             if (ok && what === "start" && answer?.url) AppLaunch.openUrl(answer.url);
             if (what !== "status") root.refresh();
             if (then) then(ok, answer);
@@ -324,11 +308,10 @@ Singleton {
         }
     }
     // The video opened in mpv (by the YouTube tab or an agent): its MPRIS
-    // player, found by the YouTube link mpv publishes; not this background
-    // player, nor Jellyfin's. The last one when there are several.
+    // player, found by the YouTube link mpv publishes; not Dux Music's nor
+    // Jellyfin's. The last one when there are several.
     readonly property MprisPlayer videoPlayer: {
-        const found = Mpris.players.values.filter(p => !String(p?.dbusName ?? "").includes("nixbook_ytmusic")
-            && /^https:\/\/(www\.|m\.)?(youtube\.com\/watch\?|youtu\.be\/)/.test(String(p?.metadata?.["xesam:url"] ?? "")));
+        const found = Mpris.players.values.filter(p => /^https:\/\/(www\.|m\.)?(youtube\.com\/watch\?|youtu\.be\/)/.test(String(p?.metadata?.["xesam:url"] ?? "")));
         return found.length ? found[found.length - 1] : null;
     }
     // Its own volume (mpv's), remembered for the next video.

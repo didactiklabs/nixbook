@@ -243,7 +243,7 @@ The server is `PAPERLESS_URL`, else the address `credentials save` kept (`$XDG_S
 
 ## dux-music
 
-[Dux Music](https://github.com/duxlabs-dev/dux-music) (`dmusic`), a music player for local files and YouTube Music (Subsonic and Jellyfin too, when you add them), from the makers of [Dux Files](#dux-files). Installed by `nixbookShellConfig.duxMusic.enable` (totoro); it takes the shell's colours, and can be [the player of the right panel](../nixbook-shell/media#dux-music-as-the-player).
+[Dux Music](https://github.com/duxlabs-dev/dux-music) (`dmusic`), a music player for local files and YouTube Music (Subsonic and Jellyfin too, when you add them), from the makers of [Dux Files](#dux-files). Installed with nixbook-shell (`nixbookShellConfig.duxMusic.enable`, on by default on Linux); it takes the shell's colours, and is [the player of the right panel](../nixbook-shell/media#dux-music-the-player).
 
 - **Upstream as it is**, but for three lines: the playing song's link in its media information, which the shell's lyrics and playlists go by, and the shell's colours and font without Dux Shell. The build stops if one of them has moved.
 - **To update it**: the three pins and the hash at the top of `customPkgs/dux-music.nix`, then `bash nixbook-shell/tests/dux-music.sh BIN_DIR PYTHON`, which runs the real app with nixbook's commands (it needs the network, so CI doesn't run it).

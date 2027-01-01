@@ -12,7 +12,7 @@ import Quickshell.Widgets
 
 /**
  * The right sidebar's YouTube Music tab (sidebar.youtubeMusicTab, on by
- * default): YouTube Music played in the background, without a window
+ * default): YouTube Music played by Dux Music, without its window
  * (services/YouTubeMusic.qml, `nixbook-ytmusic`). Signed out, how to sign in
  * (YouTubeMusicAccount). Signed in: what plays (shuffle, previous, play/pause,
  * next, repeat; its synced lyrics), a search field for all of YouTube Music
@@ -21,7 +21,7 @@ import Quickshell.Widgets
  * playlists (Liked Music first); one opens its songs: Play, Shuffle, or a
  * song to start from. How a play goes shows at the bottom.
  *
- * Offline listening: the songs heard 30 s and the playlists kept offline
+ * Offline listening: the songs played and the playlists kept offline
  * (the detail's download button) are on this computer ("On this computer"
  * lists them); the storage button opens the space it may use, whether heard
  * songs are kept, the kept playlists and what downloads. Without network,
@@ -260,8 +260,8 @@ Item {
     // The offline page (space, kept playlists, downloads).
     property bool offlinePage: false
     function size(bytes) {
-        const gb = bytes / 1073741824;
-        return gb >= 1 ? Translation.tr("%1 GB").arg(gb.toFixed(gb >= 10 ? 0 : 1)) : Translation.tr("%1 MB").arg(Math.round(bytes / 1048576));
+        const gb = bytes / 1000000000;
+        return gb >= 1 ? Translation.tr("%1 GB").arg(gb.toFixed(gb >= 10 ? 0 : 1)) : Translation.tr("%1 MB").arg(Math.round(bytes / 1000000));
     }
     function playlistTitle(pl) {
         return pl?.id === "_offline" ? Translation.tr("On this computer") : (pl?.title ?? "");
@@ -567,7 +567,7 @@ Item {
                         onClicked: root.showLyrics = !root.showLyrics
                     }
                 }
-                // The background player's own volume (its mpv), not the
+                // Dux Music's own volume (its mpv), not the
                 // system output's.
                 RowLayout {
                     Layout.fillWidth: true
@@ -884,7 +884,7 @@ Item {
             contentHeight: offlineCol.implicitHeight
             clip: true
             readonly property var o: YouTubeMusic.offline
-            readonly property real limit: (o?.limitMB ?? 4096) * 1048576
+            readonly property real limit: (o?.limitMB ?? 10000) * 1000000
             ColumnLayout {
                 id: offlineCol
                 width: parent.width
@@ -921,16 +921,16 @@ Item {
                     Layout.fillWidth: true
                     spacing: 6
                     Repeater {
-                        model: [1, 2, 4, 8, 16, 32]
+                        model: [2, 4, 8, 10, 16, 32]
                         delegate: RippleButton {
                             id: chip
                             required property int modelData
-                            readonly property bool on: (offlineFlick.o?.limitMB ?? 4096) === chip.modelData * 1024
+                            readonly property bool on: Math.floor((offlineFlick.o?.limitMB ?? 10000) / 1000) === chip.modelData
                             implicitWidth: chipText.implicitWidth + 24
                             implicitHeight: 30
                             buttonRadius: Appearance.rounding.full
                             colBackground: chip.on ? Appearance.colors.colSecondaryContainer : Appearance.colors.colLayer2
-                            onClicked: YouTubeMusic.offlineDo(["set", "limit", String(chip.modelData * 1024)])
+                            onClicked: YouTubeMusic.offlineDo(["set", "limit", String(chip.modelData * 1000)])
                             contentItem: StyledText {
                                 id: chipText
                                 horizontalAlignment: Text.AlignHCenter
@@ -957,7 +957,7 @@ Item {
                         StyledText {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
-                            text: Translation.tr("A song heard for 30 seconds is downloaded too")
+                            text: Translation.tr("The songs you play are downloaded too")
                             font.pixelSize: Appearance.font.pixelSize.smallest
                             color: Appearance.colors.colSubtext
                         }
@@ -1039,8 +1039,9 @@ Item {
                         }
                     }
                 }
-                // Freeing space (a second click within 3 s confirms).
-                RowLayout {
+                // Freeing space (a second click within 3 s confirms). A Flow:
+                // a row wider than the panel widens the whole page with it.
+                Flow {
                     Layout.fillWidth: true
                     spacing: 6
                     property string confirm: ""
@@ -1114,7 +1115,7 @@ Item {
                     const id = root.detail.id;
                     if (kept) YouTubeMusic.unkeepOffline(id, () => root.open({ id: id, title: root.detail?.title }));
                     else {
-                        YouTubeMusic.keepOffline(id, root.detail.title);
+                        YouTubeMusic.keepOffline(id);
                         root.say(Translation.tr("Downloading %1 for offline listening").arg(root.detail.title), "ok");
                     }
                 }

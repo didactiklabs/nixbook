@@ -1,20 +1,17 @@
 #!/usr/bin/env bash
 # nixbook-ytmusic (scripts/ytmusic.py) without the network: the YouTube login
 # read from a browser's cookies (Firefox containers, expired cookies, the most
-# recent login), Last.fm's signature, and the player (`serve`) on a private
-# D-Bus with tests/fake-mpv.py and a fake yt-dlp: a queue played, next and
-# previous, shuffle, repeat (none, playlist, one song), what ends a song,
-# the next song's stream resolved ahead, an error tried the next way then
-# skipped, MPRIS (Seeked again when the sound starts: what lyrics count from), (the bus name only while something is loaded, its metadata,
-# Shuffle and LoopStatus set from there).
+# recent login), the playlists and their edits, YouTube's videos and history,
+# and the player's commands (play, control, offline, Last.fm) as they reach
+# Dux Music: tests/fake-dmusic.py stands in for its daemon.
 #
-# Needs: NIXBOOK_YTMUSIC_PYTHON (ytmusic.nix's pythonEnv: dbus-python,
-# PyGObject), dbus-run-session and busctl (tests/run.sh).
+# Needs: NIXBOOK_YTMUSIC_PYTHON (ytmusic.nix's pythonEnv; tests/run.sh).
+# shellcheck disable=SC2116 # echo joins several answers on one line
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 script="$here/../scripts/ytmusic.py"
 py="${NIXBOOK_YTMUSIC_PYTHON:-python3}"
-# A short directory: the player's socket lives under it.
+# A short directory: Dux Music's socket lives under it.
 tmp="$(mktemp -d /tmp/ytm.XXXXXX)"
 cleanup() {
   for p in /proc/[0-9]*; do
@@ -42,14 +39,17 @@ cat >"$tmp/bin/secret-tool" <<EOF
 kind=""; for ((i=1;i<=\$#;i++)); do [ "\${!i}" = kind ] && { j=\$((i+1)); kind=\${!j}; }; done
 case "\$1" in store) cat >"$tmp/keyring/\$kind";; lookup) [ -n "\$kind" ] && cat "$tmp/keyring/\$kind" 2>/dev/null || exit 1;; clear) rm -f "$tmp/keyring/\$kind";; esac
 EOF
-# yt-dlp -g: a stream URL per song (the song "failsdirect" resolves to one
-# that fails).
-cat >"$tmp/bin/yt-dlp" <<'EOF'
+chmod +x "$tmp/bin/secret-tool"
+# Dux Music started on demand, as its user unit would be ($FAKE_DMUSIC_LOG:
+# what it was asked); not installed while $tmp/no-dux exists.
+cat >"$tmp/bin/start-dux" <<EOF
 #!/usr/bin/env bash
-for a in "$@"; do case "$a" in *watch?v=*) id=${a##*v=};; esac; done
-case "$id" in failsdirec*) echo "https://stream.example/fail/$id";; *) echo "https://stream.example/$id";; esac
+[ ! -e "$tmp/no-dux" ] || exit 5
+FAKE_DMUSIC_LOG="$tmp/dux.log" setsid "$py" "$here/fake-dmusic.py" >/dev/null 2>"$tmp/dux.err" &
 EOF
-chmod +x "$tmp/bin/secret-tool" "$tmp/bin/yt-dlp"
+chmod +x "$tmp/bin/start-dux"
+touch "$tmp/no-dux"
+export NIXBOOK_DUX_MUSIC_START="$tmp/bin/start-dux"
 export NIXBOOK_YTMUSIC_SECRET_TOOL="$tmp/bin/secret-tool" NIXBOOK_YTMUSIC_YT_DLP="$tmp/bin/yt-dlp"
 ytm() { "$py" -P "$script" "$@"; }
 
@@ -85,20 +85,6 @@ expect "browsers: the ones with a login" '{"browsers": ["Zen"]}' "$(HOME="$tmp/h
 expect "login: a browser without a YouTube login said" "true" \
   "$(HOME="$tmp/home" ytm login-from-browser Chrome 2>/dev/null | "$py" -c 'import json,sys; print(str("no YouTube login in Chrome" in json.load(sys.stdin)["error"]).lower())' || true)"
 expect "status: signed out" "false" "$(ytm status | "$py" -c 'import json,sys; print(str(json.load(sys.stdin)["signedIn"]).lower())')"
-
-# -- Last.fm -------------------------------------------------------------------------
-sig=$("$py" -P -c "
-import importlib.util
-s = importlib.util.spec_from_file_location('y', '$script'); y = importlib.util.module_from_spec(s); s.loader.exec_module(y)
-print(y.lastfm_sign({'method': 'track.scrobble', 'api_key': 'k', 'sk': 's', 'artist': 'A', 'format': 'json'}, 'secret'))")
-expect "lastfm: the signature (sorted parameters, the secret; format left out)" \
-  "$(printf 'api_keykartistAmethodtrack.scrobbleskssecret' | md5sum | cut -d' ' -f1)" "$sig"
-mkdir -p "$tmp/config/YouTube Music"
-echo '{"plugins":{"scrobbler":{"scrobblers":{"lastfm":{"apiKey":"zz","secret":""}}}}}' >"$tmp/config/YouTube Music/config.json"
-expect "lastfm start: a key that isn't one refused, with where to make one" "true" \
-  "$(ytm lastfm start </dev/null 2>/dev/null | "$py" -c 'import json,sys; print(str("last.fm/api/account/create" in json.load(sys.stdin)["error"]).lower())' || true)"
-expect "lastfm status: off, the app's key said absent" '{"on": false, "user": null, "fromApp": false, "appKey": true, "newKey": "https://www.last.fm/api/account/create"}' \
-  "$(ytm lastfm status)"
 
 # -- Searching YouTube Music ------------------------------------------------------------
 # A fake ytmusicapi: songs (one twice, one unavailable, one not a song) and
@@ -355,126 +341,9 @@ expect "renew: never another account's login" "1 true" "$(
   echo "$? $(grep -q stale "$tmp/keyring/session" && echo true)"
 )"
 rm -f "$tmp/state/nixbook-ytmusic/login.json"
-rm -f "$tmp/keyring/session" # the player's tests run signed out
+rm -f "$tmp/keyring/session"
 
-# -- The player ------------------------------------------------------------------------
-track() { printf '{"videoId":"%s","title":"Song %s","artist":"Artist A, Artist B","album":"Album","duration":200,"art":"https://img.example/%s.jpg"}' "$1" "$1" "$1"; }
-q() { printf '{"tracks":[%s,%s,%s],"index":%s,"playlist":"PLtest"}' "$(track aaaaaaaaaaa)" "$(track bbbbbbbbbbb)" "$(track ccccccccccc)" "${1:-0}"; }
-printf '#!/usr/bin/env bash\nexec %q %q "$@"\n' "$py" "$here/fake-mpv.py" >"$tmp/bin/mpv"
-chmod +x "$tmp/bin/mpv"
-cat >"$tmp/session.sh" <<EOF
-set -u
-export NIXBOOK_YTMUSIC_MPV="$tmp/bin/mpv" FAKE_MPV_LOG="$tmp/mpv.log" FAKE_MPV_LEN=1.5 FAKE_MPV_LEN_FILE="$tmp/len"
-"$py" -P "$script" serve 2>"$tmp/serve.log" &
-for _ in \$(seq 100); do [ -S "$tmp/run/nixbook-ytmusic/player.sock" ] && break; sleep 0.05; done
-y() { "$py" -P "$script" "\$@"; }
-j() { "$py" -c "import json,sys; d=json.load(sys.stdin); r=d.get('result', d); print(\$1)"; }
-mp() { busctl --user get-property org.mpris.MediaPlayer2.nixbook_ytmusic /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player "\$1" 2>&1; }
-echo "names-before=\$(busctl --user list | grep -c nixbook_ytmusic)"
-busctl --user monitor --json=short --match "type='signal',member='Seeked'" >"$tmp/seeked.log" 2>/dev/null &
-echo "play=\$(echo '$(q 1)' | y play-tracks | j 'r["status"], r["index"], r["count"]')"
-sleep 0.6
-echo "names-playing=\$(busctl --user list | grep -c nixbook_ytmusic)"
-echo "seeked=\$(grep -c '"member":"Seeked"' "$tmp/seeked.log")"
-echo "status=\$(mp PlaybackStatus)"
-md=\$(busctl --user call org.mpris.MediaPlayer2.nixbook_ytmusic /org/mpris/MediaPlayer2 org.freedesktop.DBus.Properties Get ss org.mpris.MediaPlayer2.Player Metadata)
-echo "md-url=\$(grep -o 'watch?v=[a-z]*' <<<"\$md")"
-echo "md-trackid=\$(grep -o '/nixbook/ytmusic/track/[a-z]*' <<<"\$md")"
-echo "md-artists=\$(grep -o 'as 2 "Artist A" "Artist B"' <<<"\$md")"
-echo "identity=\$(busctl --user get-property org.mpris.MediaPlayer2.nixbook_ytmusic /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2 Identity)"
-sleep 1.6
-echo "after-eof=\$(y status | j 'r["player"]["index"]')"
-echo "prefetched=\$(tail -n1 "$tmp/mpv.log")"
-echo "pause=\$(y control pause | j 'r["status"]')"
-echo "toggle=\$(y control toggle | j 'r["status"]')"
-echo "prev=\$(y control previous | j 'r["index"]')"
-echo "repeat=\$(y control repeat | j 'r["loop"]')"
-busctl --user set-property org.mpris.MediaPlayer2.nixbook_ytmusic /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player LoopStatus s Track
-echo "loop-mpris=\$(mp LoopStatus)"
-sleep 1.8
-echo "track-repeat=\$(y status | j 'r["player"]["index"], r["player"]["loop"]')"
-y control repeat none >/dev/null
-busctl --user set-property org.mpris.MediaPlayer2.nixbook_ytmusic /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player Shuffle b true
-echo "shuffle=\$(y status | j 'r["player"]["shuffle"], r["player"]["index"], r["player"]["track"]["videoId"]')"
-echo "unshuffle=\$(y control shuffle off | j 'r["shuffle"], r["track"]["videoId"]')"
-busctl --user set-property org.mpris.MediaPlayer2.nixbook_ytmusic /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player Volume d 0.4
-echo "volume-mpris=\$(mp Volume)"
-sleep 1.4
-echo "volume-saved=\$(cat "$tmp/state/nixbook-ytmusic/volume.json")"
-echo "volume-cli=\$(y control volume 25 | j 'r["volume"]') \$(mp Volume)"
-echo "volume-bad=\$(y control volume 300 2>/dev/null | j 'r.get("error")')"
-busctl --user set-property org.mpris.MediaPlayer2.nixbook_ytmusic /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player Volume d 0.4
-# Songs that don't end on their own while skipping.
-echo 60 >"$tmp/len"
-y control repeat playlist >/dev/null
-for _ in 1 2 3; do [ "\$(y control next | j 'r["index"]')" = 2 ] && break; done
-echo "wrap=\$(y control next | j 'r["index"]')"
-y control repeat none >/dev/null
-y control next >/dev/null; y control next >/dev/null
-echo 1.5 >"$tmp/len"
-# The last song ends 1.5 s in: waited for (up to 6 s), not slept on, so a
-# loaded machine doesn't fail it.
-for _ in \$(seq 60); do [ "\$(y status | j 'r["player"]["status"]')" = Stopped ] && break; sleep 0.1; done
-sleep 0.3
-echo "end=\$(y status | j 'r["player"]')"
-echo "names-after=\$(busctl --user list | grep -c nixbook_ytmusic)"
-# A song whose resolved stream fails: yt-dlp through mpv next.
-printf '{"tracks":[%s,%s],"index":0}' "\$(echo '$(track aaaaaaaaaaa)')" '{"videoId":"failsdirect","title":"F","artist":"","album":"","duration":200,"art":""}' | y play-tracks >/dev/null
-sleep 2.4
-echo "fallback=\$(grep -c 'failsdirect' "$tmp/mpv.log") \$(grep 'failsdirect' "$tmp/mpv.log" | tail -n1 | grep -o 'music.youtube.com' || true)"
-y control stop >/dev/null
-EOF
-out=$(env -u DBUS_SESSION_BUS_ADDRESS dbus-run-session -- bash "$tmp/session.sh" 2>&1)
-[ -z "${YTM_DEBUG:-}" ] || {
-  echo "$out"
-  cat "$tmp/serve.log"
-}
-get() { grep "^$1=" <<<"$out" | head -n1 | cut -d= -f2-; }
-expect "player: no bus name until something plays" "0" "$(get names-before)"
-expect "player: a queue played from the song asked" "Playing 1 3" "$(get play)"
-expect "player: the MPRIS name while it plays" "1" "$(get names-playing)"
-expect "mpris: Seeked when a song loads and again when its sound starts (lyrics count from it)" "2" "$(get seeked)"
-expect "mpris: playing" 's "Playing"' "$(get status)"
-expect "mpris: the song's YouTube Music link" "watch?v=bbbbbbbbbbb" "$(get md-url)"
-expect "mpris: its id in the track path" "/nixbook/ytmusic/track/bbbbbbbbbbb" "$(get md-trackid)"
-expect "mpris: every artist" 'as 2 "Artist A" "Artist B"' "$(get md-artists)"
-expect "mpris: who it is" 's "YouTube Music (background)"' "$(get identity)"
-expect "player: the end of a song plays the next" "2" "$(get after-eof)"
-expect "player: the next song from its stream resolved ahead" '{"url": "https://stream.example/ccccccccccc", "opts": "start=0.0"}' "$(get prefetched)"
-expect "player: pause" "Paused" "$(get pause)"
-expect "player: play again" "Playing" "$(get toggle)"
-expect "player: previous" "1" "$(get prev)"
-expect "player: repeat cycles (off → the playlist)" "Playlist" "$(get repeat)"
-expect "mpris: LoopStatus set from there" 's "Track"' "$(get loop-mpris)"
-expect "player: repeat one song plays it again" "1 Track" "$(get track-repeat)"
-expect "mpris: Volume set from there" "d 0.4" "$(get volume-mpris)"
-expect "player: the volume kept for the next start" '{"volume": 0.4}' "$(get volume-saved)"
-expect "control volume: 0-100, the same volume as MPRIS's" "25 d 0.25" "$(get volume-cli)"
-expect "control volume: over 100 refused" "volume: 0 to 100" "$(get volume-bad)"
-expect "player: shuffle from MPRIS keeps the song playing first" "True 0 bbbbbbbbbbb" "$(get shuffle)"
-expect "player: shuffle off, the playlist's order back on the same song" "False bbbbbbbbbbb" "$(get unshuffle)"
-expect "player: repeat the playlist wraps to the first song" "0" "$(get wrap)"
-expect "player: the last song ended, nothing to repeat: stopped" "{'status': 'Stopped', 'track': None, 'index': -1, 'count': 0, 'playlist': '', 'position': 0, 'volume': 40, 'loading': False, 'shuffle': False, 'loop': 'None', 'lastfm': False}" "$(get end)"
-expect "player: the MPRIS name released once stopped" "0" "$(get names-after)"
-expect "player: a failing stream tried again through yt-dlp" "2 music.youtube.com" "$(get fallback)"
-expect "player: nothing left behind" "0" "$(find "$tmp/run/nixbook-ytmusic" -name 'cookies.txt' | wc -l)"
-
-# -- Offline listening ---------------------------------------------------------------
-# A kept playlist downloaded by the player's service (yt-dlp -o writes a
-# file), played from its copy, listed from its copy with the network down;
-# the garbage collection (least recently played first, never a kept
-# playlist's song, leftovers gone); unkeep and clear.
-cat >"$tmp/bin/yt-dlp-dl" <<'EOF'
-#!/usr/bin/env bash
-o=""; prev=""
-for a in "$@"; do [ "$prev" = -o ] && o=$a; prev=$a; case "$a" in *watch?v=*) id=${a##*v=};; esac; done
-[ -n "$o" ] || { echo "https://stream.example/$id"; exit 0; }
-case "$id" in nodown*) echo "ERROR: [youtube] $id: Video unavailable" >&2; exit 1;; esac
-f=$(printf '%s' "$o" | sed "s/%(id)s/$id/; s/%(ext)s/webm/")
-head -c 1000 /dev/zero >"$f"
-echo "$f"
-EOF
-chmod +x "$tmp/bin/yt-dlp-dl"
+# -- The player: Dux Music ----------------------------------------------------------
 cat >"$tmp/fakeapi/ytmusicapi/__init__.py" <<'EOF'
 import os
 def _down():
@@ -504,79 +373,81 @@ class YTMusic:
     def get_playlist(self, pid, limit=None):
         _down()
         return {"title": "Keep me", "tracks": [_t("keep1111111"), _t("keep2222222"), _t("keep3333333"),
-                                              _t("nodown11111")]}
+                                              _t("other111111")]}
 EOF
-printf '{"cookie": "SAPISID=x; __Secure-3PAPISID=x"}' >"$tmp/keyring/session"
-cat >"$tmp/offline.sh" <<EOF
-set -u
-export PYTHONPATH="$tmp/fakeapi" FAKE_YTM_DOWN="$tmp/down" NIXBOOK_YTMUSIC_YT_DLP="$tmp/bin/yt-dlp-dl"
-export NIXBOOK_YTMUSIC_MPV="$tmp/bin/mpv" FAKE_MPV_LOG="$tmp/mpv2.log" FAKE_MPV_LEN=60
-y() { "$py" -P "$script" "\$@"; }
-j() { "$py" -c "import json,sys; d=json.load(sys.stdin); r=d.get('result', d); print(\$1)"; }
-echo "before=\$(y offline status | j 'r["limitMB"], r["auto"], r["count"], r["used"]')"
-echo "lists=\$(y playlists | j '[p["id"] for p in r["playlists"]], r.get("offline", False)')"
-"$py" -P "$script" serve 2>"$tmp/serve2.log" &
-for _ in \$(seq 100); do [ -S "$tmp/run/nixbook-ytmusic/player.sock" ] && break; sleep 0.05; done
-y offline keep PLkeep Keep me >/dev/null
-for _ in \$(seq 100); do [ "\$(y offline status | j 'r["count"], r["left"]')" = "3 0" ] && break; sleep 0.1; done
-echo "kept=\$(y offline status | j 'r["count"], r["used"], r["kept"], r["downloading"]')"
-echo "playlist=\$(y playlist PLkeep | j '[t["cached"] for t in r["tracks"]], r["kept"], r.get("offline", False)')"
-echo "play=\$(printf '{"tracks":[{"videoId":"keep2222222","title":"K"}],"index":0}' | y play-tracks | j 'r["status"]')"
-sleep 0.4
-echo "played-from=\$(tail -n1 "$tmp/mpv2.log" | "$py" -c 'import json,sys; print(json.load(sys.stdin)["url"].split("/nixbook-ytmusic/")[1])')"
-y control stop >/dev/null
+yd() { PYTHONPATH="$tmp/fakeapi" FAKE_YTM_DOWN="$tmp/down" ytm "$@"; }
+j() { "$py" -c "import json,sys; d=json.load(sys.stdin); r=d.get('result', d); print($1)"; }
+asked() { grep -c "^$1" "$tmp/dux.log" || true; }
+three='{"tracks":[{"videoId":"aaaaaaaaaaa"},{"videoId":"bbbbbbbbbbb"},{"videoId":"ccccccccccc"}],"index":1}'
+expect "player: Dux Music not installed, said at once" "1 True" "$(
+  set +e
+  got=$(ytm play-tracks <<<"$three")
+  echo "$? $(j '"installed" in r["error"]' <<<"$got")"
+)"
+# What nixbook's own player left: a kept playlist, its downloads, its Last.fm.
+old="$tmp/cache/nixbook-ytmusic/offline"
+mkdir -p "$old"
+echo '{"limitMB": 4096, "auto": true, "kept": {"PLkeep": {"title": "Keep me"}}}' >"$tmp/state/nixbook-ytmusic/offline.json"
+echo '{"songs": {"keep1111111": {"file": "keep1111111.webm", "size": 1}, "evil": {"file": "../../../outside"}}}' >"$old/index.json"
+touch "$old/keep1111111.webm" "$tmp/cache/outside" "$tmp/outside"
+echo '{}' >"$tmp/keyring/lastfm"
+expect "old player: nothing touched while Dux Music can't take over" "1 kept" "$(
+  set +e
+  printf '{"cookie": "SAPISID=x; __Secure-3PAPISID=x"}' >"$tmp/keyring/session"
+  ytm offline status >/dev/null
+  echo "$? $([ -e "$old/keep1111111.webm" ] && [ -e "$tmp/keyring/lastfm" ] && echo kept)"
+)"
+rm "$tmp/no-dux"
+expect "old player: its kept playlist kept by Dux Music" "3 [{'id': 'PLkeep', 'title': 'Keep me', 'total': 4, 'cached': 3}]" \
+  "$(yd offline status | j 'r["count"], r["kept"]')"
+expect "old player: its downloads, settings and Last.fm session gone, nothing outside its folder" "gone" "$(
+  [ ! -e "$old/keep1111111.webm" ] && [ ! -e "$old/index.json" ] && [ ! -e "$tmp/state/nixbook-ytmusic/offline.json" ] &&
+    [ ! -e "$tmp/keyring/lastfm" ] && [ -e "$tmp/cache/outside" ] && [ -e "$tmp/outside" ] && echo gone
+)"
+expect "dux: signed in with the session, once" "1 1" "$(asked 'libraries.importSession .*SAPISID=x') $(asked 'libraries.add .*ticket1')"
+expect "dux: Discord and similar songs left off the first time" "1" "$(asked 'settings.set {"autoContinue": "off", "discordPresence": false}')"
+expect "play: a queue from the song asked" "Playing 1 3 bbbbbbbbbbb" \
+  "$(ytm play-tracks <<<"$three" | j 'r["status"], r["index"], r["count"], r["track"]["videoId"]')"
+expect "play: the history setting told" "1" "$(asked 'settings.set {"reportPlays": false}')"
+expect "play: a playlist by its id, its name told" "Playing 1" \
+  "$(yd play PLkeep | j 'r["status"]') $(asked 'player.play .*"name": "Keep me"')"
+expect "control: pause, toggle, next, previous" "Paused Playing 1 0" "$(
+  echo "$(ytm control pause | j 'r["status"]')" "$(ytm control toggle | j 'r["status"]')" \
+    "$(ytm control next | j 'r["index"]')" "$(ytm control previous | j 'r["index"]')"
+)"
+expect "control: seek, volume, shuffle, repeat in turn" "42.0 25 True Playlist Track" "$(
+  echo "$(ytm control seek 42 | j 'r["position"]')" "$(ytm control volume 25 | j 'r["volume"]')" \
+    "$(ytm control shuffle | j 'r["shuffle"]')" "$(ytm control repeat | j 'r["loop"]')" "$(ytm control repeat | j 'r["loop"]')"
+)"
+expect "control volume: over 100 refused" "volume: 0 to 100" "$(ytm control volume 120 | j 'r["error"]' || true)"
+expect "control: stop, nothing loaded" "Stopped None" "$(ytm control stop | j 'r["status"], r["track"]')"
+expect "offline: a playlist's songs flagged as on this computer" "[True, True, True, False] True" \
+  "$(yd playlist PLkeep | j '[t["cached"] for t in r["tracks"]], r["kept"]')"
+expect "playlists: 'on this computer' listed, the kept one flagged" "[('_offline', False), ('PLkeep', True)]" \
+  "$(yd playlists | j '[(p["id"], p["kept"]) for p in r["playlists"]]')"
 touch "$tmp/down.empty"
-echo "lists-empty=\$(y playlists | j '[p["id"] for p in r["playlists"]], r.get("stale", False)') \$(cat "$tmp/down.asked")"
-echo "copy-kept=\$("$py" -c 'import json,sys; print([p["id"] for p in json.load(open(sys.argv[1]))["playlists"]])' "$tmp/cache/nixbook-ytmusic/offline/playlists.json")"
+expect "playlists: an empty answer asked again, then the last copy (stale)" "['_offline', 'PLkeep'] True xx" \
+  "$(yd playlists | j '[p["id"] for p in r["playlists"]], r.get("stale", False)') $(cat "$tmp/down.asked")"
 rm "$tmp/down.empty"
+expect "playlists: an empty answer doesn't overwrite the copy" "['PLkeep']" \
+  "$(j '[p["id"] for p in r["playlists"]]' <"$old/playlists.json")"
 touch "$tmp/down"
-echo "lists-down=\$(y playlists | j '[(p["id"], p["count"], p["kept"]) for p in r["playlists"]], r.get("offline", False)')"
-echo "playlist-down=\$(y playlist PLkeep | j 'len(r["tracks"]), sum(t["cached"] for t in r["tracks"]), r["offline"]')"
-echo "on-this-computer=\$(y playlist _offline | j '[t["videoId"] for t in r["tracks"]][0], len(r["tracks"])')"
-EOF
-env -u DBUS_SESSION_BUS_ADDRESS dbus-run-session -- bash "$tmp/offline.sh" >"$tmp/offline.out" 2>&1
-[ -z "${YTM_DEBUG:-}" ] || cat "$tmp/offline.out" "$tmp/serve2.log"
-oget() { grep "^$1=" "$tmp/offline.out" | head -n1 | cut -d= -f2-; }
-expect "offline: the defaults (4 GB, songs heard kept), nothing yet" "4096 True 0 0" "$(oget before)"
-expect "offline: no 'on this computer' list while nothing is kept" "['PLkeep'] False" "$(oget lists)"
-expect "offline: a kept playlist downloaded by the player (an unavailable song skipped)" \
-  "3 3000 [{'id': 'PLkeep', 'title': 'Keep me', 'total': 4, 'cached': 3}] None" "$(oget kept)"
-expect "offline: its songs flagged as on this computer" "[True, True, True, False] True False" "$(oget playlist)"
-expect "offline: a kept song plays from its copy" "Playing" "$(oget play)"
-expect "offline: … the file, not the network" "offline/keep2222222.webm" "$(oget played-from)"
-expect "offline: no network, the last copy of the playlists, 'on this computer' after them" \
-  "[('_offline', '3', False), ('PLkeep', '4', True)] True" "$(oget lists-down)"
-expect "playlists: an empty answer asked again, then the last copy (stale), Liked Music order kept" "['_offline', 'PLkeep'] True xx" "$(oget lists-empty)"
-expect "playlists: an empty answer doesn't overwrite the copy" "['PLkeep']" "$(oget copy-kept)"
-expect "offline: no network, a playlist from its copy" "4 3 True" "$(oget playlist-down)"
-expect "offline: 'on this computer', the last played first" "keep2222222 3" "$(oget on-this-computer)"
-
-gc=$(XDG_CACHE_HOME="$tmp/cache" "$py" -c "
-import importlib.util, json, os, time
-s = importlib.util.spec_from_file_location('y', '$script'); y = importlib.util.module_from_spec(s); s.loader.exec_module(y)
-print(y.gc_plan({'a': {'size': 10, 'played': 3}, 'b': {'size': 10, 'played': 1}, 'c': {'size': 10, 'added': 2}}, {'b'}, 15))
-d = y.offline_dir()
-with y.IndexLock() as idx:
-    for vid, when in (('heard111111', 100), ('heard222222', 200)):
-        open(os.path.join(d, vid + '.webm'), 'wb').write(b'x' * 1000)
-        idx['songs'][vid] = {'file': vid + '.webm', 'size': 1000, 'track': {'videoId': vid}, 'added': when, 'played': 0}
-for name, age in (('old.part', 7200), ('new.part', 10)):
-    open(os.path.join(d, name), 'w').close(); os.utime(os.path.join(d, name), (time.time() - age,) * 2)
-st = dict(y.offline_settings(), limitMB=4089 / 1024 / 1024)
-print(y.collect_garbage(st), sorted(y.read_index()['songs']), sorted(n for n in os.listdir(d) if n.endswith('.part')))
-")
-expect "gc: the least recently played first, never a kept one" "(['c', 'a'], 10)" "$(sed -n 1p <<<"$gc")"
-expect "gc: over the limit the oldest heard song goes, the kept playlist's stay; an old leftover goes" \
-  "{'removed': 1, 'freed': 1000, 'used': 4000} ['heard222222', 'keep1111111', 'keep2222222', 'keep3333333'] ['new.part']" \
-  "$(sed -n 2p <<<"$gc")"
-expect "offline: unkeep takes its songs away, the others stay" "1 []" \
-  "$(PYTHONPATH="$tmp/fakeapi" FAKE_YTM_DOWN="$tmp/down" ytm offline unkeep PLkeep | "$py" -c 'import json,sys; r=json.load(sys.stdin); print(r["count"], r["kept"])')"
-expect "offline: clear --all, nothing left" "0 0" \
-  "$(ytm offline clear --all | "$py" -c 'import json,sys; r=json.load(sys.stdin); print(r["count"], r["used"])')"
-expect "offline: a limit under 256 MB is 256 MB" "256" \
-  "$(ytm offline set limit 1 | "$py" -c 'import json,sys; print(json.load(sys.stdin)["limitMB"])')"
-expect "offline: songs heard no longer kept" "False" \
-  "$(ytm offline set auto off | "$py" -c 'import json,sys; print(json.load(sys.stdin)["auto"])')"
+expect "offline: no network, the last copy of the playlists" "['_offline', 'PLkeep'] True" \
+  "$(yd playlists | j '[p["id"] for p in r["playlists"]], r.get("offline", False)')"
+expect "offline: no network, a playlist from its copy" "4 3 True" \
+  "$(yd playlist PLkeep | j 'len(r["tracks"]), sum(t["cached"] for t in r["tracks"]), r["offline"]')"
+expect "offline: 'on this computer', every song kept" "3 True" \
+  "$(yd playlist _offline | j 'len(r["tracks"]), all(t["cached"] for t in r["tracks"])')"
+rm "$tmp/down"
+expect "offline: unkeep, a limit under 256 MB is 256 MB, songs played kept or not" "[] 256 True False" "$(
+  echo "$(ytm offline unkeep PLkeep | j 'r["kept"]')" "$(ytm offline set limit 1 | j 'r["limitMB"]')" \
+    "$(ytm offline set auto on | j 'r["auto"]')" "$(ytm offline set auto off | j 'r["auto"]')"
+)"
+expect "lastfm: the page to allow it, then signed in, then out" "https://www.last.fm/api/auth/?token=t True someone False" "$(
+  echo "$(ytm lastfm start | j 'r["url"]')" "$(ytm lastfm finish | j 'r["on"], r["user"]')" "$(ytm lastfm forget | j 'r["on"]')"
+)"
+# The music plays on, for `watch` to pause below.
+ytm play-tracks <<<"$three" >/dev/null
 
 # -- YouTube's videos (the YouTube tab): yt-dlp's flat lists, and watch --------
 # A yt-dlp answering --flat-playlist -J per target (videos, a duplicate, a
@@ -770,6 +641,7 @@ PATH="$tmp/bin:$PATH" NIRI_SOCKET='' ytm watch home1111111 --start 42 --volume 3
 expect "watch: the user's mpv, the video, from the time and at the volume asked" \
   "--script-opts-append=ytdl_hook-ytdl_path=$tmp/bin/yt-dlp --script-opts-append=ytdl_hook-force_all_formats=no --curl-enabled=no --force-window=immediate --window-maximized=yes --start=42 --volume=35 --input-ipc-server=$tmp/run/nixbook-ytmusic/video-PID.sock https://www.youtube.com/watch?v=home1111111" \
   "$(sed 's/video-[0-9]*\.sock/video-PID.sock/' "$tmp/mpv-argv")"
+expect "watch: the music paused for the video" "paused" "$(ytm status | j 'r["player"]["status"].lower()')"
 # Where a video was left: resumed there unless told where to start.
 printf '{"videos": {"home1111111": {"pos": 125.4, "len": 600, "at": %s}}}' "$(date +%s)" \
   >"$tmp/state/nixbook-ytmusic/video-positions.json"
@@ -866,7 +738,7 @@ def ping(url, cookie):
 
 
 m.youtube_player, m.youtube_ping = player, ping
-h = m.WatchHistory(client="WEB")
+h = m.WatchHistory()
 if sys.argv[2] == "off":
     h.begin("vidAAAAAAAA")
     h.progress(30, final=True)
@@ -883,11 +755,11 @@ for step in (lambda: h.begin("vidAAAAAAAA"),
     step()
     time.sleep(0.3)
 print(" ".join(sent))
-# A song skipped before HISTORY_MIN: its player answer never asked. One that
+# A video left before HISTORY_MIN: its player answer never asked. One that
 # played to its end without a ping: asked then, and watched.
 sent.clear()
 for step in (lambda: h.begin("vidCCCCCCCC"), lambda: h.progress(3, final=True),
-             lambda: h.begin("vidDDDDDDDD"), lambda: h.done()):
+             lambda: h.begin("vidDDDDDDDD"), lambda: h.progress(200, final=True)):
     step()
     time.sleep(0.3)
 print(" ".join(asked), "|", " ".join(sent))
@@ -916,7 +788,7 @@ history="$(NIXBOOK_YTMUSIC_HISTORY=1 "$py" -P "$tmp/history-test.py" "$script" o
 expect "history: played once heard, the stretch since the last ping, watched only near the end" \
   "playback:docid=vidAAAAAAAA watchtime:docid=vidAAAAAAAA,st=0.000,et=30.000 watchtime:docid=vidAAAAAAAA,st=30.000,et=90.000 playback:docid=vidBBBBBBBB watchtime:docid=vidBBBBBBBB,st=0.000,et=185.000,final=1" \
   "$(head -1 <<<"$history")"
-expect "history: the player answer asked only once something is sent; a song heard to its end without a ping, watched" \
+expect "history: the player answer asked only once something is sent; a video played to its end without a ping, watched" \
   "vidAAAAAAAA vidBBBBBBBB vidDDDDDDDD | playback:docid=vidDDDDDDDD watchtime:docid=vidDDDDDDDD,st=0.000,et=199.000,final=1" \
   "$(sed -n 2p <<<"$history")"
 expect "history: tracking links kept only for YouTube's hosts (the session goes with them)" \
@@ -978,77 +850,12 @@ expect "video_history: saved after a minute played, at a pause and at the end; o
   "vidAAAAAAAA@75 vidAAAAAAAA@80 vidAAAAAAAA@100 | 6 8" \
   "$(NIXBOOK_YTMUSIC_HISTORY=0 "$py" -P "$tmp/video-history-test.py" "$script" "$tmp/vh" 2>&1)"
 
-# -- A pause while mpv was let go (idle) ----------------------------------------------
-# The YouTube tab pauses the music before a video plays; when the player's mpv
-# had been let go (idle), that pause loaded the song again, which played it.
-mkdir -m 700 "$tmp/run2"
-# The player's fake mpv again ($tmp/bin/mpv is the video tests' by now).
-printf '#!/usr/bin/env bash\nexec %q %q "$@"\n' "$py" "$here/fake-mpv.py" >"$tmp/bin/mpv-player"
-chmod +x "$tmp/bin/mpv-player"
-cat >"$tmp/idle.sh" <<EOF
-set -u
-export XDG_RUNTIME_DIR="$tmp/run2" NIXBOOK_YTMUSIC_IDLE_QUIT=1 NIXBOOK_YTMUSIC_MPV="$tmp/bin/mpv-player" FAKE_MPV_LOG="$tmp/mpv-idle.log" FAKE_MPV_LEN=60
-"$py" -P "$script" serve 2>"$tmp/serve-idle.log" &
-for _ in \$(seq 100); do [ -S "$tmp/run2/nixbook-ytmusic/player.sock" ] && break; sleep 0.05; done
-y() { "$py" -P "$script" "\$@"; }
-j() { "$py" -c "import json,sys; d=json.load(sys.stdin); r=d.get('result', d); print(\$1)"; }
-echo "started=\$(echo '$(q 0)' | y play-tracks | j 'r["status"]')"
-sleep 0.6
-y control pause >/dev/null
-# Let go after a second without playing (the player looks every 2 s).
-for _ in \$(seq 40); do pgrep -f "fake-mpv.py.*run2" >/dev/null || break; sleep 0.2; done
-echo "gone=\$(pgrep -f "fake-mpv.py.*run2" >/dev/null && echo running || echo gone)"
-loads=\$(wc -l <"$tmp/mpv-idle.log")
-echo "pause=\$(y control pause | j 'r["status"]')"
-sleep 0.5
-echo "loads-after-pause=\$((\$(wc -l <"$tmp/mpv-idle.log") - loads)) \$(pgrep -f "fake-mpv.py.*run2" >/dev/null && echo running || echo gone)"
-echo "play=\$(y control play | j 'r["status"]')"
-sleep 0.5
-echo "loads-after-play=\$((\$(wc -l <"$tmp/mpv-idle.log") - loads))"
-y control stop >/dev/null
-EOF
-idle=$(env -u DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR="$tmp/run2" dbus-run-session -- bash "$tmp/idle.sh" 2>&1)
-[ -z "${YTM_DEBUG:-}" ] || {
-  echo "$idle"
-  cat "$tmp/serve-idle.log"
-}
-iget() { grep "^$1=" <<<"$idle" | head -n1 | cut -d= -f2-; }
-expect "idle: a song playing, paused, then mpv let go" "Playing gone" "$(iget started) $(iget gone)"
-expect "idle: a pause then plays nothing (the video's pause)" "Paused" "$(iget pause)"
-expect "idle: and loads nothing" "0 gone" "$(iget loads-after-pause)"
-expect "idle: play loads the song again" "Playing 1" "$(iget play) $(iget loads-after-play)"
-
-# -- Offline songs, pictures, history: the parts alone -------------------------------
-parts=$("$py" -P - "$script" <<'EOF'
-import importlib.util, sys, threading, time
+# -- Pictures ------------------------------------------------------------------------
+covers=$("$py" -P - "$script" <<'EOF'
+import importlib.util, sys, time
 spec = importlib.util.spec_from_file_location("ytm", sys.argv[1])
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
-
-asked, tried = [], []
-song = lambda v: {"videoId": v, "title": v, "artist": "", "art": ""}
-kept = [song(f"deadsong{n:03d}") for n in range(6)]
-m.offline_settings = lambda: {"kept": {"PLkept": {}}, "auto": True, "limitMB": 4096}
-def tracks(pid, yt=None):
-    asked.append(pid)
-    return "Kept", [dict(t) for t in kept]
-m.playlist_tracks = tracks
-def download(vid, cookies=None):
-    tried.append(vid)
-    raise m.Error("network is unreachable" if vid == "nonetwork01" else "Video unavailable")
-m.download_song = download
-d = m.Downloader(lambda: None)
-d.want(song("heardsong01"))
-d.sync()
-print("heard-first=" + tried[0])
-first = len(tried)
-d.want(song("heardsong02"))
-d.sync()
-print("asked=" + str(len(asked)))
-print("again=" + " ".join(tried[first:first + 1]), len(set(tried)) == len(tried))
-d.want(song("nonetwork01"))
-d.sync()
-print("network-not-remembered=" + str("nonetwork01" not in d.failed and "heardsong01" in d.failed))
 
 class Reply:
     def __enter__(self): return self
@@ -1056,15 +863,10 @@ class Reply:
     def read(self, n): time.sleep(0.05); return b"jpg"
 m.urllib.request.urlopen = lambda *a, **k: Reply()
 got = m.with_thumbs([{"_art": "https://x.example/a=w1-h1"} for _ in range(6)])
-print("covers=" + str(sum(1 for t in got if t["thumb"])))
+print(sum(1 for t in got if t["thumb"]))
 EOF
 )
-pget() { grep "^$1=" <<<"$parts" | cut -d= -f2-; }
-expect "offline: the song heard before the kept playlist's" "heardsong01" "$(pget heard-first)"
-expect "offline: the kept playlists asked for once, not at each song" "1" "$(pget asked)"
-expect "offline: a song that is gone isn't tried again at each song" "heardsong02 True" "$(pget again)"
-expect "offline: but one the network failed is" "True" "$(pget network-not-remembered)"
-expect "pictures: one shared by six songs, had by each" "6" "$(pget covers)"
+expect "pictures: one shared by six songs, had by each" "6" "$covers"
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures failure(s)"

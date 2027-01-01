@@ -422,7 +422,6 @@
         "z": 0
       },
       "media": {
-        "duxMusic": false,
         "enable": false,
         "placementStrategy": "free",
         "sizeMode": "1x3",
