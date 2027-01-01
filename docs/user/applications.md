@@ -66,7 +66,7 @@ With nixbook-shell, Zen follows the shell's colours ([app colours](/nixbook-shel
 
 ### Links that open in an app
 
-`zenBrowserConfig.openInApps` (host → the command opening such a link) sends the links of some sites to their desktop app instead of a tab. On totoro, **YouTube Music links** (`music.youtube.com`) play in the YouTube Music app:
+`zenBrowserConfig.openInApps` (host → the command opening such a link) sends the links of some sites to their desktop app instead of a tab. On hanamichi, **YouTube Music links** (`music.youtube.com`) play in the YouTube Music app:
 
 ```nix
 customHomeManagerModules.zenBrowserConfig.openInApps = pear-desktop.nixbookOpenLinks or { };
