@@ -337,12 +337,10 @@ Singleton {
 	}
 	function streamFor(player) {
 		if (!player || root.playerSource(player) === "phone") return null;
-		// nixbook-ytmusic's player sets its mpv's volume from MPRIS; its keys
-		// (the YouTube Music app's desktop entry) would find the app's stream.
-		// Dux Music's the same.
-		if (/nixbook_ytmusic|\.dmusic$/.test(player.dbusName ?? "")) return null;
+		// Dux Music sets its mpv's volume from MPRIS.
+		if (/\.dmusic$/.test(player.dbusName ?? "")) return null;
 		// mpv's MPRIS volume is its own; its stream is found by the binary,
-		// which every mpv shares (a YouTube video, the background player,
+		// which every mpv shares (a YouTube video, Dux Music's,
 		// Jellyfin's): the wrong one could be set.
 		if (root.appKey(player.identity) === "mpv") return null;
 		const keys = root.playerKeys(player);

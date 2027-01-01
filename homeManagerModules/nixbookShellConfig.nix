@@ -389,12 +389,12 @@ in
 
   options.customHomeManagerModules.nixbookShellConfig.duxMusic.enable = lib.mkOption {
     type = lib.types.bool;
-    default = false;
+    default = pkgs.stdenv.hostPlatform.isLinux;
+    defaultText = lib.literalExpression "pkgs.stdenv.hostPlatform.isLinux";
     description = ''
       Installs Dux Music (`customPkgs.dux-music`), a player for local files
-      and YouTube Music, which can be the player behind the right panel's
-      music page: Settings > Apps & accounts > YouTube Music > Play music
-      with Dux Music (`settings.media.duxMusic`).
+      and YouTube Music: what the right panel's music page, Mod+M and DAI
+      play with. Without it nothing plays there.
     '';
   };
   options.customHomeManagerModules.nixbookShellConfig.sparkyFitnessMcp.enable = lib.mkOption {

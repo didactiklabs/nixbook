@@ -1,7 +1,6 @@
-"""nixbook-ytmusic's player when Dux Music plays (the shell setting
-media.duxMusic): every command the player's own socket takes, answered by
-Dux Music's daemon (`dmusic daemon`, the nixbook-dux-music user unit). The
-library (playlists, search, lyrics, edits) stays ytmusic.py's; the song ids
+"""nixbook-ytmusic's player: Dux Music's daemon (`dmusic daemon`, the
+nixbook-dux-music user unit), which plays, keeps songs for offline listening
+and scrobbles. The library (playlists, search, lyrics, edits) stays ytmusic.py's; the song ids
 are the same, YouTube's.
 
 All that nixbook knows of Dux Music is here: its socket (a JSON request a
@@ -40,7 +39,11 @@ def start():
     """The daemon, started when it isn't there (the window starts its own)."""
     if not socket_path():
         command = os.environ.get("NIXBOOK_DUX_MUSIC_START", "").split() or ["systemctl", "--user", "start", UNIT]
-        subprocess.run(command, capture_output=True, timeout=20)
+        try:
+            if subprocess.run(command, capture_output=True, timeout=20).returncode:
+                return  # not installed
+        except (OSError, subprocess.TimeoutExpired):
+            return
         for _ in range(100):
             if socket_path():
                 break
@@ -50,7 +53,7 @@ def start():
 def call(method, timeout=40, **params):
     path = socket_path()
     if not path:
-        raise DuxError("Dux Music isn't running")
+        raise DuxError("Dux Music isn't running (is it installed?)")
     try:
         with socket.socket(socket.AF_UNIX) as s:
             s.settimeout(timeout)
@@ -201,7 +204,7 @@ def ask(req, session, state_file, begin=True, history=False):
             return {"ok": True, "result": play(lib, req)}
         if cmd == "playId":
             return {"ok": True, "result": play_id(lib, req)}
-        return {"ok": True, "result": summary()}  # reload, offlineSync: nothing more to do
+        return {"ok": True, "result": summary()}  # reload: signed in again above
     except DuxError as exc:
         return {"ok": False, "error": str(exc)}
 
@@ -234,8 +237,8 @@ def offline(args, session, state_file):
                 if r["kind"] in ("playlist", "favorites") and r.get("library") == lib:
                     call("cache.removeRule", library=lib, kind=r["kind"], **({"id": r["id"]} if r.get("id") else {}))
         call("cache.clear")
-    elif what not in ("status", "sync", "gc"):
-        raise DuxError("usage: nixbook-ytmusic offline status|keep ID [TITLE]|unkeep ID|set limit MB|"
+    elif what != "status":
+        raise DuxError("usage: nixbook-ytmusic offline status|keep ID|unkeep ID|set limit MB|"
                        "set auto on|off|clear [--all]")
     s = call("cache.status")
     now = track(s.get("downloading"))
@@ -262,16 +265,13 @@ def kept_playlists():
 
 
 # -- Last.fm: its own sign-in --------------------------------------------------
-def lastfm(what, keys):
+def lastfm(what):
     start()
     if what == "start":
-        answer = call("scrobble.connect", service="lastfm",
-                      **({"apiKey": keys["apiKey"], "apiSecret": keys["secret"]} if keys.get("apiKey") else {}))
-        return {"url": answer["authUrl"]}
+        return {"url": call("scrobble.connect", service="lastfm")["authUrl"]}
     if what == "finish":
         call("scrobble.finishAuth")
     elif what == "forget":
         call("scrobble.disconnect", service="lastfm")
     s = call("scrobble.status")
-    return {"on": bool(s["lastfm"]["connected"]), "user": s["lastfm"].get("user"), "fromApp": False,
-            "appKey": bool(s.get("lastfmBuiltIn", True)), "newKey": "https://www.last.fm/api/account/create"}
+    return {"on": bool(s["lastfm"]["connected"]), "user": s["lastfm"].get("user")}

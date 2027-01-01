@@ -31,7 +31,7 @@ printf '#!/bin/sh\nexec %s "$@" --ao=null\n' "$mpv" >"$tmp/bin/mpv"
 printf '#!/bin/sh\nsetsid dmusic daemon >%s/daemon.log 2>&1 &\n' "$tmp" >"$tmp/bin/start-dux"
 printf '#!/bin/sh\nexit 1\n' >"$tmp/bin/secret-tool"
 chmod +x "$tmp"/bin/*
-export PATH="$tmp/bin:$bin:$PATH" NIXBOOK_YTMUSIC_DUX=1 NIXBOOK_DUX_MUSIC_START="$tmp/bin/start-dux" \
+export PATH="$tmp/bin:$bin:$PATH" NIXBOOK_DUX_MUSIC_START="$tmp/bin/start-dux" \
   NIXBOOK_YTMUSIC_SECRET_TOOL="$tmp/bin/secret-tool"
 ytm() { "$py" -P "$here/../scripts/ytmusic.py" "$@"; }
 failures=0
@@ -86,7 +86,7 @@ expect "offline: songs played are kept" true "$(ytm offline status | jq -r '.aut
 expect "offline: listed as a playlist" true "$(ytm playlist _offline | jq -r '(.tracks | length) >= 1 and .tracks[0].cached')"
 expect "offline: the limit, in MB" "2000" "$(ytm offline set limit 2000 | jq -r .limitMB)"
 expect "offline: songs played, off and on" "false true" "$(ytm offline set auto off | jq -r .auto) $(ytm offline set auto on | jq -r .auto)"
-expect "last.fm: signed out, no key of ours needed" "false true" "$(ytm lastfm status | jq -r '"\(.on) \(.appKey)"')"
+expect "last.fm: signed out" "false" "$(ytm lastfm status | jq -r .on)"
 
 # A long playlist (its songs as the panel sends them), whole in a few seconds.
 "$py" -P - >"$tmp/list.json" <<'P'

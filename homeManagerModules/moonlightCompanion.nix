@@ -48,8 +48,8 @@ in
       description = ''
         Be the companion program of the Cyberpunk 2077 mod Music Radio
         (Nexus 38098) for the game on the host: while its "Music" station is
-        on, the YouTube Music panel's own player (nixbook-shell's
-        nixbook-ytmusic) gets the acoustics the game asks for (in the car,
+        on, the YouTube Music panel's player (nixbook-shell's
+        Dux Music) gets the acoustics the game asks for (in the car,
         beside it, tunnels, clubs...), as a filter chain whose values glide
         from one place's sound to the next, and
         the station's play / pause / next / previous run on it. The music is

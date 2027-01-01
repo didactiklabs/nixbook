@@ -14,44 +14,44 @@ The shell follows every MPRIS player (Spotify, browsers, mpv, YouTube Music, pho
 
 ## YouTube Music in the background
 
-Your YouTube Music playlists, played without a window: the **Music** page of the right sidebar's Media tab (Mod+N; Settings > Panels turns it off) lists them, Liked Music first. Click one for its songs, then **Play**, **Shuffle**, or a song to start from. In one of your own playlists, hover a song for its **remove** button: a first click asks, a second within 3 seconds takes the song out (in Liked Music, the like is taken back). To **delete** one of your playlists, open it and click the bin beside Play, then again within 3 seconds (YouTube Music can't bring it back; Liked Music can't be deleted). Playlists made by others have neither button. The **Search YouTube Music** field above them searches the whole catalogue, songs first and then videos (covers, live versions, what isn't released as a song), once you stop typing or on Enter. Click a result to play it, with the rest of that list after it. Escape or the cross clears the search. It plays in mpv, audio only, and shows like any player: the bar, the media controls, the media keys and the synced lyrics. The tab has shuffle, previous, play/pause, next, repeat (off, the playlist, one song), the lyrics of the song it plays (whatever other player is open; timed by YouTube Music's own lyrics for that recording when it has them, else by [lrclib](https://lrclib.net)'s entry of the song's length), a **playlist** button that adds the song playing to one of your playlists (Liked Music likes it, **New playlist** makes a private one), and the player's own volume: a slider and a mute button under the controls, which set this player's volume only, not the system's, and are kept for the next time.
+Your YouTube Music playlists, played without a window: the **Music** page of the right sidebar's Media tab (Mod+N; Settings > Panels turns it off) lists them, Liked Music first. Click one for its songs, then **Play**, **Shuffle**, or a song to start from. In one of your own playlists, hover a song for its **remove** button: a first click asks, a second within 3 seconds takes the song out (in Liked Music, the like is taken back). To **delete** one of your playlists, open it and click the bin beside Play, then again within 3 seconds (YouTube Music can't bring it back; Liked Music can't be deleted). Playlists made by others have neither button. The **Search YouTube Music** field above them searches the whole catalogue, songs first and then videos (covers, live versions, what isn't released as a song), once you stop typing or on Enter. Click a result to play it, with the rest of that list after it. Escape or the cross clears the search. It shows like any player: the bar, the media controls, the media keys and the synced lyrics. The tab has shuffle, previous, play/pause, next, repeat (off, the playlist, one song), the lyrics of the song it plays (whatever other player is open; timed by YouTube Music's own lyrics for that recording when it has them, else by [lrclib](https://lrclib.net)'s entry of the song's length), a **playlist** button that adds the song playing to one of your playlists (Liked Music likes it, **New playlist** makes a private one), and the player's own volume: a slider and a mute button under the controls, which set this player's volume only, not the system's, and are kept for the next time.
 
-What the background player plays goes in your **YouTube history**, as it would from YouTube Music's own player (a song heard less than 5 seconds doesn't). **Settings > Apps & accounts > YouTube Music** has the switch (`media.youtubeHistory`, on by default).
+What plays there goes in your **YouTube history**, as it would from YouTube Music's own player (a song heard less than 5 seconds doesn't). **Settings > Apps & accounts > YouTube Music** has the switch (`media.youtubeHistory`, on by default).
 
 ### Offline listening
 
 Songs can play without network:
 
-- **Songs you listen to:** a song heard for 30 seconds is downloaded to this computer (turn it off with **Keep the songs I listen to**).
-- **Whole playlists:** open a playlist and click its download button to keep all of it; new songs added to it come down too (it is looked at again every 3 hours).
+- **Songs you listen to:** the songs you play are downloaded to this computer (turn it off with **Keep the songs I listen to**).
+- **Whole playlists:** open a playlist and click its download button to keep all of it; new songs added to it come down too.
 - **On this computer** (after Liked Music) lists every downloaded song, the last played first.
 - **Without network**, the tab says **Offline**: your playlists show as they were the last time, and only the downloaded songs play (the others are dimmed).
 
-The download button next to Refresh opens **Offline listening**: the space used, how much it may use (1 to 32 GB, 4 GB by default), what is downloading, the kept playlists, **Free space** (the songs no kept playlist has) and **Remove everything**. When the space is full, the songs played longest ago make room; a kept playlist's songs never do (if the kept playlists alone fill it, the rest of them waits, and the page says so). The songs are yt-dlp's best audio as it comes (Opus or AAC, about 3–5 MB each), in `~/.cache/nixbook-ytmusic/offline`, downloaded one at a time at low priority by the player's service. From the command line: `nixbook-ytmusic offline status|keep ID|unkeep ID|set limit MB|set auto on|off|clear [--all]`.
+The download button next to Refresh opens **Offline listening**: the space used, how much it may use (2 to 32 GB, 10 GB by default), what is downloading, the kept playlists, **Free space** (the songs no kept playlist has) and **Remove everything**. When the space is full, the songs played longest ago make room. From the command line: `nixbook-ytmusic offline status|keep ID|unkeep ID|set limit MB|set auto on|off|clear [--all]`.
 
 The song playing has a seek bar with its time in the tab, and the dock's media card a thin progress line along its bottom edge: click or drag it to seek, hover it for the time.
 
 **Signing in** (the tab, or Settings > Apps & accounts > YouTube Music):
 
-1. Sign in to YouTube Music in your browser (Zen, Firefox, LibreWolf, Floorp, Waterfox, Mullvad Browser, Chrome, Chromium, Brave, Vivaldi, Edge, Opera, Thorium; Flatpak and Snap ones too) or in the YouTube Music app.
+1. Sign in to YouTube Music in your browser (Zen, Firefox, LibreWolf, Floorp, Waterfox, Mullvad Browser, Chrome, Chromium, Brave, Vivaldi, Edge, Opera, Thorium; Flatpak and Snap ones too).
 2. Click **Use my browser's session**. When several have a login, pick one (the most recent is the default).
 
-The session (that login's YouTube cookies) is kept in your keyring, never in a file; **Sign out** takes it out (your browser stays signed in). Your browser renews those cookies as you use it, and YouTube Music then refuses the copy kept here (edits answered "401 not authorized", an empty library): the player copies the session again from the same browser, the same account only, and tries once more, so you only sign in again when that browser has signed out. The songs play without it; it's only tried for a song that won't play otherwise (age-restricted…).
+The session (that login's YouTube cookies) is kept in your keyring, never in a file; **Sign out** takes it out (your browser stays signed in). Your browser renews those cookies as you use it, and YouTube Music then refuses the copy kept here (edits answered "401 not authorized", an empty library): the player copies the session again from the same browser, the same account only, and tries once more, so you only sign in again when that browser has signed out.
 
-### Dux Music as the player
+### Dux Music, the player
 
-[Dux Music](/packages/#dux-music) is a full music app (local files and YouTube Music) whose player keeps going with its window closed. Where it is installed (`nixbookShellConfig.duxMusic.enable`), **Settings → Apps & accounts → YouTube Music → Play music with Dux Music** makes it the player of this page too: one queue, started in the app or here, managed from either, from **Mod+M**, the media keys, the bar or DAI.
+[Dux Music](/packages/#dux-music) plays it all: a music app for local files and YouTube Music whose player keeps going with its window closed. The app and this page share one player and one queue, managed from either, from **Mod+M**, the media keys, the bar or DAI.
 
 - **Signed in by itself** with the session above, the first time something plays; a source you signed in yourself in the app is left alone.
-- **Offline listening** is then Dux Music's: the playlists to keep are chosen again, songs already downloaded don't move over.
-- **Last.fm** is its own sign-in (the button here opens its page; no API key needed). Local files are scrobbled too.
-- **YouTube history** follows the switch below; Dux Music starts it once you have answered its question about online services, in its window.
-- **The end of a list** is the end, as before: the similar songs Dux Music can add after it are a setting in the app, turned off the first time.
+- **YouTube history** follows the switch above, once you have answered Dux Music's question about online services (open the app once).
+- **The end of a list** is the end: the similar songs Dux Music can add after it are a setting in the app, turned off the first time.
 - It never uses your account to fetch the sound: a song YouTube only plays signed in may not play.
 
-**Last.fm**: **Sign in to Last.fm** opens Last.fm's page where you allow nixbook, then click **I've allowed it**. Last.fm asks for an API key: the YouTube Music app's is used when it is installed; on another computer, **Create an API key** (free, at once) and paste the key and the secret. **Use the YouTube Music app's sign-in** takes its Last.fm sign-in as it is. A song is scrobbled once it has played half its length or 4 minutes (songs over 30 seconds), and shown as now playing when it starts.
+**Last.fm**: **Sign in to Last.fm** opens Last.fm's page where you allow Dux Music, then click **I've allowed it**. Local files are scrobbled too.
 
-Under the hood: `nixbook-ytmusic` (`programs.nixbook-shell.ytmusic.enable`, on by default) reads the library with [ytmusicapi](https://github.com/sigma67/ytmusicapi) and plays through mpv and yt-dlp, the next song's stream resolved while the current one plays (no pause between songs); its player (the `nixbook-ytmusic` user unit) starts when something plays and is the MPRIS player "YouTube Music (background)" only while a song is loaded. `nixbook-ytmusic control next|toggle|shuffle|repeat…` drives it from a terminal or a shortcut.
+Under the hood: `nixbook-ytmusic` reads the library with [ytmusicapi](https://github.com/sigma67/ytmusicapi) and passes what to play to Dux Music (`dmusic daemon`, the `nixbook-dux-music` user unit, started when needed; `nixbookShellConfig.duxMusic.enable`, on by default). `nixbook-ytmusic control next|toggle|shuffle|repeat…` drives it from a terminal or a shortcut.
+
+Coming from nixbook's own player (before January 2027): the playlists it kept offline are kept by Dux Music from then on, and its downloads and its Last.fm sign-in are removed.
 
 ## YouTube videos
 

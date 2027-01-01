@@ -580,8 +580,8 @@ ContentPage {
             }
         }
 
-        // YouTube Music in the background (services/YouTubeMusic.qml): no AI,
-        // signed in with a browser's YouTube session; Last.fm scrobbling.
+        // YouTube Music (services/YouTubeMusic.qml): no AI, signed in with a
+        // browser's YouTube session, played by Dux Music; Last.fm scrobbling.
         ContentSection {
             icon: "queue_music"
             shape: MaterialShape.Shape.Cookie4Sided
@@ -592,18 +592,6 @@ ContentPage {
             }
             GroupedList {
                 Layout.fillWidth: true
-                ConfigSwitch {
-                    configKey: "media.duxMusic";
-                    shown: YouTubeMusic.duxAvailable || Config.options.media.duxMusic
-                    enabled: !nixManaged;
-                    buttonIcon: "queue_music"
-                    text: Translation.tr("Play music with Dux Music")
-                    checked: Config.options.media.duxMusic
-                    onCheckedChanged: { Config.options.media.duxMusic = checked }
-                    StyledToolTip {
-                        text: Translation.tr("One player for the Dux Music app and this panel: what you start in one is managed in the other, and goes on with the app closed")
-                    }
-                }
                 ConfigSwitch {
                     configKey: "media.youtubeHistory";
                     enabled: !nixManaged;

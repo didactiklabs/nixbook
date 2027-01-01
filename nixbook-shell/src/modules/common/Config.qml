@@ -1459,13 +1459,10 @@ Singleton {
                 // that offers the quality menu (nixbook's mpv/quality.lua),
                 // at each video; a player without it plays the best.
                 property string videoQuality: "best"
-                // What the background player and the videos opened in mpv
-                // play goes in the YouTube account's history, with how far
-                // it went (nixbook-ytmusic's WatchHistory reads it).
+                // What the music panel and the videos opened in mpv play
+                // goes in the YouTube account's history, with how far
+                // it went (nixbook-ytmusic reads it, and tells Dux Music).
                 property bool youtubeHistory: true
-                // Music plays in Dux Music (dmusic), driven by nixbook-ytmusic
-                // (scripts/dux_music.py): one queue for the app and the panel.
-                property bool duxMusic: false
                 property JsonObject youtubeLinks: JsonObject {
                     property bool enable: false
                     property bool videos: true
@@ -1628,7 +1625,7 @@ Singleton {
                 property bool banner: true
                 property bool bottomGroup: true
                 property bool jellyfinTab: true // A Jellyfin tab: what's next, what's new (shown once Jellyfin is signed in)
-                property bool youtubeMusicTab: true // A YouTube Music tab: your playlists, played in the background (nixbook-ytmusic)
+                property bool youtubeMusicTab: true // A YouTube Music tab: your playlists, played by Dux Music (nixbook-ytmusic)
                 // Your day at a glance, the right panel's first page.
                 property bool overviewTab: true
                 property bool youtubeTab: true // A YouTube tab: your home page, subscriptions and a search, played in mpv (nixbook-ytmusic videos)

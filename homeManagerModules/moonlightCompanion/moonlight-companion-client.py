@@ -14,7 +14,7 @@ no other service) and does two things with it:
               (Nexus 38098): the mod writes the acoustics of the moment (in
               the car, beside it, a tunnel, a club...) and the station's
               commands, and this applies them to the YouTube Music panel's own
-              player (nixbook-ytmusic's mpv) as a filter chain changed in
+              player (Dux Music's mpv) as a filter chain changed in
               place, and runs play / pause / next / previous on it.
 
     moonlight-companion-client [--discord] [--radio] [--ytmusic BINARY]
@@ -426,8 +426,8 @@ class Mpv:
         self.restarted = False
 
     def where(self):
-        """The panel's player's socket; Dux Music's when that is the player."""
-        if os.path.exists(self.path):
+        """Dux Music's mpv's socket (or --mpv)."""
+        if self.path:
             return self.path
         dux = glob.glob(os.path.join(runtime_dir(), "dmusic", "mpv-*.sock"))
         return max(dux, key=os.path.getmtime) if dux else self.path
@@ -693,7 +693,7 @@ def main():
     args = sys.argv[1:]
     opts = {
         "--ytmusic": "nixbook-ytmusic",
-        "--mpv": os.path.join(runtime_dir(), "nixbook-ytmusic", "mpv.sock"),
+        "--mpv": "",
         "--base": "",
     }
     flags = set()

@@ -5,10 +5,9 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 
-// YouTube Music in the background (services/YouTubeMusic.qml): signing in
-// with the YouTube session of a browser (or of the YouTube Music app), what
-// to do first when there is none, and Last.fm scrobbling (its desktop
-// sign-in, or the YouTube Music app's own). In Settings > Apps & accounts >
+// YouTube Music (services/YouTubeMusic.qml): signing in with the YouTube
+// session of a browser, what to do first when there is none, and Last.fm
+// scrobbling (Dux Music's sign-in). In Settings > Apps & accounts >
 // YouTube Music and in the right sidebar's YouTube Music tab while signed out.
 ColumnLayout {
     id: root
@@ -23,15 +22,14 @@ ColumnLayout {
     property bool busy: false
     property string status: ""
     property bool statusError: false
-    // The browsers with a YouTube login (and the YouTube Music app); "" = the
+    // The browsers with a YouTube login; "" = the
     // most recent.
     property var browsers: []
     property string browser: ""
-    // {on, user, fromApp, appKey, newKey}
+    // {on, user}
     property var lastfm: ({})
     // The Last.fm page is open: waiting for "I've allowed it".
     property bool lastfmPending: false
-    property bool lastfmOwnKey: false
 
     function say(text, error) {
         root.status = text;
@@ -41,7 +39,7 @@ ColumnLayout {
         YouTubeMusic.browsers((ok, answer) => root.browsers = ok ? (answer.browsers ?? []) : []);
     }
     function refreshLastfm() {
-        YouTubeMusic.lastfm("status", "", (ok, answer) => {
+        YouTubeMusic.lastfm("status", (ok, answer) => {
             if (ok) root.lastfm = answer;
         });
     }
@@ -56,7 +54,7 @@ ColumnLayout {
         visible: !root.compact
         wrapMode: Text.WordWrap
         color: Appearance.colors.colSubtext
-        text: Translation.tr("Your YouTube Music playlists in the right sidebar's YouTube Music tab, played in the background without a window (mpv, audio only), with shuffle, repeat and synced lyrics. It signs in with the YouTube session of your browser or of the YouTube Music app: the session stays in your keyring.")
+        text: Translation.tr("Your YouTube Music playlists in the right sidebar's YouTube Music tab, played by Dux Music: one queue for its app and the panel, which goes on with the app closed. It signs in with the YouTube session of your browser, which stays in your keyring.")
     }
 
     // -- YouTube -------------------------------------------------------------
@@ -74,7 +72,7 @@ ColumnLayout {
         visible: !YouTubeMusic.signedIn
         wrapMode: Text.WordWrap
         textFormat: Text.StyledText
-        text: Translation.tr("<b>1.</b> Sign in to YouTube Music in your browser (Zen, Firefox, Chrome, Brave, Vivaldi, Edge…) or in the YouTube Music app.<br><b>2.</b> Then click <b>Use my browser's session</b>: this computer uses that session (it stays in your keyring).")
+        text: Translation.tr("<b>1.</b> Sign in to YouTube Music in your browser (Zen, Firefox, Chrome, Brave, Vivaldi, Edge…).<br><b>2.</b> Then click <b>Use my browser's session</b>: this computer uses that session (it stays in your keyring).")
     }
     // Which one, when several have a login.
     Flow {
@@ -148,54 +146,20 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         color: root.lastfm.on ? Appearance.colors.colOnLayer1 : Appearance.colors.colSubtext
         text: root.lastfm.on ? Translation.tr("Scrobbling to Last.fm as %1.").arg(root.lastfm.user || "?")
-            : root.lastfmPending ? Translation.tr("Allow nixbook on the Last.fm page that just opened in your browser, then click I've allowed it.")
+            : root.lastfmPending ? Translation.tr("Allow Dux Music on the Last.fm page that just opened in your browser, then click I've allowed it.")
             : Translation.tr("Songs played here can be scrobbled to your Last.fm profile: sign in once.")
-    }
-    // Your own API key: when the YouTube Music app has none to lend.
-    ColumnLayout {
-        Layout.fillWidth: true
-        visible: !root.lastfm.on && !root.lastfmPending && (root.lastfmOwnKey || root.lastfm.appKey === false)
-        spacing: 4
-        StyledText {
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            color: Appearance.colors.colSubtext
-            text: Translation.tr("Last.fm needs an API key for this computer: create one (free, at once) on its API account page, then paste the key and the secret here.")
-        }
-        GridLayout {
-            Layout.fillWidth: true
-            // One under the other where both don't fit (the narrow panel).
-            columns: root.width < 400 ? 1 : 2
-            columnSpacing: 6
-            rowSpacing: 6
-            MaterialTextField {
-                id: apiKey
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                placeholderText: Translation.tr("API key")
-            }
-            MaterialTextField {
-                id: apiSecret
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                placeholderText: Translation.tr("Shared secret")
-                echoMode: TextInput.Password
-            }
-        }
     }
     Flow {
         Layout.fillWidth: true
         spacing: 6
         SmallButton {
             visible: !root.lastfm.on && !root.lastfmPending
-            enabled: !root.busy && (root.lastfm.appKey === true && !root.lastfmOwnKey
-                || /^[0-9a-f]{32}$/.test(apiKey.text.trim()) && /^[0-9a-f]{32}$/.test(apiSecret.text.trim()))
+            enabled: !root.busy
             materialIcon: "login"
             mainText: Translation.tr("Sign in to Last.fm")
             onClicked: {
                 root.busy = true;
-                const own = apiKey.text.trim() !== "" ? JSON.stringify({ apiKey: apiKey.text.trim(), secret: apiSecret.text.trim() }) : "";
-                YouTubeMusic.lastfm("start", own, (ok, answer) => {
+                YouTubeMusic.lastfm("start", (ok, answer) => {
                     root.busy = false;
                     root.lastfmPending = ok;
                     root.say(ok ? "" : (answer?.error ?? ""), !ok);
@@ -209,13 +173,9 @@ ColumnLayout {
             mainText: Translation.tr("I've allowed it")
             onClicked: {
                 root.busy = true;
-                YouTubeMusic.lastfm("finish", "", (ok, answer) => {
+                YouTubeMusic.lastfm("finish", (ok, answer) => {
                     root.busy = false;
-                    if (ok) {
-                        root.lastfmPending = false;
-                        apiKey.text = "";
-                        apiSecret.text = "";
-                    }
+                    if (ok) root.lastfmPending = false;
                     root.say(ok ? Translation.tr("Scrobbling to Last.fm as %1.").arg(answer.user || "?") : (answer?.error ?? ""), !ok);
                     root.refreshLastfm();
                 });
@@ -228,32 +188,10 @@ ColumnLayout {
             onClicked: root.lastfmPending = false
         }
         SmallButton {
-            visible: !root.lastfm.on && !root.lastfmPending && root.lastfm.fromApp === true
-            enabled: !root.busy
-            materialIcon: "sync_alt"
-            mainText: Translation.tr("Use the YouTube Music app's sign-in")
-            onClicked: YouTubeMusic.lastfm("import", "", (ok, answer) => {
-                root.say(ok ? Translation.tr("Scrobbling to Last.fm as %1.").arg(answer.user || "?") : (answer?.error ?? ""), !ok);
-                root.refreshLastfm();
-            })
-        }
-        SmallButton {
-            visible: !root.lastfm.on && !root.lastfmPending && root.lastfm.appKey === true
-            materialIcon: "key"
-            mainText: root.lastfmOwnKey ? Translation.tr("Use the app's API key") : Translation.tr("Use my own API key")
-            onClicked: root.lastfmOwnKey = !root.lastfmOwnKey
-        }
-        SmallButton {
-            visible: !root.lastfm.on && (root.lastfmOwnKey || root.lastfm.appKey === false)
-            materialIcon: "open_in_new"
-            mainText: Translation.tr("Create an API key")
-            onClicked: AppLaunch.openUrl(root.lastfm.newKey || "https://www.last.fm/api/account/create")
-        }
-        SmallButton {
             visible: root.lastfm.on === true
             materialIcon: "logout"
             mainText: Translation.tr("Sign out of Last.fm")
-            onClicked: YouTubeMusic.lastfm("forget", "", () => root.refreshLastfm())
+            onClicked: YouTubeMusic.lastfm("forget", () => root.refreshLastfm())
         }
     }
 

@@ -40,6 +40,8 @@ rec {
   # removed: still accepted in Nix (so an old configuration evaluates) but
   # ignored, with a warning (hm-module.nix).
   removedKeys = [
+    # Dux Music is the only player of the music panel (2027-01-01).
+    "media.duxMusic"
     # The chat left the screen's left edge for a window (2027-01-02).
     "sidebar.edgeHandles.left"
     # The right panel has one width (2027-01-01).

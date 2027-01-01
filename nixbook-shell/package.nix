@@ -34,7 +34,7 @@ let
   improve = import ./improve.nix { inherit pkgs; };
   # The notes' sync with Google Keep (`nixbook-keep`, services/KeepSync.qml).
   keep = import ./keep.nix { inherit pkgs gkeepapiSrc; };
-  # YouTube Music in the background (`nixbook-ytmusic`, services/YouTubeMusic.qml).
+  # YouTube Music and YouTube's videos (`nixbook-ytmusic`, services/YouTubeMusic.qml).
   ytmusic = import ./ytmusic.nix { inherit pkgs; };
   # Watching and listening together (`party`, services/Party.qml).
   party = import ./party.nix { inherit pkgs partySrc ytmusic; };
@@ -459,7 +459,7 @@ let
       quickshell # `qs` — the shell re-invokes itself for sub-windows
       accounts # `nixbook-accounts` — the accounts, contacts and tasks (services/Accounts.qml)
       keep # `nixbook-keep` — the notes' sync with Google Keep (services/KeepSync.qml)
-      ytmusic # `nixbook-ytmusic` — YouTube Music in the background (services/YouTubeMusic.qml)
+      ytmusic # `nixbook-ytmusic` — YouTube Music and YouTube's videos (services/YouTubeMusic.qml)
       party # `party` — RPCU Party in mpv (services/Party.qml)
       shell.passthru.pythonEnv
       anthropicUsage # `anthropic-usage` — AnthropicUsage bar widget

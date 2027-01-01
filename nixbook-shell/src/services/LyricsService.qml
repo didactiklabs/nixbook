@@ -43,7 +43,7 @@ Singleton {
     }
 
     // The YouTube Music id of the song a player plays ("" for another
-    // player's): from its link (the background player and the app give it).
+    // player's): from its link (Dux Music and the YouTube Music app give it).
     function youtubeMusicId(player) {
         const m = String(player?.metadata?.["xesam:url"] ?? "")
             .match(/^https:\/\/music\.youtube\.com\/watch\?(?:.*&)?v=([A-Za-z0-9_-]{11})(?:[&#]|$)/)
