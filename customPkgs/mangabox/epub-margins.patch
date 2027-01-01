@@ -193,7 +193,7 @@
  
  	if (typeof isSystemBars != 'undefined' && isSystemBars) Capacitor.Plugins.SystemBars.hide();
  	if (typeof isVolumeButtons != 'undefined' && isVolumeButtons) initVolumeButtons();
-@@ -544,14 +650,24 @@
+@@ -544,14 +650,33 @@
  			flow: 'paginated',
  			spread: 'auto',
  			minSpreadWidth: 900,
@@ -201,6 +201,14 @@
  			allowScriptedContent: false,
  		});
  		epub.rendition = rendition;
++		// A chapter not there yet is scrolled before it has its full width, and lands too
++		// early: once it is there, again
++		const display = rendition.display.bind(rendition);
++		rendition.display = async (target) => {
++			const shown = await display(target);
++			const inside = /^epubcfi|#/.test(target ?? '');
++			return inside && epub.rendition == rendition ? display(target) : shown;
++		};
  		Object.entries(EPUB_THEMES).forEach(([name, styles]) => rendition.themes.register(name, styles));
 -		rendition.themes.fontSize(`${epubPref('FontSize', 100)}%`);
 +		rendition.hooks.content.register(epubPrepareFont);
@@ -212,14 +220,15 @@
 +		rendition.on('resized', () => {
 +			if (epub.rendition != rendition) return;
 +			epub.anchor ??= epub.location?.start.cfi ?? null;
-+			setTimeout(() => {
++			setTimeout(async () => {
++				await rendition.displaying?.promise?.catch(() => { });
 +				if (epub.rendition == rendition) epubRelayout();
 +			}, 0);
 +		});
  		rendition.on('click', epubHandleTap);
  		rendition.on('touchstart', epubTouchStart);
  		rendition.on('touchend', epubTouchEnd);
-@@ -599,6 +715,7 @@
+@@ -599,6 +724,7 @@
  	epub.rendition = null;
  	epub.book = null;
  	epub.location = null;

@@ -82,12 +82,16 @@ pkgs.stdenvNoCC.mkDerivation {
       cp ${pkgs.literata}/share/fonts/truetype/Literata-$cut.ttf \
         ${pkgs.atkinson-hyperlegible-next}/share/fonts/opentype/AtkinsonHyperlegibleNext-$cut.otf reading-fonts/
     done
+    # Searching in a text book, and the time left
+    ${lib.getExe pkgs.nodejs} ${./mangabox}/text-tools.test.mjs
+    cp ${./mangabox/text-tools.js} script-text-tools.js
+    cp ${./mangabox/book-text.js} script-book-text.js
     cp ${./mangabox/desktop.js} script-desktop.js
     cp ${./mangabox/desktop.css} style-mangabox-desktop.css
     substituteInPlace index.html \
       --replace-fail '<link rel="stylesheet" href="style-mangabox-epub.css">' \
         '<link rel="stylesheet" href="style-mangabox-epub.css"><link rel="stylesheet" href="style-mangabox-desktop.css"><link rel="stylesheet" href="style-mangabox-reading.css">' \
-      --replace-fail '</body>' '<script src="script-reading.js"></script><script src="script-desktop.js"></script></body>'
+      --replace-fail '</body>' '<script src="script-reading.js"></script><script src="script-text-tools.js"></script><script src="script-book-text.js"></script><script src="script-desktop.js"></script></body>'
     cat >> package-main.js <<'EOF'
 
     app.on('web-contents-created', (_, contents) => {

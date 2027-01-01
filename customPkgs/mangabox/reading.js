@@ -281,6 +281,7 @@ const reading = (() => {
       Font: epubPref("Font", "book"),
       Align: epubPref("Align", "book"),
       Theme: epubPref("Theme"),
+      TimeLeft: epubPref("TimeLeft", "on"),
     };
     panel.querySelectorAll("[data-choice]").forEach((button) => {
       const [name, value] = button.dataset.choice.split(":");
@@ -318,6 +319,7 @@ const reading = (() => {
         sepia: "Sepia",
         dark: "Dark",
       }) +
+      choices("TimeLeft", "Time left", { on: "Shown", off: "Hidden" }) +
       '<button class="epub-btn type-reset">Back to the defaults</button>';
     panel.addEventListener("click", (event) => {
       const button = event.target.closest("button");
@@ -328,11 +330,19 @@ const reading = (() => {
       } else if (button.dataset.choice) {
         const [name, value] = button.dataset.choice.split(":");
         epubSetPref(name, value);
+        bookText.applyFoot();
         name == "Theme" ? epubApplyTheme() : epubRelayout();
       } else {
-        ["FontSize", "Margin", "Spacing", "Font", "Align", "Theme"].forEach(
-          (key) => localStorage.removeItem(`mb00Epub${key}`),
-        );
+        [
+          "FontSize",
+          "Margin",
+          "Spacing",
+          "Font",
+          "Align",
+          "Theme",
+          "TimeLeft",
+        ].forEach((key) => localStorage.removeItem(`mb00Epub${key}`));
+        bookText.applyFoot();
         epubApplyTheme();
         epubRelayout();
       }
