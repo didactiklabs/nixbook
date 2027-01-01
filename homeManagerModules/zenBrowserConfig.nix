@@ -293,23 +293,21 @@ in
             };
           };
 
-          # Workspaces matching current setup
+          # Workspaces. No `id`: the module derives it from the name (renaming one
+          # here keeps its tabs: it moves their state itself).
           spacesForce = true;
           spaces = {
             "Default" = {
-              id = "5ff3d0e8-e140-44be-8c37-a8a02902a350";
               icon = "🎮️";
               container = 1; # Personal
               position = 1000;
             };
             "Business" = {
-              id = "cb40b3b0-440e-4f00-aa84-249710108bea";
               icon = "💸";
               container = 4; # Shopping
               position = 2000;
             };
             "Work" = {
-              id = "29617e20-9847-4e53-afe9-15a52c5e4c55";
               icon = "💻️";
               container = 2; # Work
               position = 3000;
@@ -512,8 +510,6 @@ in
               modifiers.accel = true;
             }
           ];
-
-          keyboardShortcutsVersion = 21;
         };
       }
     ];
