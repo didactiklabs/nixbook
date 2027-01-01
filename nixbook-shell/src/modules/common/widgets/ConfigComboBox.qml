@@ -24,7 +24,13 @@ RowLayout {
     property string textRole: "displayName"
     property var currentValue: undefined
 
-    property real fieldWidth: 220
+    property real fieldWidth: 120
+    FontMetrics {
+        id: optionMetrics
+        font: Qt.font({ family: Appearance.font.family.main, pixelSize: Appearance.font.pixelSize.small })
+    }
+    readonly property real widestOption: Array.from(root.model ?? []).slice(0, 300)
+        .reduce((w, o) => Math.max(w, optionMetrics.advanceWidth(String(o?.[root.textRole] ?? "")) + (o?.icon ? 28 : 0)), 0)
     property string configKey: ""
     readonly property bool nixManaged: configKey !== "" && NixManaged.isPinned(configKey)
     // Settings menu "Editable only" filter: locked settings drop out of the
@@ -80,7 +86,8 @@ RowLayout {
         id: comboBox
         // Its own width, not a share of the row's: two of them line up.
         Layout.fillWidth: false
-        Layout.preferredWidth: root.fieldWidth
+        // As wide as its longest option, fieldWidth at least.
+        Layout.preferredWidth: Math.max(root.fieldWidth, Math.min(340, root.widestOption + 72))
         Layout.alignment: Qt.AlignVCenter
         enabled: root.enabled
         textRole: root.textRole

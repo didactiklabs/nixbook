@@ -1,6 +1,7 @@
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.services
+import qs
 import QtQuick
 import QtQuick.Layouts
 
@@ -189,13 +190,16 @@ BarWidgetSwitcher {
         id: mouseArea
         anchors.fill: parent
         hoverEnabled: !Config.options.bar.tooltips.clickToShow
-        // Left click: the Calendar window (the month and its events); right
-        // click: sync now. Hover: the calendar popup.
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        // Left click: the day at a glance (the right panel's Overview; the
+        // Calendar window without it); middle click: the Calendar window;
+        // right click: sync now. Hover: the calendar popup.
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton)
                 CalendarEvents.sync();
+            else if (mouse.button === Qt.LeftButton && Config.options.sidebar.overviewTab)
+                GlobalStates.toggleSidebarRightTab("overview");
             else
                 CalendarEvents.openApp();
         }

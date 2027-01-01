@@ -149,11 +149,6 @@ IPC = {
         "verrouiller l'écran",
         "den Bildschirm sperren",
         "khóa màn hình"),
-    ("overlay", "toggle"): t(
-        "open the overlay widgets",
-        "ouvrir les widgets en surimpression",
-        "die Overlay-Widgets öffnen",
-        "mở các widget nổi"),
     ("audio", "micToggle"): t("mute or unmute every microphone", "couper ou rétablir tous les micros",
                               "alle Mikrofone stumm schalten oder wieder einschalten", "tắt hoặc bật tất cả micro"),
     ("mpris", "playPause"): t(

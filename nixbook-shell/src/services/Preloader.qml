@@ -50,16 +50,15 @@ Singleton {
     property bool sidebarRight: false
     property bool sidebarLeft: false
     property bool equalizer: false
-    property bool overlay: false
     property bool wallpaperSelector: false
     property bool settings: false
 
     readonly property var lightStages: ["osd", "session", "media", "desktopMenu", "launcher", "sidebarRight", "sidebarLeft"]
-    readonly property var heavyStages: ["equalizer", "overlay", "wallpaperSelector", "settings"]
+    readonly property var heavyStages: ["equalizer", "wallpaperSelector", "settings"]
     readonly property var stageLabels: ({
         osd: "On-screen display", session: "Power menu", media: "Media controls",
         desktopMenu: "Desktop menu", launcher: "Launcher", sidebarRight: "Quick settings",
-        sidebarLeft: "Sidebar", equalizer: "Equalizer", overlay: "Overlay", wallpaperSelector: "Wallpapers", settings: "Settings"
+        sidebarLeft: "Sidebar", equalizer: "Equalizer", wallpaperSelector: "Wallpapers", settings: "Settings"
     })
 
     // ---- boot
@@ -94,7 +93,7 @@ Singleton {
 
     readonly property bool userBusy: GlobalStates.screenLocked
         || GlobalStates.overviewOpen || GlobalStates.sidebarLeftOpen || GlobalStates.sidebarRightOpen
-        || GlobalStates.sessionOpen || GlobalStates.mediaControlsOpen || GlobalStates.overlayOpen
+        || GlobalStates.sessionOpen || GlobalStates.mediaControlsOpen
         || GlobalStates.wallpaperSelectorOpen || GlobalStates.settingsOpen
 
     function load() {} // force singleton creation

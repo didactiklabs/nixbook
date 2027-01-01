@@ -1317,7 +1317,6 @@ ContentPage {
                     ConfigComboBox {
                         Layout.fillWidth: true
                         buttonIcon: "font_download"
-                        fieldWidth: 50
                         text: Translation.tr("Font family")
                         textRole: "displayName"
                         model: Fonts.handwritingFamilies.map(family => ({

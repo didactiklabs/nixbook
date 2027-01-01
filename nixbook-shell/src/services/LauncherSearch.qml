@@ -279,7 +279,7 @@ Singleton {
     }
     Timer {
         id: nonAppResultsTimer
-        interval: Config.options.search.nonAppResultDelay
+        interval: 30 // typing stays smooth
         onTriggered: {
             let expr = root.query;
             if (root.hasPrefix(Config.options.search.prefix.math, expr)) {

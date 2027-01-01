@@ -102,12 +102,8 @@
       "last:^\"Bạn:\""
     ];
   };
-  overlay = {
-    openingZoomAnimation = false;
-  };
   sidebar = {
     cornerOpen = {
-      clicklessCornerEnd = false;
       enable = false;
     };
     quickSliders = {
