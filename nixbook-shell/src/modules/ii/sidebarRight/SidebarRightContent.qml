@@ -35,6 +35,23 @@ Item {
     property bool showIconPickerDialog: false
 
     readonly property bool sidebarOpen: GlobalStates.sidebarRightOpen
+    // One row of toggles and no sliders: the page gets the room.
+    readonly property bool folded: Persistent.states.sidebar.controlsFolded && !root.editMode
+    function fold(on) {
+        root.editMode = false;
+        Persistent.states.sidebar.controlsFolded = on;
+    }
+    // The panel's keys (SidebarRight.qml). True: taken.
+    function key(event): bool {
+        const ctrl = (event.modifiers & ~(Qt.KeypadModifier | Qt.ShiftModifier)) === Qt.ControlModifier;
+        if (event.key === Qt.Key_Escape && root.editMode) root.editMode = false;
+        else if (ctrl && event.key === Qt.Key_Tab) tabs.cycle(1);
+        else if (ctrl && event.key === Qt.Key_Backtab) tabs.cycle(-1);
+        else if (ctrl && event.key === Qt.Key_Up) root.fold(true);
+        else if (ctrl && event.key === Qt.Key_Down) root.fold(false);
+        else return false;
+        return true;
+    }
 
     readonly property MprisPlayer activePlayer: MprisController.activePlayer
     Connections {
@@ -52,6 +69,7 @@ Item {
                 root.showAudioOutputDialog = false;
                 root.showAudioInputDialog = false;
                 root.showDndDialog = false;
+                root.editMode = false;
             }
         }
         function onSidebarRightDialogChanged() { root.applyRequestedDialog() }
@@ -174,6 +192,7 @@ Item {
                 styleName: "android"
                 sourceComponent: AndroidQuickPanel {
                     editMode: root.editMode
+                    folded: root.folded
                 }
             }
 
@@ -182,12 +201,39 @@ Item {
                 Layout.fillWidth: true
                 visible: active
                 active: {
+                    if (root.folded) return false
                     const configQuickSliders = Config.options.sidebar.quickSliders
                     if (!configQuickSliders.enable) return false
                     if (!configQuickSliders.showMic && !configQuickSliders.showVolume && !configQuickSliders.showBrightness) return false;
                     return true;
                 }
                 sourceComponent: QuickSliders {}
+            }
+
+            // Folds and unfolds what is above it.
+            Item {
+                id: foldHandle
+                Layout.fillWidth: true
+                Layout.topMargin: -6
+                Layout.bottomMargin: -6
+                implicitHeight: 16
+                MaterialSymbol {
+                    anchors.centerIn: parent
+                    text: root.folded ? "keyboard_arrow_down" : "keyboard_arrow_up"
+                    iconSize: 20
+                    color: foldMouse.containsMouse ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
+                }
+                MouseArea {
+                    id: foldMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.fold(!root.folded)
+                }
+                StyledToolTip {
+                    text: root.folded ? Translation.tr("Show all the controls (Ctrl+Down)") : Translation.tr("More room for the page (Ctrl+Up)")
+                    extraVisibleCondition: foldMouse.containsMouse
+                }
             }
 
             MediaSourceSelector {
@@ -226,6 +272,7 @@ Item {
             }
 
             SidebarTabs {
+                id: tabs
                 Layout.fillWidth: true
                 Layout.fillHeight: true
             }
@@ -331,8 +378,9 @@ Item {
     }
 
     // Who and how long up, with the system buttons. With the banner on, the
-    // wallpaper (or the chosen image) runs behind it: click to choose an
-    // image, right click to go back to the wallpaper.
+    // wallpaper (or the chosen image) runs behind it: while editing, click to
+    // choose an image, right click to go back to the wallpaper (a stray click
+    // used to close the panel and open a file dialog).
     component SidebarHeader: Item {
         id: header
         readonly property bool banner: Config.options.sidebar.banner
@@ -368,6 +416,7 @@ Item {
             }
             MouseArea {
                 hoverEnabled: true
+                enabled: root.editMode
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -446,7 +495,7 @@ Item {
                 StyledText {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
-                    text: Translation.tr("Up • %1").arg(DateTime.uptime)
+                    text: root.editMode && header.banner ? Translation.tr("Change picture") : Translation.tr("Up • %1").arg(DateTime.uptime)
                     font.pixelSize: Appearance.font.pixelSize.smaller
                     color: Appearance.colors.colSubtext
                 }
@@ -462,16 +511,10 @@ Item {
     component SystemButtons: ButtonGroup {
         padding: 4
 
+        // Seldom needed: with the editing, and left of its button, which stays
+        // under the pointer (a double click would reload the shell).
         QuickToggleButton {
-            toggled: root.editMode
-            visible: Config.options.sidebar.quickToggles.style === "android"
-            buttonIcon: "edit"
-            onClicked: root.editMode = !root.editMode
-            StyledToolTip {
-                text: Translation.tr("Edit quick toggles") + (root.editMode ? Translation.tr("\nLMB to enable/disable\nRMB to toggle size\nScroll to swap position") : "")
-            }
-        }
-        QuickToggleButton {
+            visible: root.editMode || Config.options.sidebar.quickToggles.style !== "android"
             toggled: false
             buttonIcon: "restart_alt"
             onClicked: {
@@ -480,6 +523,15 @@ Item {
             }
             StyledToolTip {
                 text: Translation.tr("Reload Niri & Quickshell")
+            }
+        }
+        QuickToggleButton {
+            toggled: root.editMode
+            visible: Config.options.sidebar.quickToggles.style === "android"
+            buttonIcon: root.editMode ? "check" : "edit"
+            onClicked: root.editMode = !root.editMode
+            StyledToolTip {
+                text: root.editMode ? Translation.tr("Done") : Translation.tr("Edit the panel")
             }
         }
         // Pinned: open beside the windows, its strip reserved (Ctrl+P).

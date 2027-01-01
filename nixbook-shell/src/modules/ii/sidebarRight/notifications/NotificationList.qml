@@ -89,7 +89,7 @@ Item {
             elide: Text.ElideRight
             text: root.showHistory
                 ? Translation.tr("%1 in history").arg(NotificationHistory.entries.length)
-                : Translation.tr("%1 notifications").arg(Notifications.list.length)
+                : Notifications.list.length === 1 ? Translation.tr("1 notification") : Translation.tr("%1 notifications").arg(Notifications.list.length)
             font.pixelSize: Appearance.font.pixelSize.small
             color: Appearance.colors.colSubtext
         }

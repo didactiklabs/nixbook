@@ -463,7 +463,9 @@ Scope {
 
                     focus: GlobalStates.sidebarRightOpen
                     Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Escape) {
+                        if (item?.key(event)) {
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Escape) {
                             panelWindow.hide();
                         } else if (event.key === Qt.Key_P && (event.modifiers & Qt.ControlModifier)) {
                             root.togglePin();

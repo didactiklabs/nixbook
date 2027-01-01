@@ -11,6 +11,8 @@ import qs.modules.ii.sidebarRight.quickToggles.androidStyle
 AbstractQuickPanel {
     id: root
     property bool editMode: false
+    // Folded: the first row only.
+    property bool folded: false
     Layout.fillWidth: true
     color: "transparent" // the tiles are the cards
 
@@ -36,7 +38,8 @@ AbstractQuickPanel {
         // Drop toggles that no longer exist (e.g. from an older config)
         return raw.filter(t => !t || root.availableToggleTypes.includes(t.type))
     }
-    readonly property list<var> toggleRows: root.editMode ? toggleRowsForList(toggles) : filledRows(toggleRowsForList(toggles))
+    readonly property list<var> toggleRows: root.editMode ? toggleRowsForList(toggles)
+        : filledRows(toggleRowsForList(toggles)).slice(0, root.folded ? 1 : undefined)
     readonly property list<var> unusedToggles: {
         const types = availableToggleTypes.filter(type => !toggles.some(toggle => (toggle && toggle.type === type)))
         return types.map(type => { return { type: type, size: 1 } })
@@ -81,6 +84,16 @@ AbstractQuickPanel {
             margins: root.padding
         }
         spacing: 12
+
+        // How it is edited, said where it is.
+        StyledText {
+            visible: root.editMode
+            width: parent.width
+            wrapMode: Text.Wrap
+            text: Translation.tr("Click a tile to add or remove it, right click for its size, scroll on it or drag it to move it. Escape when done.")
+            font.pixelSize: Appearance.font.pixelSize.smaller
+            color: Appearance.colors.colSubtext
+        }
 
         Column {
             id: usedRows
