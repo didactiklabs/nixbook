@@ -5,7 +5,7 @@
   ...
 }:
 let
-  inherit (pkgs.customPkgs) actual-budget moonfin;
+  inherit (pkgs.customPkgs) actual-budget mangabox moonfin;
   # Bridged (nixbook-shell): it opens music.youtube.com links itself.
   pear-desktop = config.customHomeManagerModules.nixbookShellConfig.electronA11y pkgs.customPkgs.pear-desktop "pear-desktop";
 in
@@ -29,6 +29,7 @@ in
     # DAI's Japanese practice cards with checked audio (VOICEVOX) and pictures.
     config.programs.nixbook-shell.package.passthru.jaCards
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y actual-budget "actual-budget")
+    (config.customHomeManagerModules.nixbookShellConfig.electronA11y mangabox "mangabox")
     moonfin
     pear-desktop
     # (Meru, Gmail's app, comes with desktopApps.)

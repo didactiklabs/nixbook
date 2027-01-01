@@ -30,6 +30,7 @@
 | [jellyfin-mcp](#jellyfin-mcp)               | MCP server for your Jellyfin library, played in mpv through jellyfin-mpv-shim   | `nixbookShellConfig`           |
 | [paperless-mcp](#paperless-mcp)             | MCP server for your Paperless-ngx documents                                     | `nixbookShellConfig`           |
 | [moonfin](#moonfin)                         | Jellyfin & Emby media client (AppImage)                                         | profiles                       |
+| [mangabox](#mangabox)                       | Reader for a Komga server: manga, comics, EPUB books                            | profiles                       |
 | [meru](#meru)                               | Gmail as a desktop app (AppImage), its Pro features on                          | profiles                       |
 | [cerbos](#cerbos)                           | Stateless authorization policy decision point (PDP)                             | profiles                       |
 | [rusty-teams](#rusty-teams)                 | Native Microsoft Teams client (release binary)                                  | `desktopApps`                  |
@@ -225,6 +226,14 @@ The server is `PAPERLESS_URL`, else the address `credentials save` kept (`$XDG_S
 ## moonfin
 
 [Moonfin](https://github.com/Moonfin-Client/Moonfin-Core), a Jellyfin & Emby media client, packaged from its release AppImage (installed on every profile, kept opaque in niri and sway).
+
+## mangabox
+
+[MangaBox](https://github.com/nagidev-prod/mangaboxupt), a reader for a [Komga](https://komga.org) server: the desktop (Electron) side of nagidev-prod's fork of [zpaolo11x/mangabox](https://github.com/zpaolo11x/mangabox), which adds a reader for text EPUBs and sign-in with an API key. Built from its source, as it releases only an Android app, and installed on totoro.
+
+- **Sign in**: Servers List → Add, your Komga's address, and your email and password; or leave the username empty and paste an API key (Komga → your account → API keys) as the password. The secret is kept in the keyring.
+- **Offline**: the download button on a book keeps it in `~/.config/mangabox/offline-books`. Text EPUBs are kept too, which the desktop side of the fork left out.
+- **Updates are by hand**: the `mangabox` pin is frozen, since a personal fork holds your login. Read its changes, then `npins unfreeze mangabox` and add it again at the new tag.
 
 ## cerbos
 

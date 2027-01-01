@@ -89,7 +89,7 @@ Most Electron apps, YouTube Music included, ignore a link on their command line:
 
 ## Per-profile apps
 
-Profiles add their own packages with `home.packages`, for example Slack, Moonlight, Anki, and nixbook's [Actual Budget](/packages/#actual-budget) (AppImage) and [Pear Desktop](/packages/#pear-desktop) (YouTube Music) on totoro, and [Moonfin](/packages/#moonfin) (Jellyfin) on every profile.
+Profiles add their own packages with `home.packages`, for example Slack, Moonlight, Anki, and nixbook's [Actual Budget](/packages/#actual-budget) (AppImage) and [Pear Desktop](/packages/#pear-desktop) (YouTube Music) and [MangaBox](/packages/#mangabox) (Komga) on totoro, and [Moonfin](/packages/#moonfin) (Jellyfin) on every profile.
 
 ## KDE Connect
 
