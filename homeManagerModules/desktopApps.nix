@@ -27,20 +27,23 @@ let
 
   # Ente's launcher entry says its name only: "photo" didn't find it. Where
   # nixbook-shell runs, in its colours (ente/shell-colors.js).
+  # nixbook's build of it: a timeline, the self-hosted server's button
+  # (customPkgs/ente-desktop.nix).
+  inherit (pkgs.customPkgs) ente-desktop;
   ente-photos = pkgs.symlinkJoin {
-    inherit (pkgs.ente-desktop) pname version meta;
-    paths = [ pkgs.ente-desktop ];
+    inherit (ente-desktop) pname version meta;
+    paths = [ ente-desktop ];
     postBuild = ''
       entry=share/applications/ente-desktop.desktop
       rm $out/$entry
       sed '/^Name=/a GenericName=Photos\nComment=Your photo library, end-to-end encrypted\nKeywords=photo;photos;picture;pictures;image;images;gallery;album;camera;' \
-        ${pkgs.ente-desktop}/$entry > $out/$entry
+        ${ente-desktop}/$entry > $out/$entry
       grep -q '^GenericName=Photos' $out/$entry
     ''
     + lib.optionalString cfg.nixbookShellConfig.enable ''
       rm $out/bin/ente-desktop
       sed 's|[^ ]*/resources/app\.asar|-r ${./ente/shell-colors.js} &|' \
-        ${pkgs.ente-desktop}/bin/ente-desktop > $out/bin/ente-desktop
+        ${ente-desktop}/bin/ente-desktop > $out/bin/ente-desktop
       grep -q 'shell-colors.js /nix/store' $out/bin/ente-desktop
       chmod +x $out/bin/ente-desktop
     '';
