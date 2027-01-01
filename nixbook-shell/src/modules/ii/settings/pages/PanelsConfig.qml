@@ -515,27 +515,6 @@ ContentPage {
             }
 
             ContentSubsection {
-                title: Translation.tr("Google Lens")
-
-                GroupedList {
-                    ConfigSelectionArray {
-                        configKey: "search.imageSearch.useCircleSelection";
-                        enabled: !nixManaged;
-                        text: Translation.tr("Selection Type")
-                        icon: "ink_selection"
-                        currentValue: Config.options.search.imageSearch.useCircleSelection ? "circle" : "rectangles"
-                        onSelected: newValue => {
-                            Config.options.search.imageSearch.useCircleSelection = (newValue === "circle");
-                        }
-                        options: [
-                            { icon: "activity_zone", value: "rectangles", displayName: Translation.tr("Rectangular selection") },
-                            { icon: "gesture", value: "circle", displayName: Translation.tr("Circle to Search") }
-                        ]
-                    }
-                }
-            }
-
-            ContentSubsection {
                 title: Translation.tr("Rectangular selection")
                 GroupedList {
                     ConfigSwitch {

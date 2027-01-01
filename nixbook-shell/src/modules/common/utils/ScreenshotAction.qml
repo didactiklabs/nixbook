@@ -16,15 +16,12 @@ Singleton {
     enum Action {
         Copy,
         Edit,
-        Search,
         CharRecognition,
         Record,
         RecordWithSound,
         Attach
     }
 
-    property string imageSearchEngineBaseUrl: Config.options.search.imageSearch.imageSearchEngineBaseUrl
-    property string fileUploadApiEndpoint: "https://uguu.se/upload"
     // Where screenshots are saved ("" = only copied to the clipboard).
     readonly property string saveDir: FileUtils.expandHome(Config.options.screenSnip.savePath)
 
@@ -49,9 +46,6 @@ Singleton {
         const cropToStdout = `${cropBase} -`
         const cropInPlace = `${cropBase} '${StringUtils.shellSingleQuoteEscape(screenshotPath)}'`
         const cleanup = `rm '${StringUtils.shellSingleQuoteEscape(screenshotPath)}'`
-        const uploadAndGetUrl = (filePath) => {
-            return `curl -sSf --max-time 30 -F 'files[]=@${StringUtils.shellSingleQuoteEscape(filePath)}' ${root.fileUploadApiEndpoint} | jq -r '.files[0].url // empty'`
-        }
         switch (action) {
             case ScreenshotAction.Action.Copy: {
                 // Written to a file first, which the notification shows; a QR
@@ -65,14 +59,6 @@ Singleton {
                 return ["bash", "-c", `${root.outputFileCommand(saveDir)} && export out && ${cropToStdout} | satty --filename - `
                     + `--copy-command '${saveDir !== "" ? 'tee -- "$out" | ' : ""}wl-copy --type image/png' `
                     + `--early-exit --actions-on-enter save-to-clipboard --initial-tool arrow --app-id com.gabm.satty; ${cleanup}`]
-            case ScreenshotAction.Action.Search: {
-                // Uploaded for the search engine to fetch; a failed upload used
-                // to open the engine with an empty (or "null") image URL, silently.
-                const failed = `notify-send -a Shell '${StringUtils.shellSingleQuoteEscape(Translation.tr("Image search failed"))}' `
-                    + `'${StringUtils.shellSingleQuoteEscape(Translation.tr("Couldn't upload the image"))} (${root.fileUploadApiEndpoint})'`;
-                return ["bash", "-c", `${cropInPlace} && url=$(${uploadAndGetUrl(screenshotPath)}); ${cleanup}; `
-                    + `case "$url" in https://*) xdg-open '${StringUtils.shellSingleQuoteEscape(root.imageSearchEngineBaseUrl)}'"$(jq -rn --arg u "$url" '$u | @uri')" ;; *) ${failed} ;; esac`]
-            }
             case ScreenshotAction.Action.Attach:
                 // For DAI's chat: its own file (where pasted pictures go), its path printed.
                 return ["bash", "-c", `mkdir -p '${StringUtils.shellSingleQuoteEscape(Directories.cliphistDecode)}' && `

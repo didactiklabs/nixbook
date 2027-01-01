@@ -92,7 +92,10 @@ Singleton {
         && (UPower.displayDevice?.percentage ?? 1) <= Math.max(0.2, (Config.options?.battery?.low ?? 20) / 100)
 
     readonly property bool userBusy: GlobalStates.screenLocked
-        || GlobalStates.overviewOpen || GlobalStates.sidebarRightOpen
+        || GlobalStates.overviewOpen
+        // Pinned, it is there for good: waiting for it to close left every
+        // stage unbuilt after a quiet start (and the launcher empty).
+        || (GlobalStates.sidebarRightOpen && !GlobalStates.sidebarRightPinned)
         || GlobalStates.sessionOpen || GlobalStates.mediaControlsOpen
         || GlobalStates.wallpaperSelectorOpen || GlobalStates.settingsOpen
 

@@ -52,6 +52,8 @@ rec {
     "launcher.pinnedApps"
     "regionSelector.circle"
     "regionSelector.targetRegions.opacity"
+    # Google Lens, which uploaded the picture to a public host (2027-01-01).
+    "search.imageSearch"
     "search.nonAppResultDelay"
     "sidebar.cornerOpen.clicklessCornerEnd"
     "sidebar.cornerOpen.clicklessCornerVerticalOffset"
