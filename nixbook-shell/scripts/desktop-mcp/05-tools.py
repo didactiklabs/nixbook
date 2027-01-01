@@ -196,7 +196,7 @@ def t_get_status(ctx, args):
     ]
 
 
-# Private windows: a password manager's or a password prompt's
+# Private windows: a password manager's, a password prompt's, Ente Photos'
 # (habitsIgnoreApps: the apps the habits, curiosity and the recent context
 # skip too) and private browsing ones. An agent gets nothing of what they
 # show: ui_read refuses them, and nothing is captured while one is in view
@@ -245,8 +245,8 @@ def private_in_view(ctx, x, y, w, h):
             if not overlaps(lg.get("x", 0) + pos[0] + off[0], lg.get("y", 0) + pos[1] + off[1], size[0], size[1]):
                 continue
         raise ToolError(
-            f"refused: a private window ({win.get('app_id')}: a password manager's or prompt's, or private "
-            "browsing) is on screen there, and it would be in the capture. Read the window you need with "
+            f"refused: a private window ({win.get('app_id')}: a password manager's or prompt's, the "
+            "photo library, or private browsing) is on screen there, and it would be in the capture. Read the window you need with "
             "ui_read or the page tools instead, or ask the user to move the private window to another workspace.")
 
 

@@ -18,9 +18,15 @@ const name = "ente.css";
 // Page → the key of the style it has now.
 const styled = new Map();
 
+// Colours only: nothing that would have the page fetch something (a style
+// sheet can send what a page shows, a character at a time).
+const harmless = (css) =>
+  !/url\s*\(|image-set|@import|@font-face|\\/i.test(css);
+
 const read = () => {
   try {
-    return fs.readFileSync(path.join(folder, name), "utf8");
+    const css = fs.readFileSync(path.join(folder, name), "utf8");
+    return harmless(css) ? css : "";
   } catch {
     return "";
   }

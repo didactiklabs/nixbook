@@ -123,7 +123,10 @@ in
         obs-studio
         wdisplays # display manager
         (cfg.nixbookShellConfig.electronA11y vesktop "vesktop") # discord
-        (cfg.nixbookShellConfig.electronA11y ente-photos "ente-desktop") # Ente Photos
+        # Ente Photos. Not through electronA11y: its window would be readable
+        # by the desktop agents, and these are end-to-end encrypted photos
+        # (desktop-mcp treats it as a password manager's: habitsIgnoreApps).
+        ente-photos
         pinta # paint
         wifi-qr
         anki

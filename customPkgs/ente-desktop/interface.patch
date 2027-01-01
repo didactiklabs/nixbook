@@ -1,12 +1,21 @@
 --- a/apps/photos/src/components/FileList.tsx
 +++ b/apps/photos/src/components/FileList.tsx
-@@ -1,4 +1,20 @@
+@@ -1,4 +1,29 @@
  import Avatar from "@/components/Avatar";
 +import {
 +    clampRatio,
++    clampZoom,
 +    justifiedRows,
++    photoCentres,
++    targetRowHeight,
 +    type JustifiedRow,
 +} from "@/components/justified-rows";
++import {
++    StickyDate,
++    type DateRow,
++    type StickyDateHandle,
++} from "@/components/StickyDate";
++import { forgetPreviews, VideoPreview } from "@/components/VideoPreview";
 +import {
 +    onThumbnailRatios,
 +    sawThumbnail,
@@ -21,7 +30,7 @@
  import type { SelectedState } from "@/utils/file";
  import {
      handleSelectCreator,
-@@ -16,7 +32,10 @@
+@@ -16,7 +41,10 @@
  import log from "ente-base/log";
  import { downloadManager } from "ente-gallery/services/download";
  import type { EnteFile } from "ente-media/file";
@@ -33,7 +42,7 @@
  import { FileType } from "ente-media/file-type";
  import {
      FileContextMenu,
-@@ -42,7 +61,6 @@
+@@ -42,13 +70,13 @@
      getAvailableFileActions,
      type FileContextAction,
  } from "ente-new/photos/utils/file-actions";
@@ -41,7 +50,14 @@
  import { t } from "i18next";
  import React, {
      memo,
-@@ -89,6 +107,8 @@
+     useCallback,
+     useDeferredValue,
+     useEffect,
++    useLayoutEffect,
+     useMemo,
+     useRef,
+     useState,
+@@ -89,6 +117,8 @@
  type FileListItem =
      | {
            type: "file";
@@ -50,7 +66,7 @@
            /**
             * The height of the row that will render this item.
             */
-@@ -114,6 +134,7 @@
+@@ -114,6 +144,7 @@
        }
      | {
            type: "date";
@@ -58,7 +74,19 @@
            height: number;
            groups: {
                /**
-@@ -287,7 +308,7 @@
+@@ -280,6 +311,11 @@
+      * Hide selection visuals/interactions while keeping selection data.
+      */
+     suppressSelectionUI?: boolean;
++    /**
++     * nixbook: the photo the viewer shows over the list, kept in view under it;
++     * once `closed`, pointed out for a moment.
++     */
++    viewed?: { fileID: number; closed: boolean };
+ }
+ 
+ /**
+@@ -287,7 +323,7 @@
   */
  export const FileList: React.FC<FileListProps> = ({
      height,
@@ -67,9 +95,11 @@
      listBorderRadius,
      mode,
      modePlus,
-@@ -313,6 +334,23 @@
+@@ -312,7 +348,36 @@
+     showEditLocationAction,
      onContextMenuOpenChange,
      suppressSelectionUI = false,
++    viewed,
  }) => {
 +    // nixbook: the timeline beside the list, where it is the gallery (not the
 +    // map's or a dialog's) and holds more than a few screens.
@@ -80,6 +110,17 @@
 +        annotatedFiles.length >= 100;
 +    const width = showTimeline ? fullWidth - timelineBarWidth : fullWidth;
 +    const timelineRef = useRef<TimelineBarHandle | null>(null);
++    const stickyDateRef = useRef<StickyDateHandle | null>(null);
++    const showStickyDate = !disableGrouping && !onVisibleDateChange;
++
++    // The rows' height, as a part of the usual one (Ctrl and the wheel).
++    const [zoom, setZoom] = useState(savedZoom);
++    const zoomRef = useRef(zoom);
++    const boxRef = useRef<HTMLDivElement | null>(null);
++
++    // The photo the keyboard is on, and the one just pointed out.
++    const [cursorID, setCursorID] = useState<number | undefined>(undefined);
++    const [flashID, setFlashID] = useState<number | undefined>(undefined);
 +
 +    const [ratiosLearnt, setRatiosLearnt] = useState(0);
 +    const itemsRef = useRef<FileListItem[]>([]);
@@ -91,7 +132,7 @@
      const [_items, setItems] = useState<FileListItem[]>([]);
      const items = useDeferredValue(_items);
  
-@@ -369,102 +407,45 @@
+@@ -369,102 +434,46 @@
  
          if (header) items.push(asFullSpanFileListItem(header));
  
@@ -208,6 +249,7 @@
 +            ),
 +            width - 2 * layoutParams.paddingInline,
 +            layoutParams.gap,
++            Math.round(targetRowHeight(width) * zoom),
 +        );
 +        const dateItem = (row: JustifiedRow) =>
 +            ({
@@ -233,7 +275,7 @@
          }
  
          if (!annotatedFiles.length) {
-@@ -496,6 +477,15 @@
+@@ -496,6 +505,16 @@
  
          if (footer) items.push(asFullSpanFileListItem(footer));
  
@@ -243,17 +285,19 @@
 +            anchorRef.current = anchorAt(
 +                itemsRef.current,
 +                scrollOffsetRef.current,
++                0,
 +            );
 +        laidOutRef.current = annotatedFiles;
 +
          setItems(items);
      }, [
          width,
-@@ -505,12 +495,53 @@
+@@ -505,12 +524,56 @@
          annotatedFiles,
          disableGrouping,
          layoutParams,
 +        ratiosLearnt,
++        zoom,
      ]);
  
 +    // Proportions learnt from the thumbnails drawn: laid out again once the
@@ -271,10 +315,11 @@
 +        return () => {
 +            clearTimeout(timer);
 +            stop();
++            forgetPreviews();
 +        };
 +    }, []);
 +
-+    useEffect(() => {
++    useLayoutEffect(() => {
 +        itemsRef.current = items;
          // Refresh list
          listRef.current?.resetAfterIndex(0);
@@ -283,10 +328,11 @@
 +        anchorRef.current = undefined;
 +        if (anchor) {
 +            const offset = anchorOffset(items, anchor);
-+            // Once the list has its new height.
++            // Once the list has its new height (React renders it again
++            // before this runs), and before anything is painted.
 +            if (offset !== undefined)
-+                requestAnimationFrame(
-+                    () => outerRef.current?.scrollTo({ top: offset }),
++                queueMicrotask(() =>
++                    outerRef.current?.scrollTo({ top: offset }),
 +                );
 +        }
 +        // nixbook: react-window guesses the height of the rows it hasn't
@@ -304,17 +350,38 @@
  
      useEffect(() => {
          const notSelectedFiles = annotatedFiles.filter(
-@@ -959,6 +990,9 @@
+@@ -866,6 +929,10 @@
+                                         }}
+                                         file={file}
+                                         selected={isFileSelected(file)}
++                                        pointedOut={
++                                            file.id == cursorID ||
++                                            file.id == flashID
++                                        }
+                                         selectOnClick={haveSelection}
+                                         isRangeSelectActive={
+                                             isShiftKeyPressed && haveSelection
+@@ -912,6 +979,8 @@
+             activeCollectionID,
+             checkedTimelineDateStrings,
+             contextMenu,
++            cursorID,
++            flashID,
+             emailByUserID,
+             favoriteFileIDs,
+             handleContextMenu,
+@@ -959,6 +1028,10 @@
      const handleScroll = useCallback(
          ({ scrollOffset }: { scrollOffset: number }) => {
              onScroll?.(scrollOffset);
 +            timelineRef.current?.update(scrollOffset);
++            stickyDateRef.current?.update(scrollOffset);
 +            scrollOffsetRef.current = scrollOffset;
 +            scrolledAtRef.current = Date.now();
  
              // Show back-to-top button when scrolled past threshold
              setShowBackToTop(scrollOffset > 500);
-@@ -989,6 +1023,38 @@
+@@ -989,6 +1062,223 @@
          [onScroll, onVisibleDateChange, items],
      );
  
@@ -346,6 +413,191 @@
 +        return { months, contentHeight };
 +    }, [items]);
 +
++    const dateRows = useMemo(() => {
++        const rows: DateRow[] = [];
++        let offset = 0;
++        for (const item of items) {
++            if (item.type == "date")
++                rows.push({
++                    offset,
++                    label: item.groups.map((g) => g.date).join("  ·  "),
++                });
++            offset += item.height;
++        }
++        return rows;
++    }, [items]);
++
++    // nixbook: Ctrl and the wheel (or + and -, 0): larger or smaller photos,
++    // the one under the pointer staying there.
++    const applyZoom = useCallback((wanted: number, clientY?: number) => {
++        const next = clampZoom(wanted);
++        if (next == zoomRef.current) return;
++        const outer = outerRef.current;
++        if (outer && !anchorRef.current) {
++            const { top, height } = outer.getBoundingClientRect();
++            anchorRef.current = anchorAt(
++                itemsRef.current,
++                scrollOffsetRef.current,
++                clientY === undefined ? height / 2 : clientY - top,
++            );
++        }
++        zoomRef.current = next;
++        setZoom(next);
++        try {
++            localStorage.setItem(zoomKey, String(next));
++        } catch {
++            // For this time only.
++        }
++    }, []);
++
++    const hasItems = items.length > 0;
++    useEffect(() => {
++        const box = boxRef.current;
++        if (!box) return;
++        let turned = 0;
++        let frame = 0;
++        const handleWheel = (e: WheelEvent) => {
++            if (!e.ctrlKey && !e.metaKey) return;
++            // Not passive: the list would scroll too.
++            e.preventDefault();
++            turned += e.deltaY;
++            const { clientY } = e;
++            frame ||= requestAnimationFrame(() => {
++                frame = 0;
++                // A wheel's notch: an eighth; a touchpad's pinch, little by
++                // little.
++                applyZoom(
++                    zoomRef.current *
++                        Math.exp(-Math.max(-120, Math.min(120, turned)) / 900),
++                    clientY,
++                );
++                turned = 0;
++            });
++        };
++        box.addEventListener("wheel", handleWheel, { passive: false });
++        return () => {
++            box.removeEventListener("wheel", handleWheel);
++            cancelAnimationFrame(frame);
++        };
++    }, [applyZoom, hasItems]);
++
++    const indexByID = useMemo(
++        () => new Map(annotatedFiles.map(({ file }, i) => [file.id, i])),
++        [annotatedFiles],
++    );
++
++    /** The photo brought in view, when it isn't: the least, or in the middle. */
++    const reveal = useCallback(
++        (fileIndex: number, where: "near" | "middle") => {
++            const outer = outerRef.current;
++            const row = rowOf(itemsRef.current, fileIndex);
++            if (!outer || !row) return;
++            const from = outer.scrollTop;
++            const seen = outer.clientHeight;
++            // Under the day's date.
++            const top = row.offset - dateListItemHeight;
++            const bottom = row.offset + row.item.height;
++            if (top >= from && bottom <= from + seen) return;
++            outer.scrollTo({
++                top:
++                    where == "middle"
++                        ? row.offset - (seen - row.item.height) / 2
++                        : top < from
++                          ? top
++                          : bottom - seen + 8,
++            });
++        },
++        [],
++    );
++
++    // The viewer moves on over the list: the list follows, and shows where it
++    // was left.
++    useEffect(() => {
++        if (!viewed) return;
++        const index = indexByID.get(viewed.fileID);
++        if (index === undefined) return;
++        if (!viewed.closed) {
++            const timer = setTimeout(() => reveal(index, "middle"), 150);
++            return () => clearTimeout(timer);
++        }
++        reveal(index, "middle");
++        setCursorID((cursor) =>
++            cursor === undefined ? undefined : viewed.fileID,
++        );
++        setFlashID(viewed.fileID);
++        const timer = setTimeout(() => setFlashID(undefined), 1600);
++        return () => clearTimeout(timer);
++        // Not when the photos change: it was said already.
++        // eslint-disable-next-line react-hooks/exhaustive-deps
++    }, [viewed, reveal]);
++
++    // nixbook: the arrows go from photo to photo, Enter opens it, Space
++    // selects it, Escape leaves.
++    const keysRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
++    useEffect(() => {
++        keysRef.current = (e) => {
++            if (isCovered() || isTyping(e.target) || e.altKey) return;
++            if (e.ctrlKey || e.metaKey) {
++                const step = { "+": 1.15, "=": 1.15, "-": 1 / 1.15 }[e.key];
++                if (step) applyZoom(zoomRef.current * step);
++                else if (e.key == "0") applyZoom(1);
++                else return;
++                e.preventDefault();
++                return;
++            }
++            const cursor =
++                cursorID === undefined ? undefined : indexByID.get(cursorID);
++            const onButton =
++                e.target instanceof HTMLElement &&
++                !!e.target.closest("button, a, [role=button]");
++            if (e.key == "Escape") {
++                setCursorID(undefined);
++                return;
++            }
++            if (e.key == "Enter" || e.key == " ") {
++                if (cursor === undefined || onButton) return;
++                e.preventDefault();
++                const { file } = annotatedFiles[cursor]!;
++                if (e.key == "Enter") onItemClick(cursor);
++                else if (enableSelect && !suppressSelectionUI)
++                    handleSelect(file, cursor)(!isFileSelected(file));
++                return;
++            }
++            const next = nextPhoto(
++                e.key,
++                itemsRef.current,
++                cursor,
++                outerRef.current?.scrollTop ?? 0,
++                annotatedFiles.length,
++                layoutParams.gap,
++            );
++            if (next === undefined) return;
++            e.preventDefault();
++            // Enter is then the photo's, not a button's clicked before.
++            if (document.activeElement instanceof HTMLElement)
++                document.activeElement.blur();
++            setCursorID(annotatedFiles[next]!.file.id);
++            setFlashID(undefined);
++            reveal(next, "near");
++        };
++    });
++    const hasKeys = !onVisibleDateChange && !!onContextMenuAction;
++    useEffect(() => {
++        if (!hasKeys) return;
++        const handleKeyDown = (e: KeyboardEvent) => keysRef.current(e);
++        // A click is the pointer's again.
++        const handlePointerDown = () => {
++            setCursorID(undefined);
++            setFlashID(undefined);
++        };
++        document.addEventListener("keydown", handleKeyDown);
++        document.addEventListener("pointerdown", handlePointerDown);
++        return () => {
++            document.removeEventListener("keydown", handleKeyDown);
++            document.removeEventListener("pointerdown", handlePointerDown);
++        };
++    }, [hasKeys]);
++
 +    const handleTimelineScrollTo = useCallback((scrollOffset: number) => {
 +        outerRef.current?.scrollTo({ top: scrollOffset });
 +    }, []);
@@ -353,12 +605,13 @@
      const handleScrollToTop = useCallback(() => {
          outerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
      }, []);
-@@ -1014,7 +1080,15 @@
+@@ -1014,7 +1304,16 @@
      }
  
      return (
 -        <Box sx={{ position: "relative", width, height }}>
 +        <Box
++            ref={boxRef}
 +            sx={[
 +                { position: "relative", width: fullWidth, height },
 +                // The timeline is its scrollbar.
@@ -370,10 +623,24 @@
              <VariableSizeList
                  key={key}
                  ref={listRef}
-@@ -1032,9 +1106,23 @@
+@@ -1032,9 +1331,37 @@
              >
                  {FileListRow}
              </VariableSizeList>
++            {showStickyDate && (
++                <StickyDate
++                    ref={stickyDateRef}
++                    rows={dateRows}
++                    height={dateListItemHeight}
++                    paddingInline={layoutParams.paddingInline}
++                    width={
++                        showTimeline
++                            ? width
++                            : // Not over its scrollbar.
++                              width - 16
++                    }
++                />
++            )}
 +            {showTimeline && (
 +                <TimelineBar
 +                    ref={timelineRef}
@@ -394,27 +661,55 @@
                      aria-label="scroll to top"
                      onClick={handleScrollToTop}
                  >
-@@ -1054,6 +1142,47 @@
+@@ -1054,6 +1381,134 @@
      );
  };
  
 +/** nixbook: what the list shows at its top: a photo, and how far into it. */
 +interface ListAnchor {
 +    fileIndex: number;
-+    /** From the top of the photo's row (px, negative above it). */
-+    delta: number;
++    /** How far down its row (0 to 1, less above it). */
++    part: number;
++    /** That point, from the top of what is seen (px). */
++    y: number;
 +}
 +
-+/** undefined: at the very top (or nothing there), where it stays. */
-+const anchorAt = (items: FileListItem[], scrollOffset: number) => {
-+    if (scrollOffset < 1) return undefined;
++/**
++ * What is {@link y} px under the top of what is seen; undefined at the very
++ * top (or with nothing there), where the list stays.
++ */
++const anchorAt = (
++    items: FileListItem[],
++    scrollOffset: number,
++    y: number,
++): ListAnchor | undefined => {
++    if (scrollOffset < 1 && y == 0) return undefined;
++    const at = scrollOffset + y;
 +    let offset = 0;
 +    for (const item of items) {
-+        if (item.type == "file" && offset + item.height > scrollOffset)
++        if (item.type == "file" && offset + item.height > at)
 +            return {
 +                fileIndex: item.groups[0]!.annotatedFilesStartIndex,
-+                delta: scrollOffset - offset,
++                part: (at - offset) / item.height,
++                y,
 +            };
++        offset += item.height;
++    }
++    return undefined;
++};
++
++/** The row of a photo, and where it is. */
++const rowOf = (items: FileListItem[], fileIndex: number) => {
++    let offset = 0;
++    for (const [index, item] of items.entries()) {
++        if (item.type == "file") {
++            const last = item.groups.at(-1)!;
++            if (
++                last.annotatedFilesStartIndex + last.annotatedFiles.length >
++                fileIndex
++            )
++                return { item, index, offset };
++        }
 +        offset += item.height;
 +    }
 +    return undefined;
@@ -422,27 +717,86 @@
 +
 +const anchorOffset = (
 +    items: FileListItem[],
-+    { fileIndex, delta }: ListAnchor,
++    { fileIndex, part, y }: ListAnchor,
 +) => {
-+    let offset = 0;
-+    for (const item of items) {
-+        if (item.type == "file") {
-+            const last = item.groups.at(-1)!;
-+            if (
-+                last.annotatedFilesStartIndex + last.annotatedFiles.length >
-+                fileIndex
-+            )
-+                return Math.max(0, offset + Math.min(delta, item.height));
-+        }
-+        offset += item.height;
-+    }
-+    return undefined;
++    const row = rowOf(items, fileIndex);
++    return row && Math.max(0, row.offset + part * row.item.height - y);
 +};
++
++/**
++ * The photo {@link key} goes to from the one at {@link cursor}; the first time,
++ * the first one seen. undefined: not a key of these.
++ */
++const nextPhoto = (
++    key: string,
++    items: FileListItem[],
++    cursor: number | undefined,
++    scrollOffset: number,
++    count: number,
++    gap: number,
++) => {
++    if (!count) return undefined;
++    if (key == "Home") return 0;
++    if (key == "End") return count - 1;
++    if (!key.startsWith("Arrow")) return undefined;
++    if (cursor === undefined)
++        return anchorAt(items, scrollOffset + 1, dateListItemHeight)
++            ?.fileIndex;
++    if (key == "ArrowLeft") return Math.max(0, cursor - 1);
++    if (key == "ArrowRight") return Math.min(count - 1, cursor + 1);
++    // The photo above or below the middle of this one.
++    const row = rowOf(items, cursor);
++    if (row?.item.type != "file") return undefined;
++    const centres = (item: FileListItem & { type: "file" }) =>
++        photoCentres(
++            item.gridColumns,
++            item.groups.map((g) => g.annotatedFiles.length),
++            gap,
++        );
++    const first = row.item.groups[0]!.annotatedFilesStartIndex;
++    const x = centres(row.item)[cursor - first]!;
++    const step = key == "ArrowDown" ? 1 : -1;
++    for (let i = row.index + step; items[i]; i += step) {
++        const item = items[i]!;
++        if (item.type != "file") continue;
++        const there = centres(item);
++        let nearest = 0;
++        there.forEach((c, k) => {
++            if (Math.abs(c - x) < Math.abs(there[nearest]! - x)) nearest = k;
++        });
++        return item.groups[0]!.annotatedFilesStartIndex + nearest;
++    }
++    return cursor;
++};
++
++/** nixbook: the gallery's zoom, kept on this computer. */
++const zoomKey = "nixbook.galleryZoom";
++
++const savedZoom = () => {
++    try {
++        return clampZoom(Number(localStorage.getItem(zoomKey) ?? 1));
++    } catch {
++        return 1;
++    }
++};
++
++/** A dialog, a menu or the viewer is over the gallery: the keys are its own. */
++const isCovered = () =>
++    !!document.querySelector(
++        ".pswp, .MuiModal-root:not(.MuiModal-hidden), [role=menu]",
++    );
++
++const isTyping = (target: EventTarget | null) =>
++    target instanceof HTMLElement &&
++    (target.isContentEditable ||
++        target instanceof HTMLTextAreaElement ||
++        target instanceof HTMLSelectElement ||
++        (target instanceof HTMLInputElement && target.type != "checkbox"));
 +
  /**
   * Return a new array of splits, each split containing {@link annotatedFiles}
   * which have the same {@link timelineDateString}.
-@@ -1165,32 +1294,25 @@
+@@ -1165,32 +1620,25 @@
          data,
      }: ListChildComponentProps<FileListItemData>) => {
          const { items, layoutParams, renderListItem } = data;
@@ -484,7 +838,43 @@
                          columnGap: `${gap}px`,
                      },
                  ]}
-@@ -1331,7 +1453,10 @@
+@@ -1205,6 +1653,8 @@
+ type FileThumbnailProps = {
+     file: EnteFile;
+     selected: boolean;
++    /** nixbook: the keyboard is on it, or the viewer just left it. */
++    pointedOut: boolean;
+     isRangeSelectActive: boolean;
+     selectOnClick: boolean;
+     isInSelectRange: boolean;
+@@ -1224,6 +1674,7 @@
+     user,
+     enableSelect,
+     selected,
++    pointedOut,
+     selectOnClick,
+     isRangeSelectActive,
+     isInSelectRange,
+@@ -1240,6 +1691,7 @@
+ }) => {
+     const [imageURL, setImageURL] = useState<string | undefined>(undefined);
+     const [isLongPressing, setIsLongPressing] = useState(false);
++    const [isPointedAt, setIsPointedAt] = useState(false);
+ 
+     const longPressHandlers = useMemo(
+         () => ({
+@@ -1315,6 +1767,10 @@
+             onClick={handleClick}
+             onContextMenu={onContextMenu}
+             onMouseEnter={handleHover}
++            onPointerEnter={(e) =>
++                setIsPointedAt(e.pointerType == "mouse")
++            }
++            onPointerLeave={() => setIsPointedAt(false)}
+             disabled={!imageURL}
+             style={style}
+             {...(enableSelect && longPressHandlers)}
+@@ -1331,10 +1787,19 @@
              {file.metadata.hasStaticThumbnail ? (
                  <StaticThumbnail fileType={file.metadata.fileType} />
              ) : imageURL ? (
@@ -496,7 +886,24 @@
              ) : (
                  <LoadingThumbnail />
              )}
-@@ -1385,9 +1510,9 @@
++            {isPointedAt &&
++                !showPlaceholder &&
++                !isRangeSelectActive &&
++                file.metadata.fileType == FileType.video && (
++                    <VideoPreview file={file} />
++                )}
+             {file.metadata.fileType == FileType.livePhoto ? (
+                 <FileTypeIndicatorOverlay>
+                     <AlbumOutlinedIcon fontSize="small" />
+@@ -1345,6 +1810,7 @@
+                 )
+             )}
+             {selected && <SelectedOverlay />}
++            {pointedOut && <PointedOutOverlay />}
+             {shouldShowAvatar(file, user) && (
+                 <AvatarOverlay>
+                     <Avatar {...{ user, file, emailByUserID }} />
+@@ -1385,9 +1851,9 @@
      user-select: none;
      & > img {
          object-fit: cover;
@@ -509,6 +916,64 @@
          pointer-events: none;
      }
  
+@@ -1555,6 +2021,16 @@
+ `,
+ );
+ 
++/** nixbook: where the keyboard is, seen on any photo. */
++const PointedOutOverlay = styled(Overlay)(
++    ({ theme }) => `
++    border: 3px solid ${theme.vars.palette.accent.main};
++    border-radius: 4px;
++    box-shadow: inset 0 0 0 2px rgba(0 0 0 / 0.55);
++    pointer-events: none;
++`,
++);
++
+ interface VideoDurationOverlayProps {
+     duration: string | undefined;
+ }
+--- a/apps/photos/src/components/FileListWithViewer.tsx
++++ b/apps/photos/src/components/FileListWithViewer.tsx
+@@ -208,6 +208,14 @@
+ }) => {
+     const [openFileViewer, setOpenFileViewer] = useState(false);
+     const [currentIndex, setCurrentIndex] = useState(0);
++    // nixbook: where the viewer is, for the list to be there once it closes.
++    const [viewed, setViewed] = useState<
++        { fileID: number; closed: boolean } | undefined
++    >(undefined);
++    const handleShowFile = useCallback(
++        (file: EnteFile) => setViewed({ fileID: file.id, closed: false }),
++        [],
++    );
+     const [initialSidebar, setInitialSidebar] = useState<
+         FileViewerInitialSidebar | undefined
+     >(undefined);
+@@ -251,6 +259,7 @@
+         setHighlightCommentID(undefined);
+         onSetOpenFileViewer?.(false);
+         setOpenFileViewer(false);
++        setViewed((v) => v && { ...v, closed: true });
+     }, [onSetOpenFileViewer]);
+ 
+     const annotatedFiles = useMemo(
+@@ -384,6 +393,7 @@
+                             showAddPersonAction,
+                             showEditLocationAction,
+                             suppressSelectionUI,
++                            viewed,
+                         }}
+                         onItemClick={handleThumbnailClick}
+                     />
+@@ -393,6 +403,7 @@
+                 open={openFileViewer}
+                 onClose={handleCloseFileViewerInternal}
+                 initialIndex={currentIndex}
++                onShowFile={handleShowFile}
+                 initialSidebar={initialSidebar}
+                 highlightCommentID={highlightCommentID}
+                 disableDownload={!enableDownload}
 --- a/apps/photos/src/components/SubscriptionCard.tsx
 +++ b/apps/photos/src/components/SubscriptionCard.tsx
 @@ -57,16 +57,29 @@
@@ -656,18 +1121,92 @@
  
  const DesktopBox = styled(CenteredRow)`
      flex-shrink: 0;
+--- a/packages/gallery/components/viewer/FileViewer.tsx
++++ b/packages/gallery/components/viewer/FileViewer.tsx
+@@ -194,6 +194,10 @@
+      */
+     initialIndex: number;
+     /**
++     * nixbook: called with each file shown, the initial one included.
++     */
++    onShowFile?: (file: EnteFile) => void;
++    /**
+      * If set, the specified sidebar will be opened when the file viewer opens.
+      */
+     initialSidebar?: FileViewerInitialSidebar;
+@@ -390,6 +394,7 @@
+     user,
+     files,
+     initialIndex,
++    onShowFile,
+     initialSidebar,
+     highlightCommentID,
+     disableDownload,
+@@ -462,6 +467,10 @@
+     const [activeAnnotatedFile, setActiveAnnotatedFile] = useState<
+         FileViewerAnnotatedFile | undefined
+     >(undefined);
++    const onShowFileRef = useRef(onShowFile);
++    useEffect(() => {
++        onShowFileRef.current = onShowFile;
++    }, [onShowFile]);
+ 
+     // With semantics similar to `activeAnnotatedFile`, this is the exif data
+     // associated with the `activeAnnotatedFile`, if any.
+@@ -2041,6 +2050,7 @@
+                 onClose: () => {
+                     if (psRef.current) handleClose();
+                 },
++                onShowFile: (file) => onShowFileRef.current?.(file),
+                 onAnnotate: handleAnnotate,
+                 onViewInfo: handleViewInfo,
+                 onViewComments: handleViewComments,
+--- a/packages/gallery/components/viewer/photoswipe-core.ts
++++ b/packages/gallery/components/viewer/photoswipe-core.ts
+@@ -182,6 +182,8 @@
+      * Called when the file viewer is closed.
+      */
+     onClose: () => void;
++    /** nixbook: called with each file shown. */
++    onShowFile?: (file: EnteFile) => void;
+     /**
+      * Called whenever the slide is initially displayed or changes, to obtain
+      * various derived data for the file that is about to be displayed.
+@@ -287,6 +289,7 @@
+         dataSource,
+         delegate,
+         onClose,
++        onShowFile,
+         onAnnotate,
+         onViewInfo,
+         onViewComments,
+@@ -1211,6 +1214,9 @@
+         let lastSlideChangeEpochMilli = Date.now();
+ 
+         pswp.on("change", () => {
++            const shown = delegate.getFiles()[pswp.currIndex];
++            if (shown) onShowFile?.(shown);
++
+             const itemData = currSlideData();
+ 
+             // For each slide ("item holder"), mirror the "aria-hidden" state
 --- a/packages/new/photos/components/DevSettings.tsx
 +++ b/packages/new/photos/components/DevSettings.tsx
-@@ -93,7 +93,7 @@
+@@ -93,7 +93,12 @@
              try {
                  // The expression is not unused, it is used to validate the URL.
                  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
 -                apiOrigin && new URL(apiOrigin);
-+                apiOrigin.trim() && new URL(normalizedOrigin(apiOrigin));
++                const origin = normalizedOrigin(apiOrigin);
++                if (origin && isInClear(new URL(origin)))
++                    return {
++                        apiOrigin:
++                            "Use https:// for a server on the internet: your session would travel in clear.",
++                    };
              } catch {
                  return { apiOrigin: "Invalid endpoint" };
              }
-@@ -101,13 +101,13 @@
+@@ -101,13 +106,13 @@
          },
          onSubmit: async (values, { setSubmitting, setErrors }) => {
              try {
@@ -683,7 +1222,7 @@
                  });
                  return;
              }
-@@ -128,7 +128,7 @@
+@@ -128,7 +133,7 @@
      return (
          <form onSubmit={formik.handleSubmit}>
              <DialogTitle sx={{ "&&": { padding: "24px 24px 12px 24px" } }}>
@@ -692,7 +1231,7 @@
              </DialogTitle>
              <DialogContent sx={{ "&&": { padding: "0 24px 0 24px" } }}>
                  <TextField
-@@ -136,7 +136,7 @@
+@@ -136,7 +141,7 @@
                      autoFocus
                      name="apiOrigin"
                      label={t("server_endpoint")}
@@ -701,7 +1240,7 @@
                      value={formik.values.apiOrigin}
                      onChange={formik.handleChange}
                      onBlur={formik.handleBlur}
-@@ -144,7 +144,7 @@
+@@ -144,7 +149,7 @@
                      helperText={
                          hasError
                              ? formik.errors.apiOrigin
@@ -710,7 +1249,7 @@
                      }
                      slotProps={{
                          input: {
-@@ -191,6 +191,17 @@
+@@ -191,6 +196,34 @@
  };
  
  /**
@@ -723,6 +1262,23 @@
 +        ? origin
 +        : `https://${origin}`;
 +};
++
++/**
++ * nixbook: http:// to a server that isn't on this computer, its network or a
++ * VPN: anyone on the way could read the session.
++ */
++const isInClear = ({ protocol, hostname }: URL) =>
++    protocol == "http:" &&
++    ![
++        /^(127|10|192\.168|169\.254)\.[\d.]+$/,
++        /^172\.(1[6-9]|2\d|3[01])\.[\d.]+$/,
++        // Tailscale, NetBird.
++        /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.[\d.]+$/,
++        /^\[(::1\]|f[cd]|fe80)/i,
++        /\.(local|lan|internal|home\.arpa)$/i,
++        // A name of this network's, not an address.
++        /^[^.[\]]+$/,
++    ].some((near) => near.test(hostname));
 +
 +/**
   * Save {@link origin} to local storage after verifying it with a ping.

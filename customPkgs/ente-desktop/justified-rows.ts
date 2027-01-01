@@ -143,3 +143,37 @@ export const justifiedRows = (
   flush();
   return rows;
 };
+
+/**
+ * Where a row's photos are across it: each one's middle (px), in order.
+ * {@link counts}: how many photos each of its groups has.
+ */
+export const photoCentres = (
+  columns: string,
+  counts: number[],
+  gap: number,
+) => {
+  const widths = columns.split(" ").map(parseFloat);
+  const centres: number[] = [];
+  let x = 0;
+  let column = 0;
+  counts.forEach((count, group) => {
+    // The column between two days.
+    if (group) x += widths[column++]! + gap;
+    for (let i = 0; i < count; i++) {
+      const width = widths[column++]!;
+      centres.push(x + width / 2);
+      x += width + gap;
+    }
+  });
+  return centres;
+};
+
+/** The sizes the rows' height goes through, and its limits (of the usual). */
+const zoomMin = 0.4;
+const zoomMax = 2.4;
+
+export const clampZoom = (zoom: number) =>
+  Number.isFinite(zoom) && zoom > 0
+    ? Math.min(zoomMax, Math.max(zoomMin, zoom))
+    : 1;

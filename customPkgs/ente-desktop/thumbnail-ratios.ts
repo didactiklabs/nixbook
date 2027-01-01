@@ -2,7 +2,8 @@
  * nixbook: the proportions (width / height) of the gallery's photos: Ente's
  * own, known before anything is drawn, but missing or turned on their side
  * for some; those are learnt from their thumbnail the first time it is seen,
- * and kept on this computer.
+ * and kept on this computer (a file's number and its proportions, nothing of
+ * the photo), until the logout: Ente then clears its local storage.
  */
 import type { EnteFile } from "ente-media/file";
 
@@ -51,6 +52,7 @@ export const sawThumbnail = (file: EnteFile, image: HTMLImageElement) => {
   all().set(file.id, Math.round((w / h) * 1000) / 1000);
   clearTimeout(timer);
   timer = setTimeout(() => {
+    if (!listeners.size) return; // the gallery went meanwhile
     try {
       localStorage.setItem(
         key,
@@ -65,6 +67,8 @@ export const sawThumbnail = (file: EnteFile, image: HTMLImageElement) => {
 
 /** Called once some were learnt. Returns what stops it. */
 export const onThumbnailRatios = (listener: () => void) => {
+  // The gallery opens: what is kept now, not another account's.
+  learnt = undefined;
   listeners.add(listener);
   return () => void listeners.delete(listener);
 };
