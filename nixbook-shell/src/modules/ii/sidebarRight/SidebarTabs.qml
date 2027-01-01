@@ -172,6 +172,22 @@ ColumnLayout {
         }
     }
 
+    // Closed for a minute (not pinned, nor put away while pinned): back to the
+    // first page, so the panel always opens on the same one. Sooner, it is
+    // as you left it. A page chosen meanwhile (a link's) is kept.
+    Timer {
+        id: backToFirst
+        interval: 60000
+        running: Persistent.ready && !GlobalStates.sidebarRightOpen && !GlobalStates.sidebarRightPinned && !Persistent.states.sidebar.right.parked
+        onTriggered: root.showPage(root.tabs[0].type)
+    }
+    Connections {
+        target: Persistent.states.sidebar
+        function onTabChanged() {
+            if (!GlobalStates.sidebarRightOpen) backToFirst.stop();
+        }
+    }
+
     Keys.onPressed: event => {
         if ((event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp) && event.modifiers === Qt.ControlModifier) {
             root.selectGroup(root.selectedGroup + (event.key === Qt.Key_PageDown ? 1 : -1));

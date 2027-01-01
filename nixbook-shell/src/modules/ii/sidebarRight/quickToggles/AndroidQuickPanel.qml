@@ -11,10 +11,9 @@ import qs.modules.ii.sidebarRight.quickToggles.androidStyle
 AbstractQuickPanel {
     id: root
     property bool editMode: false
-    // Folded: the first row only.
+    // Folded: the first row only, icons alone (their name on hover).
     property bool folded: false
-    // Narrow: icons alone, one cell each (their name on hover).
-    property bool slim: false
+    readonly property bool iconsOnly: root.folded && !root.editMode
     Layout.fillWidth: true
     color: "transparent" // the tiles are the cards
 
@@ -33,11 +32,11 @@ AbstractQuickPanel {
     readonly property real baseCellHeight: 56
 
     readonly property list<string> availableToggleTypes: ["network", "bluetooth", "idleInhibitor", "easyEffects", "nightLight", "darkMode", "cloudflareWarp", "screenSnip", "colorPicker", "onScreenKeyboard", "mic", "audio", "notifications", "powerProfile","echoCancel", "widgetsPeek", "airplaneMode"]
-    readonly property int columns: Config.options.sidebar.quickToggles.android.columns
+    readonly property int columns: root.iconsOnly ? Math.max(5, Config.options.sidebar.quickToggles.android.columns) : Config.options.sidebar.quickToggles.android.columns
     readonly property list<var> toggles: {
         if (!Config.ready) return []
         const all = Config.options.sidebar.quickToggles.android.toggles
-        const raw = root.slim && !root.editMode ? all.map(t => t ? Object.assign({}, t, { size: 1 }) : t) : all
+        const raw = root.iconsOnly ? all.map(t => t ? Object.assign({}, t, { size: 1 }) : t) : all
         // Drop toggles that no longer exist (e.g. from an older config)
         return raw.filter(t => !t || root.availableToggleTypes.includes(t.type))
     }

@@ -32,6 +32,15 @@ Item {
     id: root
 
     readonly property MprisPlayer player: YouTubeMusic.player
+    // In the media popup (MediaControls): what plays has its card above.
+    property bool inPopup: false
+    // Covers in a row, and room for words on the buttons: the popup is wider
+    // than the side panel.
+    readonly property int covers: Math.max(2, Math.floor((root.width + 8) / 100))
+    readonly property bool roomy: root.width > 380
+    function focusSearch() {
+        searchField.forceActiveFocus();
+    }
     property bool showLyrics: false
     property bool addingSong: false
     // How the last play goes: { text, kind: busy|ok|error }.
@@ -236,14 +245,15 @@ Item {
     // On screen: the panel stays mapped while closed, its tabs "visible".
     readonly property bool onScreen: ObjectUtils.shown(root)
     onOnScreenChanged: {
-        YouTubeMusic.offlineWatched = root.onScreen;
+        YouTubeMusic.watchOffline(root, root.onScreen);
         if (!root.onScreen) return;
         YouTubeMusic.refresh();
         YouTubeMusic.refreshPlaylists(false);
         YouTubeMusic.refreshOffline();
     }
+    Component.onDestruction: YouTubeMusic.watchOffline(root, false)
     Component.onCompleted: {
-        YouTubeMusic.offlineWatched = root.onScreen;
+        YouTubeMusic.watchOffline(root, root.onScreen);
         YouTubeMusic.refreshPlaylists(false);
         YouTubeMusic.refreshOffline();
     }
@@ -291,7 +301,7 @@ Item {
         property string symbol
         property bool lit: false
         property string tip
-        implicitWidth: GlobalStates.sidebarRightSlim ? 32 : 34
+        implicitWidth: 32
         implicitHeight: 34
         buttonRadius: Appearance.rounding.full
         colBackground: ib.lit ? Appearance.colors.colSecondaryContainer : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
@@ -464,7 +474,7 @@ Item {
         // What plays.
         Rectangle {
             Layout.fillWidth: true
-            visible: root.player !== null
+            visible: root.player !== null && !root.inPopup
             implicitHeight: nowCol.implicitHeight + 16
             radius: Appearance.rounding.normal
             color: Appearance.colors.colLayer2
@@ -502,11 +512,11 @@ Item {
                 }
                 MediaProgressBar {
                     Layout.fillWidth: true
-                    player: root.player
+                    player: root.inPopup ? null : root.player
                 }
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
-                    spacing: GlobalStates.sidebarRightSlim ? 0 : 4
+                    spacing: 0
                     IconButton {
                         symbol: "shuffle"
                         lit: root.player?.shuffle ?? false
@@ -773,12 +783,12 @@ Item {
                 parent: playlistsView
                 anchors.fill: parent
                 shown: (YouTubeMusic.playlists ?? []).length === 0 && YouTubeMusic.playlistsLoading
-                columns: GlobalStates.sidebarRightSlim ? 2 : 3
+                columns: root.covers
             }
             GridLayout {
                 id: grid
                 width: parent.width
-                columns: GlobalStates.sidebarRightSlim ? 2 : 3
+                columns: root.covers
                 rowSpacing: 8
                 columnSpacing: 8
                 readonly property real cell: (grid.width - (grid.columns - 1) * grid.columnSpacing) / grid.columns
@@ -1111,9 +1121,9 @@ Item {
                 tip: root.deleteAsk ? Translation.tr("Click again to delete this playlist (no undo)") : Translation.tr("Delete this playlist")
                 onClicked: root.deleteDetail()
             }
-            // Icons alone in the narrow panel: the name has the room.
+            // Icons alone in the side panel: the name has the room.
             IconButton {
-                visible: GlobalStates.sidebarRightSlim
+                visible: !root.roomy
                 enabled: (root.detail?.tracks ?? []).length > 0
                 symbol: "play_arrow"
                 lit: true
@@ -1121,21 +1131,21 @@ Item {
                 onClicked: root.play(root.detail.tracks, 0, false, root.detail.id, root.detail.title)
             }
             IconButton {
-                visible: GlobalStates.sidebarRightSlim
+                visible: !root.roomy
                 enabled: (root.detail?.tracks ?? []).length > 1
                 symbol: "shuffle"
                 tip: Translation.tr("Shuffle")
                 onClicked: root.play(root.detail.tracks, Math.floor(Math.random() * root.detail.tracks.length), true, root.detail.id, root.detail.title)
             }
             RippleButtonWithIcon {
-                visible: !GlobalStates.sidebarRightSlim
+                visible: root.roomy
                 enabled: (root.detail?.tracks ?? []).length > 0
                 materialIcon: "play_arrow"
                 mainText: Translation.tr("Play")
                 onClicked: root.play(root.detail.tracks, 0, false, root.detail.id, root.detail.title)
             }
             RippleButtonWithIcon {
-                visible: !GlobalStates.sidebarRightSlim
+                visible: root.roomy
                 enabled: (root.detail?.tracks ?? []).length > 1
                 materialIcon: "shuffle"
                 mainText: Translation.tr("Shuffle")

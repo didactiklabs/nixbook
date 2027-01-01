@@ -80,7 +80,12 @@ Singleton {
     // 2 s while something downloads), and after each change.
     property var offline: null
     readonly property bool downloading: (root.offline?.downloading ?? null) !== null
-    property bool offlineWatched: false
+    readonly property bool offlineWatched: root._offlineWatchers.length > 0
+    property var _offlineWatchers: []
+    function watchOffline(item, on) {
+        const others = root._offlineWatchers.filter(i => i !== item);
+        root._offlineWatchers = on ? [...others, item] : others;
+    }
     function refreshOffline() {
         root.run(["offline", "status"], "", (ok, answer) => {
             if (ok) root.offline = answer;

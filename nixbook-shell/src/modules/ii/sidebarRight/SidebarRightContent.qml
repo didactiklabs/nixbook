@@ -23,8 +23,7 @@ import qs.modules.ii.sidebarRight.iconPicker
 
 Item {
     id: root
-    property int sidebarWidth: root.slim ? Appearance.sizes.sidebarWidthSlim : Appearance.sizes.sidebarWidth
-    readonly property bool slim: GlobalStates.sidebarRightSlim
+    property int sidebarWidth: Appearance.sizes.sidebarWidth
     property int sidebarPadding: 10
     property bool showAudioOutputDialog: false
     property bool showAudioInputDialog: false
@@ -37,12 +36,10 @@ Item {
 
     readonly property bool sidebarOpen: GlobalStates.sidebarRightOpen
     // One row of toggles and no sliders: the page gets the room.
-    // (Slim: from the start, remembered apart.)
-    readonly property bool folded: (root.slim ? Persistent.states.sidebar.controlsFoldedSlim : Persistent.states.sidebar.controlsFolded) && !root.editMode
+    readonly property bool folded: Persistent.states.sidebar.controlsFolded && !root.editMode
     function fold(on) {
         root.editMode = false;
-        if (root.slim) Persistent.states.sidebar.controlsFoldedSlim = on;
-        else Persistent.states.sidebar.controlsFolded = on;
+        Persistent.states.sidebar.controlsFolded = on;
     }
     // The panel's keys (SidebarRight.qml). True: taken.
     function key(event): bool {
@@ -196,7 +193,6 @@ Item {
                 sourceComponent: AndroidQuickPanel {
                     editMode: root.editMode
                     folded: root.folded
-                    slim: root.slim
                 }
             }
 
@@ -441,31 +437,6 @@ Item {
             anchors.rightMargin: 8
             spacing: 10
 
-            ClippingRectangle {
-                visible: header.banner && !root.slim
-                implicitWidth: 40
-                implicitHeight: 40
-                radius: width / 2
-                color: Appearance.colors.colPrimaryContainer
-
-                Image {
-                    id: avatarImage
-                    anchors.fill: parent
-                    source: UserAvatar.source // AccountsService account picture (services/UserAvatar.qml)
-                    sourceSize.width: width * 2
-                    sourceSize.height: height * 2
-                    fillMode: Image.PreserveAspectCrop
-                    visible: status !== Image.Error
-                }
-                MaterialSymbol {
-                    anchors.centerIn: parent
-                    text: "account_circle"
-                    iconSize: 28
-                    color: Appearance.colors.colOnPrimaryContainer
-                    visible: avatarImage.status === Image.Error
-                }
-            }
-
             Item {
                 visible: !header.banner
                 implicitWidth: 28
@@ -492,7 +463,7 @@ Item {
                 StyledText {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
-                    text: (Config.options.profile.displayName === "" ? SystemInfo.username : Config.options.profile.displayName) + (root.slim ? "" : "@" + SystemInfo.hostname)
+                    text: Config.options.profile.displayName === "" ? SystemInfo.username : Config.options.profile.displayName
                     font.weight: Font.DemiBold
                     color: Appearance.colors.colOnLayer1
                 }

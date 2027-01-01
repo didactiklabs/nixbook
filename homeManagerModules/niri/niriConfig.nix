@@ -949,6 +949,13 @@ in
                     "toggle"
                   ];
                 };
+                "Mod+M" = {
+                  title = "What plays, and your music";
+                  call = [
+                    "mediaControls"
+                    "toggle"
+                  ];
+                };
                 "Mod+Space" = {
                   title = "Left sidebar (AI chat, translator)";
                   call = [

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import qs
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
@@ -261,6 +262,15 @@ Item {
                 font.pixelSize: Appearance.font.pixelSize.smallest
                 color: root.blendedColors.colOnLayer0
             }
+        }
+
+        // The card itself (its buttons are over this): the media popup.
+        MouseArea {
+            anchors.fill: parent
+            z: 2
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: GlobalStates.mediaControlsOpen = !GlobalStates.mediaControlsOpen
         }
 
         RowLayout {

@@ -185,7 +185,6 @@
     "Visibility": "視界",
     "Precipitation": "降水量",
     "Fully charged": "充電完了",
-    "No pending tasks": "未完了のタスクなし",
     "High": "高",
     "Medium": "中",
     "Low": "低",
@@ -526,7 +525,6 @@
     "Printer": "プリンタ",
     "Speaker": "スピーカー",
     "Tablet": "タブレット",
-    "System Uptime": "稼働時間",
     "%1 s ago": "%1秒前",
     "An agent is acting": "エージェントが操作中",
     "Answering…": "回答中…",
@@ -2864,6 +2862,5 @@
     "Sidebars, dock, on-screen display, hot corners and screen snipping": "サイドバー、ドック、画面表示、ホットコーナー、切り取り",
     "This computer": "このPC",
     "Screen snipping": "画面の切り取り",
-    "Music": "音楽",
-    "Narrow when pinned": "固定時は細く表示"
+    "Music": "音楽"
 }

@@ -40,6 +40,8 @@ rec {
   # removed: still accepted in Nix (so an old configuration evaluates) but
   # ignored, with a warning (hm-module.nix).
   removedKeys = [
+    # The right panel has one width (2027-01-01).
+    "sidebar.slimWhenPinned"
     # The overlay (crosshair, FPS limiter, floating image…): no key opened
     # it any more, and its widgets had better homes (2027-01-01).
     "crosshair"

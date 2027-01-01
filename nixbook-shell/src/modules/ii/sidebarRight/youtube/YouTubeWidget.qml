@@ -712,8 +712,8 @@ Item {
             spacing: 10
             Rectangle {
                 id: pic
-                implicitWidth: GlobalStates.sidebarRightSlim ? 104 : 120
-                implicitHeight: GlobalStates.sidebarRightSlim ? 58 : 68
+                implicitWidth: 104
+                implicitHeight: 58
                 radius: Appearance.rounding.small
                 color: Appearance.colors.colLayer2
                 MaterialSymbol {
@@ -794,16 +794,13 @@ Item {
                     font.weight: row.fresh && root.view !== "new" ? Font.DemiBold : Font.Normal
                     color: Appearance.colors.colOnLayer1
                 }
-                // In the narrow panel the channel has a line of its own.
-                GridLayout {
+                ColumnLayout {
                     Layout.fillWidth: true
-                    columns: GlobalStates.sidebarRightSlim ? 1 : 2
-                    columnSpacing: 0
-                    rowSpacing: 0
+                    spacing: 0
                     // The channel: its latest videos (not in its own list).
                     StyledText {
                         id: channelName
-                        Layout.maximumWidth: GlobalStates.sidebarRightSlim ? parent.width : parent.width - viewsText.implicitWidth
+                        Layout.maximumWidth: parent.width
                         visible: text !== ""
                         readonly property bool linked: root.view !== "channel" && (row.video?.channel ?? "") !== ""
                         readonly property bool hovered: channelHover.hovered
@@ -831,7 +828,7 @@ Item {
                         id: viewsText
                         Layout.fillWidth: true
                         readonly property string age: root.ago(row.video?.published ?? 0)
-                        text: [root.views(row.video?.views ?? 0), age].filter(t => t !== "").map(t => " · " + t).join("").slice(row.video?.channel && !GlobalStates.sidebarRightSlim ? 0 : 3)
+                        text: [root.views(row.video?.views ?? 0), age].filter(t => t !== "").map(t => " · " + t).join("").slice(3)
                         elide: Text.ElideRight
                         font.pixelSize: Appearance.font.pixelSize.smaller
                         color: Appearance.colors.colSubtext
