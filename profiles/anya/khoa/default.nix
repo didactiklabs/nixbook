@@ -4,7 +4,7 @@
   ...
 }:
 let
-  inherit (pkgs.customPkgs) moonfin pear-desktop;
+  inherit (pkgs.customPkgs) pear-desktop;
 in
 {
   imports = [
@@ -36,7 +36,6 @@ in
     pkgs.moonlight-qt
     pkgs.wineWow64Packages.waylandFull
     pkgs.firefox
-    moonfin
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y pear-desktop "pear-desktop")
   ];
   programs.opencode.settings = {

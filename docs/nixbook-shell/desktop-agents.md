@@ -219,7 +219,7 @@ youtube-music`, `-t discord`…), and when the app quits on its own the
   songs from your playlists and another for deleting them (Settings →
   Privacy & trust → Trust lists both; _Ask_ takes one back).
 - **Jellyfin**: films, series and music through its own MCP server
-  (`jellyfin`), never Moonfin's window: see [Jellyfin](#jellyfin).
+  (`jellyfin`), never another app's window: see [Jellyfin](#jellyfin).
 
 **Asked before it speaks in your name.** A Discord message or reaction, and a
 `page_act` that sends, pays or deletes — a click, submit or key on an element
@@ -291,7 +291,7 @@ sign-in is the better choice for anyone but the server's admin.
 apps can cast to as well. It saves where you stopped, marks watched and goes
 on to the next episode itself; nixbook's settings for it are merged into its
 `conf.json` on each switch, the rest of the file kept. It is the only player
-DAI uses: never Moonfin, a TV or a browser, which the `sessions` tool only
+DAI uses: never another app, a TV or a browser, which the `sessions` tool only
 lists. A series starts at its next episode, an episode or film where you
 stopped.
 
@@ -326,7 +326,7 @@ Japanese with English subtitles", "without subtitles", "en VOSTFR", "en VF",
 tiếng Anh" — the bubble's instant path below understands them too, and the next
 episodes keep them (the player carries the choice over). Ask DAI to switch
 them while it plays, or to set your defaults: "always Japanese audio with
-English subtitles" sets Jellyfin's own preferences, which Moonfin and the TV
+English subtitles" sets Jellyfin's own preferences, which other apps and the TV
 follow too.
 
 **At once, without DAI.** In the speech bubble (Mod+C), "play Edgerunners

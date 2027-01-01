@@ -6,7 +6,7 @@
 }:
 let
   sources = import ../../../npins;
-  inherit (pkgs.customPkgs) moonfin pear-desktop;
+  inherit (pkgs.customPkgs) pear-desktop;
 in
 {
   imports = [
@@ -27,7 +27,6 @@ in
     pkgs.jira-cli-go
     pkgs.zoom-us
     pkgs.element-desktop
-    moonfin
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y pear-desktop "pear-desktop")
   ];
   programs = {
