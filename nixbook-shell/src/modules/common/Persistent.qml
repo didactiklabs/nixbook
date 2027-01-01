@@ -125,6 +125,9 @@ Singleton {
                     // for now, pinned again when that key opens it.
                     property bool parked: false
                 }
+                // The right sidebar's controls folded to one row of toggles,
+                // the room left to the page under them.
+                property bool controlsFolded: false
                 // The right sidebar pinned (the header's pin, Ctrl+P), on the
                 // monitor it was pinned on: always open, it comes back so.
                 property JsonObject right: JsonObject {

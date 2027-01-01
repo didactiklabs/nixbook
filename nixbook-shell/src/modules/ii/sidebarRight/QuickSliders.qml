@@ -6,13 +6,25 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 
-// Slim rows: what it is, the slider, how much.
+// Slim rows: what it is (a click mutes), the slider (the wheel too), how
+// much, and which device (its dialog).
 ColumnLayout {
     id: root
 
     property var screen: root.QsWindow.window?.screen
     property var brightnessMonitor: Brightness.getMonitorForScreen(screen)
     spacing: 0
+
+    // 5 % a notch, a touchpad's small steps in proportion.
+    component RowWheel: WheelHandler {
+        id: rowWheel
+        signal stepped(real by)
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => rowWheel.stepped(event.angleDelta.y / 120 * 0.05)
+    }
+    function stepVolume(audio, by) {
+        if (audio) audio.volume = Math.max(0, Math.min(Math.max(1, audio.volume), audio.volume + by));
+    }
 
     Loader {
         Layout.fillWidth: true
@@ -23,6 +35,12 @@ ColumnLayout {
             // Below the divider the slider dims with gamma, past what the
             // backlight can do.
             readonly property bool usingGamma: NightLightService.gamma !== 100
+            RowWheel {
+                onStepped: by => {
+                    if (NightLightService.gamma !== 100) NightLightService.setGamma(100);
+                    root.brightnessMonitor?.setBrightness(Math.max(0.01, Math.min(1, root.brightnessMonitor.brightness + by)));
+                }
+            }
             RowIcon {
                 text: parent.usingGamma ? "wb_twilight" : "brightness_medium"
             }
@@ -50,6 +68,7 @@ ColumnLayout {
             RowValue {
                 text: `${parent.usingGamma ? NightLightService.gamma : Math.round((root.brightnessMonitor?.brightness ?? 0) * 100)}%`
             }
+            Item { implicitWidth: 22 } // the device buttons' column
         }
     }
 
@@ -59,7 +78,10 @@ ColumnLayout {
         active: Config.options.sidebar.quickSliders.showVolume
         sourceComponent: RowLayout {
             spacing: 10
+            RowWheel { onStepped: by => root.stepVolume(Audio.sink?.audio, by) }
             RowIcon {
+                tip: Audio.sink?.audio?.muted ? Translation.tr("Unmute") : Translation.tr("Mute")
+                onClicked: Audio.toggleMute()
                 text: Audio.sink?.audio?.muted ? "volume_off" : "volume_up"
             }
             QuickSlider {
@@ -72,6 +94,7 @@ ColumnLayout {
             RowValue {
                 text: `${Math.round((Audio.sink?.audio?.volume ?? 0) * 100)}%`
             }
+            DeviceButton { dialog: "audioOutput"; device: Audio.friendlyDeviceName(Audio.sink) }
         }
     }
 
@@ -81,7 +104,10 @@ ColumnLayout {
         active: Config.options.sidebar.quickSliders.showMic
         sourceComponent: RowLayout {
             spacing: 10
+            RowWheel { onStepped: by => root.stepVolume(Audio.source?.audio, by) }
             RowIcon {
+                tip: Audio.micMuted ? Translation.tr("Unmute") : Translation.tr("Mute")
+                onClicked: Audio.toggleMicMute()
                 text: Audio.micMuted ? "mic_off" : "mic"
             }
             QuickSlider {
@@ -94,6 +120,7 @@ ColumnLayout {
             RowValue {
                 text: `${Math.round((Audio.source?.audio?.volume ?? 0) * 100)}%`
             }
+            DeviceButton { dialog: "audioInput"; device: Audio.friendlyDeviceName(Audio.source) }
         }
     }
 
@@ -107,9 +134,48 @@ ColumnLayout {
     }
 
     component RowIcon: MaterialSymbol {
+        id: rowIcon
+        property string tip: ""
+        signal clicked()
         Layout.leftMargin: 6
         iconSize: 20
-        color: Appearance.colors.colOnLayer1
+        color: iconMouse.containsMouse ? Appearance.colors.colPrimary : Appearance.colors.colOnLayer1
+        MouseArea {
+            id: iconMouse
+            anchors.fill: parent
+            anchors.margins: -5
+            enabled: rowIcon.tip.length > 0
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: rowIcon.clicked()
+        }
+        StyledToolTip {
+            text: rowIcon.tip
+            extraVisibleCondition: iconMouse.containsMouse
+        }
+    }
+
+    // Which device: its name, and its dialog to pick another.
+    component DeviceButton: MaterialSymbol {
+        id: deviceButton
+        property string dialog
+        property string device
+        Layout.rightMargin: 2
+        text: "chevron_right"
+        iconSize: 20
+        color: deviceMouse.containsMouse ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
+        MouseArea {
+            id: deviceMouse
+            anchors.fill: parent
+            anchors.margins: -5
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: GlobalStates.sidebarRightDialog = deviceButton.dialog
+        }
+        StyledToolTip {
+            text: deviceButton.device
+            extraVisibleCondition: deviceMouse.containsMouse
+        }
     }
 
     component RowValue: StyledText {

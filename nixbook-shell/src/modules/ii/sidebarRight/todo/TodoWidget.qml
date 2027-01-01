@@ -1,227 +1,152 @@
+pragma ComponentBehavior: Bound
+import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.modules.ii.tasks
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
+import Quickshell
 
+/**
+ * The to-do page: a field to add a task, then one list, the deadlines first,
+ * what is done folded at its end. The rows are the Tasks window's (TaskRow:
+ * the checkbox, delete on hover with Undo); a click opens the task there.
+ */
 Item {
     id: root
-    property var tabButtonList: [{"icon": "checklist", "name": Translation.tr("Unfinished")}, {"name": Translation.tr("Done"), "icon": "check_circle"}]
-    property bool showAddDialog: false
-    property int dialogMargins: 20
-    property int fabSize: 48
-    property int fabMargins: 14
+    property bool showDone: false
+    property var due: null
 
-    Keys.onPressed: (event) => {
-        if ((event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp) && event.modifiers === Qt.NoModifier) {
-            if (event.key === Qt.Key_PageDown) {
-                tabBar.incrementCurrentIndex();
-            } else if (event.key === Qt.Key_PageUp) {
-                tabBar.decrementCurrentIndex();
-            }
-            event.accepted = true;
-        }
-        // Open add dialog on "N" (any modifiers)
-        else if (event.key === Qt.Key_N) {
-            root.showAddDialog = true
-            event.accepted = true;
-        }
-        // Close dialog on Esc if open
-        else if (event.key === Qt.Key_Escape && root.showAddDialog) {
-            root.showAddDialog = false
-            event.accepted = true;
-        }
+    readonly property var open: {
+        const time = t => t.due ? t.due.getTime() : Infinity;
+        // By deadline, else in the lists' own order.
+        return Todo.list.filter(t => !t.done).map((t, i) => ({ t, i }))
+            .sort((a, b) => time(a.t) === time(b.t) ? a.i - b.i : time(a.t) - time(b.t)).map(x => x.t);
+    }
+    readonly property var done: Todo.list.filter(t => t.done)
+    readonly property bool severalLists: new Set(Todo.list.map(t => t.listId)).size > 1
+
+    onFocusChanged: if (focus) addField.forceActiveFocus()
+
+    function add() {
+        const text = addField.text.trim();
+        if (text.length === 0) return;
+        Todo.addTask(text, root.due ? { due: root.due } : {});
+        addField.text = "";
+        root.due = null;
+        taskList.positionViewAtBeginning();
     }
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 0
+        spacing: 6
 
-        SecondaryTabBar {
-            id: tabBar
-            currentIndex: swipeView.currentIndex
-
-            Repeater {
-                model: root.tabButtonList
-                delegate: SecondaryTabButton {
-                    buttonText: modelData.name
-                    buttonIcon: modelData.icon
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 4
+            ToolbarTextField {
+                id: addField
+                Layout.fillWidth: true
+                Layout.fillHeight: false
+                implicitHeight: 40
+                leftPadding: 16
+                colBackground: Appearance.colors.colLayer2
+                placeholderText: Translation.tr("Add a task…")
+                onAccepted: root.add()
+                Keys.onEscapePressed: event => {
+                    // First what is being written, then the panel.
+                    if (text.length === 0) { event.accepted = false; return; }
+                    text = "";
+                    root.due = null;
                 }
             }
+            RippleButton {
+                visible: addField.text.trim().length > 0
+                implicitWidth: 40
+                implicitHeight: 40
+                buttonRadius: Appearance.rounding.full
+                toggled: true
+                onClicked: root.add()
+                contentItem: MaterialSymbol {
+                    anchors.centerIn: parent
+                    horizontalAlignment: Text.AlignHCenter
+                    text: "add"
+                    iconSize: Appearance.font.pixelSize.larger
+                    color: Appearance.colors.colOnPrimary
+                }
+                StyledToolTip { text: Translation.tr("Add task") }
+            }
+            // The accounts (nixbook-accounts): add one, or sync the tasks now.
+            AccountsButton { size: 36 }
+        }
+        // For when, once something is written.
+        DueChips {
+            Layout.fillWidth: true
+            visible: addField.text.trim().length > 0
+            due: root.due
+            onDueEdited: due => root.due = due
         }
 
-        SwipeView {
-            id: swipeView
-            Layout.topMargin: 10
+        StyledListView {
+            id: taskList
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 10
             clip: true
-            currentIndex: tabBar.currentIndex
-
-            // To Do tab
-            TaskList {
-                listBottomPadding: root.fabSize + root.fabMargins * 2
-                emptyPlaceholderIcon: "check_circle"
-                emptyPlaceholderText: Translation.tr("Nothing here!")
-                taskList: Todo.list
-                    .map(function(item, i) { return Object.assign({}, item, {originalIndex: i}); })
-                    .filter(function(item) { return !item.done; })
+            spacing: 2
+            popin: false
+            animateAppearance: false
+            model: ScriptModel {
+                values: [...root.open, ...(root.done.length > 0 ? ["done"] : []), ...(root.showDone ? root.done : [])]
             }
-            TaskList {
-                listBottomPadding: root.fabSize + root.fabMargins * 2
-                emptyPlaceholderIcon: "checklist"
-                emptyPlaceholderText: Translation.tr("Finished tasks will go here")
-                taskList: Todo.list
-                    .map(function(item, i) { return Object.assign({}, item, {originalIndex: i}); })
-                    .filter(function(item) { return item.done; })
-            }
-
-        }
-    }
-
-    // The accounts (nixbook-accounts): add one, or sync the tasks now.
-    AccountsButton {
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        anchors.leftMargin: root.fabMargins
-        anchors.bottomMargin: root.fabMargins + (root.fabSize - size) / 2
-        size: 36
-    }
-
-    // + FAB
-    StyledRectangularShadow {
-        target: fabButton
-        radius: fabButton.buttonRadius
-        blur: 0.6 * Appearance.sizes.elevationMargin
-    }
-    FloatingActionButton {
-        id: fabButton
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.rightMargin: root.fabMargins
-        anchors.bottomMargin: root.fabMargins
-
-        onClicked: root.showAddDialog = true
-        iconText: "add"
-    }
-
-    Item {
-        anchors.fill: parent
-        z: 9999
-
-        visible: opacity > 0
-        opacity: root.showAddDialog ? 1 : 0
-        Behavior on opacity {
-            NumberAnimation { 
-                duration: Appearance.animation.elementMoveFast.duration
-                easing.type: Appearance.animation.elementMoveFast.type
-                easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
-            }
-        }
-
-        onVisibleChanged: {
-            if (!visible) {
-                todoInput.text = ""
-                fabButton.focus = true
-            }
-        }
-
-        Rectangle { // Scrim
-            anchors.fill: parent
-            radius: Appearance.rounding.small
-            color: Appearance.colors.colScrim
-            MouseArea {
-                hoverEnabled: true
-                anchors.fill: parent
-                preventStealing: true
-                propagateComposedEvents: false
-            }
-        }
-
-        Rectangle { // The dialog
-            id: dialog
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.margins: root.dialogMargins
-            implicitHeight: dialogColumnLayout.implicitHeight
-
-            color: Appearance.m3colors.m3surfaceContainerHigh
-            radius: Appearance.rounding.normal
-
-            function addTask() {
-                if (todoInput.text.length > 0) {
-                    Todo.addTask(todoInput.text)
-                    todoInput.text = ""
-                    root.showAddDialog = false
-                    tabBar.setCurrentIndex(0) // Show unfinished tasks
-                }
-            }
-
-            ColumnLayout {
-                id: dialogColumnLayout
-                anchors.fill: parent
-                spacing: 16
-
-                StyledText {
-                    Layout.topMargin: 16
-                    Layout.leftMargin: 16
-                    Layout.rightMargin: 16
-                    Layout.alignment: Qt.AlignLeft
-                    color: Appearance.m3colors.m3onSurface
-                    font.pixelSize: Appearance.font.pixelSize.larger
-                    text: Translation.tr("Add task")
-                }
-
-                TextField {
-                    id: todoInput
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 16
-                    Layout.rightMargin: 16
-                    padding: 10
-                    color: activeFocus ? Appearance.m3colors.m3onSurface : Appearance.m3colors.m3onSurfaceVariant
-                    renderType: Text.NativeRendering
-                    selectedTextColor: Appearance.m3colors.m3onSecondaryContainer
-                    selectionColor: Appearance.colors.colSecondaryContainer
-                    placeholderText: Translation.tr("Task description")
-                    placeholderTextColor: Appearance.colors.colSubtext
-                    focus: root.showAddDialog
-                    onAccepted: dialog.addTask()
-
-                    background: Rectangle {
-                        anchors.fill: parent
-                        radius: Appearance.rounding.verysmall
-                        border.width: 2
-                        border.color: todoInput.activeFocus ? Appearance.colors.colPrimary : Appearance.m3colors.m3outline
-                        color: "transparent"
-                    }
-
-                    cursorDelegate: Rectangle {
-                        width: 1
-                        color: todoInput.activeFocus ? Appearance.colors.colPrimary : "transparent"
-                        radius: 1
+            delegate: Loader {
+                id: entry
+                required property var modelData
+                width: ListView.view?.width ?? 0
+                sourceComponent: modelData === "done" ? doneHeader : taskRow
+                Component {
+                    id: taskRow
+                    TaskRow {
+                        task: entry.modelData
+                        showList: root.severalLists
+                        onClicked: {
+                            GlobalStates.openTasksPanel(entry.modelData.id);
+                            GlobalStates.sidebarRightOpen = false;
+                        }
                     }
                 }
-
-                RowLayout {
-                    Layout.bottomMargin: 16
-                    Layout.leftMargin: 16
-                    Layout.rightMargin: 16
-                    Layout.alignment: Qt.AlignRight
-                    spacing: 5
-
-                    DialogButton {
-                        buttonText: Translation.tr("Cancel")
-                        onClicked: root.showAddDialog = false
-                    }
-                    DialogButton {
-                        buttonText: Translation.tr("Add")
-                        enabled: todoInput.text.length > 0
-                        onClicked: dialog.addTask()
+                Component {
+                    id: doneHeader
+                    RippleButton {
+                        implicitHeight: 36
+                        buttonRadius: Appearance.rounding.full
+                        colBackground: "transparent"
+                        onClicked: root.showDone = !root.showDone
+                        contentItem: RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            spacing: 8
+                            MaterialSymbol {
+                                text: root.showDone ? "keyboard_arrow_down" : "chevron_right"
+                                iconSize: Appearance.font.pixelSize.larger
+                                color: Appearance.colors.colSubtext
+                            }
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: Translation.tr("Done (%1)").arg(root.done.length)
+                                font.pixelSize: Appearance.font.pixelSize.small
+                                color: Appearance.colors.colSubtext
+                            }
+                        }
                     }
                 }
+            }
+
+            StyledText {
+                anchors.centerIn: parent
+                visible: root.open.length === 0 && !root.showDone
+                text: Translation.tr("Nothing to do")
+                color: Appearance.colors.colSubtext
             }
         }
     }

@@ -89,6 +89,26 @@ ColumnLayout {
         Persistent.states.sidebar.tab = tab.type;
     }
 
+    // Round and round (Ctrl+Tab, Ctrl+Shift+Tab, the wheel on the strip).
+    function cycle(step) {
+        root.selectTab((root.selectedTab + step + root.tabs.length) % root.tabs.length);
+    }
+    // What a tab has for you, seen from another one: how many, or a dot for
+    // what runs.
+    readonly property int eventsLeft: {
+        const now = DateTime.clock.date;
+        return CalendarEvents.eventsOn(now).filter(e => !e.allDay && e.end > now).length;
+    }
+    function countOf(type) {
+        return type === "notifications" ? Notifications.list.length
+            : type === "calendar" ? root.eventsLeft
+            : type === "todo" ? Todo.overdueCount + Todo.dueTodayCount : 0;
+    }
+    function runs(type) {
+        return type === "timer" ? TimerService.pomodoroRunning || TimerService.stopwatchRunning || TimerService.countdownRunning
+            : type === "youtubeMusic" ? (YouTubeMusic.player?.isPlaying ?? false) : false;
+    }
+
     // Something arrived while the panel was closed: that's what it opens on.
     // Opening marks them read, so this has to be noted when they come in.
     property bool notifiedWhileClosed: false
@@ -135,6 +155,17 @@ ColumnLayout {
         readonly property real otherTabWidth: root.tabs.length < 2 ? 0 : Math.max(36, Math.min(innerWidth / (root.tabs.length + 1.4), (innerWidth - currentWanted) / (root.tabs.length - 1)))
         readonly property real currentTabWidth: innerWidth - otherTabWidth * (root.tabs.length - 1)
 
+        WheelHandler {
+            property real turned: 0
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => {
+                turned += event.angleDelta.y;
+                if (Math.abs(turned) < 120) return;
+                const next = root.selectedTab + (turned > 0 ? -1 : 1);
+                turned = 0;
+                root.selectTab(next);
+            }
+        }
         TextMetrics {
             id: currentName
             text: root.tabs[root.selectedTab]?.name ?? ""
@@ -269,9 +300,8 @@ ColumnLayout {
         readonly property bool current: root.selectedTab === index
         // The list says how many on its own page, so only another tab
         // shows it here.
-        readonly property int badge: current ? 0
-            : modelData.type === "notifications" ? Notifications.list.length
-            : 0
+        readonly property int badge: current ? 0 : root.countOf(modelData.type)
+        readonly property bool running: !current && root.runs(modelData.type)
 
         width: current ? tabStrip.currentTabWidth : tabStrip.otherTabWidth
         height: parent.height
@@ -317,6 +347,14 @@ ColumnLayout {
                             font.weight: Font.DemiBold
                             color: Appearance.colors.colOnPrimary
                         }
+                    }
+                    Rectangle {
+                        visible: tabButton.running
+                        anchors { horizontalCenter: parent.right; verticalCenter: parent.top; verticalCenterOffset: 4 }
+                        width: 8
+                        height: 8
+                        radius: 4
+                        color: Appearance.colors.colPrimary
                     }
                 }
                 StyledText {

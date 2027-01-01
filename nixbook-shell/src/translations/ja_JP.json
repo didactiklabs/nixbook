@@ -2871,5 +2871,14 @@
     "Your machine's config: shortcuts, modules, packages, settings. No AI. One question at a time, naming the thing.\n\nEnglish · Français · Deutsch · Tiếng Việt": "このPCの設定: ショートカット、モジュール、パッケージ、設定。AIなし。対象の名前を入れて、質問は一つずつ。\n\nEnglish · Français · Deutsch · Tiếng Việt",
     "all shortcuts": "全ショートカット",
     "is tailscale enabled?": "tailscaleは有効?",
-    "shortcut for the launcher": "ランチャーのショートカット"
+    "shortcut for the launcher": "ランチャーのショートカット",
+    "1 notification": "通知1件",
+    "Add a task…": "タスクを追加…",
+    "Click a tile to add or remove it, right click for its size, scroll on it or drag it to move it. Escape when done.": "タイルをクリックで追加や削除、右クリックでサイズ変更、スクロールかドラッグで移動。終わったらEscape。",
+    "Change picture": "画像を変更",
+    "Done (%1)": "完了 (%1)",
+    "Edit the panel": "パネルを編集",
+    "More room for the page (Ctrl+Up)": "ページを広げる (Ctrl+Up)",
+    "Nothing to do": "タスクなし",
+    "Show all the controls (Ctrl+Down)": "操作をすべて表示 (Ctrl+Down)"
 }
