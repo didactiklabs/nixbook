@@ -250,6 +250,7 @@ The server is `PAPERLESS_URL`, else the address `credentials save` kept (`$XDG_S
 - **Photos in their own proportions**, in rows that fill the width, in place of squares; days with few photos share a row. A photo whose size Ente doesn't know (or has on its side) starts cropped and takes its shape once its thumbnail has been seen, without moving what you look at; that is remembered on the computer.
 - **Their size**: `Ctrl` and the wheel (or `Ctrl` `+`, `-`, and `0` for the usual), remembered; the photo under the pointer stays there.
 - **The keyboard**: the arrows go from photo to photo, `Home` and `End` to the first and last, `Enter` opens, `Space` selects, `Escape` leaves. `Ctrl+A` is Ente's own.
+- **Undo after deleting**: `Delete` moves the photo, or the selection, to the trash, and a bar offers **Undo** (`Ctrl+Z`) for ten seconds, longer while the pointer is on it. Each photo goes back to every album it was in, Favourites included; several deletions in a row come back together. Up to 50 photos go without Ente's question first, since it can be undone; more, and a photo open in the viewer, still ask. Afterwards they are in Ente's trash, as always.
 - **Back where you were**: closing a photo, the gallery shows the last one you looked at, pointed out for a moment.
 - **The day stays at the top** while its photos scroll.
 - **Videos play under the pointer**, without sound: Ente's streaming version when there is one (a few seconds fetched), the file when it is under 40 MB, else the picture alone.

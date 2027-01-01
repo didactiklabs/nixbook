@@ -5,7 +5,7 @@
 // agents read the pages: these are end-to-end encrypted photos. Nothing here
 // reads a page. Without the file, Ente's own colours.
 "use strict";
-const { app, webContents } = require("electron");
+const { app, nativeTheme, webContents } = require("electron");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -31,6 +31,14 @@ const read = () => {
     return "";
   }
 };
+
+// Some of Ente's dialogs have a light and a dark look of their own, no colour
+// variable: Ente picks it from the system's, which here is the palette's.
+const follow = () => {
+  const mode = /color-scheme:\s*(dark|light)\b/.exec(read())?.[1] ?? "system";
+  if (nativeTheme.themeSource !== mode) nativeTheme.themeSource = mode;
+};
+void app.whenReady().then(follow);
 
 // One at a time for a page: two at once would lose a key, and its style stay.
 const turns = new Map();
@@ -73,11 +81,10 @@ try {
   fs.watch(folder, (_event, file) => {
     if (file && file !== name) return;
     clearTimeout(timer);
-    timer = setTimeout(
-      () =>
-        webContents.getAllWebContents().forEach((p) => void style(p, false)),
-      100,
-    );
+    timer = setTimeout(() => {
+      if (app.isReady()) follow();
+      webContents.getAllWebContents().forEach((p) => void style(p, false));
+    }, 100);
   }).on("error", () => {});
 } catch {
   // Coloured at each start only.
