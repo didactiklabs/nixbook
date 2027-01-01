@@ -337,9 +337,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "d53962be76d4a0852b24401eb6c65904cfb3b7fb",
-      "url": "https://github.com/NixOS/nixos-hardware/archive/d53962be76d4a0852b24401eb6c65904cfb3b7fb.tar.gz",
-      "hash": "sha256-NdaCwYweILoRB5oQ0moIzKQt8jEG8iz5RITKekndzqk="
+      "revision": "1f935ac7edd18a3a189d8e9cd81c19e7525dedd4",
+      "url": "https://github.com/NixOS/nixos-hardware/archive/1f935ac7edd18a3a189d8e9cd81c19e7525dedd4.tar.gz",
+      "hash": "sha256-EgkMJOy9iMccn+naL02u+m4xc7aJwD2IvshuqCcWU2E="
     },
     "nixpkgs": {
       "type": "Git",
