@@ -16,7 +16,7 @@
 
   # Copied into ~/Applications/Home Manager Apps (lib/darwinUserConfig.nix):
   # Spotlight and Launchpad find them. Not on macOS: Nextcloud's client,
-  # KDE Connect, OBS, Actual Budget, Meru, Moonfin (Linux builds or AppImages).
+  # KDE Connect, OBS, Actual Budget, Meru (Linux builds or AppImages).
   home.packages =
     with pkgs;
     [

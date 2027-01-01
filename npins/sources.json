@@ -345,12 +345,6 @@
       "unpack": false,
       "hash": "sha256-TOV2um6FGmhL32BmNDjw7AYI3Savwf4fuSlk4IYJTe8="
     },
-    "moonfin": {
-      "type": "Url",
-      "url": "https://github.com/Moonfin-Client/Moonfin-Core/releases/download/2.6.0/Moonfin_Linux_v2.6.0.AppImage",
-      "unpack": false,
-      "hash": "sha256-bwZfOCFS3Kg5HawcznI4wIpABk82ubA3Y+SbgCrmejI="
-    },
     "niri-flake": {
       "type": "Git",
       "repository": {
