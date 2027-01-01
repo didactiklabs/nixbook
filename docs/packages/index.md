@@ -233,6 +233,7 @@ The server is `PAPERLESS_URL`, else the address `credentials save` kept (`$XDG_S
 
 - **Sign in**: Servers List → Add, your Komga's address, and your email and password; or leave the username empty and paste an API key (Komga → your account → API keys) as the password. The secret is kept in the keyring.
 - **Offline**: the download button on a book keeps it in `~/.config/mangabox/offline-books`. Text EPUBs are kept too, which the desktop side of the fork left out.
+- **Text size and margins** (text EPUBs): click the middle of the page for the bar, then A− / A+ (or the `-` and `+` keys) and the two arrow buttons, narrower and wider margins. Kept for every book. In a manga or comic the − and + buttons in the reader's corners size the page.
 - **Updates are by hand**: the `mangabox` pin is frozen, since a personal fork holds your login. Read its changes, then `npins unfreeze mangabox` and add it again at the new tag.
 
 ## cerbos

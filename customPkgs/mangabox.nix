@@ -51,6 +51,10 @@ pkgs.stdenvNoCC.mkDerivation {
     pkgs.imagemagick
   ];
 
+  # The text EPUB reader: margins to choose, and a text size every book follows
+  # (it left the sizes a book sets in px or pt alone).
+  patches = [ ./mangabox/epub-margins.patch ];
+
   # The page can reach the keyring and read files (its preload script): it
   # stays the app's own page, and links go to the browser.
   #
