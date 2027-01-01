@@ -188,11 +188,11 @@ Singleton {
     property var filePath: Directories.notificationsPath
     property list<Notif> list: []
     property var popupList: list.filter((notif) => notif.popup);
-    // No popups while the right sidebar shows the notifications. Pinned, it
-    // stays open whatever it shows: popups come unless its Notifications
-    // page is the one in view.
+    // No popups while the right panel shows the notifications. On another of
+    // its pages they come, beside it (they used not to come at all while it
+    // was open, and nothing said one had arrived).
     property bool popupInhibited: ((GlobalStates?.sidebarRightOpen ?? false)
-        && (!(GlobalStates?.sidebarRightPinned ?? false) || Persistent.states.sidebar.tab === "notifications")) || silent
+        && Persistent.states.sidebar.tab === "notifications") || silent
     // The side panel's Notifications page on screen (not behind the lock,
     // the screens on): what arrives is seen there, no popup and no cut-in.
     readonly property bool panelShowsNotifications: (GlobalStates?.sidebarRightOpen ?? false)

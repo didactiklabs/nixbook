@@ -132,7 +132,7 @@ _Downloads, to watch offline_: the download arrow on a card, on a film's poster 
 
 The panel remembers the page you left it on, but opens on Notifications when something arrived while it was closed; from another page, a badge on the bell counts them. Settings → Panels → Right Sidebar turns off the pages other than Notifications.
 
-It can be **pinned** too: the pin in its header, or Ctrl+P inside it (`nixbook-shell ipc call sidebarRight pin|unpin|togglePin`). Pinned, it stays open beside your windows, which make room for it, on the monitor it was pinned on, even across reboots; Escape and clicks elsewhere don't close it; **Mod+N** does, freeing its room, and Mod+N again opens it pinned, on its monitor (even after a restart). Notification popups still show while it is pinned, unless its Notifications page is the one in view.
+It can be **pinned** too: the pin in its header, or Ctrl+P inside it (`nixbook-shell ipc call sidebarRight pin|unpin|togglePin`). Pinned, it stays open beside your windows, which make room for it, on the monitor it was pinned on, even across reboots; Escape and clicks elsewhere don't close it; **Mod+N** does, freeing its room, and Mod+N again opens it pinned, on its monitor (even after a restart). Notification popups show beside it while it is open, pinned or not, unless its Notifications page is the one in view.
 
 **Airplane mode** is among the quick toggles to add (the pencil at the top of the panel): every radio off (rfkill), and back as they were, so one you had already turned off stays off.
 

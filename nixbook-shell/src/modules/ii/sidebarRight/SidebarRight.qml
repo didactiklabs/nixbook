@@ -88,8 +88,10 @@ Scope {
     Connections {
         target: Persistent.states.sidebar
         function onTabChanged() {
-            if (GlobalStates.sidebarRightOpen && Persistent.states.sidebar.tab === "notifications")
-                Notifications.markAllRead();
+            if (!GlobalStates.sidebarRightOpen || Persistent.states.sidebar.tab !== "notifications") return;
+            // (Their popups, beside the panel, go: they are listed here.)
+            Notifications.timeoutAll();
+            Notifications.markAllRead();
         }
     }
 
@@ -119,6 +121,14 @@ Scope {
                 y: 0
                 width: root.sidebarWidth
                 height: outsideClickWindow.height
+            }
+            // The notification popups beside it: theirs to click.
+            Region {
+                intersection: Intersection.Subtract
+                x: GlobalStates.popupArea.x
+                y: GlobalStates.popupArea.y
+                width: GlobalStates.popupArea.width
+                height: GlobalStates.popupArea.height
             }
         }
 
