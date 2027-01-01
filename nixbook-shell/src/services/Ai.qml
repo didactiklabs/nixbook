@@ -11,7 +11,7 @@ import QtQuick
 import qs.services.ai
 
 /**
- * The side panel's chat: the config assistant (answers from this machine's
+ * The chat window's chat: the config assistant (answers from this machine's
  * configuration, no AI) and Claude through Claude Code, in tabs that run in
  * parallel (AiChatSession.qml), and the conversation history.
  */
@@ -219,7 +219,7 @@ Singleton {
     // Japanese practice (the Anki widget's Practise, IPC japanese practice):
     // a new tab with DAI, whose system prompt asks for Japanese at the
     // user's level with their Anki cards (JapaneseLearning.practicePrompt),
-    // opened in the left panel and started once the cards are read (or
+    // opened in the chat window and started once the cards are read (or
     // Anki didn't answer: the last ones kept). DAI only: nothing without
     // Claude Code or with online AI off (policies.ai).
     function startJapanesePractice() {
@@ -229,7 +229,7 @@ Singleton {
         const chat = chatComponent.createObject(root, { slot: slot, japanesePractice: true });
         root.chats = [...root.chats, chat];
         root.selectChat(chat);
-        GlobalStates.sidebarLeftOpen = true;
+        GlobalStates.openChat();
         // In your language: in Japanese, DAI took it as the language to answer in.
         // A lesson, with an end (JapaneseLearning's LESSONS).
         Anki.loadPractice(() => chat.sendUserMessage(Translation.trSaid("Let's start today's Japanese lesson.")));
@@ -951,7 +951,7 @@ Singleton {
         // tool calls and answers get the real values back here.
         const privacy = Config.options.ai.privacy.mask;
         const system = root.stableSystemPrompt
-            + "\n\nYou are DAI (for desktop AI), the assistant built into the user's desktop (you run on Anthropic's Claude): when asked your name, you are DAI. You are answering in the desktop shell's side panel: keep answers short. While you work, don't narrate each step or say the same thing twice, and never write notes or plans to yourself in the chat: everything you write is shown. A tool's reply already says whether it worked: don't call another tool to check, and call independent steps together in one message."
+            + "\n\nYou are DAI (for desktop AI), the assistant built into the user's desktop (you run on Anthropic's Claude): when asked your name, you are DAI. You are answering in the desktop shell's chat (its window or your speech bubble): keep answers short. While you work, don't narrate each step or say the same thing twice, and never write notes or plans to yourself in the chat: everything you write is shown. A tool's reply already says whether it worked: don't call another tool to check, and call independent steps together in one message."
             + (privacy ? " " + root.privacyPrompt : "")
             + (chat.japanesePractice ? " " + JapaneseLearning.practicePrompt()
                 // The interface in Japanese (learning it) isn't the language
@@ -1183,9 +1183,9 @@ Singleton {
         root.current?.clearMessages();
     }
 
-    // The panel opened on Claude: the current tab's Claude Code started
+    // The window opened on Claude: the current tab's Claude Code started
     // ahead, so the first message doesn't wait for it.
-    readonly property bool claudeWanted: GlobalStates.sidebarLeftOpen && root.claudeCodePath.length > 0
+    readonly property bool claudeWanted: GlobalStates.chatWindowOpen && root.claudeCodePath.length > 0
         && (root.models[root.currentModelId]?.api_format ?? "") === "claude-code" && Config.options.policies.ai === 1
     onClaudeWantedChanged: if (claudeWanted) {
         prewarm.restart();

@@ -123,7 +123,7 @@ PanelWindow {
             return reserved?.screen === root.screen.name ? reserved.width : 0;
         };
         return {
-            left: (bar.bottom ? 0 : side) + strip("sidebarLeft"),
+            left: bar.bottom ? 0 : side,
             right: (bar.bottom ? side : 0) + strip("sidebarRight"),
             bottom: barHere && !bar.vertical && bar.bottom
         };

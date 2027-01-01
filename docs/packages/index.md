@@ -143,7 +143,7 @@ An MCP server (source in `customPkgs/spotify-mcp/`) for the Spotify desktop app.
 
 ## kdeconnect-mcp
 
-An MCP server (Go, source in `customPkgs/kdeconnect-mcp/`) for the phones paired with KDE Connect, talking to `kdeconnectd` on the session bus. `nixbookShellConfig` gives it to the nixbook-shell side panel's DAI, and only to it (and its routines), on every machine with `services.kdeconnect` (on by default): it isn't installed on the PATH, so your terminal Claude Code and other agents don't get it. Turn it off in **Settings → Assistant → Apps it can use** (**Phone**).
+An MCP server (Go, source in `customPkgs/kdeconnect-mcp/`) for the phones paired with KDE Connect, talking to `kdeconnectd` on the session bus. `nixbookShellConfig` gives it to the nixbook-shell chat window's DAI, and only to it (and its routines), on every machine with `services.kdeconnect` (on by default): it isn't installed on the PATH, so your terminal Claude Code and other agents don't get it. Turn it off in **Settings → Assistant → Apps it can use** (**Phone**).
 
 - **Always**: `devices` (reachable, battery, what each can do), `send_sms` (numbers, up to 5, 1600 characters), `share` (an http(s) link opened on the phone, or text to its share sheet; never a local file), `clipboard` (text on the phone's clipboard), `ring`, `ping`.
 - **With Read my phone's texts and notifications** (`ai.phone.readMessages`, off by default; `KDECONNECT_MCP_READ=1`): `conversations` (threads, newest first, named from the contacts KDE Connect synced), `messages` (a thread), `notifications`, `reply_notification` (a messaging app's inline reply) and `contacts`.
@@ -151,7 +151,7 @@ An MCP server (Go, source in `customPkgs/kdeconnect-mcp/`) for the phones paired
 
 ## jellyfin-mcp
 
-An MCP server (0.1.0, stdlib Python, source in `customPkgs/jellyfin-mcp/`) for your [Jellyfin](https://jellyfin.org) library and this computer's player, for the nixbook-shell side panel's DAI (and so its speech bubble) only: it isn't installed on the PATH. `nixbookShellConfig` offers it by default (`jellyfinMcp.enable`), off until you set it up.
+An MCP server (0.1.0, stdlib Python, source in `customPkgs/jellyfin-mcp/`) for your [Jellyfin](https://jellyfin.org) library and this computer's player, for the nixbook-shell chat window's DAI (and so its speech bubble) only: it isn't installed on the PATH. `nixbookShellConfig` offers it by default (`jellyfinMcp.enable`), off until you set it up.
 
 - **Tools**: `search` (films, series, episodes, songs, albums, artists), `item` (details; a series' seasons and next episode, what a season, album or playlist holds), `continue_watching`, `next_up`, `recently_added`, `sessions` (read only: the connected clients, what each plays and how — direct play or transcoded, and why), `play` (an item, or a whole series, season, album, artist or playlist: now, next or last in the queue, from where you stopped; with audio and subtitles in a language asked for, or subtitles off), `control` (pause, unpause, toggle, stop, next, previous, seek, forward, back, volume, mute, fullscreen, and switching the audio or subtitle track), `track_preferences` (the user's default audio and subtitle languages and subtitle mode, for every player), `mark_played`, `favorite`, `playlists`, `playlist_add`.
 - **Where it plays**: through the server, only on this computer's player, [jellyfin-mpv-shim](https://github.com/jellyfin/jellyfin-mpv-shim) (`jellyfinMcp.player.enable`, the `jellyfin-mpv-shim` user service: your own mpv, fullscreen, no window or tray of its own; it saves progress, marks watched and goes on to the next episode). Never Moonfin, a TV or a browser.
@@ -176,7 +176,7 @@ The credential (a sign-in's token or an API key) comes from `JELLYFIN_API_KEY`, 
 
 ## seerr-mcp
 
-An MCP server (0.1.0, stdlib Python, source in `customPkgs/seerr-mcp/`) for your [Seerr](https://github.com/seerr-team/seerr) (Overseerr / Jellyseerr), for the nixbook-shell side panel's DAI (and so its speech bubble) only: it isn't installed on the PATH. `nixbookShellConfig` offers it with Jellyfin (`seerrMcp.enable`), off until you set it up.
+An MCP server (0.1.0, stdlib Python, source in `customPkgs/seerr-mcp/`) for your [Seerr](https://github.com/seerr-team/seerr) (Overseerr / Jellyseerr), for the nixbook-shell chat window's DAI (and so its speech bubble) only: it isn't installed on the PATH. `nixbookShellConfig` offers it with Jellyfin (`seerrMcp.enable`), off until you set it up.
 
 - **Tools**: `search` (films and series, each with its status: available, on its way, requested, not requested), `details` (a series' seasons each with its status, the requests), `request` (a film, or a series' seasons — every missing one by default —, 4K), `requests` (yours by default, filtered by status, with titles), `cancel_request`, `approve_request`, `decline_request`, `trending`, `upcoming`, `whoami` (who requests go out as, the quota left).
 - **The CLI** nixbook-shell uses: `configured`, `login-from-browser URL` (your own login), `credentials status|save|test|forget` (the API key on stdin, checked on the server), `users URL` (to pick who requests go out as).

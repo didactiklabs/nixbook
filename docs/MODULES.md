@@ -813,7 +813,7 @@ Whether to enable per-user Niri compositor configuration. Manages the full Niri 
 ### `customHomeManagerModules.niriConfig.keepPlace.apps`
 
 - **Type:** `attribute set of (submodule)`
-- **Default:** `{"com.moonlight_stream.Moonlight":{},"vesktop":{"titles":["Discord( \\\|\|$)"]}}`
+- **Default:** `{"com.moonlight_stream.Moonlight":{},"org.quickshell":{"titles":["^DAI$"]},"vesktop":{"titles":["Discord( \\\|\|$)"]}}`
 
 Apps (by app id) whose window niri should give its place back when the app closes it and opens a new one. niri opens every new window at the default width, beside whatever has focus, on the focused workspace: Moonlight hides its window while a game streams and opens a stream window, then the reverse when the game ends, and Vesktop restarts itself (updates, the Electron bridge) through a splash. The `niri-keep-place` user service follows niri's event stream: a new window of one of these apps (whose title matches `titles`, when set) opening while another of the app is open, or closed less than 30 s ago, goes to that window's workspace, floating or tiled like it, its size, and its column (when it has the focus: niri only moves the focused column) or floating position. Nothing is kept longer: an app launched later opens like any other window. `{ }` turns the service off.
 
@@ -854,7 +854,7 @@ Whether to enable nixbook-shell, nixbook's Quickshell (QML) desktop shell (`prog
 - **Type:** `boolean`
 - **Default:** `true`
 
-Whether to offer the nixbook-shell AI chat (DAI in the side panel and its speech bubble) the user's Jellyfin library through `customPkgs.jellyfin-mcp`: search, details, continue watching, next up, what plays where; play and control it in this computer's jellyfin-mpv-shim (`player.enable`, its only player), mark watched, favourites, playlists. Also the bubble's instant "play <title> season N episode M" (no model). Off in the chat until set up in Settings > Assistant > Apps it can use (the server, then a sign-in with your own Jellyfin account — no admin needed — or an admin's API key; or the `ai.jellyfin` settings).
+Whether to offer the nixbook-shell AI chat (DAI in the chat window and its speech bubble) the user's Jellyfin library through `customPkgs.jellyfin-mcp`: search, details, continue watching, next up, what plays where; play and control it in this computer's jellyfin-mpv-shim (`player.enable`, its only player), mark watched, favourites, playlists. Also the bubble's instant "play <title> season N episode M" (no model). Off in the chat until set up in Settings > Assistant > Apps it can use (the server, then a sign-in with your own Jellyfin account — no admin needed — or an admin's API key; or the `ai.jellyfin` settings).
 
 ### `customHomeManagerModules.nixbookShellConfig.jellyfinMcp.player.enable`
 
@@ -875,7 +875,7 @@ Renamed: `nixbookShellConfig.settings.ai.jellyfin.maxBitrateMbps` (0: no limit).
 - **Type:** `boolean`
 - **Default:** `true`
 
-Whether to offer the nixbook-shell AI chat (DAI in the side panel, and nothing else: not your own Claude Code or other agents) LinkedIn, through [linkedin-mcp-server](https://github.com/stickerdaniel/linkedin-mcp-server) (`customPkgs.linkedin-mcp-server`): profiles, people and company search, messages, jobs, the feed, on your own account in a browser session of its own (`~/.linkedin-mcp`, signed in from Settings > Assistant or `mcp-server-linkedin --login`). Installed, but off in the chat until you turn it on in Settings > Assistant > Apps it can use. LinkedIn's terms forbid automated access and it may restrict accounts using it. Pulls in Chromium: `false` leaves it out entirely.
+Whether to offer the nixbook-shell AI chat (DAI in the chat window, and nothing else: not your own Claude Code or other agents) LinkedIn, through [linkedin-mcp-server](https://github.com/stickerdaniel/linkedin-mcp-server) (`customPkgs.linkedin-mcp-server`): profiles, people and company search, messages, jobs, the feed, on your own account in a browser session of its own (`~/.linkedin-mcp`, signed in from Settings > Assistant or `mcp-server-linkedin --login`). Installed, but off in the chat until you turn it on in Settings > Assistant > Apps it can use. LinkedIn's terms forbid automated access and it may restrict accounts using it. Pulls in Chromium: `false` leaves it out entirely.
 
 ### `customHomeManagerModules.nixbookShellConfig.paperlessMcp.enable`
 
@@ -889,7 +889,7 @@ Whether to install `customPkgs.paperless-mcp` for nixbook-shell's AI chat (DAI):
 - **Type:** `null or boolean`
 - **Default:** `null`
 
-Whether to offer the nixbook-shell AI chat (DAI in the side panel and its speech bubble) the user's Seerr (Overseerr / Jellyseerr) through `customPkgs.seerr-mcp`: search films and series and see what is available or on its way, request them (a film, a series' seasons), follow, cancel, approve or decline requests, trending and upcoming. Off in the chat until set up in Settings > Assistant > Apps it can use: the server, then your own login (sign in to Seerr in Zen, Firefox or Chrome as usual, OpenID Connect included, and Settings takes only Seerr's session cookie into the keyring: DAI acts as you, no admin key), or an admin's API key with who requests go out as (`ai.seerr`).
+Whether to offer the nixbook-shell AI chat (DAI in the chat window and its speech bubble) the user's Seerr (Overseerr / Jellyseerr) through `customPkgs.seerr-mcp`: search films and series and see what is available or on its way, request them (a film, a series' seasons), follow, cancel, approve or decline requests, trending and upcoming. Off in the chat until set up in Settings > Assistant > Apps it can use: the server, then your own login (sign in to Seerr in Zen, Firefox or Chrome as usual, OpenID Connect included, and Settings takes only Seerr's session cookie into the keyring: DAI acts as you, no admin key), or an admin's API key with who requests go out as (`ai.seerr`).
 
 ### `customHomeManagerModules.nixbookShellConfig.selfImprove.enable`
 

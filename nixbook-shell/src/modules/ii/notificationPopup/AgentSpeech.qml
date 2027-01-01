@@ -225,8 +225,7 @@ Scope {
         readonly property bool barLeft: (Config.options.bar.vertical ?? false) && !(Config.options.bar.bottom ?? false)
         margins {
             top: window.barTop ? Appearance.sizes.barHeight + 6 : 12
-            // Beside the open side panel, not over it.
-            left: (window.barLeft ? Appearance.sizes.verticalBarWidth + 6 : 12) + GlobalStates.sidebarLeftCovers
+            left: window.barLeft ? Appearance.sizes.verticalBarWidth + 6 : 12
         }
         implicitWidth: window.cardWidth + 28
         readonly property real cardWidth: 376 * Math.max(1, Appearance.textScale)
@@ -404,7 +403,7 @@ Scope {
                     }
                     StyledToolTip {
                         text: headerButton.tip
-                        extraVisibleCondition: headerMouse.containsMouse
+                        extraVisibleCondition: headerMouse.containsMouse && headerButton.tip.length > 0
                     }
                 }
 
@@ -483,7 +482,7 @@ Scope {
                                 Layout.fillWidth: true
                                 visible: text.length > 0
                                 elide: Text.ElideRight
-                                // What it is doing, or the side panel's chat it speaks for.
+                                // What it is doing, or the chat window's tab it speaks for.
                                 text: root.status || (root.item?.kind === "done" ? (root.item?.title ?? "") : "")
                                 font.family: root.font
                                 font.pixelSize: Appearance.font.pixelSize.smaller
@@ -492,11 +491,12 @@ Scope {
                             }
                         }
                         HeaderButton {
-                            visible: Initiative.threads.length > 0 && !(root.item?.accept)
+                            visible: Ai.history.length > 0 && !(root.item?.accept)
                             text: "forum"
                             color: threadList.visible ? root.accent : root.fg
-                            tip: Translation.tr("Earlier conversations")
-                            onClicked: threadList.shown = !threadList.shown
+                            // (It would lie over the search.)
+                            tip: threadList.shown ? "" : Translation.tr("Earlier conversations")
+                            onClicked: threadList.toggle()
                         }
                         HeaderButton {
                             id: copyAnswer
@@ -514,13 +514,13 @@ Scope {
                         HeaderButton {
                             visible: root.conversing
                             text: "add_comment"
-                            tip: Translation.tr("New conversation (this one stays in the side panel's history)")
+                            tip: Translation.tr("New conversation (this one stays in the history)")
                             onClicked: Initiative.fresh()
                         }
                         HeaderButton {
                             visible: !(root.item?.accept)
                             text: "open_in_full"
-                            tip: Translation.tr("Continue in the side panel")
+                            tip: Translation.tr("Continue in a window")
                             onClicked: Initiative.expand()
                         }
                         HeaderButton {
@@ -530,33 +530,94 @@ Scope {
                         }
                     }
 
-                    // Its earlier threads: one clicked comes back here.
+                    // The earlier conversations, searched by their titles:
+                    // one clicked (or Enter) comes back here.
                     ColumnLayout {
                         id: threadList
                         property bool shown: false
+                        property int at: 0
+                        readonly property var found: threadList.shown ? Initiative.findThreads(threadSearch.text) : []
+                        onFoundChanged: threadList.at = 0
                         Layout.fillWidth: true
-                        visible: shown && Initiative.threads.length > 0
-                        spacing: 2
+                        visible: shown
+                        spacing: 4
+                        function toggle() {
+                            threadList.shown = !threadList.shown
+                            threadSearch.text = ""
+                            window.grab = true
+                            if (threadList.shown) Qt.callLater(() => threadSearch.forceActiveFocus())
+                            else input.forceActiveFocus()
+                        }
+                        function open(thread) {
+                            if (!thread) return
+                            threadList.shown = false
+                            Initiative.openThread(thread.id)
+                            input.forceActiveFocus()
+                        }
                         Connections {
                             target: root
                             function onItemChanged() { threadList.shown = false }
                         }
-                        Repeater {
-                            model: Initiative.threads
+                        ToolbarTextField {
+                            id: threadSearch
+                            Layout.fillWidth: true
+                            Layout.fillHeight: false
+                            implicitHeight: 32
+                            padding: 8
+                            colBackground: Qt.alpha(root.fg, 0.08)
+                            color: root.fg
+                            font.family: root.font
+                            placeholderTextColor: Qt.alpha(root.fg, 0.5)
+                            placeholderText: Translation.tr("Search conversations")
+                            Keys.onPressed: event => {
+                                const step = event.key === Qt.Key_Down ? 1 : event.key === Qt.Key_Up ? -1 : 0
+                                if (step !== 0) {
+                                    threadList.at = Math.max(0, Math.min(threadList.found.length - 1, threadList.at + step))
+                                    threadView.positionViewAtIndex(threadList.at, ListView.Contain)
+                                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) threadList.open(threadList.found[threadList.at])
+                                else if (event.key === Qt.Key_Escape) threadList.toggle()
+                                else return
+                                event.accepted = true
+                            }
+                        }
+                        StyledText {
+                            visible: threadList.found.length === 0
+                            text: Translation.tr("No conversation matches.")
+                            font.family: root.font
+                            font.pixelSize: Appearance.font.pixelSize.small
+                            color: root.fg
+                            opacity: 0.7
+                        }
+                        ListView {
+                            id: threadView
+                            Layout.fillWidth: true
+                            implicitHeight: Math.min(contentHeight, 300)
+                            clip: true
+                            spacing: 2
+                            boundsBehavior: Flickable.StopAtBounds
+                            model: threadList.found
                             delegate: Rectangle {
                                 id: threadRow
                                 required property var modelData
+                                required property int index
                                 readonly property bool current: modelData.id === (root.chat?.chatId ?? "")
-                                Layout.fillWidth: true
-                                implicitHeight: 28
+                                width: ListView.view.width
+                                height: 28
                                 radius: root.square ? 0 : 8
                                 color: threadRow.current ? Qt.alpha(root.accent, 0.22)
-                                    : threadMouse.containsMouse ? Qt.alpha(root.accent, 0.12) : "transparent"
+                                    : threadMouse.containsMouse || threadRow.index === threadList.at ? Qt.alpha(root.accent, 0.12) : "transparent"
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.leftMargin: 8
                                     anchors.rightMargin: 8
                                     spacing: 6
+                                    MaterialSymbol {
+                                        visible: threadRow.modelData.pinned ?? false
+                                        text: "push_pin"
+                                        fill: 1
+                                        iconSize: Appearance.font.pixelSize.smaller
+                                        color: root.accent
+                                    }
                                     Rectangle { // not answered yet
                                         visible: (threadRow.modelData.turns ?? 0) <= 1
                                         implicitWidth: 6
@@ -586,10 +647,7 @@ Scope {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        threadList.shown = false
-                                        Initiative.openThread(threadRow.modelData.id)
-                                    }
+                                    onClicked: threadList.open(threadRow.modelData)
                                 }
                             }
                         }
@@ -832,7 +890,7 @@ Scope {
                     }
 
                     // The image or file to go with the answer, on the bubble's
-                    // chat: still there when the talk is expanded to the panel.
+                    // chat: still there when the talk is expanded to the window.
                     AttachedFileIndicator {
                         Layout.fillWidth: true
                         highlight: false
@@ -856,6 +914,16 @@ Scope {
                         }
                     }
 
+                    // The commands left running in the background.
+                    ChatJobs {
+                        Layout.fillWidth: true
+                        chat: root.chat
+                        fg: root.fg
+                        accent: root.accent
+                        fontFamily: root.font
+                        color: Qt.alpha(root.fg, 0.06)
+                    }
+
                     // Written while it answers: sent once it is done.
                     ChatQueue {
                         Layout.fillWidth: true
@@ -876,7 +944,7 @@ Scope {
                     // Escape puts it away. Not for a routine to say yes to.
                     // Ctrl+V of an image, a file dropped, the clip button or a
                     // part of the screen goes along (ChatAttacher, as in the
-                    // side panel).
+                    // chat window).
                     Rectangle {
                         Layout.fillWidth: true
                         visible: !(root.item?.accept) && Initiative.online

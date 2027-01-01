@@ -15,7 +15,7 @@ On the left or right, the bar is read bottom-up by default (`bar.verticalReverse
 | Widget              | What it does                                                                                                                                                                                                                                                            |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Launcher button     | Opens the launcher                                                                                                                                                                                                                                                      |
-| Left sidebar button | Opens the AI chat / translator sidebar                                                                                                                                                                                                                                  |
+| DAI's chat button   | Opens DAI's chat window (and the translator)                                                                                                                                                                                                                            |
 | Workspaces          | Niri workspaces of the monitor                                                                                                                                                                                                                                          |
 | Active window       | Title and app of the focused window                                                                                                                                                                                                                                     |
 | Clock               | Time and date; resting on it shows the date in full and what comes next; click opens the right panel's Overview, middle click the Calendar                                                                                                                              |
@@ -130,12 +130,9 @@ It can be **pinned** too: the pin in its header, or Ctrl+P inside it (`nixbook-s
 
 **Airplane mode** is among the quick toggles to add (the pencil at the top of the panel): every radio off (rfkill), and back as they were, so one you had already turned off stays off.
 
-### Left sidebar — Mod+Space
+### DAI's chat — Mod+Space
 
-- the [AI chat](./ai-assistant);
-- a **translator**.
-
-It can be **pinned** (Ctrl+P) to stay open beside your windows — on the monitor it was pinned on, even across reboots — or extended (Ctrl+O). Pinned, **Mod+Space** still closes it, freeing its room, and Mod+Space again opens it pinned.
+The [AI chat](./ai-assistant), and a **translator** when it is on (Settings → Panels), are in a [window of their own](./ai-assistant) since January 2027, not a panel on the left edge.
 
 ## Dock
 

@@ -1,6 +1,10 @@
 # AI chat & config assistant
 
-The **left sidebar** (Mod+Space) holds a chat with two models:
+DAI's **speech bubble** (Mod+C) is the quickest way to ask. Its **chat window** (Mod+Space) has more room, tabs and the whole history; the bubble's expand button, or Mod+Space while the bubble shows a conversation, goes on there.
+
+It is an ordinary window, over the others: move it, resize it, or tile it (Mod+V) to keep it beside your work. It opens the same way, at the same size, the next time. Mod+Space closes it when you are in it, and calls it back when it is on another workspace; Escape closes it while it floats.
+
+It holds a chat with two models:
 
 | Model                          | What it is                                                                                                                 |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
@@ -15,7 +19,7 @@ The config assistant answers from facts generated from your evaluated configurat
 - **your system**: NixOS release, kernel, host, time zone, locale, keyboard layout, bootloader, shell, editor;
 - **"is X enabled?"** for every module option with an `enable` switch, and "is X installed?" for packages;
 - **shell settings**: "what does `bar.bottom` do?", and the settings pinned in Nix;
-- **how-tos**: updating, rolling back, freeing disk space, syncing your calendar, stopping the desktop agents, window layouts, DAI in the panel…
+- **how-tos**: updating, rolling back, freeing disk space, syncing your calendar, stopping the desktop agents, window layouts, DAI's chat window…
 
 `/help` (or "help", "aide", "hilfe", "giúp") lists the kinds of questions it answers. When nothing matches exactly, it shows the closest facts; off-topic questions get "I don't know" and tips. It only answers: asked to do something ("add that to memory", "remember this", "do it"), it says so and points to DAI (`/model dai`). Answers are selectable and copyable.
 
@@ -35,9 +39,9 @@ The config assistant answers from facts generated from your evaluated configurat
 
 On NixOS, add the shell's `nixosModules.default` so "is X enabled?" also covers system options (Home Manager modules only see the NixOS configuration, not its options). nixbook does this for you.
 
-## DAI in the side panel
+## DAI in the chat window
 
-When Claude Code is installed (`claude` on the PATH, in `~/.local/bin` or a Nix profile), the chat offers **DAI**. Set it up in **Settings → Assistant → DAI in the side panel**:
+When Claude Code is installed (`claude` on the PATH, in `~/.local/bin` or a Nix profile), the chat offers **DAI**. Set it up in **Settings → Assistant → DAI in the chat window**:
 
 - whether Claude Code was found (and its command if elsewhere);
 - the model — **Sonnet** by default, or Opus, Haiku, or Claude Code's own — and thinking effort (low by default: desktop tasks are many short steps);
@@ -53,9 +57,9 @@ Replies stream in. While DAI works, a line says what it is doing ("Looking at th
 - An empty tab offers questions to ask in one click and your last conversations.
 - **Up** in the empty field brings your last message back. Each tab keeps what you were writing in it.
 - Point at a message for its buttons: copy, regenerate, edit, the Markdown source, delete.
-- `Ctrl+T` new tab, `Ctrl+W` close, `Ctrl+Tab` next, `Ctrl+H` past conversations, `Ctrl+Shift+O` new conversation, `Ctrl+O` wider, `Ctrl+P` pinned, `Ctrl+D` in a window of its own.
+- `Ctrl+T` new tab, `Ctrl+W` close, `Ctrl+Tab` next, `Ctrl+H` past conversations, `Ctrl+Shift+O` new conversation.
 
-DAI's [speech bubble](./desktop-agents#talks-to-you-on-its-own) (Mod+C) works the same.
+DAI's [speech bubble](./desktop-agents#talks-to-you-on-its-own) (Mod+C) works the same. Its history button lists your past conversations, with a search by title; background jobs show in it too, each with its Stop.
 
 ### What DAI can and can't do
 

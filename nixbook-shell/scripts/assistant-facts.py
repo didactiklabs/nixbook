@@ -79,11 +79,11 @@ IPC = {
         "ouvrir l'historique du presse-papiers",
         "den Zwischenablage-Verlauf öffnen",
         "mở lịch sử bộ nhớ tạm (clipboard)"),
-    ("sidebarLeft", "toggle"): t(
-        "open the left sidebar (AI chat assistant, translator)",
-        "ouvrir le panneau de gauche (assistant IA / chat, traducteur)",
-        "die linke Seitenleiste öffnen (KI-Chat-Assistent, Übersetzer)",
-        "mở bảng bên trái (trợ lý AI / chat, dịch)"),
+    ("chat", "toggle"): t(
+        "open DAI's chat window (AI chat assistant, translator)",
+        "ouvrir la fenêtre du chat de DAI (assistant IA / chat, traducteur)",
+        "DAIs Chatfenster öffnen (KI-Chat-Assistent, Übersetzer)",
+        "mở cửa sổ chat của DAI (trợ lý AI / chat, dịch)"),
     ("sidebarRight", "toggle"): t(
         "open the right sidebar (quick settings, notifications, calendar)",
         "ouvrir le panneau de droite (paramètres rapides, notifications, calendrier)",

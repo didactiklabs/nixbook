@@ -18,7 +18,7 @@ It started as a fork of [pctrade/end4-pC](https://github.com/pctrade/end4-pC), i
 | [Screenshots & recording](./screenshots)                 | Rectangle, circle, window or screen selection; annotation; recording with audio                                         |
 | [Window layouts](./window-layouts)                       | Save where every window is and restore it in one key                                                                    |
 | [Lock & login screens](./lock-and-login)                 | Themed lock screen and greeter, security-key cues, a seamless loading screen                                            |
-| [AI chat & config assistant](./ai-assistant)             | An offline assistant that answers from your configuration, and DAI in the side panel                                    |
+| [AI chat & config assistant](./ai-assistant)             | An offline assistant that answers from your configuration, and DAI in the chat window                                   |
 | [Desktop control for AI agents](./desktop-agents)        | An MCP server that lets agents see and drive the desktop, with guardrails and memory                                    |
 
 None of the themes blur a shadow, keeping the shell light on integrated GPUs; the shell has been profiled for latency, idle CPU and GPU cost (popups stay mapped and open in ~40 ms, animations stop when nothing is visible, background work pauses when the screens are off).
@@ -51,14 +51,14 @@ customNixOSModules = {
 
 ```bash
 nixbook-shell ipc call search toggle          # launcher
-nixbook-shell ipc call sidebarLeft toggle     # AI chat / translator
+nixbook-shell ipc call chat toggle            # DAI's chat window
 nixbook-shell ipc call sidebarRight toggle    # notifications & quick settings
 nixbook-shell ipc call settings toggle        # Settings window
 nixbook-shell ipc call search themeToggle     # theme switcher
 nixbook-shell ipc call lock activate          # lock the screen
 ```
 
-The IPC targets include `ai`, `bar`, `background`, `brightness`, `calendar`, `desktopControl`, `equalizer`, `images`, `layouts`, `lock`, `mediaControls`, `mpris`, `notes`, `notificationHistory`, `osk`, `overlay`, `region`, `screenTranslator`, `search`, `session`, `settings`, `sidebarLeft`, `sidebarRight`, `theme`, `timers`, `todo`, `wallpaper`, `wallpaperSelector`, `widgets`.
+The IPC targets include `ai`, `bar`, `background`, `brightness`, `calendar`, `chat`, `desktopControl`, `equalizer`, `images`, `layouts`, `lock`, `mediaControls`, `mpris`, `notes`, `notificationHistory`, `osk`, `overlay`, `region`, `screenTranslator`, `search`, `session`, `settings`, `sidebarLeft`, `sidebarRight`, `theme`, `timers`, `todo`, `wallpaper`, `wallpaperSelector`, `widgets`.
 
 See the [keybindings](/desktop/keybindings#applications-shell) for what is bound by default.
 

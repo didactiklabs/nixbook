@@ -6,7 +6,7 @@ import Quickshell
 import QtQuick
 
 /**
- * The trust ladder: each kind of action DAI takes in the side panel or the
+ * The trust ladder: each kind of action DAI takes in the chat window or the
  * bubble (a tool, its action, the app: `close_window@firefox`,
  * `seerr__cancel_request`) is asked first (Allow / Always / No), done and
  * told after ("Did: …"), or done silently. The gate is the helper's /trust

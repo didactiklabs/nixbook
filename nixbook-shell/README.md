@@ -1000,11 +1000,11 @@ connectors' are deferred; long tools send a `brief` and keep their full
 guide behind `help: true` / `tool_help`; tool replies are compact JSON.
 Measured: 54.5k → 44.5k tokens of context per step, the same answers.
 
-**DAI in the side panel**: when Claude Code is installed (`claude` on the
+**DAI in the chat window**: when Claude Code is installed (`claude` on the
 PATH, in `~/.local/bin` or a Nix profile), the AI chat offers **DAI**,
 the desktop assistant (`/model dai`; `/model claude` too), Claude through
 Claude Code on your own Claude login, no API key. It is
-set up in **Settings → Assistant → DAI in the side panel**: whether
+set up in **Settings → Assistant → DAI in the chat window**: whether
 Claude Code was found (and its command, if elsewhere), the model (Sonnet by
 default, or Opus, Haiku, Claude Code's own) and its thinking effort (low by
 default: driving the desktop is many short steps, each waiting on the

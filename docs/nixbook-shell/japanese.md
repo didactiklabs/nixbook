@@ -215,7 +215,7 @@ cards a day").
 
 **Practise** on the Anki widget (while the interface is in Japanese), `/japanese` in DAI's chat, a right click on the
 bar's **あ** button or `nixbook-shell ipc call japanese practice` opens a
-conversation with DAI in the left panel, a conversation partner aimed
+conversation with DAI in the chat window, a conversation partner aimed
 at the Japanese people really speak, not only the textbook's. How it teaches
 comes from [the research](./japanese-research):
 

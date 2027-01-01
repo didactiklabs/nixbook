@@ -530,8 +530,6 @@ Singleton {
         property real searchResultsHeight: 552 // 8 rows + the list's margins
         // The right panel: the same opened or pinned beside the windows.
         property real sidebarWidth: 340 * Math.max(1, root.textScale)
-        property real leftSidebarWidth: 540 // the AI chat panel: room for answers
-        property real sidebarWidthExtended: 750
         property real baseVerticalBarWidth: 46
         property real verticalBarWidth: Config.options.bar.cornerStyle === 1 ? 
             (baseVerticalBarWidth + root.sizes.gapsOut * 2) : baseVerticalBarWidth

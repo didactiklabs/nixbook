@@ -10,7 +10,7 @@ import QtQuick
 import qs.services.ai
 
 /**
- * One conversation of the side panel's chat, in a tab of its own (Ai.chats):
+ * One conversation of the chat window's chat, in a tab of its own (Ai.chats):
  * its messages and its Claude Code (kept running between messages, resuming
  * its session). The models, settings and history are Ai.qml's.
  */
@@ -120,7 +120,7 @@ Scope {
         return first ? (Ai.titleFor(first.rawContent) || Translation.tr("New chat")) : Translation.tr("New chat");
     }
 
-    readonly property bool seen: chat.isCurrent && GlobalStates.sidebarLeftOpen
+    readonly property bool seen: chat.isCurrent && GlobalStates.chatWindowSeen
     // Its last message, or the last time it was looked at: when a "From
     // Claude" tab left alone expires (Ai.expireClaudeThreads).
     property real lastActivity: Date.now()
@@ -304,7 +304,7 @@ Scope {
 
     function sendUserMessage(message) {
         // An agent typing into this chat would act with this Claude's tools.
-        if (DesktopControl.refuseIfAgentInput(Translation.tr("a message to DAI in the side panel"))) return;
+        if (DesktopControl.refuseIfAgentInput(Translation.tr("a message to DAI in the chat window"))) return;
         if (message.length === 0) return;
         if (chat.fromClaude) Initiative.engaged();
         if (chat.answering) {
@@ -919,20 +919,20 @@ Scope {
         }
     }
 
-    // Claude finished a turn while the panel is closed (ai.notifyWhenDone):
+    // Claude finished a turn while the chat window isn't on screen (ai.notifyWhenDone):
     // Claude's speech bubble says so with its answer, to reply to right
     // there (Initiative.chatDone); a notification when the bubble is taken
     // (the user typing in it), "waiting for you" when it ends on a question,
-    // and its Open button opens the panel on this tab. Not in Do Not Disturb.
+    // and its Open button opens the window on this tab. Not in Do Not Disturb.
     // A conversation held in the bubble shows its answers there itself (not
-    // one put away that the open panel shows: read there).
+    // one put away that the window shows: read there).
     function notifyDone(message) {
         if (Initiative.holds(chat)) {
-            // Read in the side panel open on it: not brought back in the bubble.
-            if (!(GlobalStates.sidebarLeftOpen && chat.isCurrent)) Initiative.chatAnswered(chat);
+            // Read in the chat window open on it: not brought back in the bubble.
+            if (!chat.seen) Initiative.chatAnswered(chat);
             return;
         }
-        if (!(Config.options?.ai?.notifyWhenDone ?? true) || GlobalStates.sidebarLeftOpen || Notifications.silent) return;
+        if (!(Config.options?.ai?.notifyWhenDone ?? true) || GlobalStates.chatWindowSeen || Notifications.silent) return;
         if (Initiative.chatDone(chat)) return;
         const lines = (message?.rawContent ?? "").split("\n")
             .map(l => l.replace(/[*_`#>]+/g, "").replace(/\s+/g, " ").trim())
@@ -952,7 +952,7 @@ Scope {
             onStreamFinished: {
                 if (this.text.trim() !== "open") return;
                 Ai.selectChat(chat);
-                GlobalStates.sidebarLeftOpen = true;
+                GlobalStates.openChat();
             }
         }
     }

@@ -16,9 +16,9 @@ ContentPage {
         spacing: 20
 
         ContentSection {
-            icon: "splitscreen_left"
+            icon: "chat"
             shape: MaterialShape.Shape.Clover4Leaf
-            title: Translation.tr("Left Sidebar")
+            title: Translation.tr("DAI's chat window")
 
             RowLayout {
                 Layout.fillWidth: true
@@ -392,14 +392,6 @@ ContentPage {
                     onCheckedChanged: { Config.options.dock.showHandle = checked }
                 }
                 ConfigSwitch {
-                    configKey: "sidebar.edgeHandles.left";
-                    enabled: !nixManaged;
-                    buttonIcon: "left_panel_open"
-                    text: Translation.tr("Left sidebar")
-                    checked: Config.options.sidebar.edgeHandles.left
-                    onCheckedChanged: { Config.options.sidebar.edgeHandles.left = checked }
-                }
-                ConfigSwitch {
                     configKey: "sidebar.edgeHandles.right";
                     enabled: !nixManaged;
                     buttonIcon: "right_panel_open"
@@ -409,7 +401,7 @@ ContentPage {
                 }
                 ConfigSwitch {
                     configKey: "sidebar.edgeHandles.hoverToOpen";
-                    enabled: !nixManaged && (Config.options.sidebar.edgeHandles.left || Config.options.sidebar.edgeHandles.right);
+                    enabled: !nixManaged && Config.options.sidebar.edgeHandles.right;
                     buttonIcon: "highlight_mouse_cursor"
                     text: Translation.tr("Open sidebars on hover")
                     checked: Config.options.sidebar.edgeHandles.hoverToOpen
@@ -417,7 +409,7 @@ ContentPage {
                 }
                 ConfigSpinBox {
                     configKey: "sidebar.edgeHandles.hoverDelay";
-                    enabled: !nixManaged && Config.options.sidebar.edgeHandles.hoverToOpen && (Config.options.sidebar.edgeHandles.left || Config.options.sidebar.edgeHandles.right);
+                    enabled: !nixManaged && Config.options.sidebar.edgeHandles.hoverToOpen && Config.options.sidebar.edgeHandles.right;
                     icon: "av_timer"
                     text: Translation.tr("Hover delay before opening (ms)")
                     value: Config.options.sidebar.edgeHandles.hoverDelay

@@ -8,7 +8,7 @@ import Quickshell.Io
 import QtQuick
 
 /**
- * The shell's own windows over the apps (the side panel, Claude's speech
+ * The shell's own windows over the apps (the chat window, DAI's speech
  * bubble, notification popups, a theme's cut-in) making way for an agent
  * working underneath, so its clicks, keys and screenshots reach the app
  * windows while the user still follows the chat:
@@ -28,7 +28,7 @@ import QtQuick
  *     focus aren't fought over;
  *   - `makeWay setAside NAME` (the server's set_aside tool): the popups, a
  *     cut-in or the bubble hidden while the agent works, back when it
- *     stops; never the side panel (it lets the agent through already) nor
+ *     stops; never the chat window (it takes an agent's clicks and does nothing) nor
  *     the lock screen or a password prompt.
  * The windows read `active`, `capture`, `fade(base, name)`.
  */
@@ -64,7 +64,7 @@ Singleton {
 
     readonly property var overlays: {
         const out = []
-        if (GlobalStates.sidebarLeftOpen) out.push("sidePanel")
+        if (GlobalStates.chatWindowSeen) out.push("sidePanel")
         if (Initiative.speaking !== null) out.push("speechBubble")
         if (Notifications.popupList.length > 0) out.push("notificationPopups")
         if (Object.values(root.cutIns).some(v => v)) out.push("cutIn")
@@ -146,7 +146,7 @@ Singleton {
                 return `ok: ${name} hidden while you work; back for the user when you stop`
             }
             if (name === "sidePanel")
-                return "error: the side panel is the user's chat with you: leave it; it lets your clicks through and is hidden from your screenshots"
+                return "error: that is the user's chat with you, in its window: leave it, and never click in it; the other windows are yours to focus"
             return `error: no overlay "${name}" (${root.overlays.join(", ") || "none on screen"})`
         }
         function list(): string {

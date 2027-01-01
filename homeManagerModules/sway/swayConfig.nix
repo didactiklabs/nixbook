@@ -329,7 +329,7 @@ in
               "${mod}+l" = "exec nixbook-shell ipc call session toggle";
               "${mod}+n" = "exec nixbook-shell ipc call sidebarRight toggle";
               "${mod}+m" = "exec nixbook-shell ipc call mediaControls toggle";
-              "${mod}+space" = "exec nixbook-shell ipc call sidebarLeft toggle";
+              "${mod}+space" = "exec nixbook-shell ipc call chat toggle";
               "${mod}+w" = "exec nixbook-shell ipc call wallpaperSelector toggle";
               "${mod}+Escape" = "exec nixbook-shell ipc call settings toggle";
               "${mod}+i" = "exec ${idleToggle}";

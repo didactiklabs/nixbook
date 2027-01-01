@@ -24,7 +24,7 @@ import qs.modules.ii.screenCorners
 import qs.modules.ii.screenTranslator
 import qs.modules.ii.sessionScreen
 import qs.modules.ii.sidebarHandles
-import qs.modules.ii.sidebarLeft
+import qs.modules.ii.chatWindow
 import qs.modules.ii.sidebarRight
 import qs.modules.ii.smartClipboard
 import qs.modules.ii.splash
@@ -61,7 +61,7 @@ PanelLoader { component: AnkiIpc {} }
     PanelLoader { component: ScreenTranslator {} }
     PanelLoader { component: SessionScreen {} }
     PanelLoader { component: SidebarHandles {} }
-    PanelLoader { component: SidebarLeft {} }
+    PanelLoader { component: ChatWindow {} }
     PanelLoader { component: SidebarRight {} }
     PanelLoader { extraCondition: Config.options.bar.vertical; component: VerticalBar {} }
     PanelLoader { component: WallpaperSelector {} }

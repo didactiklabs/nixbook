@@ -10,7 +10,6 @@ import Qt.labs.synchronizer
 
 Item {
     id: root
-    required property var scopeRoot
     property int sidebarPadding: 10
     anchors.fill: parent
     property bool aiChatEnabled: Config.options.policies.ai !== 0
@@ -36,7 +35,7 @@ Item {
 
     // Give the current tab's input the keyboard (chat / translator field).
     // Going through the page wrapper's onFocusChanged doesn't work when it
-    // already has focus, so the panel opened with keys going nowhere.
+    // already has focus, so the window opened with keys going nowhere.
     function focusActiveItem() {
         const page = swipeView.currentItem;
         const item = page?.pageItem ?? page;
@@ -74,84 +73,14 @@ Item {
         }
         spacing: 4
 
-        // What it shows (the tabs, when there is more than the chat), then what
-        // the panel can do, the same as its keys (GlobalStates.
-        // sidebarLeftShortcut): extend (Ctrl+O), pin (Ctrl+P: stays open, part
-        // of the layout), both only while docked, and detach (Ctrl+D: a window
-        // of its own).
-        RowLayout {
-            id: panelToolbar
+        // The chat and the translator, when it is on.
+        VerticalTabBar {
+            id: verticalTabBar
+            visible: root.tabButtonList.length > 1
             Layout.fillWidth: true
-            spacing: 2
-            readonly property bool detached: root.scopeRoot?.detach ?? false
-
-            VerticalTabBar {
-                id: verticalTabBar
-                visible: root.tabButtonList.length > 1
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignTop
-                tabButtonList: root.tabButtonList
-                currentIndex: swipeView.currentIndex
-                onCurrentIndexChanged: swipeView.currentIndex = currentIndex
-            }
-            StyledText {
-                visible: !verticalTabBar.visible
-                Layout.fillWidth: true
-                Layout.leftMargin: 10
-                text: root.aiChatEnabled ? "DAI" : (root.tabButtonList[0]?.name ?? "")
-                font.family: Appearance.font.family.title
-                font.pixelSize: Appearance.font.pixelSize.large
-                font.variableAxes: Appearance.font.variableAxes.title
-                color: Appearance.colors.colOnLayer0
-            }
-
-            component PanelToolButton: RippleButton {
-                id: toolButton
-                property string symbol
-                property string hint
-                Layout.alignment: Qt.AlignTop
-                implicitWidth: 32
-                implicitHeight: 32
-                buttonRadius: Appearance.rounding.full
-                colBackground: "transparent"
-                colBackgroundHover: Appearance.colors.colLayer1Hover
-                colBackgroundToggled: Appearance.colors.colSecondaryContainer
-                colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
-                colRippleToggled: Appearance.colors.colSecondaryContainerActive
-                contentItem: MaterialSymbol {
-                    anchors.centerIn: parent
-                    horizontalAlignment: Text.AlignHCenter
-                    text: toolButton.symbol
-                    fill: toolButton.toggled ? 1 : 0
-                    iconSize: Appearance.font.pixelSize.larger
-                    color: toolButton.toggled ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer1
-                }
-                StyledToolTip {
-                    text: toolButton.hint
-                }
-            }
-
-            PanelToolButton {
-                visible: !panelToolbar.detached
-                symbol: root.scopeRoot?.extended ? "close_fullscreen" : "open_in_full"
-                hint: Translation.tr("Make the panel wider (Ctrl+O)")
-                toggled: root.scopeRoot?.extended ?? false
-                onClicked: GlobalStates.sidebarLeftShortcut(Qt.Key_O)
-            }
-            PanelToolButton {
-                visible: !panelToolbar.detached
-                symbol: "push_pin"
-                hint: Translation.tr("Keep the panel open beside your windows (Ctrl+P)")
-                toggled: root.scopeRoot?.pin ?? false
-                onClicked: GlobalStates.sidebarLeftShortcut(Qt.Key_P)
-            }
-            PanelToolButton {
-                symbol: panelToolbar.detached ? "dock_to_left" : "open_in_new"
-                hint: panelToolbar.detached ? Translation.tr("Put the chat back in the panel (Ctrl+D)")
-                    : Translation.tr("Open the chat in a window of its own (Ctrl+D)")
-                toggled: panelToolbar.detached
-                onClicked: GlobalStates.sidebarLeftShortcut(Qt.Key_D)
-            }
+            tabButtonList: root.tabButtonList
+            currentIndex: swipeView.currentIndex
+            onCurrentIndexChanged: swipeView.currentIndex = currentIndex
         }
 
         Rectangle {
@@ -159,10 +88,7 @@ Item {
             Layout.fillHeight: true
             implicitWidth: swipeView.implicitWidth
             implicitHeight: swipeView.implicitHeight
-            topLeftRadius: 0
-            bottomLeftRadius: Appearance.rounding.normal
-            topRightRadius: 0
-            bottomRightRadius: Appearance.rounding.normal
+            radius: Appearance.rounding.normal
             color: Appearance.colors.colLayer1
 
             SwipeView { // Content pages
@@ -208,12 +134,12 @@ Item {
         // effects logged "ShaderEffect: 'source' does not have a matching
         // property").
         // While the shell boots behind the loading screen, the Preloader's
-        // sidebarLeft stage builds the current tab and its neighbours up front
+        // chat stage builds the current tab and its neighbours up front
         // (the first open used to build them: ~0.5 s, then more on close).
         Connections {
             target: Preloader
-            function onSidebarLeftChanged() {
-                if (!Preloader.sidebarLeft) return;
+            function onChatChanged() {
+                if (!Preloader.chat) return;
                 root.preloadReady = true;
                 root.neighboursReady = true;
             }
@@ -227,7 +153,7 @@ Item {
         Timer {
             id: neighbourTimer
             interval: 600
-            running: GlobalStates.sidebarLeftOpen && !root.neighboursReady
+            running: GlobalStates.chatWindowOpen && !root.neighboursReady
             onTriggered: root.neighboursReady = true
         }
 
@@ -239,7 +165,7 @@ Item {
                 readonly property Item pageItem: pageLoader.item
                 readonly property bool isCurrent: SwipeView.isCurrentItem
                 readonly property bool isNeighbour: SwipeView.isNextItem || SwipeView.isPreviousItem
-                readonly property bool wantedNow: (isCurrent && (root.preloadReady || GlobalStates.sidebarLeftOpen))
+                readonly property bool wantedNow: (isCurrent && (root.preloadReady || GlobalStates.chatWindowOpen))
                     || (isNeighbour && root.neighboursReady)
                 property bool loaded: false
                 onWantedNowChanged: if (wantedNow) loaded = true
@@ -280,7 +206,7 @@ Item {
             Item {
                 StyledText {
                     anchors.centerIn: parent
-                    text: Translation.tr("Enjoy your empty sidebar...")
+                    text: Translation.tr("Nothing here: the chat and the translator are both off")
                     color: Appearance.colors.colSubtext
                 }
             }

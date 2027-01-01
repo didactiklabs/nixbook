@@ -533,6 +533,18 @@ in
             ];
             open-floating = true;
           }
+          # DAI's chat: over the windows, at the size it asks for (its last);
+          # tiled by hand, the shell tiles it again the next time.
+          {
+            matches = [
+              {
+                app-id = "^org\\.quickshell$";
+                title = "^DAI$";
+              }
+            ];
+            open-floating = true;
+            default-column-width = { };
+          }
           # The shell's own windows are glass already (Appearance.colWindow):
           # niri's opacity on top made their text fight the wallpaper.
           {
@@ -957,9 +969,9 @@ in
                   ];
                 };
                 "Mod+Space" = {
-                  title = "Left sidebar (AI chat, translator)";
+                  title = "DAI's chat window (and the translator)";
                   call = [
-                    "sidebarLeft"
+                    "chat"
                     "toggle"
                   ];
                 };

@@ -704,7 +704,7 @@ def t_find_anything(ctx, args):
     lines = [f"Found {len(r['results'])}{head}, the best first:"]
     for i, it in enumerate(r["results"], 1):
         a = it["action"]
-        do = (f"open {a['open']}" if a.get("open") else f"conversation {a['chat']} (the side panel's history)" if a.get("chat") else "copy it")
+        do = (f"open {a['open']}" if a.get("open") else f"conversation {a['chat']} (the chat window's history)" if a.get("chat") else "copy it")
         lines.append(f"{i}. [{it['kind']}] {it['title']} — {it.get('where', '')}"
                      + (f", {find_when_text(it['when'])}" if it.get("when") else "") + f" → {do}")
         if it.get("snippet"):
