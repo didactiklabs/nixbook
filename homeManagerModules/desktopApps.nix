@@ -39,12 +39,14 @@ let
       sed '/^Name=/a GenericName=Photos\nComment=Your photo library, end-to-end encrypted\nKeywords=photo;photos;picture;pictures;image;images;gallery;album;camera;' \
         ${ente-desktop}/$entry > $out/$entry
       grep -q '^GenericName=Photos' $out/$entry
-    ''
-    + lib.optionalString cfg.nixbookShellConfig.enable ''
+
+      # Its key kept in the keyring (encrypted), to open without the password:
+      # Electron looks for a keyring only in the desktops it knows, not niri
+      # nor sway ("Encryption is not available").
       rm $out/bin/ente-desktop
-      sed 's|[^ ]*/resources/app\.asar|-r ${./ente/shell-colors.js} &|' \
+      sed 's|[^ ]*/resources/app\.asar|${lib.optionalString cfg.nixbookShellConfig.enable "-r ${./ente/shell-colors.js} "}& --password-store=gnome-libsecret|' \
         ${ente-desktop}/bin/ente-desktop > $out/bin/ente-desktop
-      grep -q 'shell-colors.js /nix/store' $out/bin/ente-desktop
+      grep -q 'app.asar --password-store=gnome-libsecret' $out/bin/ente-desktop
       chmod +x $out/bin/ente-desktop
     '';
   };
