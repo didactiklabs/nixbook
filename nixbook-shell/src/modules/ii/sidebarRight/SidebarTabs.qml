@@ -383,7 +383,17 @@ ColumnLayout {
                     objectProp: "type"
                 }
                 delegate: Loader {
+                    id: pageLoader
                     required property var modelData
+                    readonly property bool inView: visible && GlobalStates.sidebarRightOpen
+                    // The cursor in the page's own field (a search, a new
+                    // task), so it can be typed in at once; not taken from
+                    // another field of the page.
+                    onInViewChanged: if (pageLoader.inView) Qt.callLater(pageLoader.startTyping)
+                    onLoaded: if (pageLoader.inView) Qt.callLater(pageLoader.startTyping)
+                    function startTyping() {
+                        if (pageLoader.inView) pageLoader.item?.startTyping?.();
+                    }
                     anchors.fill: parent
                     anchors.margins: 8
                     // Built up front: the calendar (heavy), and the

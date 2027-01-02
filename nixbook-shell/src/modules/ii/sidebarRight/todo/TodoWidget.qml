@@ -38,6 +38,11 @@ Item {
         taskList.positionViewAtBeginning();
     }
 
+    // The panel opened on this page, or this tab chosen (SidebarTabs.qml).
+    function startTyping() {
+        addField.forceActiveFocus();
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 6

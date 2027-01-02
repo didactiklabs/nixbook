@@ -5,7 +5,10 @@
 # Home Manager option duxMusic.package), the videos in mpv.
 let
   inherit (pkgs) lib;
-  pythonEnv = pkgs.python3.withPackages (ps: [ ps.ytmusicapi ]);
+  pythonEnv = pkgs.python3.withPackages (ps: [
+    ps.ytmusicapi
+    ps.yt-dlp # in the helper kept warm (`warm`)
+  ]);
   # What mpv asks YouTube with (scripts/ytdl.sh): a video opened in 3 s
   # instead of 10, in 1 when it was asked for ahead.
   ytdl = pkgs.writeShellApplication {

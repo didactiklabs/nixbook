@@ -903,6 +903,15 @@ EOF
 )
 expect "pictures: one shared by six songs, had by each" "6" "$covers"
 
+# -- Kept warm ------------------------------------------------------------------------
+warm=$(
+  printf '%s\n' '{"id": 1, "args": ["status"]}' 'not json' '{"id": 2, "args": ["nope"]}' \
+    '{"id": 3, "args": ["videos", "search"]}' | "$py" -P "$script" warm 2>/dev/null | jq -cs \
+      '[.[0].ready, (.[1:] | sort_by(.id) | map([.id, .code, (.out | (fromjson? // {}) | has("signedIn"), has("error"))]))]'
+)
+expect "warm: each request answered by itself, its code kept, the rest left out" \
+  '[true,[[1,0,true,false],[2,2,false,false],[3,1,false,true]]]' "$warm"
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures failure(s)"
   exit 1
