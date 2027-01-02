@@ -405,6 +405,10 @@ write_sessions ",$SHIM_SESSION"
 r=$(XDG_CACHE_HOME="$tmp/cache" "${jmcp[@]}" shelf || true)
 expect_eq "shelf: up next (in progress, then next up, once each)" "$(jq -c '[.upNext[] | .id]' <<<"$r")" '["ep-e2"]'
 expect_eq "shelf: an episode's title is its series, its subtitle the episode" "$(jq -r '.upNext[0] | .title + " / " + .subtitle' <<<"$r")" "Cyberpunk: Edgerunners / S1:E2 · $(jq -r .upNext[0].subtitle <<<"$r" | sed 's/^S1:E2 · //')"
+expect_eq "shelf: --cached, the same without asking" \
+  "$(XDG_CACHE_HOME="$tmp/cache" "${jmcp[@]}" shelf --cached | jq -cS .)" "$(jq -cS . <<<"$r")"
+expect_eq "shelf: --cached, none for another user" \
+  "$(XDG_CACHE_HOME="$tmp/cache" JELLYFIN_USER=someone "${jmcp[@]}" shelf --cached | jq -c .none)" "true"
 expect_eq "shelf: recently added" "$(jq -r '[.recent[] | .id] | index("mov-spirited") != null' <<<"$r")" "true"
 img=$(jq -r '.recent[] | select(.id == "mov-spirited") | .image' <<<"$r")
 if [ -s "$img" ] && head -c 4 "$img" | od -An -tx1 | grep -q "ff d8 ff"; then pass "shelf: a poster cached as a file"; else fail "shelf: a poster cached as a file" "$r"; fi
