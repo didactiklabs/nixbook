@@ -129,7 +129,7 @@ darwinModules/                    nix-darwin modules (`customDarwinModules.*`): 
 
 **Terminal & Shell:**
 
-- `kittyConfig.nix` (153 LOC) - Terminal emulator with themes
+- `kittyConfig.nix` (153 LOC) - Terminal emulator with themes. Mod+Return opens a window of one kitty kept ready (`--single-instance --instance-group=terminal`, started hidden by the compositor: 0.21 s → 0.03 s, measured in a headless sway; ghostty 1.4 took 1.1 s cold, 0.10 s kept running: not worth redoing the keys, `kitten ssh` and the shell's colours for it)
 - `starshipConfig.nix` (129 LOC) - Prompt with git info and nix integration
 - `atuinConfig.nix` (46 LOC) - Shell history sync (per-environment support)
 - `cliTools.nix` (49 LOC) - CLI utilities (bat, eza, ripgrep, etc.)

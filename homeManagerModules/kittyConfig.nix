@@ -6,6 +6,18 @@
 }:
 let
   cfg = config.customHomeManagerModules.kittyConfig;
+  # One kitty for the terminals of Mod+Return, started with the session and
+  # waiting without a window: a terminal opens in 0.03 s instead of 0.2 (and
+  # more when memory is short and kitty was swapped out), for one process's
+  # memory. Started by the compositor, not as a service: a switch would
+  # restart that, and close every terminal. A group of its own: the shell
+  # starts others with `-1` (btop) from its own environment.
+  terminal = [
+    "${pkgs.kitty}/bin/kitty"
+    "--single-instance"
+    "--instance-group=terminal"
+  ];
+  ready = terminal ++ [ "--start-as=hidden" ];
 in
 {
   options.customHomeManagerModules.kittyConfig = {
@@ -30,7 +42,9 @@ in
             - Alt+←/→/↑/↓ — navigate between splits
             - Shift+←/→/↑/↓ — move/reorder splits
 
-          Compositor integration (spawn kitty on Mod+Return):
+          Compositor integration (spawn kitty on Mod+Return; one process
+          for these terminals, started with the session so that they open
+          at once):
             - Niri: Mod+Return bind
             - Sway: terminal = kitty, Mod4+Return keybind
 
@@ -75,7 +89,6 @@ in
           # Cursor trail effect
           cursor_trail = 1;
           cursor_trail_decay = "0.1 0.8";
-          cursor_trail_start_on = "key_or_mouse";
           enabled_layouts = "splits";
         };
 
@@ -117,9 +130,10 @@ in
       };
       niri = {
         settings = {
+          spawn-at-startup = [ { command = ready; } ];
           binds = {
             "Mod+Return".hotkey-overlay.title = "Terminal (kitty)";
-            "Mod+Return".action.spawn = [ "${pkgs.kitty}/bin/kitty" ];
+            "Mod+Return".action.spawn = terminal;
           };
         };
       };
@@ -127,8 +141,9 @@ in
     wayland.windowManager.sway = {
       config = {
         terminal = "${pkgs.kitty}/bin/kitty";
+        startup = [ { command = lib.escapeShellArgs ready; } ];
         keybindings = {
-          "Mod4+Return" = "exec ${pkgs.kitty}/bin/kitty";
+          "Mod4+Return" = "exec ${lib.escapeShellArgs terminal}";
         };
       };
     };
