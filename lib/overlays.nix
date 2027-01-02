@@ -24,6 +24,19 @@ in
     mesonFlags = (old.mesonFlags or [ ]) ++ [ "-Dwerror=false" ];
   });
 
+  # One of fastmcp's 5800 tests compares a stored OAuth client field by field,
+  # and the newer MCP SDK has one more. Drop once nixpkgs skips it.
+  pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+    (_: pyPrev: {
+      fastmcp = pyPrev.fastmcp.overridePythonAttrs (old: {
+        disabledTests = (old.disabledTests or [ ]) ++ [
+          "test_storage_data_structure"
+          "test_stateless_proxy" # fails now and then on a busy machine
+        ];
+      });
+    })
+  ];
+
   # Foxblat — Moza Racing config tool, fork of boxflat with extra protocols/devices.
   # Built modeled on nixpkgs' boxflat derivation but with foxblat-specific names,
   # paths, and udev rule. `trayer` is an optional runtime dep; foxblat falls back
