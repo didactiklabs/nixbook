@@ -609,5 +609,9 @@
   "Anki isn't open or is busy": "Anki ist zu oder beschäftigt",
   "%1-day streak": "%1 Tage in Folge",
   "%1 reviews today": "%1 Wiederholungen heute",
-  "Let's start today's Japanese lesson.": "Lass uns mit der heutigen Japanischstunde anfangen."
+  "Let's start today's Japanese lesson.": "Lass uns mit der heutigen Japanischstunde anfangen.",
+  "Day %1 of %2": "Tag %1 von %2",
+  "Local models only": "Nur lokale Modelle",
+  "Search your library": "Bibliothek durchsuchen",
+  "Nothing found in your library": "Nichts in deiner Bibliothek gefunden"
 }

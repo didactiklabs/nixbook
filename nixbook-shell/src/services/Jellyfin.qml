@@ -130,6 +130,12 @@ Singleton {
         });
     }
 
+    // The library's films and series with these words in their title, as
+    // the shelf's items; then(ok, answer {query, items}).
+    function find(words, then) {
+        root.run(["find", words], "", then);
+    }
+
     // A series' seasons and episodes (`jellyfin-mcp episodes ID`, a series
     // or one of its episodes); then(ok, answer).
     function episodes(id, then) {

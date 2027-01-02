@@ -55,6 +55,20 @@ ContentPage {
                         }
                     }
                     ConfigSwitch {
+                        configKey: "appearance.wallpaperTheming.apps.dux";
+                        enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
+                        buttonIcon: "folder"
+                        text: Translation.tr("Files (Dux)")
+                        checked: Config.options.appearance.wallpaperTheming.apps.dux
+                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.dux = checked }
+                        StyledToolTip {
+                            text: Translation.tr("Live: Dux Files and its open and save dialogs, in the shell's colours and font")
+                        }
+                    }
+                }
+                ConfigRow {
+                    uniform: true
+                    ConfigSwitch {
                         configKey: "appearance.wallpaperTheming.apps.vesktop";
                         enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
                         buttonIcon: "forum"
@@ -63,6 +77,42 @@ ContentPage {
                         onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.vesktop = checked }
                         StyledToolTip {
                             text: Translation.tr("Live")
+                        }
+                    }
+                    ConfigSwitch {
+                        configKey: "appearance.wallpaperTheming.apps.gmail";
+                        enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
+                        buttonIcon: "mail"
+                        text: Translation.tr("Gmail (Meru)")
+                        checked: Config.options.appearance.wallpaperTheming.apps.gmail
+                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.gmail = checked }
+                        StyledToolTip {
+                            text: Translation.tr("Live, through Meru's bridge: every account's Gmail in the theme's colours, light or dark")
+                        }
+                    }
+                }
+                ConfigRow {
+                    uniform: true
+                    ConfigSwitch {
+                        configKey: "appearance.wallpaperTheming.apps.zen";
+                        enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
+                        buttonIcon: "public"
+                        text: Translation.tr("Zen Browser")
+                        checked: Config.options.appearance.wallpaperTheming.apps.zen
+                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.zen = checked }
+                        StyledToolTip {
+                            text: Translation.tr("Zen reads them when it starts: while it runs, a notification offers to restart it (tabs restored)")
+                        }
+                    }
+                    ConfigSwitch {
+                        configKey: "appearance.wallpaperTheming.apps.zenPages";
+                        enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
+                        buttonIcon: "web"
+                        text: Translation.tr("Websites (Zen)")
+                        checked: Config.options.appearance.wallpaperTheming.apps.zenPages
+                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.zenPages = checked }
+                        StyledToolTip {
+                            text: Translation.tr("Live: every web page in the theme's colours (Dark Reader's engine, in nixbook's Zen extension). Pages with their own dark mode may look different")
                         }
                     }
                 }
@@ -80,42 +130,6 @@ ContentPage {
                         }
                     }
                     ConfigSwitch {
-                        configKey: "appearance.wallpaperTheming.apps.zen";
-                        enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
-                        buttonIcon: "public"
-                        text: Translation.tr("Zen Browser")
-                        checked: Config.options.appearance.wallpaperTheming.apps.zen
-                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.zen = checked }
-                        StyledToolTip {
-                            text: Translation.tr("Zen reads them when it starts: while it runs, a notification offers to restart it (tabs restored)")
-                        }
-                    }
-                }
-                ConfigRow {
-                    uniform: true
-                    ConfigSwitch {
-                        configKey: "appearance.wallpaperTheming.apps.gmail";
-                        enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
-                        buttonIcon: "mail"
-                        text: Translation.tr("Gmail (Meru)")
-                        checked: Config.options.appearance.wallpaperTheming.apps.gmail
-                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.gmail = checked }
-                        StyledToolTip {
-                            text: Translation.tr("Live, through Meru's bridge: every account's Gmail in the theme's colours, light or dark")
-                        }
-                    }
-                    ConfigSwitch {
-                        configKey: "appearance.wallpaperTheming.apps.zenPages";
-                        enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
-                        buttonIcon: "web"
-                        text: Translation.tr("Websites (Zen)")
-                        checked: Config.options.appearance.wallpaperTheming.apps.zenPages
-                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.zenPages = checked }
-                        StyledToolTip {
-                            text: Translation.tr("Live: every web page in the theme's colours (Dark Reader's engine, in nixbook's Zen extension). Pages with their own dark mode may look different")
-                        }
-                    }
-                    ConfigSwitch {
                         configKey: "appearance.wallpaperTheming.apps.anki";
                         enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
                         buttonIcon: "school"
@@ -127,37 +141,29 @@ ContentPage {
                         }
                     }
                 }
-                ConfigSwitch {
-                    configKey: "appearance.wallpaperTheming.apps.mangabox";
-                    enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
-                    buttonIcon: "menu_book"
-                    text: Translation.tr("MangaBox (Komga)")
-                    checked: Config.options.appearance.wallpaperTheming.apps.mangabox
-                    onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.mangabox = checked }
-                    StyledToolTip {
-                        text: Translation.tr("Live: the library and both readers in the theme's colours")
+                ConfigRow {
+                    uniform: true
+                    ConfigSwitch {
+                        configKey: "appearance.wallpaperTheming.apps.mangabox";
+                        enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
+                        buttonIcon: "menu_book"
+                        text: Translation.tr("MangaBox (Komga)")
+                        checked: Config.options.appearance.wallpaperTheming.apps.mangabox
+                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.mangabox = checked }
+                        StyledToolTip {
+                            text: Translation.tr("Live: the library and both readers in the theme's colours")
+                        }
                     }
-                }
-                ConfigSwitch {
-                    configKey: "appearance.wallpaperTheming.apps.ente";
-                    enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
-                    buttonIcon: "photo_library"
-                    text: Translation.tr("Ente Photos")
-                    checked: Config.options.appearance.wallpaperTheming.apps.ente
-                    onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.ente = checked }
-                    StyledToolTip {
-                        text: Translation.tr("Live: the library and its albums in the theme's colours; a photo opened is still seen on black")
-                    }
-                }
-                ConfigSwitch {
-                    configKey: "appearance.wallpaperTheming.apps.dux";
-                    enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
-                    buttonIcon: "folder"
-                    text: Translation.tr("Files (Dux)")
-                    checked: Config.options.appearance.wallpaperTheming.apps.dux
-                    onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.dux = checked }
-                    StyledToolTip {
-                        text: Translation.tr("Live: Dux Files and its open and save dialogs, in the shell's colours and font")
+                    ConfigSwitch {
+                        configKey: "appearance.wallpaperTheming.apps.ente";
+                        enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
+                        buttonIcon: "photo_library"
+                        text: Translation.tr("Ente Photos")
+                        checked: Config.options.appearance.wallpaperTheming.apps.ente
+                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.ente = checked }
+                        StyledToolTip {
+                            text: Translation.tr("Live: the library and its albums in the theme's colours; a photo opened is still seen on black")
+                        }
                     }
                 }
                 ConfigSwitch {

@@ -102,6 +102,7 @@ Item {
                 id: card
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 66; rightMargin: 8; bottomMargin: 6 }
                 event: row.event
+                day: root.searching ? null : row.modelData.day
                 past: row.past
                 selected: root.selectedKey === Cal.key(row.event)
                 onClicked: root.eventClicked(row.event)

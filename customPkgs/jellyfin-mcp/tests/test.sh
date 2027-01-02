@@ -405,6 +405,9 @@ write_sessions ",$SHIM_SESSION"
 r=$(XDG_CACHE_HOME="$tmp/cache" "${jmcp[@]}" shelf || true)
 expect_eq "shelf: up next (in progress, then next up, once each)" "$(jq -c '[.upNext[] | .id]' <<<"$r")" '["ep-e2"]'
 expect_eq "shelf: an episode's title is its series, its subtitle the episode" "$(jq -r '.upNext[0] | .title + " / " + .subtitle' <<<"$r")" "Cyberpunk: Edgerunners / S1:E2 · $(jq -r .upNext[0].subtitle <<<"$r" | sed 's/^S1:E2 · //')"
+f=$(XDG_CACHE_HOME="$tmp/cache" "${jmcp[@]}" find spirited || true)
+expect_eq "find: by title, with its picture" "$(jq -c '[.ok, (.items | map(.id)), (.items[0].image | length > 0)]' <<<"$f")" '[true,["mov-spirited"],true]'
+expect_eq "find: nothing" "$(XDG_CACHE_HOME="$tmp/cache" "${jmcp[@]}" find zzzz | jq -c .items)" "[]"
 expect_eq "shelf: --cached, the same without asking" \
   "$(XDG_CACHE_HOME="$tmp/cache" "${jmcp[@]}" shelf --cached | jq -cS .)" "$(jq -cS . <<<"$r")"
 expect_eq "shelf: --cached, none for another user" \

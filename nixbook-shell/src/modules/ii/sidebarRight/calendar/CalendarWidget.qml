@@ -1,3 +1,4 @@
+import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -259,10 +260,13 @@ Item {
                         width: ListView.view.width
                         implicitHeight: eventRow.implicitHeight + 16
                         buttonRadius: Appearance.rounding.small
-                        // Opens the event's meeting link when it has one.
-                        enabled: modelData.meetingUrl.length > 0
+                        // Over: dimmed, as in the Calendar window.
+                        readonly property bool past: modelData.end <= DateTime.clock.date
+                        opacity: past ? 0.6 : 1
+                        // Its details in the Calendar window.
                         releaseAction: () => {
-                            AppLaunch.openUrl(modelData.meetingUrl);
+                            GlobalStates.showCalendarEvent(modelData, root.agendaDate);
+                            if (!GlobalStates.sidebarRightPinned) GlobalStates.sidebarRightOpen = false;
                         }
 
                         contentItem: RowLayout {
@@ -297,11 +301,21 @@ Item {
                                     color: Appearance.colors.colSubtext
                                 }
                             }
-                            MaterialSymbol {
-                                visible: eventItem.modelData.meetingUrl.length > 0
-                                text: "videocam"
-                                iconSize: Appearance.font.pixelSize.larger
-                                color: Appearance.colors.colOnLayer1
+                            RippleButton {
+                                visible: eventItem.modelData.meetingUrl.length > 0 && !eventItem.past
+                                implicitWidth: 32
+                                implicitHeight: 32
+                                buttonRadius: Appearance.rounding.full
+                                onClicked: AppLaunch.openUrl(eventItem.modelData.meetingUrl)
+                                contentItem: MaterialSymbol {
+                                    text: "videocam"
+                                    iconSize: Appearance.font.pixelSize.larger
+                                    horizontalAlignment: Text.AlignHCenter
+                                    color: Appearance.colors.colPrimary
+                                }
+                                StyledToolTip {
+                                    text: Translation.tr("Join")
+                                }
                             }
                         }
                     }

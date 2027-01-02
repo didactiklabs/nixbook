@@ -542,7 +542,7 @@ The `desktopControl` bar widget has a button for each thing it does, each with i
 
 ## Turning AI off
 
-**Settings → Assistant → AI features** (also Settings → Panels → AI: _No_, _Yes_, _Local_; `policies.ai`: 0, 1, 2) switches all of it at once:
+**Settings → Assistant → AI features** (with **Local models only** under it; `policies.ai`: 0 off, 1 on, 2 local) switches all of it at once:
 
 - **Off** (`0`): nothing calls a model, and no agent acts:
   - no chat in the chat window, and DAI never speaks on its own (Mod+C included);

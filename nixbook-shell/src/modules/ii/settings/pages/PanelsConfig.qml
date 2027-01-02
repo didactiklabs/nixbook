@@ -20,82 +20,14 @@ ContentPage {
             shape: MaterialShape.Shape.Clover4Leaf
             title: Translation.tr("DAI's chat window")
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: aiCol.implicitHeight + 24
-                        radius: Appearance.rounding.normal
-                        color: Appearance.colors.colLayer1
-                        border.width: 1
-                        border.color: "transparent"
-
-                        ColumnLayout {
-                            id: aiCol
-                            anchors { fill: parent; margins: 12 }
-                            spacing: 8
-
-                            MaterialSymbol {
-                                text: "smart_toy"
-                                iconSize: Appearance.font.pixelSize.huge
-                                color: Appearance.colors.colPrimary
-                            }
-                            StyledText {
-                                text: Translation.tr("AI")
-                                font.pixelSize: Appearance.font.pixelSize.normal
-                                font.weight: Font.Medium
-                                color: Appearance.colors.colOnLayer1
-                            }
-                            ConfigSelectionArray {
-                                configKey: "policies.ai";
-                                enabled: !nixManaged;
-                                Layout.fillWidth: false
-                                Layout.alignment: Qt.AlignRight
-                                currentValue: Config.options.policies.ai
-                                onSelected: newValue => { Config.options.policies.ai = newValue }
-                                options: [
-                                    { displayName: Translation.tr("No"), icon: "close", value: 0 },
-                                    { displayName: Translation.tr("Yes"), icon: "check", value: 1 },
-                                    { displayName: Translation.tr("Local"), icon: "sync_saved_locally", value: 2 }
-                                ]
-                            }
-                        }
-                    }
-
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.topMargin: 4
-                implicitHeight: translatorCol.implicitHeight + 24
-                radius: Appearance.rounding.normal
-                color: Appearance.colors.colLayer1
-                border.width: 1
-                border.color: "transparent"
-
-                ColumnLayout {
-                    id: translatorCol
-                    anchors { fill: parent; margins: 12 }
-                    spacing: 8
-
-                    RowLayout {
-                        spacing: 8
-                        ConfigSwitch {
-                            configKey: "sidebar.translator.enable";
-                            enabled: !nixManaged;
-                            buttonIcon: "translate"
-                            text: Translation.tr("Enable Translator")
-                            checked: Config.options.sidebar.translator.enable
-                            onCheckedChanged: { Config.options.sidebar.translator.enable = checked }
-                        }
-                    }
+            GroupedList {
+                ConfigSwitch {
+                    configKey: "sidebar.translator.enable";
+                    enabled: !nixManaged;
+                    buttonIcon: "translate"
+                    text: Translation.tr("Enable Translator")
+                    checked: Config.options.sidebar.translator.enable
+                    onCheckedChanged: { Config.options.sidebar.translator.enable = checked }
                 }
             }
         }

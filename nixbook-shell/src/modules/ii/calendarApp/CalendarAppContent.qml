@@ -92,6 +92,11 @@ Rectangle {
         root.selectDay(date ?? new Date())
         root.side = date && !mode && root.view !== "day" ? "day" : ""
         if (mode === "new") root.newEvent(date)
+        else if (mode === "event" && GlobalStates.calendarAppEvent) {
+            root.event = GlobalStates.calendarAppEvent
+            root.creating = false
+            root.side = "event"
+        }
         grid.reveal()
         root.forceActiveFocus()
     }
@@ -630,6 +635,7 @@ Rectangle {
                         required property var modelData
                         width: dayList.width
                         event: modelData
+                        day: root.selectedDay
                         past: modelData.end <= root.now
                         onClicked: root.openEvent(modelData)
                     }

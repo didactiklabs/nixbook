@@ -38,11 +38,17 @@ Item {
     property bool showIconPickerDialog: false
 
     readonly property bool sidebarOpen: GlobalStates.sidebarRightOpen
-    // One row of toggles and no sliders: the page gets the room.
-    readonly property bool folded: Persistent.states.sidebar.controlsFolded && !root.editMode
+    // The toggles and the sliders are the first page's: the others have the
+    // whole height, until the controls are called there (Ctrl+Down), for as
+    // long as that page is shown.
+    property bool controlsCalled: false
+    readonly property bool controlsShown: tabs.onFirstPage || root.controlsCalled || root.editMode
+    // On the first page, one row of toggles and no sliders.
+    readonly property bool folded: Persistent.states.sidebar.controlsFolded && tabs.onFirstPage && !root.editMode
     function fold(on) {
         root.editMode = false;
-        Persistent.states.sidebar.controlsFolded = on;
+        if (tabs.onFirstPage) Persistent.states.sidebar.controlsFolded = on;
+        else root.controlsCalled = !on;
     }
     // The panel's keys (SidebarRight.qml). True: taken.
     function key(event): bool {
@@ -193,98 +199,106 @@ Item {
                 Layout.fillWidth: true
             }
 
-            LoaderedQuickPanelImplementation {
-                styleName: "classic"
-                sourceComponent: ClassicQuickPanel {}
-            }
-
-            LoaderedQuickPanelImplementation {
-                styleName: "android"
-                sourceComponent: AndroidQuickPanel {
-                    editMode: root.editMode
-                    folded: root.folded
-                }
-            }
-
-            Loader {
-                id: slidersLoader
-                Layout.fillWidth: true
-                visible: active
-                active: {
-                    if (root.folded) return false
-                    const configQuickSliders = Config.options.sidebar.quickSliders
-                    if (!configQuickSliders.enable) return false
-                    if (!configQuickSliders.showMic && !configQuickSliders.showVolume && !configQuickSliders.showBrightness) return false;
-                    return true;
-                }
-                sourceComponent: QuickSliders {}
-            }
-
-            // Folds and unfolds what is above it.
-            Item {
-                id: foldHandle
-                Layout.fillWidth: true
-                Layout.topMargin: -6
-                Layout.bottomMargin: -6
-                implicitHeight: 16
-                MaterialSymbol {
-                    anchors.centerIn: parent
-                    text: root.folded ? "keyboard_arrow_down" : "keyboard_arrow_up"
-                    iconSize: 20
-                    color: foldMouse.containsMouse ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
-                }
-                MouseArea {
-                    id: foldMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.fold(!root.folded)
-                }
-                StyledToolTip {
-                    text: root.folded ? Translation.tr("Show all the controls (Ctrl+Down)") : Translation.tr("More room for the page (Ctrl+Up)")
-                    extraVisibleCondition: foldMouse.containsMouse
-                }
-            }
-
-            MediaSourceSelector {
-                Layout.fillWidth: true
-                visible: shouldShow && root.activePlayer !== null && Config.options.sidebar.mediaPlayer
-                // Still: a pulse kept the whole panel redrawing while music played.
-                pulse: false
-            }
-
-            Loader {
-                // Built on first open, then kept (its timers/visualizer idle
-                // while the sidebar is hidden) instead of rebuilt on every open.
-                property bool builtOnce: false
-                onActiveChanged: if (active) builtOnce = true
-                active: root.activePlayer !== null && Config.options.sidebar.mediaPlayer
-                    && (GlobalStates.sidebarRightOpen || builtOnce)
-                visible: active
-                Layout.fillWidth: true
-                Layout.topMargin: -10
-                Layout.bottomMargin: -10
-                Layout.leftMargin: -10
-                Layout.rightMargin: -10
-                sourceComponent: Player {
-                    id: sidebarPlayer
-                    player: root.activePlayer
-                    // No visualizer here: it kept cava running and the
-                    // whole panel (tabs included) redrawing at 30 fps while
-                    // music played. The media popup keeps it.
-                    visualizer: false
-                    // Low, so the tabs under it keep their room (it was
-                    // 160); the lyrics view needs the taller card.
-                    compact: true
-                    implicitHeight: showLyrics ? 160 : 118
-                    radius: Appearance.rounding.normal
-                }
-            }
-
             SidebarTabs {
                 id: tabs
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                onShownTypeChanged: root.controlsCalled = false
+
+                // Under the tabs, which so never move from a page to another.
+                between: [ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: root.sidebarPadding
+                    visible: root.controlsShown
+
+                    LoaderedQuickPanelImplementation {
+                        styleName: "classic"
+                        sourceComponent: ClassicQuickPanel {}
+                    }
+
+                    LoaderedQuickPanelImplementation {
+                        styleName: "android"
+                        sourceComponent: AndroidQuickPanel {
+                            editMode: root.editMode
+                            folded: root.folded
+                        }
+                    }
+
+                    Loader {
+                        id: slidersLoader
+                        Layout.fillWidth: true
+                        visible: active
+                        active: {
+                            if (root.folded) return false
+                            const configQuickSliders = Config.options.sidebar.quickSliders
+                            if (!configQuickSliders.enable) return false
+                            if (!configQuickSliders.showMic && !configQuickSliders.showVolume && !configQuickSliders.showBrightness) return false;
+                            return true;
+                        }
+                        sourceComponent: QuickSliders {}
+                    }
+
+                    // Folds and unfolds what is above it.
+                    Item {
+                        id: foldHandle
+                        Layout.fillWidth: true
+                        Layout.topMargin: -6
+                        Layout.bottomMargin: -6
+                        implicitHeight: 16
+                        MaterialSymbol {
+                            anchors.centerIn: parent
+                            text: root.folded ? "keyboard_arrow_down" : "keyboard_arrow_up"
+                            iconSize: 20
+                            color: foldMouse.containsMouse ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
+                        }
+                        MouseArea {
+                            id: foldMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.fold(!root.folded)
+                        }
+                        StyledToolTip {
+                            text: root.folded ? Translation.tr("Show all the controls (Ctrl+Down)") : Translation.tr("More room for the page (Ctrl+Up)")
+                            extraVisibleCondition: foldMouse.containsMouse
+                        }
+                    }
+                },
+
+                MediaSourceSelector {
+                    Layout.fillWidth: true
+                    visible: shouldShow && root.activePlayer !== null && Config.options.sidebar.mediaPlayer
+                    // Still: a pulse kept the whole panel redrawing while music played.
+                    pulse: false
+                },
+
+                Loader {
+                    // Built on first open, then kept (its timers/visualizer idle
+                    // while the sidebar is hidden) instead of rebuilt on every open.
+                    property bool builtOnce: false
+                    onActiveChanged: if (active) builtOnce = true
+                    active: root.activePlayer !== null && Config.options.sidebar.mediaPlayer
+                        && (GlobalStates.sidebarRightOpen || builtOnce)
+                    visible: active
+                    Layout.fillWidth: true
+                    Layout.topMargin: -10
+                    Layout.bottomMargin: -10
+                    Layout.leftMargin: -10
+                    Layout.rightMargin: -10
+                    sourceComponent: Player {
+                        id: sidebarPlayer
+                        player: root.activePlayer
+                        // No visualizer here: it kept cava running and the
+                        // whole panel (tabs included) redrawing at 30 fps while
+                        // music played. The media popup keeps it.
+                        visualizer: false
+                        // Low, so the tabs under it keep their room (it was
+                        // 160); the lyrics view needs the taller card.
+                        compact: true
+                        implicitHeight: showLyrics ? 160 : 118
+                        radius: Appearance.rounding.normal
+                    }
+                }]
             }
         }
     }

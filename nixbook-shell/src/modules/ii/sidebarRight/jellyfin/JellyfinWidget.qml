@@ -14,7 +14,8 @@ import Quickshell.Widgets
  * shown once Jellyfin is signed in): what to watch next (what you started,
  * then the next episode of each series you follow) as wide thumbnails with
  * their progress, and what was added lately as posters. A click plays it in
- * mpv on this computer (jellyfin-mpv-shim), where you stopped; a series (or
+ * mpv on this computer (jellyfin-mpv-shim), where you stopped; the field on
+ * top finds any film or series of the library; a series (or
  * an episode's list button) opens its episodes, by season, to pick one (the
  * first, say). How a play goes shows at the bottom. Films and episodes can
  * be downloaded (the arrow on a card, a poster or an episode's row; a whole
@@ -52,6 +53,51 @@ Item {
                 : { text: error || Translation.tr("Jellyfin couldn't play it"), kind: "error" };
             if (ok) statusOff.restart();
         });
+    }
+    // A series: its episodes to pick from; else it plays.
+    function pick(item) {
+        if (item.kind === "series") root.openEpisodes(item);
+        else root.play(item);
+    }
+
+    // The library searched, by title: what the field says and what was found.
+    property var found: null
+    property bool finding: false
+    property string findError: ""
+    readonly property string wanted: findField.text.trim()
+    readonly property bool inSearch: root.wanted.length >= 2
+    onWantedChanged: {
+        if (root.wanted.length >= 2) findDelay.restart();
+        else root.find();
+    }
+    readonly property bool searchable: !root.unreachable && root.detail === null && !root.showDownloads
+    // The panel opened on this page, or this tab chosen (SidebarTabs.qml).
+    function startTyping() {
+        if (root.searchable) findField.forceActiveFocus();
+    }
+    // Back from a series or the downloads: the field again.
+    onSearchableChanged: if (root.searchable && root.onScreen) Qt.callLater(root.startTyping)
+    function find() {
+        findDelay.stop();
+        const q = root.wanted;
+        if (q.length < 2) {
+            root.found = null;
+            root.finding = false;
+            return;
+        }
+        root.finding = true;
+        root.findError = "";
+        Jellyfin.find(q, (ok, answer) => {
+            if (q !== root.wanted) return; // typed on meanwhile
+            root.finding = false;
+            root.findError = ok ? "" : (answer?.error ?? "");
+            root.found = ok ? answer : null;
+        });
+    }
+    Timer {
+        id: findDelay
+        interval: 350
+        onTriggered: root.find()
     }
     Timer {
         id: statusOff
@@ -163,6 +209,9 @@ Item {
         property bool onPicture: false
         readonly property var kept: Jellyfin.offlineById[dl.itemId] ?? null
         readonly property string how: dl.kept?.state ?? ""
+        // Its card is pointed at; a download under way or done always shows.
+        property bool offered: true
+        visible: dl.offered || dl.how !== ""
         property bool confirming: false
         implicitWidth: 28
         implicitHeight: 28
@@ -202,6 +251,83 @@ Item {
         }
     }
 
+    // Posters, three a row, each a column wide at 2:3. The column's
+    // width comes from the panel (the grid's own width followed its
+    // posters' and settled at two thirds of it), and the button has no
+    // padding, so the picture is the column wide.
+    component Posters: GridLayout {
+        id: grid
+        property var items: []
+        Layout.fillWidth: true
+        columns: 3
+        rowSpacing: 8
+        columnSpacing: 8
+        readonly property real cell: Math.max(0, Math.floor((root.width - (grid.columns - 1) * grid.columnSpacing) / grid.columns))
+        Repeater {
+            model: grid.items
+            delegate: RippleButton {
+                id: poster
+                required property var modelData
+                Layout.preferredWidth: grid.cell
+                Layout.maximumWidth: grid.cell
+                padding: 0
+                implicitHeight: contentItem.implicitHeight + 4
+                buttonRadius: Appearance.rounding.small
+                colBackground: ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
+                // A series: its episodes to pick from; else it plays.
+                onClicked: root.pick(poster.modelData)
+                HoverHandler { id: posterHover }
+                contentItem: ColumnLayout {
+                    spacing: 2
+                    Picture {
+                        Layout.fillWidth: true
+                        implicitHeight: grid.cell * 1.5
+                        source: poster.modelData.image ?? ""
+                        symbol: poster.modelData.kind === "series" ? "live_tv" : poster.modelData.kind === "album" ? "album" : "movie"
+                        MaterialLoadingIndicator {
+                            anchors.centerIn: parent
+                            implicitSize: 32
+                            visible: root.playing === poster.modelData.id
+                            loading: visible
+                        }
+                        // A film (a series: from its episodes).
+                        DownloadButton {
+                            anchors.top: parent.top
+                            anchors.right: parent.right
+                            anchors.margins: 6
+                            itemId: poster.modelData.kind === "movie" ? poster.modelData.id : ""
+                            offered: posterHover.hovered && poster.modelData.kind === "movie"
+                            onPicture: true
+                        }
+                    }
+                    StyledText {
+                        id: posterTitle
+                        Layout.fillWidth: true
+                        text: poster.modelData.title ?? ""
+                        elide: Text.ElideRight
+                        font.pixelSize: Appearance.font.pixelSize.smaller
+                        font.weight: Font.DemiBold
+                        color: Appearance.colors.colOnLayer1
+                    }
+                    StyledText {
+                        id: posterSubtitle
+                        Layout.fillWidth: true
+                        text: poster.modelData.subtitle ?? ""
+                        elide: Text.ElideRight
+                        font.pixelSize: Appearance.font.pixelSize.smallest
+                        color: Appearance.colors.colSubtext
+                    }
+                }
+                StyledToolTip {
+                    delay: 600
+                    y: parent.height - height // over the text it completes
+                    extraVisibleCondition: posterTitle.truncated || posterSubtitle.truncated
+                    text: [poster.modelData.title, poster.modelData.subtitle].filter(x => x).join(" · ")
+                }
+            }
+        }
+    }
+
     PagePlaceholder {
         shown: root.unreachable && Jellyfin.offlineItems.length === 0
         icon: "live_tv"
@@ -213,16 +339,87 @@ Item {
     // The posters to come (the grid of what was added).
     Skeleton {
         anchors.fill: parent
+        anchors.topMargin: findRow.height + 10
         anchors.bottomMargin: root.bottomReserve
-        shown: root.shelf === null && Jellyfin.shelfLoading && !root.showDownloads
+        shown: root.shelf === null && Jellyfin.shelfLoading && !root.showDownloads && !root.inSearch
         columns: 3
         cardExtra: 85
     }
 
+    RowLayout {
+        id: findRow
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        visible: root.searchable
+        spacing: 4
+        ToolbarTextField {
+            id: findField
+            Layout.fillWidth: true
+            Layout.fillHeight: false
+            implicitHeight: 40
+            placeholderText: Translation.tr("Search your library")
+            colBackground: Appearance.colors.colLayer2
+            // Enter: the first found.
+            onAccepted: {
+                const first = root.found?.items?.[0];
+                if (!root.finding && first && root.found.query === root.wanted) root.pick(first);
+                else root.find();
+            }
+            Keys.onEscapePressed: event => {
+                event.accepted = findField.text !== "";
+                findField.text = "";
+            }
+        }
+        RippleButton {
+            implicitWidth: 36
+            implicitHeight: 36
+            buttonRadius: Appearance.rounding.full
+            onClicked: findField.text !== "" ? findField.text = "" : root.downloads = true
+            contentItem: MaterialSymbol {
+                horizontalAlignment: Text.AlignHCenter
+                text: findField.text !== "" ? "close" : Jellyfin.offlineActive ? "downloading" : "download_for_offline"
+                iconSize: Appearance.font.pixelSize.larger
+                color: Appearance.colors.colOnLayer1
+            }
+            StyledToolTip {
+                text: findField.text !== "" ? Translation.tr("Clear the search")
+                    : Jellyfin.offlineItems.length > 0 ? Translation.tr("Downloads (%1)").arg(Jellyfin.offlineItems.length)
+                    : Translation.tr("Downloads")
+            }
+        }
+    }
+
+    // What was found.
     StyledFlickable {
         anchors.fill: parent
+        anchors.topMargin: findRow.height + 10
         anchors.bottomMargin: root.bottomReserve
-        visible: root.shelf !== null && root.detail === null && !root.showDownloads
+        visible: root.searchable && root.inSearch
+        contentHeight: foundColumn.implicitHeight
+        clip: true
+        ColumnLayout {
+            id: foundColumn
+            width: parent.width
+            spacing: 10
+            StyledText {
+                Layout.fillWidth: true
+                visible: text !== ""
+                wrapMode: Text.Wrap
+                text: root.findError !== "" ? root.findError : root.found === null ? Translation.tr("Searching…")
+                    : root.found.items.length === 0 ? Translation.tr("Nothing found in your library") : ""
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: root.findError !== "" ? Appearance.m3colors.m3error : Appearance.colors.colSubtext
+            }
+            Posters {
+                items: root.found?.items ?? []
+            }
+        }
+    }
+
+    StyledFlickable {
+        anchors.fill: parent
+        anchors.topMargin: findRow.height + 10
+        anchors.bottomMargin: root.bottomReserve
+        visible: root.searchable && !root.inSearch && root.shelf !== null
         contentHeight: column.implicitHeight
         clip: true
 
@@ -245,14 +442,6 @@ Item {
                     implicitSize: 18
                     visible: Jellyfin.shelfLoading
                     loading: visible
-                }
-                RippleButtonWithIcon {
-                    materialIcon: Jellyfin.offlineActive ? "downloading" : "download_done"
-                    mainText: Jellyfin.offlineItems.length > 0 ? Translation.tr("Downloads (%1)").arg(Jellyfin.offlineItems.length) : Translation.tr("Downloads")
-                    onClicked: root.downloads = true
-                    StyledToolTip {
-                        text: Translation.tr("What is kept on this computer to watch offline")
-                    }
                 }
                 RippleButton {
                     implicitWidth: 28
@@ -297,6 +486,7 @@ Item {
                     buttonRadius: Appearance.rounding.small
                     colBackground: ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
                     onClicked: root.play(card.modelData)
+                    HoverHandler { id: cardHover }
                     contentItem: ColumnLayout {
                         spacing: 2
                         Picture {
@@ -333,10 +523,11 @@ Item {
                                 anchors.margins: 6
                                 itemId: card.modelData.id
                                 onPicture: true
+                                offered: cardHover.hovered
                             }
                             // Its series' episodes, to pick another.
                             RippleButton {
-                                visible: !!card.modelData.seriesId
+                                visible: !!card.modelData.seriesId && cardHover.hovered
                                 anchors.top: parent.top
                                 anchors.right: parent.right
                                 anchors.margins: 6
@@ -398,79 +589,8 @@ Item {
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 color: Appearance.colors.colSubtext
             }
-            // Posters, three a row, each a column wide at 2:3. The column's
-            // width comes from the panel (the grid's own width followed its
-            // posters' and settled at two thirds of it), and the button has no
-            // padding, so the picture is the column wide.
-            GridLayout {
-                id: grid
-                Layout.fillWidth: true
-                columns: 3
-                rowSpacing: 8
-                columnSpacing: 8
-                readonly property real cell: Math.max(0, Math.floor((column.width - (grid.columns - 1) * grid.columnSpacing) / grid.columns))
-                Repeater {
-                    model: root.recent
-                    delegate: RippleButton {
-                        id: poster
-                        required property var modelData
-                        Layout.preferredWidth: grid.cell
-                        Layout.maximumWidth: grid.cell
-                        padding: 0
-                        implicitHeight: contentItem.implicitHeight + 4
-                        buttonRadius: Appearance.rounding.small
-                        colBackground: ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
-                        // A series: its episodes to pick from; else it plays.
-                        onClicked: poster.modelData.kind === "series" ? root.openEpisodes(poster.modelData) : root.play(poster.modelData)
-                        contentItem: ColumnLayout {
-                            spacing: 2
-                            Picture {
-                                Layout.fillWidth: true
-                                implicitHeight: grid.cell * 1.5
-                                source: poster.modelData.image ?? ""
-                                symbol: poster.modelData.kind === "series" ? "live_tv" : poster.modelData.kind === "album" ? "album" : "movie"
-                                MaterialLoadingIndicator {
-                                    anchors.centerIn: parent
-                                    implicitSize: 32
-                                    visible: root.playing === poster.modelData.id
-                                    loading: visible
-                                }
-                                // A film (a series: from its episodes).
-                                DownloadButton {
-                                    visible: poster.modelData.kind === "movie"
-                                    anchors.top: parent.top
-                                    anchors.right: parent.right
-                                    anchors.margins: 6
-                                    itemId: poster.modelData.id
-                                    onPicture: true
-                                }
-                            }
-                            StyledText {
-                                id: posterTitle
-                                Layout.fillWidth: true
-                                text: poster.modelData.title ?? ""
-                                elide: Text.ElideRight
-                                font.pixelSize: Appearance.font.pixelSize.smaller
-                                font.weight: Font.DemiBold
-                                color: Appearance.colors.colOnLayer1
-                            }
-                            StyledText {
-                                id: posterSubtitle
-                                Layout.fillWidth: true
-                                text: poster.modelData.subtitle ?? ""
-                                elide: Text.ElideRight
-                                font.pixelSize: Appearance.font.pixelSize.smallest
-                                color: Appearance.colors.colSubtext
-                            }
-                        }
-                        StyledToolTip {
-                            delay: 600
-                            y: parent.height - height // over the text it completes
-                            extraVisibleCondition: posterTitle.truncated || posterSubtitle.truncated
-                            text: [poster.modelData.title, poster.modelData.subtitle].filter(x => x).join(" · ")
-                        }
-                    }
-                }
+            Posters {
+                items: root.recent
             }
         }
     }

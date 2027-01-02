@@ -10,6 +10,8 @@ import QtQuick.Layouts
 Rectangle {
     id: root
     property var event
+    // The day it is listed under: one that lasts several says which it is.
+    property var day: null
     property bool past: false
     property bool selected: false
     signal clicked()
@@ -56,7 +58,7 @@ Rectangle {
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
                 text: [root.event.allDay ? Translation.tr("All day") : CalendarEvents.timesText(root.event.start, root.event.end),
-                    root.event.location, root.event.calendarName].filter(s => !!s).join(" · ")
+                    CalendarEvents.dayOfText(root.event, root.day), root.event.location, root.event.calendarName].filter(s => !!s).join(" · ")
                 elide: Text.ElideRight
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 color: Appearance.colors.colSubtext
