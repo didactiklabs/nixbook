@@ -283,7 +283,7 @@ An update of Ente may move the code these change: the build then stops, saying w
 
 ## discord-phoenix
 
-[Discord Phoenix](https://github.com/RoxasYTB/project-phoenix), an unofficial native Discord client in Rust, built from source with nixbook's patch and installed on totoro beside Vesktop. In its demo mode it uses about 150 MB and next to no CPU, where Vesktop takes several hundred MB. Discord's terms don't allow third-party clients, and an account can be limited for using one (its author's was, after a few messages sent in quick succession). Vesktop stays for calls, which have an open bug on Linux in Phoenix, and for DAI's Discord tool.
+[Discord Phoenix](https://github.com/RoxasYTB/project-phoenix), an unofficial native Discord client in Rust, built from source with nixbook's patch: khoa's Discord, instead of Vesktop (`desktopApps.discord = "phoenix"`; the other machines keep Vesktop). In its demo mode it uses about 150 MB and next to no CPU, where Vesktop takes several hundred MB. Discord's terms don't allow third-party clients, and an account can be limited for using one (its author's was, after a few messages sent in quick succession). DAI's Discord tool works through Vesktop only.
 
 **Colours**: the desktop's, live, light or dark, where nixbook-shell runs (Settings → Appearance → Color generation → Apps → Discord Phoenix).
 

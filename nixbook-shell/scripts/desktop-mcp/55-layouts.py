@@ -191,7 +191,7 @@ def close(a, b, slack=2):
 
 # Apps replaced by another on nixbook: a layout saved with the old one gets
 # the new one's window, and starts it.
-REPLACED_APPS = {"org.kde.dolphin": "dev.duxlabs.files"}
+REPLACED_APPS = {"org.kde.dolphin": "dev.duxlabs.files", "vesktop": "discord-phoenix"}
 
 
 def same_app(a, b):
