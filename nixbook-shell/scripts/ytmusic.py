@@ -1324,6 +1324,33 @@ def channel_of_video(vid):
     return m.group(0).replace("://m.", "://www.") if m else ""
 
 
+def yt_dlp_run(argv):
+    """yt-dlp with these arguments: its code, stdout, stderr. In this very
+    process where the warm helper loaded it already (cmd_warm: half a second
+    less), its own program otherwise, and for two at once."""
+    if "yt_dlp" not in sys.modules or threading.current_thread() is not threading.main_thread():
+        return subprocess.run(argv, capture_output=True, text=True, timeout=90)
+    import io
+    import signal
+    import yt_dlp
+
+    def late(_signum, _frame):
+        raise subprocess.TimeoutExpired(argv[0], 90)
+
+    said, errors, code = io.StringIO(), io.StringIO(), 0
+    signal.signal(signal.SIGALRM, late)
+    signal.alarm(90)
+    try:
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(errors):
+            try:
+                yt_dlp.main(argv[1:])
+            except SystemExit as stop:
+                code = stop.code if isinstance(stop.code, int) else int(bool(stop.code))
+    finally:
+        signal.alarm(0)
+    return subprocess.CompletedProcess(argv, code, said.getvalue(), errors.getvalue())
+
+
 def run_video_feed(target, count, cookie, top=None, parse=None, extra=()):
     """yt-dlp's flat list of `target` (count at most): (videos, error), each
     entry read by `parse` (video_of); the list's own fields (a channel's
@@ -1339,7 +1366,7 @@ def run_video_feed(target, count, cookie, top=None, parse=None, extra=()):
     if cookies:
         argv[1:1] = ["--cookies", cookies]
     try:
-        r = subprocess.run(argv, capture_output=True, text=True, timeout=90)
+        r = yt_dlp_run(argv)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return None, f"yt-dlp didn't answer ({exc})"
     finally:
@@ -2187,7 +2214,101 @@ def write_cookies_file(cookie, name="cookies.txt"):
     return path
 
 
-COMMANDS = {"browsers": cmd_browsers, "login-from-browser": cmd_login, "forget": cmd_forget, "status": cmd_status,
+# -- Kept warm while a tab is open --------------------------------------------
+WARM_IDLE = 180  # seconds without a request
+
+
+def warm_child(args, text, write):
+    """One request in a copy of the helper, its answer into `write`."""
+    import io
+    sys.stdin = io.StringIO(text)
+    said, code = io.StringIO(), 0
+    with contextlib.redirect_stdout(said):
+        try:
+            code = main(args)
+        except SystemExit as stop:
+            code = stop.code if isinstance(stop.code, int) else int(bool(stop.code))
+        except BaseException as exc:  # noqa: BLE001 — said, as a traceback would
+            print(f"nixbook-ytmusic: {exc!r}", file=sys.stderr)
+            code = 1
+    with os.fdopen(write, "wb") as pipe:
+        pipe.write(json.dumps({"code": code or 0, "out": said.getvalue()}).encode())
+
+
+def cmd_warm(_args):
+    """For the shell: requests as JSON lines on stdin ({id, args, input}), an
+    answer a line ({id, code, out}) as each is done. What takes time to load is
+    loaded once, and each request runs in a fork of it: as apart from the
+    others as a program of its own. Ends after WARM_IDLE, or with stdin."""
+    import selectors
+    import signal
+    with contextlib.suppress(ImportError):
+        import ytmusicapi  # noqa: F401
+    with contextlib.suppress(ImportError):
+        import yt_dlp
+        import yt_dlp.extractor.youtube  # noqa: F401
+        yt_dlp.parse_options([])
+    watched = selectors.DefaultSelector()
+    watched.register(0, selectors.EVENT_READ)
+    running, pending, open_ = {}, b"", True
+    os.set_blocking(0, False)
+    print(json.dumps({"ready": True}), flush=True)
+    while open_ or running:
+        ready = watched.select(None if running else WARM_IDLE)
+        if not ready:
+            break
+        for key, _ in ready:
+            if key.fd != 0:
+                request, pid, parts = running[key.fd]
+                part = os.read(key.fd, 1 << 16)
+                if part:
+                    parts.append(part)
+                    continue
+                watched.unregister(key.fd)
+                os.close(key.fd)
+                del running[key.fd]
+                os.waitpid(pid, 0)
+                try:
+                    answer = json.loads(b"".join(parts))
+                except ValueError:
+                    answer = {"code": 1, "out": ""}
+                print(json.dumps({"id": request, **answer}, ensure_ascii=False), flush=True)
+                continue
+            part = os.read(0, 1 << 16)
+            if not part:
+                watched.unregister(0)
+                open_ = False
+                continue
+            *lines, pending = (pending + part).split(b"\n")
+            for line in lines:
+                try:
+                    asked = json.loads(line)
+                    request, args = asked["id"], [str(a) for a in asked["args"]]
+                except (ValueError, KeyError, TypeError):
+                    continue
+                read, write = os.pipe()
+                pid = os.fork()
+                if pid == 0:
+                    status = 1
+                    try:
+                        os.close(read)
+                        for fd in running:
+                            os.close(fd)
+                        null = os.open(os.devnull, os.O_RDWR)
+                        os.dup2(null, 0)
+                        os.dup2(null, 1)
+                        signal.signal(signal.SIGINT, signal.SIG_DFL)
+                        warm_child(args, str(asked.get("input") or ""), write)
+                        status = 0
+                    finally:
+                        sys.stderr.flush()
+                        os._exit(status)
+                os.close(write)
+                running[read] = (request, pid, [])
+                watched.register(read, selectors.EVENT_READ)
+
+
+COMMANDS = {"warm": cmd_warm, "browsers": cmd_browsers, "login-from-browser": cmd_login, "forget": cmd_forget, "status": cmd_status,
             "playlists": cmd_playlists, "playlist": cmd_playlist, "search": cmd_search, "lyrics": cmd_lyrics, "add": cmd_add, "remove": cmd_remove, "create": cmd_create, "delete": cmd_delete, "rename": cmd_rename, "play": cmd_play,
             "play-tracks": cmd_play_tracks, "play-id": cmd_play_id, "control": cmd_control,
             "lastfm": cmd_lastfm, "offline": cmd_offline, "videos": cmd_videos,

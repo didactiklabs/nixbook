@@ -202,6 +202,10 @@ Item {
     property bool searching: false
     property string searchError: ""
     readonly property bool inSearch: searchField.text.trim().length >= 2
+    // The panel opened on this page, or this tab chosen (SidebarTabs.qml).
+    function startTyping() {
+        if (root.detail === null && !root.offlinePage) searchField.forceActiveFocus();
+    }
     function search() {
         const q = searchField.text.trim();
         searchDelay.stop();
@@ -247,6 +251,7 @@ Item {
     onOnScreenChanged: {
         YouTubeMusic.watchOffline(root, root.onScreen);
         if (!root.onScreen) return;
+        YouTubeMusic.warm();
         YouTubeMusic.refresh();
         YouTubeMusic.refreshPlaylists(false);
         YouTubeMusic.refreshOffline();
@@ -632,7 +637,13 @@ Item {
                     if (searchField.text.trim().length < 2) root.search();
                     else searchDelay.restart();
                 }
-                onAccepted: root.search()
+                // Once its results are there, the first of them.
+                onAccepted: {
+                    const first = root.resultRows.find(row => row.track);
+                    if (!root.searching && first && root.results.query === searchField.text.trim())
+                        root.play(first.list, first.index, false, "", first.track.title);
+                    else root.search();
+                }
                 Keys.onEscapePressed: event => {
                     if (searchField.text === "") {
                         event.accepted = false;

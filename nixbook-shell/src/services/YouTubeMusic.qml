@@ -478,7 +478,68 @@ Singleton {
 
     // `nixbook-ytmusic ARGS`, `input` on stdin; then(ok, answer).
     function run(args, input, then) {
+        if (root._warm) {
+            const id = ++root._asked;
+            root._asking[id] = { args: args, input: input ?? "", then: then ?? null };
+            warmHelper.write(JSON.stringify({ id: id, args: args, input: input ?? "" }) + "\n");
+            return;
+        }
         runner.createObject(root, { input: input ?? "", then: then ?? null, command: [root.bin, ...args] });
+    }
+    // While a tab is used, the helper stays loaded (`nixbook-ytmusic warm`):
+    // a search takes one second instead of three. It ends by itself after
+    // three minutes without a request, and each one is then a program of
+    // its own again.
+    property bool _warm: false
+    property int _asked: 0
+    property var _asking: ({})
+    function warm() {
+        warmHelper.running = true;
+    }
+    Process {
+        id: warmHelper
+        command: [root.bin, "warm"]
+        stdinEnabled: true
+        stdout: SplitParser {
+            onRead: line => {
+                let said = null;
+                try {
+                    said = JSON.parse(line);
+                } catch (e) {
+                    return;
+                }
+                if (said.ready) {
+                    root._warm = true;
+                    return;
+                }
+                const asked = root._asking[said.id];
+                if (!asked) return;
+                delete root._asking[said.id];
+                root._answered(said.code, said.out, asked.then);
+            }
+        }
+        onExited: code => {
+            root._warm = false;
+            const left = Object.values(root._asking);
+            root._asking = {};
+            // Asked as it was ending: not started. Ended by an accident:
+            // not known, so not done twice.
+            for (const asked of left) {
+                if (code === 0) root.run(asked.args, asked.input, asked.then);
+                else root._answered(1, "", asked.then);
+            }
+        }
+    }
+    function _answered(code, text, then) {
+        let answer = null;
+        try {
+            answer = JSON.parse(text);
+        } catch (e) {}
+        // The player's commands answer {ok, result}; the others the result
+        // itself, or {error}.
+        const ok = code === 0 && !!answer && !answer.error && answer.ok !== false;
+        const result = answer && "result" in answer ? answer.result : answer;
+        if (then) then(ok, ok ? result : (answer ?? { error: Translation.tr("Couldn't run nixbook-ytmusic") }));
     }
     Component {
         id: runner
@@ -495,17 +556,10 @@ Singleton {
                 proc.stdinEnabled = false;
             }
             onExited: code => {
-                let answer = null;
-                try {
-                    answer = JSON.parse(out.text);
-                } catch (e) {}
-                // The player's commands answer {ok, result}; the others the
-                // result itself, or {error}.
-                const ok = code === 0 && !!answer && !answer.error && answer.ok !== false;
-                const result = answer && "result" in answer ? answer.result : answer;
+                const text = out.text;
                 const done = proc.then;
                 proc.destroy();
-                if (done) done(ok, ok ? result : (answer ?? { error: Translation.tr("Couldn't run nixbook-ytmusic") }));
+                root._answered(code, text, done);
             }
         }
     }

@@ -221,8 +221,13 @@ Item {
         copy[key] = value;
         root[map] = copy;
     }
+    // A search's first page only, as YouTube gives it: a second one is asked
+    // for when the list is scrolled to (half a second less to wait).
+    function pageOf(feed) {
+        return feed === "search" ? 20 : root.page;
+    }
     function countOf(feed) {
-        return root.counts[feed] ?? root.page;
+        return root.counts[feed] ?? root.pageOf(feed);
     }
     // Subscriptions is the list of your channels (`videos channels`).
     function command(feed) {
@@ -250,7 +255,7 @@ Item {
     }
     function more() {
         const feed = root.view === "channel" ? "channel" : root.view === "search" ? "search" : root.feed;
-        const n = Math.min(root.maxCount, root.countOf(feed) + root.page);
+        const n = Math.min(root.maxCount, root.countOf(feed) + root.pageOf(feed));
         root.set("counts", feed, n);
         if (feed === "channel") {
             root.loadChannel(true);
@@ -268,6 +273,10 @@ Item {
     readonly property bool inSearch: searchField.text.trim().length >= 2
     // A YouTube link pasted in the field: {id, start}, else null.
     readonly property var pastedLink: YouTubeMusic.parseVideoLink(searchField.text)
+    // The panel opened on this page, or this tab chosen (SidebarTabs.qml).
+    function startTyping() {
+        searchField.forceActiveFocus();
+    }
     function search(force) {
         const q = searchField.text.trim();
         searchDelay.stop();
@@ -298,11 +307,11 @@ Item {
             root.searching = false;
             root.results = null;
             root.searchError = "";
-            root.set("counts", "search", root.page);
+            root.set("counts", "search", root.pageOf("search"));
             return;
         }
         if (!force && root.results?.query === q && root.searchError === "") return;
-        if (root.results?.query !== q) root.set("counts", "search", root.page);
+        if (root.results?.query !== q) root.set("counts", "search", root.pageOf("search"));
         root.searching = true;
         YouTubeMusic.searchVideos(q, root.countOf("search"), (ok, answer) => {
             root.searching = false;
@@ -312,7 +321,7 @@ Item {
     }
     Timer {
         id: searchDelay
-        interval: 600
+        interval: 400
         onTriggered: root.search(false)
     }
 
@@ -390,7 +399,7 @@ Item {
             : d < 14 ? Translation.tr("%1 d ago").arg(Math.floor(d))
             : d < 60 ? Translation.tr("%1 wk ago").arg(Math.floor(d / 7))
             : d < 365 ? Translation.tr("%1 mo ago").arg(Math.floor(d / 30.44))
-            : Translation.tr("%1 y ago").arg(Math.floor(d / 365.25));
+            : Translation.tr("%1 y ago").arg(Math.max(1, Math.floor(d / 365.25)));
     }
 
     function length(s) {
@@ -410,6 +419,7 @@ Item {
     readonly property bool onScreen: ObjectUtils.shown(root)
     onOnScreenChanged: {
         if (!root.onScreen) return;
+        YouTubeMusic.warm();
         YouTubeMusic.refresh();
         Party.refresh();
         root.load(root.feed, false);
@@ -800,7 +810,10 @@ Item {
                     // The channel: its latest videos (not in its own list).
                     StyledText {
                         id: channelName
-                        Layout.maximumWidth: parent.width
+                        // As wide as its text, but a long one gives way:
+                        // not filling, it pushed the row past the edge.
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: implicitWidth + 1
                         visible: text !== ""
                         readonly property bool linked: root.view !== "channel" && (row.video?.channel ?? "") !== ""
                         readonly property bool hovered: channelHover.hovered
@@ -868,8 +881,10 @@ Item {
                 onClicked: root.markSeen([row.video?.id ?? ""])
             }
         }
+        // Only where a click isn't what it is everywhere else.
         StyledToolTip {
-            text: Party.active ? Translation.tr("Add to the party") : Translation.tr("Play in mpv")
+            extraVisibleCondition: Party.active
+            text: Translation.tr("Add to the party")
         }
     }
 
@@ -991,7 +1006,10 @@ Item {
                 onAccepted: {
                     if (root.joinPasted()) return;
                     const link = YouTubeMusic.parseVideoLink(searchField.text);
-                    if (link) root.watch(root.results?.items?.[0]?.id === link.id ? root.results.items[0] : { id: link.id, title: "" });
+                    const first = root.results?.items?.[0];
+                    if (link) root.watch(first?.id === link.id ? first : { id: link.id, title: "" });
+                    // Once its results are there, the first of them.
+                    else if (root.view === "search" && !root.searching && first && root.results.query === searchField.text.trim()) root.watch(first);
                     else root.search(false);
                 }
                 Keys.onEscapePressed: event => {
@@ -1232,13 +1250,20 @@ Item {
             Skeleton {
                 parent: list
                 anchors.fill: parent
-                shown: list.count === 0 && (root.channel !== null ? root.channelLoading : root.inSearch ? root.searching : root.busy)
+                shown: list.count === 0 && (root.channel !== null ? root.channelLoading : root.inSearch ? root.searching || searchDelay.running : root.busy)
                 pictureWidth: 120
                 pictureHeight: 68
                 rowHeight: 80
             }
             spacing: 2
             popin: false
+            // Near its end: the next ones, without a click.
+            readonly property bool nearEnd: list.visibleArea.yPosition > 0 && (1 - list.visibleArea.yPosition - list.visibleArea.heightRatio) * list.contentHeight < 600
+            // Asked again once the last ones are here, when still there.
+            readonly property bool wantsMore: list.nearEnd && root.canMore && !root.busy && root.error === ""
+            onWantsMoreChanged: if (list.wantsMore) Qt.callLater(() => {
+                if (list.wantsMore) root.more();
+            })
             model: ScriptModel {
                 values: root.shown
                 objectProp: "id"
@@ -1273,8 +1298,15 @@ Item {
                 width: list.width
                 implicitHeight: root.canMore ? 48 : 0
                 visible: root.canMore
+                MaterialLoadingIndicator {
+                    anchors.centerIn: parent
+                    implicitSize: 24
+                    visible: root.busy
+                    loading: visible
+                }
                 RippleButton {
                     anchors.centerIn: parent
+                    visible: !root.busy
                     implicitHeight: 34
                     implicitWidth: moreText.implicitWidth + 28
                     buttonRadius: Appearance.rounding.full
