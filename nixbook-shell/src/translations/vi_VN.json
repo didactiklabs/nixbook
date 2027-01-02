@@ -392,5 +392,9 @@
   "Anki isn't open or is busy": "Anki đang đóng hoặc đang bận",
   "%1-day streak": "Chuỗi %1 ngày",
   "%1 reviews today": "%1 lượt ôn hôm nay",
-  "Let's start today's Japanese lesson.": "Bắt đầu bài học tiếng Nhật hôm nay nhé."
+  "Let's start today's Japanese lesson.": "Bắt đầu bài học tiếng Nhật hôm nay nhé.",
+  "Day %1 of %2": "Ngày %1 trên %2",
+  "Local models only": "Chỉ mô hình cục bộ",
+  "Search your library": "Tìm trong thư viện",
+  "Nothing found in your library": "Không tìm thấy trong thư viện"
 }

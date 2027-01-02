@@ -173,7 +173,8 @@ ContentPage {
                 // Every variant's wallpapers, set here all at once (or picked
                 // while in the variant: they are remembered either way).
                 ColumnLayout {
-                    visible: Config.options.appearance.wallpaperPerTheme
+                    property bool shown: Config.options.appearance.wallpaperPerTheme // no empty row
+                    visible: shown
                     Layout.leftMargin: 8
                     Layout.rightMargin: 8
                     spacing: 6

@@ -57,7 +57,8 @@ ContentPage {
                 // ankiweb.net. Signing in happens in Anki's own window.
                 Item {
                     id: ankiWeb
-                    visible: Config.options.anki.enable
+                    property bool shown: Config.options.anki.enable // no empty row
+                    visible: shown
                     Layout.fillWidth: true
                     implicitHeight: ankiWebColumn.implicitHeight
                     property string message: ""
@@ -140,7 +141,8 @@ ContentPage {
                 // (its sounds and pictures too, cards new).
                 ColumnLayout {
                     id: ankiImport
-                    visible: Config.options.anki.enable
+                    property bool shown: Config.options.anki.enable // no empty row
+                    visible: shown
                     Layout.fillWidth: true
                     spacing: 4
                     property string message: ""

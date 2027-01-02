@@ -154,7 +154,7 @@ Singleton {
     }
     // The Calendar window (modules/ii/calendarApp), on `calendarAppDate`
     // (a Date, or null: today); `calendarAppMode` "new" opens the editor
-    // for a new event there.
+    // for a new event there, "event" shows `calendarAppEvent`.
     property bool calendarAppOpen: false
     property var calendarAppDate: null
     property string calendarAppMode: ""
@@ -166,6 +166,11 @@ Singleton {
         root.calendarAppMode = mode ?? ""
         root.calendarAppOpen = true
         root.calendarAppRequest++
+    }
+    property var calendarAppEvent: null
+    function showCalendarEvent(event, date) {
+        root.calendarAppEvent = event
+        root.openCalendarApp(date ?? event.start, "event")
     }
     // Bumped on each open (the same date asked again still shows it).
     property int calendarAppRequest: 0

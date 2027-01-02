@@ -17,8 +17,9 @@ import QtQuick.Layouts
 import Quickshell
 
 /**
- * The right sidebar's main area: one page at a time, filling what the header,
- * toggles and sliders leave. Each page gets the whole height, so notifications
+ * The right sidebar under its header: the tabs, always at the same place, what
+ * the panel puts between them and the page (its controls), and one page at a
+ * time, filling the rest. Each page gets the whole height, so notifications
  * aren't squeezed by a calendar that is always there.
  */
 ColumnLayout {
@@ -115,6 +116,11 @@ ColumnLayout {
     readonly property var groupPages: root.groups[root.selectedGroup]?.pages ?? []
     readonly property int selectedTab: Math.max(0, tabs.findIndex(tab => tab.type === Persistent.states.sidebar.tab))
     property int previousIndex: -1
+    // The page in view: it changes halfway through the swap, and what is
+    // between the tabs and the page with it.
+    readonly property alias shownType: tabStack.shownType
+    readonly property bool onFirstPage: root.shownType === root.tabs[0].type
+    property alias between: betweenSlot.data
 
     // A tab: the page of it shown last.
     function selectGroup(index) {
@@ -244,6 +250,15 @@ ColumnLayout {
                 delegate: TabButton {}
             }
         }
+    }
+
+    ColumnLayout {
+        id: betweenSlot
+        Layout.fillWidth: true
+        Layout.fillHeight: false
+        spacing: 10
+        // Nothing in it: no gap either.
+        Layout.topMargin: implicitHeight > 0 ? 0 : -root.spacing
     }
 
     // The pages of a tab with several.

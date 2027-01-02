@@ -151,6 +151,14 @@ Singleton {
     }
     function timesText(start, end) { return `${root.timeText(start)} – ${root.timeText(end)}` }
 
+    // Which day of it `day` is, for an event over several: "Day 2 of 4".
+    function dayOfText(event, day) {
+        if (!day) return ""
+        const at = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000
+        const days = at(new Date(event.end - 1)) - at(event.start) + 1
+        return days > 1 ? Translation.tr("Day %1 of %2").arg(at(day) - at(event.start) + 1).arg(days) : ""
+    }
+
     // `YYYY-MM-DDTHH:MM` (local) for nixbook-accounts.
     function localIso(d) {
         const pad = n => (n < 10 ? "0" : "") + n

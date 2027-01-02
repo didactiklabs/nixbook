@@ -653,5 +653,9 @@
   "**Not sent**: DAI has to start again to read an attached file, which would end its background job. Stop the job, or send it once the job is done.": "**Non envoyé** : DAI doit redémarrer pour lire un fichier joint, ce qui arrêterait sa tâche en arrière-plan. Arrêtez la tâche, ou envoyez-le une fois qu'elle est finie.",
   "DAI was restarted, which ended its background job: %1": "DAI a redémarré, ce qui a arrêté sa tâche en arrière-plan : %1",
   "A background job is still running in this conversation: stop it, or close a tab, to open another one.": "Une tâche en arrière-plan tourne encore dans cette conversation : arrêtez-la, ou fermez un onglet, pour en ouvrir une autre.",
-  "just started": "à l'instant"
+  "just started": "à l'instant",
+  "Day %1 of %2": "Jour %1 sur %2",
+  "Local models only": "Modèles locaux seulement",
+  "Search your library": "Rechercher dans la bibliothèque",
+  "Nothing found in your library": "Rien trouvé dans votre bibliothèque"
 }

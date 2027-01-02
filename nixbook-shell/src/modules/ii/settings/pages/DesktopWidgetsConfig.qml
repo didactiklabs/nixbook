@@ -935,7 +935,8 @@ ContentPage {
                 // Which monitors show this image (DesktopWidgets.setShownOn).
                 RowLayout {
                     id: imageMonitors
-                    visible: Quickshell.screens.length > 1
+                    property bool shown: Quickshell.screens.length > 1 // no empty row
+                    visible: shown
                     Layout.leftMargin: 8
                     Layout.rightMargin: 8
                     spacing: 10

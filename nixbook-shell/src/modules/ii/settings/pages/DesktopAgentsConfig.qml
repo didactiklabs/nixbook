@@ -189,8 +189,8 @@ ContentPage {
             }
         }
 
-        // policies.ai, the one switch for all of it (also Settings > Panels:
-        // No, Yes, Local).
+        // policies.ai, the one switch for all of it: off, on, or what never
+        // leaves this computer.
         ContentSection {
             readonly property string tab: "basics"
             shown: page.tab === tab
@@ -205,7 +205,7 @@ ContentPage {
                     ? Translation.tr("Off: no AI anywhere. No chat in the chat window, DAI never speaks on its own, no routine runs, no memory pass, no fix made, the equalizer agent rests, and every agent's desktop tools are refused (desktop control). What it remembers stays, unused.")
                     : Config.options.policies.ai === 2
                     ? Translation.tr("Local models only: nothing goes to an online model like Claude (no DAI: no chat, no speaking on its own, no memory pass, fix or equalizer agent); local agents keep the desktop tools, and fixed routines run.")
-                    : Translation.tr("On: the features below, each with its own switch. Turn this off to stop all of them at once (Settings > Panels also has \"Local\": local models only).")
+                    : Translation.tr("On: the features below, each with its own switch. Turn this off to stop all of them at once.")
             }
             GroupedList {
                 ConfigSwitch {
@@ -217,6 +217,18 @@ ContentPage {
                     onCheckedChanged: {
                         if (checked !== (Config.options.policies.ai !== 0))
                             Config.options.policies.ai = checked ? 1 : 0
+                    }
+                }
+                ConfigSwitch {
+                    configKey: "policies.ai"
+                    shown: Config.options.policies.ai !== 0
+                    enabled: !nixManaged
+                    buttonIcon: "sync_saved_locally"
+                    text: Translation.tr("Local models only")
+                    checked: Config.options.policies.ai === 2
+                    onCheckedChanged: {
+                        if (Config.options.policies.ai !== 0 && checked !== (Config.options.policies.ai === 2))
+                            Config.options.policies.ai = checked ? 2 : 1
                     }
                 }
             }

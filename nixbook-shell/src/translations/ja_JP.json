@@ -1320,7 +1320,6 @@
     "Offer them again (%1 ignored)": "再度提案する(無視: %1件)",
     "On in the Nix configuration (programs.nixbook-shell.desktopMcp.habits.enable)": "Nixの設定でオン(programs.nixbook-shell.desktopMcp.habits.enable)",
     "On: its commands, and what they start, run in a sandbox where only the folders below can be read and the writable ones written. Off: they have your full access": "オン: コマンドとそれが起動したものは、下のフォルダだけを読め、書き込み可のフォルダだけに書き込めるサンドボックスで実行されます。オフ: ユーザーと同じ全アクセス権を持ちます",
-    "On: the features below, each with its own switch. Turn this off to stop all of them at once (Settings > Panels also has \"Local\": local models only).": "オン: 下の機能が、それぞれのスイッチに従って動きます。オフにすると、すべてを一度に止めます(設定 > パネルには「ローカル」もあります: ローカルモデルのみ)。",
     "Once a day it looks at your usage habits (which need to be on, below) for what you do by hand after the same cue (headphones connecting, unlocking, opening an app…) or at the same time of day, on 3 days or more. Suggest: it asks first. On its own: a strong pattern (5 days, 4 times out of 5) is turned on at once, and it tells you each time it acts; undo it twice and it stops. It never costs a token: a learned routine is a fixed action.": "1日1回、利用習慣(下でオンにする必要があります)を見て、同じきっかけ(ヘッドホンの接続、ロック解除、アプリを開くなど)の後や同じ時間帯に、3日以上手動で行っていることを探します。提案: 先に確認します。自動: 強いパターン(5日間、5回中4回)はすぐにオンになり、実行するたびに知らせます。2回元に戻すと止まります。トークンは一切使いません。学習したルーティンは固定の操作です。",
     "Only in the allowed folders": "許可したフォルダ内のみ",
     "Only while the chat window is closed, and not in Do Not Disturb.": "チャット画面が閉じていて、おやすみモードでないときだけです。",
@@ -1954,7 +1953,6 @@
     "Up next": "次に再生",
     "Waiting to download": "ダウンロード待ち",
     "Waiting to download. Click to cancel": "ダウンロード待ち。クリックでキャンセル",
-    "What is kept on this computer to watch offline": "オフライン視聴用にこのコンピューターに保存したもの",
     "downloading": "ダウンロード中",
     "sending": "送信中",
     "Paused": "一時停止中",
@@ -2867,5 +2865,10 @@
     "Restart to apply": "再起動で適用",
     "Available": "更新あり",
     "Check for a system update, and install it": "システム更新を確認・インストール",
-    "Update anyway": "それでも更新"
+    "Update anyway": "それでも更新",
+    "Day %1 of %2": "%1日目/全%2日",
+    "Local models only": "ローカルモデルのみ",
+    "Search your library": "ライブラリを検索",
+    "Nothing found in your library": "ライブラリに見つかりません",
+    "On: the features below, each with its own switch. Turn this off to stop all of them at once.": "オン: 下の機能が、それぞれのスイッチに従って動きます。オフにすると、すべてを一度に止めます。"
 }

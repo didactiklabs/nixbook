@@ -8,6 +8,9 @@ library and the players playing from it.
                                      find a film, series or episode by its
                                      title and play it, no model: one JSON line
                                      {ok, matched, said, title, ...}
+  jellyfin-mcp find WORDS…            the films and series with these words in
+                                     their title, pictures included (the
+                                     shell's Jellyfin tab)
   jellyfin-mcp credentials status|forget
   jellyfin-mcp credentials login URL USERNAME [--player]
                                      the password on stdin (an app password
@@ -2205,6 +2208,32 @@ def shelf_item(jf, it, wide):
     return out_
 
 
+def with_images(jf, jobs):
+    """Each (item, width)'s picture fetched, its path in place of its tags."""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        paths = list(pool.map(lambda j: fetch_image(jf, *j[0]["image"], j[1]) if j[0]["image"] else "", jobs))
+    for (x, _), path in zip(jobs, paths):
+        x["image"] = path
+
+
+def cli_find(args):
+    """`find WORDS…`: the library's films and series with these words in their
+    title, as the shelf's items."""
+    query = " ".join(args).strip()
+    if not query:
+        out({"ok": False, "error": "usage: find WORDS"}, 2)
+    jf = cli_client()
+    try:
+        res = jf.items({"searchTerm": query, "IncludeItemTypes": "Movie,Series", "Recursive": True, "Limit": 24,
+                        "EnableImages": True, "ImageTypeLimit": 1, "EnableImageTypes": "Primary"})
+    except JfError as exc:
+        out({"ok": False, "error": jf.hide(exc)}, 1)
+    found = [shelf_item(jf, it, False) for it in res.get("Items") or [] if it.get("Id")]
+    with_images(jf, [(x, 240) for x in found])
+    out({"ok": True, "query": query, "items": found})
+
+
 def shelf_copy():
     return os.path.join(os.path.dirname(cache_dir()), "shelf.json")
 
@@ -2249,12 +2278,7 @@ def cli_shelf(args):
             seen.add(it["Id"])
             up.append(shelf_item(jf, it, True))
     recent = [shelf_item(jf, it, False) for it in latest[:limit] if it.get("Id")]
-    jobs = [(x, 360 if i < len(up) else 240) for i, x in enumerate(up[:limit] + recent)]
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        paths = list(pool.map(lambda j: fetch_image(jf, *(j[0]["image"] or ("", "", "")), j[1])
-                              if j[0]["image"] else "", jobs))
-    for (x, _), path in zip(jobs, paths):
-        x["image"] = path
+    with_images(jf, [(x, 360 if i < len(up) else 240) for i, x in enumerate(up[:limit] + recent)])
     answer = {"ok": True, "upNext": up[:limit], "recent": recent}
     tmp = f"{shelf_copy()}.{os.getpid()}.tmp"
     with contextlib.suppress(OSError):
@@ -2877,6 +2901,8 @@ def main():
         cli_shelf(args[1:])
     if args[:1] == ["play-id"]:
         cli_play_id(args[1:])
+    if args[:1] == ["find"]:
+        cli_find(args[1:])
     if args[:1] == ["episodes"]:
         cli_episodes(args[1:])
     if args[:1] == ["credentials"]:

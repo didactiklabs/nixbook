@@ -1140,20 +1140,17 @@ Item {
                 Layout.fillWidth: true
                 spacing: 6
                 Chip {
-                    symbol: "home"
                     label: Translation.tr("Home")
                     lit: root.feed === "home"
                     onClicked: root.feed = "home"
                 }
                 Chip {
-                    symbol: "new_releases"
                     label: Translation.tr("New")
                     count: root.newItems.length
                     lit: root.feed === "new"
                     onClicked: root.feed = "new"
                 }
                 Chip {
-                    symbol: "subscriptions"
                     label: Translation.tr("Subscriptions")
                     lit: root.feed === "subscriptions"
                     onClicked: root.feed = "subscriptions"
