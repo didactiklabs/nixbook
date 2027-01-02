@@ -140,7 +140,7 @@ alone, any case) comes back to the real one, so a Discord search for the
 stand-in finds the real person. Emails, phones, addresses, logins and the like
 stay placeholders such as `⟦Email 1⟧`, and so does a Discord name your
 contact's notes give ("Discord: alesio" → `⟦Handle 1⟧`).
-In Discord and Slack, everyone in what DAI reads is hidden, not only your
+In Slack, everyone in what DAI reads is hidden, not only your
 contacts: message authors, members, friends and DMs become stand-in names
 (usernames placeholders like `⟦Handle 2⟧`), and so do their names in the
 messages themselves. Bots keep their names, and the Allow / No notification

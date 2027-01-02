@@ -12,8 +12,7 @@
 # Bridged (nixbookShellConfig.electronBridge, the apps it lists): started
 # through nixbook-shell's `nixbook-electron-app APP -- BINARY`, which holds
 # the app's DevTools protocol on a private pipe and lets the agents read and
-# use its pages like Zen's tabs (desktop-mcp's page_* tools, Discord's own
-# `discord` tool), the accessibility flag included.
+# use its pages like Zen's tabs (desktop-mcp's page_* tools), the accessibility flag included.
 #
 #   electronA11y = import ../lib/electronA11y.nix { inherit pkgs config; };
 #   home.packages = [ (electronA11y pkgs.slack "slack") ];

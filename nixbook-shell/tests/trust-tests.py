@@ -40,18 +40,18 @@ check("allowed", dec(r[0]), "allow")
 r = []; t = threading.Thread(target=post, args=("mcp__seerr__cancel_request", {"id": 5}, r)); t.start()
 a = lines.get(timeout=5); send({"approvalAnswer": a["approval"]["id"], "allow": False}); t.join(10)
 check("denied", dec(r[0]), "deny")
-# 5. desktop risky (discord send): the server asks itself: the gate stays out
-check("desktop send left to the server", call("mcp__desktop__discord", {"action": "send", "channel": "c", "content": "hi"}), {})
+# 5. desktop risky (a mail sent): the server asks itself: the gate stays out
+check("desktop send left to the server", call("mcp__desktop__mail_edit", {"action": "send", "to": ["ann@example.org"], "subject": "s", "body": "hi"}), {})
 # 6. Always: the shell sets tell, then the next one isn't asked
 send({"id": 9, "argv": ["trust", "set", "seerr__cancel_request", "tell"], "stdin": ""})
 check("set via helper", json.loads(lines.get(timeout=5)["stdout"]), {"class": "seerr__cancel_request", "level": "tell"})
 check("no longer asked", call("mcp__seerr__cancel_request", {"id": 6}), {})
 check("told instead", list(lines.get(timeout=5).keys()), ["told"])
-# 7. discord send raised by the user: told, and ask_user_yes skips
-send({"id": 10, "argv": ["trust", "set", "discord:send", "tell"], "stdin": ""}); lines.get(timeout=5)
-check("discord send told", call("mcp__desktop__discord", {"action": "send", "channel": "c", "content": "hi"}), {})
+# 7. mail send raised by the user: told, and ask_user_yes skips
+send({"id": 10, "argv": ["trust", "set", "mail_edit:send", "tell"], "stdin": ""}); lines.get(timeout=5)
+check("mail send told", call("mcp__desktop__mail_edit", {"action": "send", "to": ["ann@example.org"], "subject": "s", "body": "hi"}), {})
 check("told line", list(lines.get(timeout=5).keys()), ["told"])
-send({"id": 11, "argv": ["trust", "set", "discord:send", "silent"], "stdin": ""})
+send({"id": 11, "argv": ["trust", "set", "mail_edit:send", "silent"], "stdin": ""})
 check("silent refused for a send", "error" in json.loads(lines.get(timeout=5)["stdout"]), True)
 # 8. an agent can't set a level
 out = subprocess.run([sys.executable, dm, "trust", "set", "close_window", "silent"], capture_output=True, text=True, env=dict(env, CLAUDECODE="1"))
@@ -102,9 +102,9 @@ os.environ.update({k: env[k] for k in ("XDG_STATE_HOME", "XDG_CONFIG_HOME", "XDG
 import importlib.machinery, importlib.util, zipfile
 loader = importlib.machinery.SourceFileLoader("dm", dm)
 m = importlib.util.module_from_spec(importlib.util.spec_from_loader("dm", loader)); loader.exec_module(m)
-for args, want in (({"target": " discord", "action": "press", "name": "Message"}, True),
-                   ({"target": "discord", "action": "press", "value": "Enter+", "name": "Message"}, True),
-                   ({"target": "discord", "action": "press", "value": "Shift+Enter", "name": "Message"}, False),
+for args, want in (({"target": " slack", "action": "press", "name": "Message"}, True),
+                   ({"target": "slack", "action": "press", "value": "Enter+", "name": "Message"}, True),
+                   ({"target": "slack", "action": "press", "value": "Shift+Enter", "name": "Message"}, False),
                    ({"target": "zen", "action": "press", "value": "Enter", "name": "Search"}, False)):
     check(f"page_act risky {args}", m.page_act_risky(args), want)
 state = home + "/state/nixbook-shell/desktop-memory.json"

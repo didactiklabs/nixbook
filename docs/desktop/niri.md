@@ -53,18 +53,18 @@ Blocking out covers the screencast portal only. The shell's screenshot selector 
 
 ## Windows that reopen in place
 
-Some apps close their window and open a new one in its place: **Moonlight** hides its window while a game streams and opens a stream window, then does the reverse when the game ends; **Discord** (Vesktop) restarts itself (updates, the Electron bridge) through its splash. Niri sees a new window each time, so it used to come back at the default width, next to whatever had focus, on whichever workspace you were looking at.
+Some apps close their window and open a new one in its place: **Moonlight** hides its window while a game streams and opens a stream window, then does the reverse when the game ends. Niri sees a new window each time, so it used to come back at the default width, next to whatever had focus, on whichever workspace you were looking at.
 
-The `niri-keep-place` user service fixes that for the apps in `customHomeManagerModules.niriConfig.keepPlace.apps` (default: Moonlight and Vesktop). A new window of one of them that opens while another window of the same app is open, or less than 30 seconds after one closed, gets that window's place: its workspace, floating or tiled like it, its size, and its column or floating position. Nothing is kept longer: an app you start later, or after a reboot, opens like any other window.
+The `niri-keep-place` user service fixes that for the apps in `customHomeManagerModules.niriConfig.keepPlace.apps` (default: Moonlight). A new window of one of them that opens while another window of the same app is open, or less than 30 seconds after one closed, gets that window's place: its workspace, floating or tiled like it, its size, and its column or floating position. Nothing is kept longer: an app you start later, or after a reboot, opens like any other window.
 
 - The column is only restored while the new window has the focus (niri can only move the focused column).
 - If the old window's workspace is gone (niri removes an empty one you've left), the new window stays where it opened, still at its size.
-- `titles` limits an app to its main window: Vesktop's is titled `Discord…`, so its splash and popouts open as usual.
+- `titles` limits an app to its main window, so its splash and popouts open as usual.
 
 ```nix
 customHomeManagerModules.niriConfig.keepPlace.apps = {
   "com.moonlight_stream.Moonlight" = { };
-  vesktop.titles = [ "Discord( \\||$)" ];
+  "some.app.Id".titles = [ "^Main window" ];
   "some.other.App" = { }; # niri msg windows shows each window's app id
 };
 ```

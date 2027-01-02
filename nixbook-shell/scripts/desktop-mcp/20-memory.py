@@ -70,7 +70,7 @@ def unarchive(note_id):
 
 def learn_launch(query, desktop_id):
     """launch_app succeeded: count it, and learn an alias when a different
-    name failed just before (e.g. "discord" then "vesktop")."""
+    name failed just before (e.g. "music" then "dux-music")."""
     try:
         with Memory() as m:
             failed = m.data.get("lastFailedLaunch") or {}
@@ -168,7 +168,7 @@ def note_apps(topic, aliases, usage):
     """The apps a note is about (desktop ids), from its topic: an alias, an
     installed app whose whole name or id is in it ("zen twilight", not the
     "search" of "Web Search Keywords"), or one used before whose keywords
-    or first name are ("discord" for Vesktop, "zen" for Zen Twilight).
+    or first name are ("zen" for Zen Twilight).
     Apps used before win over the others."""
     tw = set(words(topic))
     if not tw:
@@ -455,7 +455,7 @@ def t_recall(ctx, args):
     "memory",
     "Save what made a task work so the next one is faster: an app's "
     "shortcut, where a setting is, which app does what (e.g. topic "
-    "\"discord\", text \"Vesktop is the Discord client; open a DM: ctrl+k, "
+    "\"discord\", text \"Phoenix is the Discord client; open a DM: ctrl+k, "
     "type the name, Return\"). Short and reusable; no passwords or private "
     "message contents. Keep one note per app or task: when a note on the "
     "topic exists (the digest, recall, or this tool's reply lists them), "

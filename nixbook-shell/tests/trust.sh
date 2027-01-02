@@ -5,7 +5,7 @@
 #   - a risky step of another server is asked ({approval}), Allow → allow,
 #     No → deny; a risky desktop step is left to the server's own ask;
 #   - the user's `trust set` (the helper's stdin: Always, Settings) stops
-#     the asking, even for a Discord send (to tell at most, never silent);
+#     the asking, even for a mail (to tell at most, never silent);
 #   - an agent (Claude Code's Bash) can't set a level;
 #   - three yeses in a row offer to stop asking ({trustSuggest}).
 # Needs python3. Run: bash tests/trust.sh

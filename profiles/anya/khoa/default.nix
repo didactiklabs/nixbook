@@ -69,10 +69,7 @@ in
     nixbookShellConfig = {
       enable = true;
     };
-    desktopApps = {
-      enable = true;
-      discord = "phoenix";
-    };
+    desktopApps.enable = true;
     zenBrowserConfig.enable = true;
     opencodeConfig.enable = true;
   };

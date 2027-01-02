@@ -458,15 +458,6 @@ in
             matches = [ { app-id = "^zoom$"; } ];
             opacity = 1.0;
           }
-          {
-            matches = [
-              {
-                app-id = "^vesktop$";
-                title = "^$";
-              }
-            ];
-            opacity = 1.0;
-          }
           # Video players and games turn variable refresh rate on, on outputs
           # set to "on-demand" (24/30/60 fps no longer held unevenly on a
           # 144 Hz screen); everything else keeps the fixed rate.
@@ -528,20 +519,6 @@ in
               { app-id = "^com\\.gabm\\.satty$"; }
             ];
             open-floating = true;
-          }
-          # Vesktop's floating video-call popup stays opaque. The main window
-          # keeps its normal transparency when floated: floating windows get
-          # the same opacity rules as tiled ones, and the main window is told
-          # apart by its "(n) Discord | #channel | server" title.
-          {
-            matches = [
-              {
-                app-id = "^vesktop$";
-                is-floating = true;
-              }
-            ];
-            excludes = [ { title = "Discord \\| "; } ];
-            opacity = 1.0;
           }
           {
             matches = [ { app-id = "^zen-twilight$"; } ];

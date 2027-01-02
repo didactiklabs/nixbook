@@ -487,14 +487,14 @@ BIDI_MARKS = dict.fromkeys(map(ord, "⁦⁧⁨⁩‎‏"))
     "notifications",
     "screen",
     "The desktop's recent notifications, oldest first, as text: new chat "
-    "messages (Vesktop: \"sender (#channel, server): message\", or just the "
+    "messages (Discord: \"sender (#channel, server): message\", or just the "
     "sender for a DM), mail, reminders… Cheaper than a screenshot to see "
-    "whether someone answered. Filter by `app` (e.g. vesktop), `contains` "
+    "whether someone answered. Filter by `app` (e.g. discord), `contains` "
     "(in the title or text) and `since_minutes`. One-time codes, banks', "
     "payments' and password managers' are listed without what they say.",
     obj(
         {
-            "app": {"type": "string", "description": "App name, case-insensitive substring (e.g. vesktop)"},
+            "app": {"type": "string", "description": "App name, case-insensitive substring (e.g. discord)"},
             "contains": {"type": "string", "description": "Only those whose title or text contains this"},
             "since_minutes": {"type": "integer", "description": "Only those from the last N minutes"},
             "count": {"type": "integer", "description": "At most this many, the newest (default 10, at most 100)"},

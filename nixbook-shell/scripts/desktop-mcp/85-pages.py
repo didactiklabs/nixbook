@@ -52,21 +52,21 @@ def enabled_tools(cfg):
 # Pages: Zen's tabs and the Electron apps' windows, through the page itself.
 # Zen: nixbook-shell's extension (zen/) and its native host
 # nixbook-zen-bridge. The Electron apps nixbook starts through
-# nixbook-electron-app (Vesktop, Slack, YouTube Music, Actual…): the app's
+# nixbook-electron-app (Slack, YouTube Music, Actual…): the app's
 # DevTools protocol on a private pipe, behind a Unix socket per app
 # ($XDG_RUNTIME_DIR/nixbook-electron/APP.sock). Both run the same page code
 # (zen/page.js) and only answer fixed operations; both sockets are only this
 # user's. No pointer, no keys, no screenshot: background tabs, other
 # workspaces and hidden windows work the same, and the user keeps working.
-# A target names a page: `zen` (the tab shown), `zen:<tab id>`, `discord`
-# (an app's main window), `discord:<page id>`.
+# A target names a page: `zen` (the tab shown), `zen:<tab id>`, `actual`
+# (an app's main window), `actual:<page id>`.
 # --------------------------------------------------------------------------
 
 PAGE_ACTS = ("page_go", "page_act", "browser_open", "browser_tab", "browser_act")
 # Never reached through a bridge, whatever its name (the launcher refuses them too).
 PASSWORD_APP_NAMES = re.compile(r"keepass|bitwarden|vaultwarden|1password|enpass|proton-?pass|lastpass|dashlane|"
                                 r"keeper|nordpass|roboform|passbolt|seahorse|kwallet|authenticator|authy", re.I)
-APP_LABELS = {"discord": "Discord (Vesktop)", "slack": "Slack", "youtube-music": "YouTube Music",
+APP_LABELS = {"slack": "Slack", "youtube-music": "YouTube Music",
               "actual": "Actual Budget"}
 TARGET_RE = re.compile(r"^([a-z0-9][a-z0-9-]{0,31})(?::([A-Za-z0-9]{1,40}))?$")
 
@@ -78,7 +78,7 @@ RISKY_TARGET = re.compile(r"\b(delete|remove|send|reply|post|pay|buy|purchase|or
                           r"erase|format|uninstall|transfer|supprimer|envoyer|r[ée]pondre|publier|payer|"
                           r"acheter|commander|l(ö|oe)schen|senden|antworten|bezahlen|kaufen|bestellen|x(ó|o)a|"
                           r"g(ử|u)i|thanh to(á|a)n|mua)\b", re.I)
-CHAT_TARGETS = re.compile(r"^(discord|slack)(:|$)", re.I)
+CHAT_TARGETS = re.compile(r"^(slack)(:|$)", re.I)
 
 
 PAGE_ACTIONS = ["click", "type", "select", "check", "submit", "press", "focus", "scroll"]
@@ -91,7 +91,7 @@ def page_act_risky(args):
         return False
     if RISKY_TARGET.search(str(args.get("name") or "")):
         return True
-    # The app and the key as the bridge reads them (" discord", "Enter+").
+    # The app and the key as the bridge reads them (" slack", "Enter+").
     try:
         app = page_target(args)[0]
     except ToolError:
@@ -122,7 +122,7 @@ ASK_TIMEOUT = 120
 # /trust): the desktop tools that ask the user themselves (ask_user_yes:
 # what speaks, pays or deletes) aren't asked twice, and a kind the user
 # let go (tell) isn't asked by them either. Their notification's "Always
-# allow" is the same ladder: the one thing asked (its key, one Discord
+# allow" is the same ladder: the one thing asked (its key, one mail
 # channel, one button on one site, as a class: key_class) set to tell, so
 # Settings > Privacy & trust > Trust lists it and Ask takes it back. An
 # agent never sets a level: `trust set` is the shell's (its helper's
@@ -271,7 +271,7 @@ def trust_risky(tool, args):
 
 # The desktop tools that ask the user themselves (ask_user_yes, with what
 # they are about to do) before what speaks, pays or deletes.
-TRUST_ASKS_ITSELF = {"discord", "slack", "page_act", "browser_act", "ui_act", "mail_edit", "budget_edit", "anki",
+TRUST_ASKS_ITSELF = {"slack", "page_act", "browser_act", "ui_act", "mail_edit", "budget_edit", "anki",
                      "youtube_music", "youtube_music_player", "sound"}
 
 
@@ -362,7 +362,7 @@ def trust_record(cls, outcome, now=None):
 
 
 def key_class(key):
-    """The class of one thing ask_user_yes asks about (`discord:send:<channel>`,
+    """The class of one thing ask_user_yes asks about (`mail:send:<address>`,
     `page:<app>:<action>:<element>`): narrower than its tool's."""
     cls = re.sub(r"[^\w.:@+-]+", "-", str(key or "").strip().lower()).strip("-")[:200]
     return cls or None
@@ -420,7 +420,7 @@ def trust_user_lets(cls):
 
 
 def step_words(tool, args):
-    """A step as the user reads it: "discord (action=send, channel=…)"."""
+    """A step as the user reads it: "mail_edit (action=send, to=…)"."""
     keys = ("app", "name", "action", "channel", "who", "title", "text", "content", "message", "query", "target",
             "function", "theme", "variant", "id", "workspace")
     bits = [f"{k}={short(str(args[k]), 40)}" for k in keys if isinstance(args, dict) and k in args]
@@ -538,7 +538,7 @@ def ask_user_yes(ctx, title, body, key=None, label=None):
     """The user's own yes, asked in a notification (Allow / No; no answer in
     ASK_TIMEOUT seconds is a no), before what speaks, pays or deletes in
     their name: whatever the agent or its client says, they can't answer it
-    for the user. key: the one thing asked (discord:send:<channel>…): the
+    for the user. key: the one thing asked (mail:send:<address>…): the
     notification then offers Always allow too, which sets that one thing
     to tell on the trust ladder (key_class; label: how Settings names it),
     and it isn't asked again until the user sets it back to Ask. askBeforeSending
@@ -708,7 +708,7 @@ def electron(ctx, app, cmd, **args):
 # becomes a person (a stand-in name, or ⟦Person N⟧), a username a
 # ⟦Handle N⟧ (the same as the one a contact's notes give). Bots aren't
 # people. The rest of the reply is masked as usual (call_tool).
-CHAT_PEOPLE_APPS = ("discord", "slack")
+CHAT_PEOPLE_APPS = ("slack",)
 CHAT_PERSON_KEYS = ("author", "user")
 CHAT_PEOPLE_LISTS = ("members", "friends", "users")
 
@@ -793,7 +793,7 @@ def page_target(args):
     raw = "zen" if raw in (None, "") else str(raw).strip().lower()
     m = TARGET_RE.match(raw)
     if not m:
-        raise ToolError("`target`: zen, zen:<tab>, or an app (discord, slack…) from page_list")
+        raise ToolError("`target`: zen, zen:<tab>, or an app (actual, youtube-music…) from page_list")
     app, page = m.groups()
     if app == "zen":
         if page is not None and not page.isdigit():
@@ -848,7 +848,7 @@ def zen_tab_line(t):
     "page_list",
     "pages",
     "The pages you can read and use through the page itself: Zen's tabs (zen:<id>; private windows "
-    "never, blocked sites listed as private) and the bridged apps' windows (discord, slack, "
+    "never, blocked sites listed as private) and the bridged apps' windows (slack, "
     "youtube-music…). Each line starts with its target.",
     obj({"target": {"type": "string", "description": "Only zen, or one app"}}),
     read_only=True,
@@ -873,8 +873,7 @@ def t_page_list(ctx, args):
         except ToolError as e:
             lines.append(f"{app}: {short(str(e), 120)}")
             continue
-        label = APP_LABELS.get(app, app) + {"discord": " (also the discord tool)",
-                                            "actual": " (also the budget tool)"}.get(app, "")
+        label = APP_LABELS.get(app, app) + {"actual": " (also the budget tool)"}.get(app, "")
         for p in pages:
             lines.append(f"{app if p.get('main') else app + ':' + str(p.get('id'))} {short(p.get('title') or '', 90)!r} "
                          f"{short(p.get('url') or '', 120)} · {label}")
@@ -886,7 +885,7 @@ def t_page_list(ctx, args):
         lines.append(f"{app}: unbridged · {UNBRIDGED_HINT.format(label=u.get('label') or APP_LABELS.get(app, app))}")
         apps.append(app)
     if only is None and not apps:
-        lines.append("apps: none bridged now (Vesktop, Slack, YouTube Music… started from the launcher show here)")
+        lines.append("apps: none bridged now (Slack, YouTube Music… started from the launcher show here)")
     return [text("\n".join(lines))]
 
 
@@ -978,7 +977,7 @@ def page_read_lines(label, r):
     return lines
 
 
-TARGET_PROP = {"type": "string", "description": "A target from page_list: zen (the tab shown), zen:<tab>, discord, "
+TARGET_PROP = {"type": "string", "description": "A target from page_list: zen (the tab shown), zen:<tab>, actual, "
                                                 "slack… (default zen)"}
 
 
@@ -1015,9 +1014,9 @@ def t_page_read(ctx, args):
     "found again by its name; several with that name, or none, it says so instead of guessing. The "
     "reply tells what appeared and went since, so you needn't read the page again. `steps` does "
     "several in a row in one call (each {ref?, name, action, value?, append?}; it stops at the first "
-    "that fails). Password fields are refused. In a chat app, Enter in the message box sends it: the "
-    "discord tool is plainer for messages. A click, submit or key that sends, pays or deletes (Send, "
-    "Pay, Delete…; Enter in Discord's or Slack's message box) waits for the user's yes (Allow / No): "
+    "that fails). Password fields are refused. In a chat app, Enter in the message box sends it. "
+    "A click, submit or key that sends, pays or deletes (Send, "
+    "Pay, Delete…; Enter in Slack's message box) waits for the user's yes (Allow / No): "
     "say what it does first.",
     obj({"target": TARGET_PROP, "ref": {"type": "integer"},
          "name": {"type": "string", "description": "The element's name, as page_read listed it"},

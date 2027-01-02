@@ -476,7 +476,7 @@ worked (`remember`: an app's shortcut, where a setting is, which app does
 what; `run_steps` with `remember_as` saves the steps as a recipe; `recall`,
 `forget`), and usage is counted as they work (apps launched, layouts
 restored, tools used). `launch_app` learns aliases: a name that failed, then
-the app that worked (e.g. "discord" then Vesktop), resolves directly next
+the app that worked (e.g. "music" then Dux Music), resolves directly next
 time. Only the right part reaches a model, to keep its context small:
 
 - when an agent connects, a digest (at most `memoryPromptChars`, 1500)
@@ -1171,7 +1171,7 @@ page code is Zen's, run in an isolated world (`Page.createIsolatedWorld`);
 typing is `Input.insertText` after the page code focused and selected the
 element (rich editors such as Slate accept it; synthetic events aren't),
 keys `Input.dispatchKeyEvent`, focus emulated only for that action (a page
-believing it is in front would mark messages read). `electron/discord.js`
+believing it is in front would mark messages read). `electron/actual.js`
 reads and sends through Vencord's `Webpack.Common` (stores, `RestAPI`,
 `Util.sendMessage`) in the main world; answers are scrubbed of token-like
 strings and secret-named keys, sends capped at 2000 characters and 10 a
@@ -1185,20 +1185,20 @@ again through the bridge, once per 30 s) and by `nixbook-electron-app watch`
 (the `nixbook-electron-watch` user service, `electronBridge.apps`): young and
 not in a call → restarted through the bridge, else a "Restart with bridge"
 notification; it writes `unbridged.json`, which desktop-mcp shows.
-desktop-mcp's tools: `page_list` (targets `zen:<tab>`, `discord`,
-`discord:<page>`…), `page_go`, `page_read`, `page_act`, `page_wait`,
-`page_screenshot`, and `discord` (status, find, channels, read, send, react).
-A Discord send or reaction, and a `page_act` click/submit/key on an element
-named Send, Pay, Delete… or Enter in Discord's or Slack's message box, wait for
+desktop-mcp's tools: `page_list` (targets `zen:<tab>`, `actual`,
+`actual:<page>`…), `page_go`, `page_read`, `page_act`, `page_wait`,
+`page_screenshot`.
+A `page_act` click/submit/key on an element
+named Send, Pay, Delete… or Enter in Slack's message box, waits for
 the user's yes in a notification (`ask_user_yes`: `notify-send -A allow -A
 deny`, two minutes, else no), whatever the client allowed; its `-A always`
-(Always allow) sets that one thing (`key_class`: `discord:send:<channel>`,
+(Always allow) sets that one thing (`key_class`: `mail:send:<address>`,
 `page:<app>:<action>:<element>`) to `tell` on the trust ladder, with its
 label, so Settings > Privacy & trust > Trust lists it and Ask takes it back; both tools are
 `destructiveHint`, and `askBeforeSending = false` is for clients that ask
 themselves. The `browser_*` names (the nixbook-meta fork's) are aliases
 (`TOOL_ALIASES`), callable, not listed.
-Automating a user account may break Discord's or Slack's terms.
+Automating a user account may break the service's terms.
 
 ### Kiroshi scan
 
@@ -1254,10 +1254,9 @@ answers you read. It works in plain code, with no model involved:
   your contacts' full names, first names, nicknames, emails, phones (matched
   by their last 9 digits, whatever the format) and addresses, read from
   nixbook-accounts' copy, plus the Discord names their notes give ("Discord:
-  alesio", the same words the `discord` tool's `find` searches:
-  `note_discord_names`), in any case and as a mention (`@alesio`), as
+  alesio": `note_discord_names`), in any case and as a mention (`@alesio`), as
   `⟦Handle N⟧`.
-- **The chat apps' people** (`mask_chat_people`, Discord and Slack through
+- **The chat apps' people** (`mask_chat_people`, Slack through
   their bridge): the adapters say which fields hold a person (a message's
   author, a member, a friend, a user, a DM's `@name`), so those are hidden
   whoever they are, contact or not, lowercase usernames included: a display
@@ -1440,7 +1439,6 @@ off undoes its setup). `services/AppTheming.qml` hands the palette to
 | App             | How the running app gets the new colours                                                                                                                                                                                       |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Qt & KDE        | Live: kdeglobals + a palette-changed signal; Qt apps read the palette through qt6ct/qt5ct, set up by `programs.nixbook-shell.appTheming.qt.enable`                                                                             |
-| Vesktop         | Live: its themes folder                                                                                                                                                                                                        |
 | Anki            | Live: `anki.json` (Anki's own colour names), which the shell's Anki add-on (`anki-addon/theme.py`) watches: it sets `aqt.colors` (Qt) and Anki's CSS variables in every web page (`web.js`), and Anki's light/dark from `mode` |
 | MangaBox        | Live: `mangabox.json` (Material roles + `mode`), which nixbook's package of the app watches                                                                                                                                    |
 | Discord Phoenix | Live: `phoenix.json` (Discord's colour names + `mode`), which nixbook's package of the app watches                                                                                                                             |
@@ -1570,7 +1568,7 @@ ignored.
 | `greeter.nix`      | the login screen (`nixbook-shell.greeter`, imported by it)                                                                 |
 | `toggles.nix`      | discovers the `enable` toggles from an options tree                                                                        |
 | `zen/`             | the Zen extension (`page.js`: the page code, shared with the Electron bridge)                                              |
-| `electron/`        | the Electron apps' own operations for the bridge (`discord.js`)                                                            |
+| `electron/`        | the Electron apps' own operations for the bridge (`actual.js`, `slack.js`, `youtube-music.js`)                             |
 | `scripts/`         | `config` CLI, its jq library, assistant facts, Anthropic usage, login screen theme, emoji list, desktop control MCP server |
 | `npins/`           | default nixpkgs and runtime pins                                                                                           |
 | `src/`             | the QML tree                                                                                                               |

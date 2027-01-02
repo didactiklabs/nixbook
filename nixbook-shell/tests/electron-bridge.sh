@@ -12,7 +12,7 @@
 #     password fields refused, screenshots);
 #   - links on the app's own hosts (--open-host): opened in the app, cold
 #     or running, any other refused;
-#   - Discord's operations (main world, the length cap, the rate limit,
+#   - Slack's operations (main world, the length cap, the rate limit,
 #     tokens and secret keys scrubbed, the audit log: lengths, no text).
 # Needs bash, python3 and jq. Run: bash tests/electron-bridge.sh
 set -euo pipefail
@@ -51,7 +51,7 @@ export XDG_RUNTIME_DIR="$tmp/run" XDG_STATE_HOME="$tmp/state" FAKE_CDP_LOG="$tmp
 mkdir -p "$XDG_RUNTIME_DIR" "$XDG_STATE_HOME"
 chmod 700 "$XDG_RUNTIME_DIR"
 : >"$FAKE_CDP_LOG"
-sock="$XDG_RUNTIME_DIR/nixbook-electron/discord.sock"
+sock="$XDG_RUNTIME_DIR/nixbook-electron/slack.sock"
 audit="$XDG_STATE_HOME/nixbook-shell/electron-bridge.log"
 
 # One request per argument on one connection, one answer line each.
@@ -67,8 +67,8 @@ for req in sys.argv[2:]:
 EOF
 }
 start() {
-  python3 "$bridge" --page-js "$root/zen/page.js" --adapters "$root/electron" --open-host discord.com \
-    discord -- python3 "$fake" --app-arg "$@" &
+  python3 "$bridge" --page-js "$root/zen/page.js" --adapters "$root/electron" --open-host app.slack.com \
+    slack -- python3 "$fake" --app-arg "$@" &
   pid=$!
   for _ in $(seq 1 100); do
     [ -S "$sock" ] && return 0
@@ -87,14 +87,14 @@ chmod +x "$tmp/bin/keepassxc"
 expect_eq "a password manager by its binary too" "x --force-renderer-accessibility" \
   "$(python3 "$bridge" vault -- "$tmp/bin/keepassxc" x 2>/dev/null)"
 expect_eq "switched off: the app alone" "x --force-renderer-accessibility" \
-  "$(NIXBOOK_ELECTRON_BRIDGE=0 python3 "$bridge" discord -- echo x)"
-expect_eq "--no-a11y: no accessibility flag" "x" "$(NIXBOOK_ELECTRON_BRIDGE=0 python3 "$bridge" --no-a11y discord -- echo x)"
+  "$(NIXBOOK_ELECTRON_BRIDGE=0 python3 "$bridge" slack -- echo x)"
+expect_eq "--no-a11y: no accessibility flag" "x" "$(NIXBOOK_ELECTRON_BRIDGE=0 python3 "$bridge" --no-a11y slack -- echo x)"
 expect_eq "no socket for those" "no" "$([ -e "$sock" ] && echo yes || echo no)"
 expect_contains "an app name is checked" "$(python3 "$bridge" '../x' -- echo x 2>&1 || true)" "isn't an app name"
-expect_eq "--socket: the path" "$sock" "$(python3 "$bridge" --socket discord)"
+expect_eq "--socket: the path" "$sock" "$(python3 "$bridge" --socket slack)"
 
 # An app that hands over to one already running (without the bridge): no socket.
-if FAKE_CDP_HANDOVER=1 python3 "$bridge" --page-js "$root/zen/page.js" discord -- python3 "$fake"; then
+if FAKE_CDP_HANDOVER=1 python3 "$bridge" --page-js "$root/zen/page.js" slack -- python3 "$fake"; then
   pass "handing over: the launcher ends with the app"
 else
   fail "handing over: the launcher ends with the app"
@@ -107,12 +107,12 @@ expect_eq "the socket: private" "600 700" "$(stat -c %a "$sock") $(stat -c %a "$
 expect_eq "the app: started with the pipe and its tree" '["--app-arg","--remote-debugging-pipe","--disable-blink-features=AutomationControlled","--force-renderer-accessibility"]' \
   "$(head -n1 "$FAKE_CDP_LOG" | jq -c .argv)"
 out=$(ask '{"cmd":"status"}' '{"cmd":"pages"}')
-expect_eq "status" '{"app":"discord","pages":2,"adapter":true}' "$(sed -n 1p <<<"$out" | jq -c '.result | {app, pages, adapter}')"
+expect_eq "status" '{"app":"slack","pages":2,"adapter":true}' "$(sed -n 1p <<<"$out" | jq -c '.result | {app, pages, adapter}')"
 expect_eq "pages: no DevTools, the web page main" '[["1",false],["2",true]]' \
   "$(sed -n 2p <<<"$out" | jq -c '[.result[] | [.id, .main]]')"
 out=$(ask '{"cmd":"evaluate","expression":"document.cookie"}' '{"cmd":"app","op":"eval","args":{}}' 'not json' '{"cmd":"read","page":"9"}')
 expect_eq "no evaluate" "unknown command 'evaluate'" "$(sed -n 1p <<<"$out" | jq -r .error)"
-expect_eq "no other adapter operation" "no operation 'eval' for discord" "$(sed -n 2p <<<"$out" | jq -r .error)"
+expect_eq "no other adapter operation" "no operation 'eval' for slack" "$(sed -n 2p <<<"$out" | jq -r .error)"
 expect_contains "one JSON object per line" "$(sed -n 3p <<<"$out")" "one JSON object per line"
 expect_contains "an unknown page" "$(sed -n 4p <<<"$out" | jq -r .error)" "no page '9'"
 
@@ -158,39 +158,39 @@ expect_contains "go: only back, forward, reload" "$(sed -n 5p <<<"$out" | jq -r 
 
 # -- links on the app's own hosts ------------------------------------------------
 : >"$FAKE_CDP_LOG"
-out=$(ask '{"cmd":"go","action":"open","url":"https://discord.com/channels/1/2"}' \
-  '{"cmd":"go","action":"open","url":"https://evil.example/discord.com"}' \
-  '{"cmd":"go","action":"open","url":"javascript:alert(1)//discord.com"}' \
-  '{"cmd":"go","action":"open","url":"https://discord.com.evil.example/"}')
-expect_eq "open: its own link, in the main page" '["https://discord.com/channels/1/2","S-T1"]' \
+out=$(ask '{"cmd":"go","action":"open","url":"https://app.slack.com/channels/1/2"}' \
+  '{"cmd":"go","action":"open","url":"https://evil.example/app.slack.com"}' \
+  '{"cmd":"go","action":"open","url":"javascript:alert(1)//app.slack.com"}' \
+  '{"cmd":"go","action":"open","url":"https://app.slack.com.evil.example/"}')
+expect_eq "open: its own link, in the main page" '["https://app.slack.com/channels/1/2","S-T1"]' \
   "$(grep 'Page.navigate"' "$FAKE_CDP_LOG" | jq -c '[.params.url, .sessionId]')"
 expect_eq "open: any other link refused" "false false false" "$(sed -n 2,4p <<<"$out" | jq -r .ok | xargs)"
-expect_contains "open: said why" "$(sed -n 2p <<<"$out" | jq -r .error)" "opens only its own links (discord.com)"
+expect_contains "open: said why" "$(sed -n 2p <<<"$out" | jq -r .error)" "opens only its own links (app.slack.com)"
 : >"$FAKE_CDP_LOG"
 expect_eq "a second start with a link: the app alone, without it (it hands over)" "x --force-renderer-accessibility" \
-  "$(python3 "$bridge" --open-host discord.com discord -- echo x https://discord.com/channels/9/9)"
-expect_eq "a second start with a link: opened in the running one" '"https://discord.com/channels/9/9"' \
+  "$(python3 "$bridge" --open-host app.slack.com slack -- echo x https://app.slack.com/channels/9/9)"
+expect_eq "a second start with a link: opened in the running one" '"https://app.slack.com/channels/9/9"' \
   "$(grep 'Page.navigate"' "$FAKE_CDP_LOG" | jq -c .params.url)"
 expect_eq "a second start with another link: passed on, not opened" "x https://example.com/ --force-renderer-accessibility" \
-  "$(python3 "$bridge" --open-host discord.com discord -- echo x https://example.com/)"
+  "$(python3 "$bridge" --open-host app.slack.com slack -- echo x https://example.com/)"
 
-# -- Discord -------------------------------------------------------------------
+# -- Slack -------------------------------------------------------------------
 : >"$FAKE_CDP_LOG"
 out=$(ask '{"cmd":"app","op":"status"}' '{"cmd":"app","op":"read","args":{"channel":"general","limit":500}}')
-expect_eq "discord: in the main world" '["nixbookApp",false]' \
+expect_eq "slack: in the main world" '["nixbookApp",false]' \
   "$(grep '"eval"' "$FAKE_CDP_LOG" | head -n1 | jq -c '[.eval, .isolated]')"
-expect_eq "discord status: no secret key passed on" '["Me",null]' "$(sed -n 1p <<<"$out" | jq -c '[.result.user, .result.token]')"
-expect_eq "discord read: the limit capped" 50 "$(grep '"op": "read"' "$FAKE_CDP_LOG" | jq .args.limit)"
-expect_contains "discord read: a token in a message hidden" "$(sed -n 2p <<<"$out" | jq -r '.result.messages[0].content')" "my token is [hidden]"
-long=$(python3 -c 'print("a" * 2001)')
+expect_eq "slack status: no secret key passed on" '["Me",null]' "$(sed -n 1p <<<"$out" | jq -c '[.result.user, .result.token]')"
+expect_eq "slack read: the limit capped" 200 "$(grep '"op": "read"' "$FAKE_CDP_LOG" | jq .args.limit)"
+expect_contains "slack read: a token in a message hidden" "$(sed -n 2p <<<"$out" | jq -r '.result.messages[0].content')" "my token is [hidden]"
+long=$(python3 -c 'print("a" * 12001)')
 out=$(ask '{"cmd":"app","op":"send","args":{"channel":"222222222222222222","content":""}}' \
   "{\"cmd\":\"app\",\"op\":\"send\",\"args\":{\"channel\":\"222222222222222222\",\"content\":\"$long\"}}" \
   '{"cmd":"app","op":"send","args":{"channel":"222222222222222222","content":"see you at noon","reply_to":"555"}}')
 expect_contains "send: nothing to send" "$(sed -n 1p <<<"$out" | jq -r .error)" "nothing to send"
-expect_contains "send: 2000 characters at most" "$(sed -n 2p <<<"$out" | jq -r .error)" "at most 2000"
+expect_contains "send: 12000 characters at most" "$(sed -n 2p <<<"$out" | jq -r .error)" "at most 12000"
 expect_eq "send: its id" '"999999999999999999"' "$(sed -n 3p <<<"$out" | jq -c .result.id)"
 entry=$(grep '"send"' "$audit" | tail -n1)
-expect_eq "send: in the audit log, its length only" '["discord","send",15,true,"ok"]' \
+expect_eq "send: in the audit log, its length only" '["slack","send",15,true,"ok"]' \
   "$(jq -c '[.app, .op, .chars, .reply, .outcome]' <<<"$entry")"
 expect_not_contains "send: the text isn't logged" "$entry" "noon"
 reqs=()
@@ -203,7 +203,7 @@ expect_contains "react: refused past it" "$(tail -n1 <<<"$out" | jq -r .error)" 
 # A second start while this one runs: it hands over, the socket stays.
 ino=$(stat -c %i "$sock")
 expect_eq "a second start: the app alone (it hands over)" "x --force-renderer-accessibility" \
-  "$(python3 "$bridge" discord -- echo x)"
+  "$(python3 "$bridge" slack -- echo x)"
 expect_eq "a second start: the socket untouched" "$ino" "$(stat -c %i "$sock")"
 
 # The app quits: the launcher with it, the socket gone.
@@ -214,12 +214,12 @@ expect_eq "the app gone: no socket" "no" "$([ -e "$sock" ] && echo yes || echo n
 
 # Started cold with a link: opened once the page has loaded, not given to the app.
 : >"$FAKE_CDP_LOG"
-start https://discord.com/channels/3/4
+start https://app.slack.com/channels/3/4
 for _ in $(seq 1 100); do
   grep -q 'Page.navigate"' "$FAKE_CDP_LOG" && break
   sleep 0.05
 done
-expect_eq "a cold start with a link: opened in the page" '"https://discord.com/channels/3/4"' \
+expect_eq "a cold start with a link: opened in the page" '"https://app.slack.com/channels/3/4"' \
   "$(grep 'Page.navigate"' "$FAKE_CDP_LOG" | jq -c .params.url)"
 expect_eq "a cold start with a link: not on the app's command line" '["--app-arg","--remote-debugging-pipe"]' \
   "$(head -n1 "$FAKE_CDP_LOG" | jq -c '.argv[:2]')"
@@ -259,7 +259,7 @@ expect_eq "actual add: no amount or name logged" "0" "$(grep -c 'Boulangerie\|12
 pkill -f "$fake --app-arg" || true
 wait "$pid" 2>/dev/null || true
 pid=""
-sock="$XDG_RUNTIME_DIR/nixbook-electron/discord.sock"
+sock="$XDG_RUNTIME_DIR/nixbook-electron/slack.sock"
 
 # -- relaunches and the watcher ------------------------------------------------
 edir="$XDG_RUNTIME_DIR/nixbook-electron"
@@ -300,35 +300,35 @@ stop_launchers() {
     pgrep -f 'fake-cdp[.]py --watch-test' >/dev/null || break
     sleep 0.1
   done
-  rm -f "$edir/discord.restarted"
+  rm -f "$edir/slack.restarted"
 }
 
 # The app restarting itself: stopped, started again through the bridge, once.
 : >"$FAKE_CDP_LOG"
 FAKE_CDP_RELAUNCH="$marker" timeout 60 python3 "$bridge" --page-js "$root/zen/page.js" --adapters "$root/electron" \
-  --marker "$marker" discord -- python3 "$fake" --relaunch-test 2>"$tmp/relaunch.err" || true
+  --marker "$marker" slack -- python3 "$fake" --relaunch-test 2>"$tmp/relaunch.err" || true
 expect_eq "relaunch: started again through the bridge, once" 2 "$(grep -c '"argv"' "$FAKE_CDP_LOG")"
 expect_contains "relaunch: said" "$(cat "$tmp/relaunch.err")" "it restarted itself without the bridge"
 expect_contains "relaunch: again at once, given up (no loop)" "$(cat "$tmp/relaunch.err")" "giving up"
 expect_contains "relaunch: given up, the user told" "$(cat "$FAKE_NOTIFY_LOG")" "restarted itself twice in a row"
 for l in $(pgrep -f "^python3 -c import time; time.sleep[(]120[)] $marker" || true); do kill "$l" 2>/dev/null || true; done
-rm -f "$edir/discord.restarted"
+rm -f "$edir/slack.restarted"
 # A launcher whose app just quits: no new instance, it ends (no markers: no wait at all).
 # How it ended is said, and with its output thrown away (niri's spawn) the
 # launcher and the app write to the journal as the app instead.
 FAKE_CDP_QUIT_AFTER=1.5 FAKE_CDP_QUIT_CODE=3 timeout 30 python3 "$bridge" --page-js "$root/zen/page.js" \
-  discord -- python3 "$fake" 2>"$tmp/quit.err" || true
-expect_contains "quit on its own: how and when, said" "$(cat "$tmp/quit.err")" "discord quit on its own (exited with code 3) after"
+  slack -- python3 "$fake" 2>"$tmp/quit.err" || true
+expect_contains "quit on its own: how and when, said" "$(cat "$tmp/quit.err")" "slack quit on its own (exited with code 3) after"
 mkdir -p "$tmp/journal-bin"
 printf '#!/usr/bin/env bash\necho "$*" >"%s/journal.args"\ncat >>"%s/journal.txt"\n' "$tmp" "$tmp" >"$tmp/journal-bin/systemd-cat"
 chmod +x "$tmp/journal-bin/systemd-cat"
 FAKE_CDP_QUIT_AFTER=1.5 PATH="$tmp/journal-bin:$PATH" timeout 30 python3 "$bridge" --page-js "$root/zen/page.js" \
-  discord -- python3 "$fake" >/dev/null 2>/dev/null || true
+  slack -- python3 "$fake" >/dev/null 2>/dev/null || true
 sleep 0.5
-expect_eq "no output: to the journal, as the app" "--identifier discord --level-prefix=false" "$(cat "$tmp/journal.args" 2>/dev/null)"
-expect_contains "no output: why it quit, in the journal" "$(cat "$tmp/journal.txt" 2>/dev/null)" "discord quit on its own (exited with code 0)"
+expect_eq "no output: to the journal, as the app" "--identifier slack --level-prefix=false" "$(cat "$tmp/journal.args" 2>/dev/null)"
+expect_contains "no output: why it quit, in the journal" "$(cat "$tmp/journal.txt" 2>/dev/null)" "slack quit on its own (exited with code 0)"
 
-printf '{"apps":[{"app":"discord","command":["python3","%s","--watch-test"],"markers":["%s"],"a11y":true,"openHosts":["discord.com"]}]}\n' \
+printf '{"apps":[{"app":"slack","command":["python3","%s","--watch-test"],"markers":["%s"],"a11y":true,"openHosts":["app.slack.com"]}]}\n' \
   "$fake" "$marker" >"$tmp/bridge.json"
 watch() { python3 "$bridge" --page-js "$root/zen/page.js" --adapters "$root/electron" --config "$tmp/bridge.json" watch --once; }
 
@@ -345,7 +345,7 @@ for _ in $(seq 1 100); do
 done
 expect_eq "watcher: the app back, bridged" yes "$([ -S "$sock" ] && echo yes || echo no)"
 expect_eq "watcher: restarted with its own links" true \
-  "$(ask '{"cmd":"go","action":"open","url":"https://discord.com/channels/5/6"}' | jq .ok)"
+  "$(ask '{"cmd":"go","action":"open","url":"https://app.slack.com/channels/5/6"}' | jq .ok)"
 expect_eq "watcher: nothing said for that" 0 "$(grep -c 'without nixbook' "$FAKE_NOTIFY_LOG" || true)"
 stop_launchers
 
@@ -354,10 +354,10 @@ stop_launchers
 app_pid=$(unbridged)
 sleep 0.3
 out=$(NIXBOOK_ELECTRON_YOUNG=0 watch)
-expect_eq "watcher: an old instance listed unbridged" "$app_pid false" "$(jq -r '.discord | "\(.pid) \(.inCall)"' <<<"$out")"
+expect_eq "watcher: an old instance listed unbridged" "$app_pid false" "$(jq -r '.slack | "\(.pid) \(.inCall)"' <<<"$out")"
 expect_eq "watcher: an old instance left running" yes "$(kill -0 "$app_pid" 2>/dev/null && echo yes || echo no)"
-expect_contains "watcher: the user asked, with the action" "$(cat "$FAKE_NOTIFY_LOG")" "-a Desktop agent -A restart=Restart with bridge --wait Vesktop runs without nixbook's bridge"
-expect_eq "watcher: unbridged.json for desktop-mcp" "$app_pid" "$(jq -r .discord.pid "$edir/unbridged.json")"
+expect_contains "watcher: the user asked, with the action" "$(cat "$FAKE_NOTIFY_LOG")" "-a Desktop agent -A restart=Restart with bridge --wait Slack runs without nixbook's bridge"
+expect_eq "watcher: unbridged.json for desktop-mcp" "$app_pid" "$(jq -r .slack.pid "$edir/unbridged.json")"
 # The user clicks "Restart with bridge".
 : >"$FAKE_NOTIFY_LOG"
 NIXBOOK_ELECTRON_YOUNG=0 FAKE_NOTIFY_ACTION=restart NIXBOOK_ELECTRON_LINGER=4 watch >/dev/null
@@ -375,11 +375,11 @@ app_pid=$(unbridged)
 printf '[{"index": 3, "properties": {"application.process.id": "%s"}}]\n' "$app_pid" >"$FAKE_PACTL_JSON"
 sleep 0.3
 out=$(watch)
-expect_eq "watcher: in a call, said so" true "$(jq .discord.inCall <<<"$out")"
+expect_eq "watcher: in a call, said so" true "$(jq .slack.inCall <<<"$out")"
 expect_eq "watcher: in a call, left running" yes "$(kill -0 "$app_pid" 2>/dev/null && echo yes || echo no)"
 expect_contains "watcher: in a call, the user asked" "$(cat "$FAKE_NOTIFY_LOG")" "It was in a call"
 rm -f "$FAKE_PACTL_JSON"
-# Asked only once for that instance; again when an agent asks (discord.ask).
+# Asked only once for that instance; again when an agent asks (slack.ask).
 : >"$FAKE_NOTIFY_LOG"
 python3 - "$bridge" "$root" "$tmp" <<'EOF'
 import importlib.util, sys
@@ -388,7 +388,7 @@ opts = {"page_js": sys.argv[2] + "/zen/page.js", "adapters": sys.argv[2] + "/ele
 w = b.Watcher(opts, b.read_config(sys.argv[3] + "/bridge.json"))
 b.in_call = lambda pid: True
 w.poll(); w.poll()
-open(b.electron_dir() + "/discord.ask", "w").close()
+open(b.electron_dir() + "/slack.ask", "w").close()
 # A machine booted a minute ago (monotonic time counts from boot).
 b.time.monotonic = lambda: 60.0
 w.asked.clear(); w.poll()
@@ -396,12 +396,12 @@ EOF
 expect_eq "watcher: told once per instance, again when an agent asks" 2 "$(grep -c 'without nixbook' "$FAKE_NOTIFY_LOG")"
 expect_contains "watcher: an agent's ask said" "$(cat "$FAKE_NOTIFY_LOG")" "An agent tried to use it"
 # `restart APP` (the action from the command line).
-out=$(python3 "$bridge" --page-js "$root/zen/page.js" --adapters "$root/electron" --config "$tmp/bridge.json" restart discord)
-expect_eq "restart: said" "discord: started again through the bridge" "$out"
+out=$(python3 "$bridge" --page-js "$root/zen/page.js" --adapters "$root/electron" --config "$tmp/bridge.json" restart slack)
+expect_eq "restart: said" "slack: started again through the bridge" "$out"
 expect_gone "restart: the instance stopped" "$app_pid"
 stop_launchers
 expect_contains "restart: only a bridged app" \
-  "$(python3 "$bridge" --config "$tmp/bridge.json" restart slack 2>&1 || true)" "one of discord"
+  "$(python3 "$bridge" --config "$tmp/bridge.json" restart meru 2>&1 || true)" "one of slack"
 
 # -- the shell's colours (`style`, YouTube Music only) -----------------------
 styles() { jq -c 'select(.eval == "style") | [.length, .isolated]' "$FAKE_CDP_LOG"; }
@@ -433,7 +433,7 @@ class Cdp:
     on_event = None
     def call(self, *a, **k): raise AssertionError("no page call for an app that isn't coloured")
 try:
-    b.Bridge("discord", Cdp(), "").op_style({})
+    b.Bridge("slack", Cdp(), "").op_style({})
 except b.Refused as e:
     print(e)
 EOF

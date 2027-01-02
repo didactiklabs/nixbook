@@ -53,10 +53,7 @@ in
     starship.enable = true;
     niriConfig.enable = true;
     fastfetchConfig.enable = true;
-    desktopApps = {
-      enable = true;
-      discord = "phoenix";
-    };
+    desktopApps.enable = true;
     kubeTools.enable = true;
     kubeConfig.rpcu.enable = true;
     nixvimConfig.enable = true;

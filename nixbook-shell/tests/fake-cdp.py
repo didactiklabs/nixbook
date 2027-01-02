@@ -2,7 +2,7 @@
 tests/electron-bridge.sh and tests/desktop-mcp.sh: the bridge
 (scripts/electron-bridge.py) starts it as the app, and it answers the
 DevTools protocol on fds 3 (requests) and 4 (answers) with canned pages:
-a Discord-like window, a splash and a DevTools page (never listed). It runs
+a Slack-like window, a splash and a DevTools page (never listed). It runs
 no JavaScript: a Runtime.evaluate is recognised by the call the bridge puts
 on its last line (`;nixbookPage(op, args)` in an isolated world, or
 `;nixbookApp(op, args)` in the main world) and answered as the real code
@@ -44,8 +44,8 @@ if os.environ.get("FAKE_CDP_QUIT_AFTER"):
                     lambda: os._exit(int(os.environ.get("FAKE_CDP_QUIT_CODE") or 0))).start()
 
 TARGETS = [
-    {"targetId": "T0", "type": "page", "title": "Vesktop", "url": "vesktop://static/views/splash.html"},
-    {"targetId": "T1", "type": "page", "title": "Discord | #general", "url": "https://discord.com/channels/111/222"},
+    {"targetId": "T0", "type": "page", "title": "Slack splash", "url": "slack://static/views/splash.html"},
+    {"targetId": "T1", "type": "page", "title": "Slack | #general", "url": "https://app.slack.com/client/111/222"},
     {"targetId": "TD", "type": "page", "title": "DevTools", "url": "devtools://devtools/bundled/inspector.html"},
 ]
 if os.environ.get("FAKE_CDP_APP") == "gmail":
@@ -72,7 +72,7 @@ def page(op, o, params):
     if params.get("contextId") is None:
         return {"error": "fake: the page code ran in the main world"}
     if op == "read":
-        return {"title": "Discord | #general", "url": TARGETS[1]["url"], "text": "Hello from #general",
+        return {"title": "Slack | #general", "url": TARGETS[1]["url"], "text": "Hello from #general",
                 "textTotal": 19, "total": 4, "shown": 4, "selection": "", "elements": [
                     {"ref": 1, "role": "text editor", "name": "Message #general"},
                     {"ref": 2, "role": "button", "name": "Send a gift"},
@@ -185,7 +185,7 @@ def app(op, o, params):
         return {"reacted": True, "id": o.get("message"), "channel": CHANNEL}
     if op in ("unreact", "edit", "delete", "pins", "pin", "unpin", "search", "threads", "thread_create",
               "mark_read", "send_file", "members", "friends", "friend_add", "friend_remove", "presence",
-              "voice_join", "voice_leave", "open", "api"):
+              "upload", "open", "api"):
         return {"op": op, "args": {k: (len(v) if k == "data" else v) for k, v in o.items()}}
     return {"error": f"unknown operation {op}"}
 

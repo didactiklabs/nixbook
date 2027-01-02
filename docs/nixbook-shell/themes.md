@@ -82,7 +82,6 @@ Other apps can follow the palette the shell shows (the wallpaper's or the theme'
 | App             | How it gets the new colours                                                                                                                 |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Qt & KDE        | Live: `kdeglobals` and a palette-changed signal; Qt apps through qt6ct/qt5ct (`programs.nixbook-shell.appTheming.qt.enable`)                |
-| Vesktop         | Live, through its themes folder                                                                                                             |
 | YouTube Music   | Live, through its Electron bridge; always dark (the app has no light look), in the theme's colours: surfaces, text, menus, the progress bar |
 | Gmail (Meru)    | Live, through Meru's Electron bridge, in every account's Gmail page; light or dark as the palette is                                        |
 | Anki            | Live, through nixbook-shell's Anki add-on: its windows and pages, light or dark as the palette is ([Anki](./anki#in-anki-itself))           |

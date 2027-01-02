@@ -419,12 +419,11 @@ expect_eq "render-app-colors.py: a readable dark palette is left alone" "#d0bcff
 # settings and YouTube Music's config (with the theme an older nixbook listed).
 home="$tmp/home"
 zen_profile="$home/.config/zen/abc.default"
-mkdir -p "$zen_profile" "$home/.config/vesktop/settings" "$home/.config/YouTube Music"
+mkdir -p "$zen_profile" "$home/.config/YouTube Music"
 printf '[General]\nStartWithLastProfile=1\n\n[Profile0]\nName=default\nIsRelative=1\nPath=abc.default\n' >"$home/.config/zen/profiles.ini"
 printf 'body { color: red; }\n' >"$tmp/userChrome.css"
 cp "$tmp/userChrome.css" "$zen_profile/chrome.keep" && mkdir -p "$zen_profile/chrome" && mv "$zen_profile/chrome.keep" "$zen_profile/chrome/userChrome.css"
 printf 'user_pref("browser.startup.page", 3);\n' >"$zen_profile/prefs.js"
-echo '{"enabledThemes":["other.css"]}' >"$home/.config/vesktop/settings/settings.json"
 ytm_css="$home/.local/state/quickshell/user/generated/apps/youtube-music.css"
 jq -n --arg css "$ytm_css" '{options: {themes: ["mine.css", $css]}}' >"$home/.config/YouTube Music/config.json"
 in_home() { HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_STATE_HOME="$home/.local/state" XDG_DATA_HOME="$home/.local/share" XDG_CACHE_HOME="$home/.cache" XDG_RUNTIME_DIR="$tmp" "$@"; }
@@ -456,7 +455,7 @@ done
 mkdir -p "$home/.config/nixbook-shell"
 echo '{"appearance":{"fonts":{"main":"Test Sans","monospace":"Test Mono"}}}' >"$home/.config/nixbook-shell/config.json"
 dux="$home/.cache/dms"
-in_home "$colors/apply-app-colors.sh" "$full_palette" vesktop,youtube-music,gmail,zen,zen-pages,anki,mangabox,phoenix,ente,dux
+in_home "$colors/apply-app-colors.sh" "$full_palette" youtube-music,gmail,zen,zen-pages,anki,mangabox,phoenix,ente,dux
 expect_eq "apply-app-colors.sh: Ente's colours, every one filled" "true false" \
   "$(grep -q 'background-default: #abcdef' "${anki_json%/*}/ente.css" && echo true) $(grep -q '{{' "${anki_json%/*}/ente.css" && echo true || echo false)"
 expect_eq "apply-app-colors.sh: Discord Phoenix's colours, every one a colour it reads" "light true" \
@@ -474,8 +473,6 @@ expect_eq "apply-app-colors.sh: Zen's web pages: their colours rendered" "light 
 expect_eq "apply-app-colors.sh: ...sent to the running Zen" "$(jq -c '{cmd: "theme", theme: .}' "$zen_pages")" "$(tail -1 "$tmp/zen-bridge.log")"
 expect_eq "apply-app-colors.sh: Gmail CSS written, every colour and grey filled" "true true false" \
   "$(grep -q '#abcdef' "$gmail_css" && echo true) $(grep -q 'invert(0\.' "$gmail_css" && echo true) $(grep -q '{{' "$gmail_css" && echo true || echo false)"
-expect_eq "apply-app-colors.sh: Vesktop theme written" "true" "$(grep -q '#abcdef' "$home/.config/vesktop/themes/nixbook-shell.css" && echo true)"
-expect_eq "apply-app-colors.sh: ...and turned on, other themes kept" '["other.css","nixbook-shell.css"]' "$(jq -c .enabledThemes "$home/.config/vesktop/settings/settings.json")"
 expect_eq "apply-app-colors.sh: YouTube Music CSS written, every colour filled" "true false" \
   "$(grep -q '#abcdef' "$ytm_css" && echo true) $(grep -q '{{' "$ytm_css" && echo true || echo false)"
 expect_eq "apply-app-colors.sh: ...an older nixbook's theme entry dropped, the user's kept" '["mine.css"]' \
@@ -511,7 +508,6 @@ expect_eq "zen-theme.py: a stale lock on another program: not running" 0 "$statu
 rm "$zen_profile/lock"
 
 in_home "$colors/apply-app-colors.sh" "$full_palette" ""
-expect_eq "apply-app-colors.sh: switched off, Vesktop theme turned off" '["other.css"]' "$(jq -c .enabledThemes "$home/.config/vesktop/settings/settings.json")"
 expect_eq "apply-app-colors.sh: ...YouTube Music CSS removed" "false" "$([ -e "$ytm_css" ] && echo true || echo false)"
 expect_eq "apply-app-colors.sh: ...Gmail CSS removed" "false" "$([ -e "$gmail_css" ] && echo true || echo false)"
 expect_eq "apply-app-colors.sh: ...Anki's colours removed (Anki's own again)" "false" "$([ -e "$anki_json" ] && echo true || echo false)"
@@ -523,7 +519,7 @@ expect_eq "apply-app-colors.sh: ...Zen's web pages turned off in the running Zen
 expect_eq "apply-app-colors.sh: ...their colours removed" "false" "$([ -e "$zen_pages" ] && echo true || echo false)"
 kill "$zen_bridge_pid" 2>/dev/null || true
 expect_eq "apply-app-colors.sh: ...Zen import removed" 'body { color: red; }' "$(cat "$zen_profile/chrome/userChrome.css")"
-if [ -e "$zen_profile/chrome/nixbook-shell.css" ] || [ -e "$home/.config/vesktop/themes/nixbook-shell.css" ]; then
+if [ -e "$zen_profile/chrome/nixbook-shell.css" ]; then
   fail "apply-app-colors.sh: ...generated files removed"
 else
   pass "apply-app-colors.sh: ...generated files removed"

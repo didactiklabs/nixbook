@@ -8,7 +8,7 @@ no other service) and does two things with it:
   --discord   shows the Steam game the host runs as this desktop's Discord
               activity (Discord only sees local processes): the game is looked
               up in Discord's public list of known games and announced on the
-              local rich-presence socket (the Discord client's, or Vesktop's
+              local rich-presence socket (the Discord client's,
               arRPC);
   --radio     is the companion program of the Cyberpunk 2077 mod Music Radio
               (Nexus 38098): the mod writes the acoustics of the moment (in

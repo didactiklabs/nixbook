@@ -497,19 +497,12 @@ Whether to enable essential CLI utilities for day-to-day shell work. Installs li
 
 ## desktopApps
 
-### `customHomeManagerModules.desktopApps.discord`
-
-- **Type:** `one of "vesktop", "phoenix"`
-- **Default:** `"vesktop"`
-
-The Discord client: `vesktop` (Discord's own page with Vencord), or `phoenix` (Discord Phoenix, native, a fraction of the memory and CPU, in the shell's colours). Discord's terms allow neither, and an account was limited for using Phoenix: for who chooses it. nixbook-shell's agents read and write on Discord through Vesktop only.
-
 ### `customHomeManagerModules.desktopApps.enable`
 
 - **Type:** `boolean`
 - **Default:** `false`
 
-Whether to enable a curated set of GUI desktop applications. Installs and configures: Documents / media viewers: - zathura — lightweight keyboard-driven PDF viewer - imv — minimal Wayland image viewer (set as default for images) - ente-desktop — Ente Photos (end-to-end encrypted photo library) Office: - libreoffice — office suite (Writer, Calc, Impress, Draw…) Learning: - anki — flashcards (with Review Heatmap; AnkiConnect and nixbook-shell's add-on where nixbook-shell runs) Communication & entertainment: - meru — Gmail as a desktop app (mailto: links; Gmail links from Zen open in it) - Discord — Vesktop (with Vencord), or Discord Phoenix: see `discord` - rusty-teams — native Microsoft Teams client (Linux; unofficial) - spotify — music streaming client Creation & recording: - obs-studio — screen/audio recording and streaming - pinta — simple Paint-like image editor Casting to a TV (Linux): - cast-to-tv — a file or link to the TV (mpv's C key): YouTube links to the TV's own YouTube app, the rest through go2tv - go2tv — DLNA smart TVs and Chromecasts (window and CLI) - gnome-network-displays — the screen over Miracast/Chromecast Display management: - wdisplays — Wayland display arrangement GUI (arandr equivalent) Browser: - firefox — set as default for http/https/text/html MIME types File management (filesConfig.nix, active when this is enabled): - dux-files — tabs, split panes, archives, network shares, previews; also the open and save dialogs of other apps (nixosModules/files.nix) - gparted, ntfs3g Media playback (mpvConfig.nix, active when this is enabled): - mpv with thumbfast, mpris, and modernx scripts - yt-dlp (YouTube/media downloader) - ytui (YouTube TUI), jtui (JSON viewer TUI)
+Whether to enable a curated set of GUI desktop applications. Installs and configures: Documents / media viewers: - zathura — lightweight keyboard-driven PDF viewer - imv — minimal Wayland image viewer (set as default for images) - ente-desktop — Ente Photos (end-to-end encrypted photo library) Office: - libreoffice — office suite (Writer, Calc, Impress, Draw…) Learning: - anki — flashcards (with Review Heatmap; AnkiConnect and nixbook-shell's add-on where nixbook-shell runs) Communication & entertainment: - meru — Gmail as a desktop app (mailto: links; Gmail links from Zen open in it) - discord-phoenix — native Discord client (Linux; unofficial: an account was limited for using it) - rusty-teams — native Microsoft Teams client (Linux; unofficial) - spotify — music streaming client Creation & recording: - obs-studio — screen/audio recording and streaming - pinta — simple Paint-like image editor Casting to a TV (Linux): - cast-to-tv — a file or link to the TV (mpv's C key): YouTube links to the TV's own YouTube app, the rest through go2tv - go2tv — DLNA smart TVs and Chromecasts (window and CLI) - gnome-network-displays — the screen over Miracast/Chromecast Display management: - wdisplays — Wayland display arrangement GUI (arandr equivalent) Browser: - firefox — set as default for http/https/text/html MIME types File management (filesConfig.nix, active when this is enabled): - dux-files — tabs, split panes, archives, network shares, previews; also the open and save dialogs of other apps (nixosModules/files.nix) - gparted, ntfs3g Media playback (mpvConfig.nix, active when this is enabled): - mpv with thumbfast, mpris, and modernx scripts - yt-dlp (YouTube/media downloader) - ytui (YouTube TUI), jtui (JSON viewer TUI)
 
 ### `customHomeManagerModules.desktopApps.mpvUpscaleQuality`
 
@@ -790,7 +783,7 @@ Folders the wallpaper picker (Option+W) lists, searched recursively.
 - **Type:** `boolean`
 - **Default:** `true`
 
-Show the Steam game the host runs as this desktop's Discord activity (Discord only detects local processes). The game is found in Discord's public list of known games (by Steam id, then by name; kept a week in `~/.cache/moonlight-companion`) and announced on Discord's local rich-presence socket (Vesktop: its arRPC setting must be on). A game Steam doesn't run, or one Discord doesn't know, shows nothing.
+Show the Steam game the host runs as this desktop's Discord activity (Discord only detects local processes). The game is found in Discord's public list of known games (by Steam id, then by name; kept a week in `~/.cache/moonlight-companion`) and announced on Discord's local rich-presence socket (Discord Phoenix's, or Discord's own). A game Steam doesn't run, or one Discord doesn't know, shows nothing.
 
 ### `customHomeManagerModules.moonlightCompanion.enable`
 
@@ -820,9 +813,9 @@ Whether to enable per-user Niri compositor configuration. Manages the full Niri 
 ### `customHomeManagerModules.niriConfig.keepPlace.apps`
 
 - **Type:** `attribute set of (submodule)`
-- **Default:** `{"com.moonlight_stream.Moonlight":{},"vesktop":{"titles":["Discord( \\\|\|$)"]}}`
+- **Default:** `{"com.moonlight_stream.Moonlight":{}}`
 
-Apps (by app id) whose window niri should give its place back when the app closes it and opens a new one. niri opens every new window at the default width, beside whatever has focus, on the focused workspace: Moonlight hides its window while a game streams and opens a stream window, then the reverse when the game ends, and Vesktop restarts itself (updates, the Electron bridge) through a splash. The `niri-keep-place` user service follows niri's event stream: a new window of one of these apps (whose title matches `titles`, when set) opening while another of the app is open, or closed less than 30 s ago, goes to that window's workspace, floating or tiled like it, its size, and its column (when it has the focus: niri only moves the focused column) or floating position. Nothing is kept longer: an app launched later opens like any other window. `{ }` turns the service off.
+Apps (by app id) whose window niri should give its place back when the app closes it and opens a new one. niri opens every new window at the default width, beside whatever has focus, on the focused workspace: Moonlight hides its window while a game streams and opens a stream window, then the reverse when the game ends. The `niri-keep-place` user service follows niri's event stream: a new window of one of these apps (whose title matches `titles`, when set) opening while another of the app is open, or closed less than 30 s ago, goes to that window's workspace, floating or tiled like it, its size, and its column (when it has the focus: niri only moves the focused column) or floating position. Nothing is kept longer: an app launched later opens like any other window. `{ }` turns the service off.
 
 ---
 
@@ -840,21 +833,21 @@ Installs Dux Music (`customPkgs.dux-music`), a player for local files and YouTub
 - **Type:** `boolean`
 - **Default:** `true`
 
-Whether the Chromium/Electron apps nixbook installs (Vesktop with desktopApps; the profiles wrap their own Slack and YouTube Music) start with their accessibility tree on (`--force-renderer-accessibility`, lib/electronA11y.nix), so the desktop agents read and act on them through the app itself (desktop-mcp's ui_read/ui_act), in any window and on any workspace, without the pointer. The session's ACCESSIBILITY_ENABLED alone leaves their pages empty. It costs those apps some CPU and memory. Only where nixbook-shell is enabled.
+Whether the Chromium/Electron apps nixbook installs (the profiles wrap their own Slack, Actual Budget…) start with their accessibility tree on (`--force-renderer-accessibility`, lib/electronA11y.nix), so the desktop agents read and act on them through the app itself (desktop-mcp's ui_read/ui_act), in any window and on any workspace, without the pointer. The session's ACCESSIBILITY_ENABLED alone leaves their pages empty. It costs those apps some CPU and memory. Only where nixbook-shell is enabled.
 
 ### `customHomeManagerModules.nixbookShellConfig.electronBridge.apps`
 
 - **Type:** `attribute set of string matching the pattern [a-z0-9][a-z0-9-]{0,31}`
-- **Default:** `{"actual-budget":"actual","meru":"gmail","pear-desktop":"youtube-music","vesktop":"discord"}`
+- **Default:** `{"actual-budget":"actual","meru":"gmail","pear-desktop":"youtube-music"}`
 
-The apps bridged, by the name of the binary nixbook wraps → the name agents know the app by (its target in `page_list`; `discord` has its own operations). Only the ones a machine installs through lib/electronA11y.nix are started so. Not Slack: since 4.53 it refuses to start with a remote-debugging flag on its own profile (its protection against programs reading your session).
+The apps bridged, by the name of the binary nixbook wraps → the name agents know the app by (its target in `page_list`). Only the ones a machine installs through lib/electronA11y.nix are started so. Not Slack: since 4.53 it refuses to start with a remote-debugging flag on its own profile (its protection against programs reading your session).
 
 ### `customHomeManagerModules.nixbookShellConfig.electronBridge.enable`
 
 - **Type:** `boolean`
 - **Default:** `true`
 
-Whether the Electron apps of `apps` that nixbook wraps (Vesktop with desktopApps; the profiles' own, e.g. YouTube Music, Actual Budget and Meru) start through nixbook-shell's bridge (`nixbook-electron-app`, lib/electronA11y.nix): the app's DevTools protocol on a private pipe only the launcher holds, behind a socket only you can reach, so the desktop agents read and use its pages like Zen's tabs (desktop-mcp's `page_*` tools; Discord also through its own client, the `discord` tool: find, read, send, react), without the mouse or keyboard, its window in the background. Password managers are never bridged. Agents sending or reacting are always asked first. Automating your own account may break the app's terms (Discord's and Slack's forbid self-bots). An app started without the bridge (already running when this is first deployed, or started some other way) is caught by the `nixbook-electron-watch` user service: started less than 60 s ago, it is restarted through the bridge silently; otherwise you get a notification with "Restart with bridge" — an app in use or in a call is never closed on its own.
+Whether the Electron apps of `apps` that nixbook wraps (Meru with desktopApps; the profiles' own, e.g. YouTube Music, Actual Budget) start through nixbook-shell's bridge (`nixbook-electron-app`, lib/electronA11y.nix): the app's DevTools protocol on a private pipe only the launcher holds, behind a socket only you can reach, so the desktop agents read and use its pages like Zen's tabs (desktop-mcp's `page_*` tools), without the mouse or keyboard, its window in the background. Password managers are never bridged. Agents sending or reacting are always asked first. Automating your own account may break the app's terms (Slack's forbid self-bots). An app started without the bridge (already running when this is first deployed, or started some other way) is caught by the `nixbook-electron-watch` user service: started less than 60 s ago, it is restarted through the bridge silently; otherwise you get a notification with "Restart with bridge" — an app in use or in a call is never closed on its own.
 
 ### `customHomeManagerModules.nixbookShellConfig.enable`
 

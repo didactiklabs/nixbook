@@ -258,6 +258,28 @@ def emails_in(node, out):
     return out
 
 
+# Words that sit between "Discord" and the name in a note ("Discord: x",
+# "son discord c'est x", "on Discord as x"), never a name themselves.
+DISCORD_NOTE_SKIP = set(
+    "is as on the his her their name username pseudo pseudonym handle tag id user account compte sur est c "
+    "son sa ses de du le la les and et in dans called named known appele appelle il elle he she it s my mon ma "
+    "discord server serveur vesktop dm dms pm message messages".split())
+
+
+def note_discord_names(notes):
+    """The Discord names a contact's notes give: the words just after a
+    "Discord" ("Discord: alesio"), hidden with the names."""
+    words = re.findall(r"[^\W_][\w.#-]*", str(notes or ""))
+    out = []
+    for k, w in enumerate(words):
+        if "discord" not in w.lower():
+            continue
+        for cand in words[k + 1:k + 6]:
+            if cand.lower() not in DISCORD_NOTE_SKIP and len(cand) >= 3:
+                out.append(cand.split("#")[0])
+    return list(dict.fromkeys(out))
+
+
 def privacy_people():
     """([(person id, full name, given, family, nickname, emails, phones,
     addresses)]: the user first, the user's terms, the contacts' Discord
@@ -283,8 +305,7 @@ def privacy_people():
                        c.get("familyName") or "", c.get("nickname") or "", vals("emails"), vals("phones"),
                        [*vals("addresses"), *(a.get("street") for a in c.get("addresses") or []
                                               if isinstance(a, dict) and isinstance(a.get("street"), str))]))
-        # The Discord name a note gives ("Discord: alesio"): the discord
-        # tool finds people by it and prints it, as Discord does.
+        # The Discord name a note gives ("Discord: alesio").
         handles.extend(note_discord_names(c.get("notes")))
     # Learned: "Alice Durand" a person, "Alice" alone her first name (case
     # kept: never "alice").

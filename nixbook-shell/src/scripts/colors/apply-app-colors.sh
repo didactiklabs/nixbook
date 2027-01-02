@@ -9,7 +9,6 @@
 #     KDE apps are told the palette changed; qt6ct/qt5ct (set up by
 #     programs.nixbook-shell.appTheming.qt) reread their colour scheme when
 #     their config directory changes.
-#   vesktop: the theme in its themes folder, which it reloads by itself.
 #   youtube-music: CSS its Electron bridge (electron-bridge.py's `style`) puts
 #     in the running app's page, and again after each load of it; the app
 #     only has a dark look, so it gets the palette's dark version.
@@ -52,8 +51,6 @@ palette="${1:?usage: apply-app-colors.sh PALETTE_JSON [APP,APP...]}"
 enabled=",${2:-},"
 on() { [[ "$enabled" == *",$1,"* ]]; }
 
-vesktop_css="$XDG_CONFIG_HOME/vesktop/themes/nixbook-shell.css"
-vesktop_settings="$XDG_CONFIG_HOME/vesktop/settings/settings.json"
 ytm_css="$APPS_DIR/youtube-music.css"
 ytm_settings="$XDG_CONFIG_HOME/YouTube Music/config.json"
 ytm_socket="$XDG_RUNTIME_DIR/nixbook-electron/youtube-music.sock"
@@ -92,7 +89,6 @@ edit_list() {
 # The templates of the apps switched on, and where they go.
 pairs=()
 on qt && pairs+=("$TEMPLATES/qt-colors.conf" "$APPS_DIR/qt-colors.conf")
-on vesktop && pairs+=("$TEMPLATES/vesktop.css" "$vesktop_css")
 on youtube-music && pairs+=("$TEMPLATES/youtube-music.css" "$ytm_css")
 on gmail && pairs+=("$TEMPLATES/gmail.css" "$gmail_css")
 on anki && pairs+=("$TEMPLATES/anki.json" "$anki_json")
@@ -199,14 +195,6 @@ if on zen-pages; then
 elif [ -f "$zen_pages" ]; then
   rm -f "$zen_pages"
   zen_pages_send '{"cmd":"theme","theme":null}'
-fi
-
-# Vesktop: the theme is in its themes folder; turn it on.
-if on vesktop; then
-  edit_list "$vesktop_settings" .enabledThemes add nixbook-shell.css
-else
-  edit_list "$vesktop_settings" .enabledThemes del nixbook-shell.css
-  rm -f "$vesktop_css"
 fi
 
 # Zen: set up where it's closed; a running Zen showing old colours gets a

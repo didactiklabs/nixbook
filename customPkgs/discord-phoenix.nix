@@ -8,7 +8,7 @@
 #     khoa's Vencord plugins did: see docs/packages (discord-phoenix); screen
 #     sharing in every quality, scaled and encoded on the GPU by GStreamer.
 # A third-party client is against Discord's terms: the account may be
-# limited, so it is never the default (desktopApps.discord).
+# limited.
 #
 # To update: npins unfreeze discord-phoenix, add it again --at the new tag,
 # rebase the patches, set cargoHash to what the build says.

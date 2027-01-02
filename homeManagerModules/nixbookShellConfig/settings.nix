@@ -54,7 +54,7 @@
     # from the browser (e.g. "Twilight") with the site in the title.
     persistent = {
       apps = [
-        "Vesktop"
+        "Discord Phoenix"
         "Slack"
       ];
       keywords = [

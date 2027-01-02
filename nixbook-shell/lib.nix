@@ -40,6 +40,8 @@ rec {
   # removed: still accepted in Nix (so an old configuration evaluates) but
   # ignored, with a warning (hm-module.nix).
   removedKeys = [
+    # Discord Phoenix took Vesktop's place (2027-01-02).
+    "appearance.wallpaperTheming.apps.vesktop"
     # Dux Music is the only player of the music panel (2027-01-01).
     "media.duxMusic"
     # The chat left the screen's left edge for a window (2027-01-02).
