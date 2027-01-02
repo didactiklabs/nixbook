@@ -296,9 +296,10 @@ What the patch adds, after the Vencord plugins of the same purpose:
 - custom emoji you can't use are sent as a link to their picture;
 - after a name in the chat: the username when it differs, a speaker while that person is in a voice channel, and what they are on (desktop, browser, phone, console), which the member list shows too;
 - members online and in all, on top of the member list; how long you have been in a call; five quick reactions instead of three; a notice when a friend or a friend request is gone;
-- games and other apps show as your activity (upstream's pull request 162).
+- games and other apps show as your activity (upstream's pull request 162);
+- **screen sharing at the best quality**: every resolution and frame rate without Nitro, up to the screen's own size at 60 frames a second (the default is 1440p at 60; _Custom_ → _Source_ for the full size). The picture stays on the GPU from niri to the encoder (VA-API; x264 without one): on totoro, 2880×1800 at 60 takes about a tenth of a core. A shared window keeps its own size, and a still picture goes on sharpening. Discord's own client only offers these qualities with Nitro or in a boosted server, so this is one more way for an account to be noticed.
 
-Not there: hidden channels (Phoenix would ask Discord for channels you can't read, which gets accounts noticed), better stream quality without Nitro, DeArrow, previews of linked messages, the Spotify controls and the folder column.
+Not there: hidden channels (Phoenix would ask Discord for channels you can't read, which gets accounts noticed), DeArrow, previews of linked messages, the Spotify controls and the folder column.
 
 It doesn't check for updates and doesn't take over `discord://` links. To update: see the top of `customPkgs/discord-phoenix.nix`.
 
