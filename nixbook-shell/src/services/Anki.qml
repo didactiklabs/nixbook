@@ -218,11 +218,16 @@ Singleton {
     }
     // A history answer ([[date, count]], AnkiConnect's or the reader's) as
     // the last 84 days, today first.
+    // Anki's day starts at 4 a.m. (its usual setting): after midnight, what
+    // is studied still counts for the day before.
+    function ankiNow() {
+        return new Date(Date.now() - 4 * 3600 * 1000);
+    }
     function setHistory(rows) {
         const by = {};
         for (const r of rows ?? []) if (Array.isArray(r)) by[r[0]] = r[1];
         const out = [];
-        const day = new Date();
+        const day = root.ankiNow();
         for (let i = 0; i < 84; i++) {
             const d = new Date(day.getFullYear(), day.getMonth(), day.getDate() - i);
             const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -366,7 +371,7 @@ Singleton {
     function refreshHistory() {
         root.call("getNumCardsReviewedToday", {}, (e, today) => {
             if (e) return;
-            const d = new Date();
+            const d = root.ankiNow();
             const day = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
             if (Number(today) === root.reviewedTodaySeen && day === root.historyDay && root.history.length > 0) return;
             root.call("getNumCardsReviewedByDay", {}, (e2, rows) => {
