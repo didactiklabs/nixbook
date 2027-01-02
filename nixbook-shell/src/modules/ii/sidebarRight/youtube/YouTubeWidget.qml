@@ -910,6 +910,8 @@ Item {
                 anchors.fill: parent
                 anchors.margins: 8
                 spacing: 2
+                // Its title has the line to itself: among the buttons, two
+                // words of it were left.
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
@@ -926,19 +928,19 @@ Item {
                         font.weight: Font.DemiBold
                         color: Appearance.colors.colOnLayer2
                     }
-                    IconButton {
-                        // Not while it loads: it has no length yet.
-                        visible: Party.enabled && Party.busy === "" && (root.player?.length ?? 0) > 1
-                        symbol: "group_add"
-                        tip: Translation.tr("Watch this together, from here: copies an invite link")
-                        onClicked: Party.shareOpen((ok, what) => root.say(ok ? Translation.tr("Invite link copied: send it to your friends") : what, ok ? "ok" : "error"))
-                    }
-                    IconButton {
-                        symbol: "link"
-                        tip: Translation.tr("Copy the link, at this moment")
-                        onClicked: root.copyLink(root.videoLink((String(root.player?.metadata?.["xesam:url"] ?? "").match(/[?&]v=([A-Za-z0-9_-]{11})/) ?? [])[1] ?? "",
-                            root.player?.position ?? 0))
-                    }
+                }
+                MediaProgressBar {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 2
+                    player: root.player
+                }
+                // mpv's own volume, not the system output's.
+                RowLayout {
+                    id: nowControls
+                    Layout.fillWidth: true
+                    spacing: 0
+                    readonly property real volume: MprisController.playerVolume(root.player)
+                    readonly property bool muted: MprisController.playerMuted(root.player)
                     IconButton {
                         symbol: root.player?.isPlaying ? "pause" : "play_arrow"
                         tip: root.player?.isPlaying ? Translation.tr("Pause") : Translation.tr("Play")
@@ -951,32 +953,33 @@ Item {
                         tip: Translation.tr("Stop")
                         onClicked: root.player?.stop()
                     }
-                }
-                // mpv's own volume, not the system output's.
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
-                    readonly property real volume: MprisController.playerVolume(root.player)
-                    readonly property bool muted: MprisController.playerMuted(root.player)
                     IconButton {
-                        symbol: parent.muted ? "volume_off" : parent.volume < 0.5 ? "volume_down" : "volume_up"
-                        tip: parent.muted ? Translation.tr("Unmute") : Translation.tr("Mute")
+                        symbol: nowControls.muted ? "volume_off" : nowControls.volume < 0.5 ? "volume_down" : "volume_up"
+                        tip: nowControls.muted ? Translation.tr("Unmute") : Translation.tr("Mute")
                         onClicked: MprisController.togglePlayerMute(root.player)
                     }
                     StyledSlider {
                         Layout.fillWidth: true
+                        Layout.leftMargin: 4
+                        Layout.rightMargin: 4
                         configuration: StyledSlider.Configuration.XS
                         from: 0
                         to: 1
-                        value: parent.volume
+                        value: nowControls.volume
                         onMoved: root.setVolume(value)
                     }
-                    StyledText {
-                        Layout.preferredWidth: 38
-                        horizontalAlignment: Text.AlignRight
-                        text: `${Math.round(parent.volume * 100)}%`
-                        font.pixelSize: Appearance.font.pixelSize.smaller
-                        color: Appearance.colors.colSubtext
+                    IconButton {
+                        symbol: "link"
+                        tip: Translation.tr("Copy the link, at this moment")
+                        onClicked: root.copyLink(root.videoLink((String(root.player?.metadata?.["xesam:url"] ?? "").match(/[?&]v=([A-Za-z0-9_-]{11})/) ?? [])[1] ?? "",
+                            root.player?.position ?? 0))
+                    }
+                    IconButton {
+                        // Not while it loads: it has no length yet.
+                        visible: Party.enabled && Party.busy === "" && (root.player?.length ?? 0) > 1
+                        symbol: "group_add"
+                        tip: Translation.tr("Watch this together, from here: copies an invite link")
+                        onClicked: Party.shareOpen((ok, what) => root.say(ok ? Translation.tr("Invite link copied: send it to your friends") : what, ok ? "ok" : "error"))
                     }
                 }
             }
@@ -1237,6 +1240,7 @@ Item {
                 YouTubeMusicAccount {
                     Layout.fillWidth: true
                     compact: true
+                    scrobbling: false
                 }
             }
         }
