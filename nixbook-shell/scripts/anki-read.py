@@ -145,6 +145,11 @@ class Reader:
             })
         return out
 
+    def today(self):
+        """Anki's day, which starts at the rollover hour (4 a.m.): still
+        yesterday's date for what is studied after midnight."""
+        return datetime.date.fromtimestamp(self.col.sched.day_cutoff - 86400)
+
     # Reviews per day as AnkiConnect counts them: revlog entries by local
     # date, days starting at the rollover hour.
     def by_day(self):
@@ -203,7 +208,7 @@ class Reader:
     def a_history(self, args):
         days = max(1, min(400, int(args.get("days") or 84)))
         by_day = self.by_day()
-        today = datetime.date.today()
+        today = self.today()
         return [[(today - datetime.timedelta(days=i)).isoformat(),
                  by_day.get((today - datetime.timedelta(days=i)).isoformat(), 0)] for i in range(days)]
 
@@ -212,7 +217,7 @@ class Reader:
         days = max(1, min(90, int(args.get("days") or 14)))
         q = deck_query(deck)
         by_day = self.by_day()
-        today = datetime.date.today()
+        today = self.today()
         streak = 0
         for i in range(3650):
             day = (today - datetime.timedelta(days=i)).isoformat()
