@@ -510,7 +510,8 @@ in
         ];
         # nixpkgs itself still has this old syntax: Lix warned of each place at
         # every evaluation (a dozen lines before anything of ours).
-        deprecated-features = [
+        # Nix itself (nishinoya) has no such setting, and refuses the file.
+        deprecated-features = lib.mkIf (lib.getName config.nix.package == "lix") [
           "broken-string-escape"
           "broken-string-indentation"
           "or-as-identifier"
