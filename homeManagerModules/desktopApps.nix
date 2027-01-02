@@ -75,7 +75,8 @@ in
           Communication & entertainment:
             - meru       — Gmail as a desktop app (mailto: links; Gmail links
                            from Zen open in it)
-            - vesktop    — custom Discord client (Vencord-patched)
+            - Discord    — Vesktop (with Vencord), or Discord Phoenix: see
+                           `discord`
             - rusty-teams — native Microsoft Teams client (Linux; unofficial)
             - spotify    — music streaming client
 
@@ -108,6 +109,20 @@ in
             - ytui (YouTube TUI), jtui (JSON viewer TUI)
       '';
     };
+    discord = lib.mkOption {
+      type = lib.types.enum [
+        "vesktop"
+        "phoenix"
+      ];
+      default = "vesktop";
+      description = ''
+        The Discord client: `vesktop` (Discord's own page with Vencord), or
+        `phoenix` (Discord Phoenix, native, a fraction of the memory and CPU,
+        in the shell's colours). Discord's terms allow neither, and an account
+        was limited for using Phoenix: for who chooses it. nixbook-shell's
+        agents read and write on Discord through Vesktop only.
+      '';
+    };
   };
   config = lib.mkIf cfg.desktopApps.enable {
     programs = {
@@ -124,7 +139,12 @@ in
         spotify
         obs-studio
         wdisplays # display manager
-        (cfg.nixbookShellConfig.electronA11y vesktop "vesktop") # discord
+        (
+          if cfg.desktopApps.discord == "phoenix" then
+            customPkgs.discord-phoenix
+          else
+            cfg.nixbookShellConfig.electronA11y vesktop "vesktop"
+        )
         # Ente Photos. Not through electronA11y: its window would be readable
         # by the desktop agents, and these are end-to-end encrypted photos
         # (desktop-mcp treats it as a password manager's: habitsIgnoreApps).

@@ -123,7 +123,7 @@ in
       #   open-on-output = "eDP-1";
       # }
       {
-        matches = [ { app-id = "^vesktop$"; } ];
+        matches = [ { app-id = "^(discord-phoenix|vesktop)$"; } ];
         open-on-output = "eDP-1";
       }
       {
