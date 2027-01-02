@@ -57,6 +57,11 @@ in
           font_size = lib.mkForce "10.0";
           font_family = "Roboto Mono";
           confirm_os_window_close = 0;
+          # Its watcher looks at the whole Nix store (this file is a link
+          # into it): woken by every file a build writes, 13 minutes of CPU in
+          # a day. Home Manager and the shell's theme say when to reload
+          # (SIGUSR1).
+          auto_reload_config = "-1";
           cursor_blink_interval = "0.5";
           mouse_hide_wait = "3.0";
 
