@@ -70,7 +70,7 @@ Click a video's **channel name** (or a channel in Subscriptions) to open its pag
 
 **Type at once**: with the panel on this page (or on Music, or To Do) the cursor is already in its field; `Enter` once the results are there plays the first one. While one of these pages is used, what asks YouTube is kept loaded (about 50 MB, let go three minutes after the last use), so a search takes about a second instead of three.
 
-**Copying links**: hover a video or a channel and click its link button; the playing video's card copies its link at the current moment (`&t=`), so whoever opens it lands where you are. Scrolling to the end of a list loads more (150 at most), and the refresh button asks YouTube again; each page otherwise shows its last copy at once and is asked again when it's more than 10 minutes old. Live streams are marked **LIVE**.
+**Copying links**: hover a video or a channel and click its link button; the playing video's card (title, seek bar, pause, its own volume) copies its link at the current moment (`&t=`), so whoever opens it lands where you are. Scrolling to the end of a list loads more (150 at most), and the refresh button asks YouTube again; each page otherwise shows its last copy at once and is asked again when it's more than 10 minutes old. Live streams are marked **LIVE**.
 
 A video you play goes in your **YouTube history** too, and is marked **watched** once you reach its end. It also opens again **where you stopped**: the position is kept on this computer (`~/.local/state/nixbook-ytmusic/video-positions.json`), because YouTube doesn't take a resume point from a player that isn't its own (a link with `&t=` still starts where it says). The same switch, `media.youtubeHistory`, turns the history off.
 

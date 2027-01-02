@@ -322,7 +322,17 @@ Item {
                     }
                 }
 
+                // Without a cover, the badge in the corner says it already
+                // when there are several players.
+                MaterialSymbol {
+                    anchors.centerIn: parent
+                    visible: cover.status !== Image.Ready && MprisController.players.length < 2
+                    text: MprisController.playerSymbol(root.player)
+                    iconSize: parent.height * 0.5
+                    color: root.blendedColors.colSubtext
+                }
                 StyledImage {
+                    id: cover
                     anchors.fill: parent
                     source: root.displayedArtFilePath
                     fillMode: Image.PreserveAspectCrop

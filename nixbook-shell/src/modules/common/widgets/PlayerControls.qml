@@ -82,6 +82,14 @@ Item {
                 }
             }
 
+            // Without a cover: what it is from, not an empty box.
+            MaterialSymbol {
+                anchors.centerIn: parent
+                visible: mediaArt.status !== Image.Ready
+                text: MprisController.playerSymbol(root.player)
+                iconSize: parent.height * 0.42
+                color: root.blendedColors.colSubtext
+            }
             StyledImage {
                 id: mediaArt
                 property int size: parent.height

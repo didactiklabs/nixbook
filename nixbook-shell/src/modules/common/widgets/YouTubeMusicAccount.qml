@@ -14,6 +14,8 @@ ColumnLayout {
     spacing: 6
     // Shorter texts (the sidebar tab).
     property bool compact: false
+    // Last.fm is about songs: not shown with the videos.
+    property bool scrobbling: true
 
     component SmallButton: RippleButtonWithIcon {
         buttonRadius: Appearance.rounding.small
@@ -137,12 +139,14 @@ ColumnLayout {
     StyledText {
         Layout.fillWidth: true
         Layout.topMargin: 6
+        visible: root.scrobbling
         text: Translation.tr("Last.fm")
         font.weight: Font.DemiBold
         color: Appearance.colors.colOnLayer1
     }
     StyledText {
         Layout.fillWidth: true
+        visible: root.scrobbling
         wrapMode: Text.WordWrap
         color: root.lastfm.on ? Appearance.colors.colOnLayer1 : Appearance.colors.colSubtext
         text: root.lastfm.on ? Translation.tr("Scrobbling to Last.fm as %1.").arg(root.lastfm.user || "?")
@@ -151,6 +155,7 @@ ColumnLayout {
     }
     Flow {
         Layout.fillWidth: true
+        visible: root.scrobbling
         spacing: 6
         SmallButton {
             visible: !root.lastfm.on && !root.lastfmPending
