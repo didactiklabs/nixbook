@@ -48,7 +48,7 @@ Incoming connections are **dropped** (not rejected, to avoid leaking topology) u
 
 ## CA certificates
 
-`customNixOSModules.caCertificates.<org>.enable` adds an organisation's internal CA to the system trust store (and to `/etc/ssl/certs/<org>-ca.crt`), so curl, Git, browsers and container tools trust internal HTTPS endpoints:
+`customNixOSModules.caCertificates.<org>.enable` adds an organisation's internal CA to the system trust store (and to `/etc/ssl/certs/<org>-ca.crt`), so curl, Git, browsers and container tools trust internal HTTPS endpoints. Browsers keep their own trust settings, so the CAs turned on here also go to them through their enterprise policies: Zen (`zenBrowserConfig`) and Firefox get `Certificates.Install` (added to the profile at each start; a CA turned off stays in a profile that has it until removed in Settings > Privacy & Security > View Certificates), Chrome and Chromium get `CACertificates` (`/etc/opt/chrome/policies/managed/` and `/etc/chromium/policies/managed/nixbook-ca-certificates.json`, unused when not installed; see `chrome://policy`). `rpcu` is the RPCU VPN CA 2027, which can only vouch for `*.rpcu.vpn` names:
 
 | Option         | Certificate                        |
 | -------------- | ---------------------------------- |

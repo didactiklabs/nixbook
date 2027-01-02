@@ -2,10 +2,31 @@
   config,
   lib,
   pkgs,
+  osConfig ? null,
   ...
 }:
 let
   cfg = config.customHomeManagerModules;
+  # The internal CAs the machine turns on (customNixOSModules.caCertificates,
+  # customDarwinModules.caCertificates on macOS), for Zen too: Firefox-based
+  # browsers keep their own certificate store and ignore the system one.
+  # The Certificates.Install policy adds them to it at each start. Taking one
+  # off the machine doesn't remove it from a profile that already has it:
+  # Settings > Privacy & Security > View Certificates > Authorities.
+  caFiles = {
+    rpcu = ../assets/certs/rpcu-ca.crt;
+    bealv = ../assets/certs/bealv-ca.crt;
+    didactiklabs = ../assets/certs/didactiklabs-ca.crt;
+    logicmg = ../assets/certs/logicmg-ca.crt;
+  };
+  osCAs =
+    if osConfig == null then
+      { }
+    else
+      osConfig.customNixOSModules.caCertificates or osConfig.customDarwinModules.caCertificates or { };
+  internalCAs = lib.mapAttrsToList (_: file: "${file}") (
+    lib.filterAttrs (name: _: osCAs.${name}.enable or false) caFiles
+  );
   shell = cfg.nixbookShellConfig;
   # nixbook-shell's desktop agents in Zen (nixbookShellConfig.zenAgent).
   agent = shell.enable && shell.zenAgent.enable;
@@ -235,6 +256,7 @@ in
         setAsDefaultBrowser = true;
         # https://mozilla.github.io/policy-templates/
         policies = {
+          Certificates.Install = lib.mkIf (internalCAs != [ ]) internalCAs;
           AutofillAddressEnabled = true;
           AutofillCreditCardEnabled = false;
           DisableAppUpdate = true;
