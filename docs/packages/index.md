@@ -289,7 +289,7 @@ An update of Ente may move the code these change: the build then stops, saying w
 
 What the patch adds, after the Vencord plugins of the same purpose:
 
-- **petpet**: right-click someone → _Pet_, or `/petpet @someone`: their avatar patted, as a GIF waiting in the message box;
+- **petpet**: right-click someone → _Pet_, or `/petpet` from the `/` menu, then `@` and someone from the list: their avatar patted, as a GIF waiting in the message box;
 - **Translate** in a message's menu: into English, under the message (the message's text goes to Google, only when you ask; a click hides it);
 - **Ctrl+Up / Ctrl+Down** in the message box: reply to the newest message, then the one above, and back;
 - links are sent without their tracking parameters, files under a random name;

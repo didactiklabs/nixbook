@@ -621,6 +621,76 @@ index c4b806e..756109c 100644
      fn mv_ui_font() -> &'static str {
          crate::theme::FONT_UI()
      }
+diff --git a/crates/phoenix-app/src/ui/chat/state.rs b/crates/phoenix-app/src/ui/chat/state.rs
+index 2af888a..201c11f 100644
+--- a/crates/phoenix-app/src/ui/chat/state.rs
++++ b/crates/phoenix-app/src/ui/chat/state.rs
+@@ -406,6 +406,12 @@ impl ChatActionsHost for PhoenixApp {
+     fn ca_voice_enter(&mut self, cx: &mut Context<Self>) -> bool {
+         super::voice_message::on_enter(self, cx)
+     }
++    fn ca_find_user(&self, name: &str) -> Option<Id> {
++        use phoenix_chat_ui::{autocomplete::Kind, autocomplete_flow::suggestions, autocomplete_state::Item};
++        let name = name.trim_start_matches('@').trim();
++        let found = if name.is_empty() { Vec::new() } else { suggestions(self, Kind::Mention, name) };
++        found.into_iter().find_map(|i| if let Item::User(id) = i { Some(id) } else { None })
++    }
+     fn ca_slash_submit(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+         super::slash::submit(self, window, cx)
+     }
+@@ -440,6 +446,52 @@ mod tests {
+     use super::*;
+     use std::sync::Arc;
+ 
++    #[gpui::test]
++    fn petpet_is_in_the_menu_and_finds_people(cx: &mut gpui::TestAppContext) {
++        use crate::{backend::Backend, mock::MockBackend};
++        use phoenix_chat_ui::{autocomplete_flow as ac, autocomplete_state::{Autocomplete, Item}};
++        let backend = Arc::new(MockBackend::synchronous());
++        let ready = futures::executor::block_on(backend.login(crate::backend::Credentials::Token("x".into()))).unwrap();
++        cx.update(gpui_component::init);
++        let window = cx.add_window(|w, cx| PhoenixApp::new(backend.clone(), w, cx));
++        window
++            .update(cx, |app, _, cx| {
++                app.apply_ready(ready, cx);
++                let g = app.guilds[0].id;
++                app.select_guild(Some(g), cx);
++                let ch = app.guild_channels[&g].iter().copied().find(|c| app.channels[c].kind == crate::model::ChannelKind::Text).unwrap();
++                app.select_channel(ch, cx);
++            })
++            .unwrap();
++        cx.run_until_parked();
++        window
++            .update(cx, |app, w, cx| {
++                let cmd = super::super::slash::builtins(app).into_iter().find(|c| c.name == "petpet").expect("in the menu");
++                phoenix_chat_ui::slash_state::fill(app, &cmd, w, cx);
++                let typed = app.composer.read(cx).value().to_string();
++                assert_eq!(typed, "/petpet user:");
++
++                // The list of people opens on @, and the one picked is found.
++                app.composer.update(cx, |s, cx| phoenix_chat_ui::rich_input::set_value_at_end(s, "/petpet user:@".into(), w, cx));
++                ac::refresh(app, w, cx);
++                let first = cx.global::<Autocomplete>().active.as_ref().expect("the list").items.iter().position(|i| matches!(i, Item::User(_))).expect("people");
++                let Item::User(picked) = cx.global::<Autocomplete>().active.as_ref().unwrap().items[first].clone() else { unreachable!() };
++                ac::accept(app, first, w, cx);
++                let plain = phoenix_chat_ui::rich_input::peek_plain(&app.composer.read(cx).value());
++                assert_eq!(phoenix_chat_ui::extras::petpet_args(plain.trim()).and_then(phoenix_chat_ui::extras::mentioned), Some(picked), "{plain}");
++                assert!(app.chat_submit(w, cx));
++                assert!(app.composer.read(cx).value().is_empty() && app.chat.error.is_none());
++
++                // A name typed alone too; a wrong one stays in the box.
++                let name = app.users[&picked].name.to_string();
++                assert_eq!(app.ca_find_user(&format!("@{name}")), Some(picked));
++                app.composer.update(cx, |s, cx| s.set_value("/petpet nobody-by-that-name", w, cx));
++                assert!(app.chat_submit(w, cx));
++                assert!(app.chat.error.is_some() && !app.composer.read(cx).value().is_empty());
++            })
++            .unwrap();
++    }
++
+     #[gpui::test]
+     fn upload_end_to_end_on_the_mock(cx: &mut gpui::TestAppContext) {
+         use crate::{backend::Backend, mock::MockBackend};
 diff --git a/crates/phoenix-app/src/ui/user_menu.rs b/crates/phoenix-app/src/ui/user_menu.rs
 index 87bbcaa..492a55b 100644
 --- a/crates/phoenix-app/src/ui/user_menu.rs
@@ -636,6 +706,18 @@ index 87bbcaa..492a55b 100644
      fn relation(&self, user: Id) -> UserRelation {
          let r = self.nav.relationship(user);
          let kind = r.map(|r| r.kind);
+diff --git a/crates/phoenix-backend/src/builtin_commands.rs b/crates/phoenix-backend/src/builtin_commands.rs
+index 8d4886c..a3a40b9 100644
+--- a/crates/phoenix-backend/src/builtin_commands.rs
++++ b/crates/phoenix-backend/src/builtin_commands.rs
+@@ -72,6 +72,7 @@ pub fn list(cx: &Context) -> Vec<SlashCommand> {
+         ),
+         make("-17", "sticker", &phoenix_i18n::t!("slash.sticker_desc"), vec![opt("query", 3, &phoenix_i18n::t!("slash.sticker_query"), true)]),
+     ];
++    v.push(make("-100", "petpet", "Pat someone: a GIF of their avatar, yours to send", vec![opt("user", 6, &phoenix_i18n::t!("slash.msg_user"), true)]));
+     if cx.tts {
+         v.push(make("-4", "tts", &phoenix_i18n::t!("tts.cmd_desc"), vec![text_opt("tts.cmd_message", true)]));
+     }
 diff --git a/crates/phoenix-backend/src/extras.rs b/crates/phoenix-backend/src/extras.rs
 new file mode 100644
 index 0000000..7c98764
@@ -911,22 +993,39 @@ index 63730f9..5ed7bde 100644
  
      #[test]
 diff --git a/crates/phoenix-chat-ui/src/actions.rs b/crates/phoenix-chat-ui/src/actions.rs
-index ac4aec0..7a4c24d 100644
+index ac4aec0..28e3e04 100644
 --- a/crates/phoenix-chat-ui/src/actions.rs
 +++ b/crates/phoenix-chat-ui/src/actions.rs
-@@ -637,6 +637,11 @@ pub trait ChatActionsHost: ChatStateHost {
+@@ -45,6 +45,8 @@ pub trait ChatActionsHost: ChatStateHost {
+     fn ca_close_search(&mut self, window: &mut Window, cx: &mut Context<Self>);
+     fn ca_focus_thread_form(&self, window: &mut Window, cx: &mut Context<Self>) -> bool;
+     fn ca_voice_enter(&mut self, cx: &mut Context<Self>) -> bool;
++    /// Someone here by the name typed.
++    fn ca_find_user(&self, name: &str) -> Option<Id>;
+     fn ca_slash_submit(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool;
+     fn ca_send_held(&self, ch: Id) -> bool;
+     fn ca_delete_now(&mut self, ch: Id, id: Id, cx: &mut Context<Self>);
+@@ -637,6 +639,19 @@ pub trait ChatActionsHost: ChatStateHost {
          if self.ca_voice_enter(cx) {
              return true;
          }
-+        if let Some(who) = crate::extras::petpet_target(crate::rich_input::peek_plain(self.composer().read(cx).value().trim()).trim()) {
-+            self.composer().update(cx, |s, cx| s.set_value("", window, cx));
-+            crate::extras::pet(self, who, cx);
++        let typed = crate::rich_input::peek_plain(self.composer().read(cx).value().trim());
++        if let Some(who) = crate::extras::petpet_args(typed.trim()) {
++            match crate::extras::mentioned(who).or_else(|| self.ca_find_user(who)) {
++                Some(who) => {
++                    self.composer().update(cx, |s, cx| s.set_value("", window, cx));
++                    self.chat_mut().error = None;
++                    crate::extras::pet(self, who, cx);
++                }
++                None => self.chat_mut().error = Some("Pet whom? Type @ and pick someone.".into()),
++            }
++            cx.notify();
 +            return true;
 +        }
          if self.ca_slash_submit(window, cx) {
              return true;
          }
-@@ -665,6 +670,7 @@ pub trait ChatActionsHost: ChatStateHost {
+@@ -665,6 +680,7 @@ pub trait ChatActionsHost: ChatStateHost {
          if let Some(at) = crate::scheduled::draft(ch).filter(|_| self.chat().uploads.is_empty()) {
              let text = crate::rich_input::take_plain(&text);
              let text = if self.synced().flag("emoticons") { phoenix_text::emoticons::convert(&text) } else { text };
@@ -934,7 +1033,7 @@ index ac4aec0..7a4c24d 100644
              self.composer().update(cx, |s, cx| s.set_value("", window, cx));
              let mut msg = phoenix_api::rest::CreateMessage::text(text);
              if let Some(r) = self.take_replying_to() {
-@@ -679,6 +685,7 @@ pub trait ChatActionsHost: ChatStateHost {
+@@ -679,6 +695,7 @@ pub trait ChatActionsHost: ChatStateHost {
          crate::composer::note_sent(ch);
          let text = crate::rich_input::take_plain(&text);
          let text = if self.synced().flag("emoticons") { phoenix_text::emoticons::convert(&text) } else { text };
@@ -942,12 +1041,42 @@ index ac4aec0..7a4c24d 100644
          self.composer().update(cx, |s, cx| s.set_value("", window, cx));
          let reply = self.take_replying_to().map(|r| (r, self.chat().reply_mention));
          self.chat_mut().reply_mention = true;
+diff --git a/crates/phoenix-chat-ui/src/autocomplete.rs b/crates/phoenix-chat-ui/src/autocomplete.rs
+index ca22a02..6c1345c 100644
+--- a/crates/phoenix-chat-ui/src/autocomplete.rs
++++ b/crates/phoenix-chat-ui/src/autocomplete.rs
+@@ -13,7 +13,16 @@ pub fn token_at(text: &str, cursor: usize) -> Option<(Kind, String, usize)> {
+     }
+     let before = &text[..cursor];
+     let start = before.rfind(char::is_whitespace).map(|i| i + before[i..].chars().next().map_or(1, char::len_utf8)).unwrap_or(0);
+-    let tok = &before[start..];
++    let (mut start, mut tok) = (start, &before[start..]);
++    // A command's option: `/ban user:@bo`.
++    if text.starts_with('/')
++        && let Some((key, value)) = tok.split_once(':')
++        && phoenix_backend::slash::is_key(key)
++        && value.starts_with(['@', '#'])
++    {
++        start += key.len() + 1;
++        tok = value;
++    }
+     let mut chars = tok.chars();
+     let kind = match chars.next()? {
+         ':' => Kind::Emoji,
+@@ -70,5 +79,7 @@ mod tests {
+         assert_eq!(token_at("go #gen now", 11), None);
+         assert_eq!(token_at("é @bo", 6), Some((Kind::Mention, "bo".into(), 3)));
+         assert_eq!(token_at("mail a@b", 8), None);
++        assert_eq!(token_at("/petpet user:@bo", 16), Some((Kind::Mention, "bo".into(), 13)));
++        assert_eq!(token_at("see user:@bo", 12), None);
+     }
+ }
 diff --git a/crates/phoenix-chat-ui/src/extras.rs b/crates/phoenix-chat-ui/src/extras.rs
 new file mode 100644
-index 0000000..b2215c7
+index 0000000..218aeef
 --- /dev/null
 +++ b/crates/phoenix-chat-ui/src/extras.rs
-@@ -0,0 +1,185 @@
+@@ -0,0 +1,200 @@
 +//! nixbook's additions to the chat (phoenix_backend::extras has the parts
 +//! without a window).
 +use std::io::Cursor;
@@ -1040,10 +1169,19 @@ index 0000000..b2215c7
 +    )
 +}
 +
-+/// `/petpet <@someone>`: who.
-+pub fn petpet_target(text: &str) -> Option<Id> {
-+    let who = text.strip_prefix("/petpet")?.trim().strip_prefix("<@")?.strip_suffix('>')?;
-+    who.trim_start_matches('!').parse().ok().map(Id)
++/// `/petpet someone`: what follows, with or without the option's name.
++pub fn petpet_args(text: &str) -> Option<&str> {
++    let rest = text.strip_prefix("/petpet")?;
++    if !rest.is_empty() && !rest.starts_with(char::is_whitespace) {
++        return None;
++    }
++    let rest = rest.trim();
++    Some(rest.strip_prefix("user:").unwrap_or(rest).trim())
++}
++
++/// `<@someone>`: who.
++pub fn mentioned(who: &str) -> Option<Id> {
++    who.strip_prefix("<@")?.strip_suffix('>')?.trim_start_matches('!').parse().ok().map(Id)
 +}
 +
 +const PET_SIZE: u32 = 128;
@@ -1084,7 +1222,10 @@ index 0000000..b2215c7
 +    let url = match avatar {
 +        Some(ImageRef::Url(u)) => u.split('?').next().unwrap_or_default().replace(".webp", ".png").replace(".gif", ".png") + "?size=256",
 +        Some(ImageRef::Default(n)) => format!("https://cdn.discordapp.com/embed/avatars/{n}.png"),
-+        None => return,
++        None => {
++            app.chat_mut().error = Some("Couldn't find their avatar".into());
++            return cx.notify();
++        }
 +    };
 +    let made = cx.background_spawn(async move { petpet(&phoenix_base::net::get(&url, Some(Duration::from_secs(20)))?, &hands()?) });
 +    cx.spawn(async move |this, cx| {
@@ -1108,10 +1249,13 @@ index 0000000..b2215c7
 +
 +    #[test]
 +    fn who_to_pet() {
-+        assert_eq!(petpet_target("/petpet <@12>"), Some(Id(12)));
-+        assert_eq!(petpet_target("/petpet  <@!12> "), Some(Id(12)));
-+        assert_eq!(petpet_target("/petpet"), None);
-+        assert_eq!(petpet_target("hello <@12>"), None);
++        for t in ["/petpet <@12>", "/petpet  <@!12> ", "/petpet user:<@12>", "/petpet user: <@12>"] {
++            assert_eq!(petpet_args(t).and_then(mentioned), Some(Id(12)), "{t}");
++        }
++        assert_eq!(petpet_args("/petpet @Ann Lee"), Some("@Ann Lee"));
++        assert_eq!(petpet_args("/petpet"), Some(""));
++        assert_eq!(petpet_args("/petpets a"), None);
++        assert_eq!(petpet_args("hello <@12>"), None);
 +    }
 +
 +    #[test]
@@ -1220,6 +1364,20 @@ index 2610bf1..c16ddfd 100644
                          .when_some(author.and_then(|u| u.tag.clone()), |d, tg| {
                              d.child(H::mv_tag_chip(server_tag_chip(&tg, false), ("msg-tag", id.0), author.and_then(|u| u.tag_guild), &tg, entity.clone()))
                          })
+diff --git a/crates/phoenix-chat-ui/src/slash_state.rs b/crates/phoenix-chat-ui/src/slash_state.rs
+index dfc53be..239d089 100644
+--- a/crates/phoenix-chat-ui/src/slash_state.rs
++++ b/crates/phoenix-chat-ui/src/slash_state.rs
+@@ -232,7 +232,8 @@ pub fn command_active<H: SlashHost>(app: &H, cx: &App) -> bool {
+ }
+ 
+ pub fn submit<H: SlashHost>(app: &mut H, window: &mut Window, cx: &mut Context<H>) -> bool {
+-    let t = text(app, cx);
++    // Someone picked from the list is shown by name: their id is what a command takes.
++    let t = crate::rich_input::peek_plain(&text(app, cx));
+     let Some((cmd, args)) = find(app, t.trim(), cx) else { return false };
+     let Some(ch) = app.sel().channel else { return false };
+     if app.slash_legacy() && !cmd.builtin() {
 diff --git a/crates/phoenix-chat-ui/src/uploads.rs b/crates/phoenix-chat-ui/src/uploads.rs
 index e31ff48..5909644 100644
 --- a/crates/phoenix-chat-ui/src/uploads.rs
@@ -1233,6 +1391,69 @@ index e31ff48..5909644 100644
          let key = self.chat().next_key;
          self.chat_mut().next_key += 1;
          self.backend().preupload(ch, key, file.name.to_string(), file.bytes.clone());
+diff --git a/crates/phoenix-desktop/src/main_window.rs b/crates/phoenix-desktop/src/main_window.rs
+index 3046e00..b6fa915 100644
+--- a/crates/phoenix-desktop/src/main_window.rs
++++ b/crates/phoenix-desktop/src/main_window.rs
+@@ -9,18 +9,25 @@ fn window_icon() -> Option<Arc<image::RgbaImage>> {
+ }
+ 
+ const RESTORED_SIZE: Size<Pixels> = Size { width: px(1280.), height: px(720.) };
+-const MIN_SIZE: Size<Pixels> = Size { width: px(940.), height: px(500.) };
++// Narrow enough for half a laptop's screen, or a third.
++const MIN_SIZE: Size<Pixels> = if cfg!(target_os = "linux") { Size { width: px(560.), height: px(400.) } } else { Size { width: px(940.), height: px(500.) } };
++
++/// An ordinary window on Linux: asking to be maximized goes over what a tiling
++/// compositor was told to do with new windows.
++fn opening(b: Bounds<Pixels>) -> WindowBounds {
++    if cfg!(target_os = "linux") { WindowBounds::Windowed(b) } else { WindowBounds::Maximized(b) }
++}
+ 
+ fn main_window_bounds(display: Option<Bounds<Pixels>>) -> WindowBounds {
+     let Some(area) = display else {
+-        return WindowBounds::Maximized(Bounds::new(point(px(0.), px(0.)), RESTORED_SIZE));
++        return opening(Bounds::new(point(px(0.), px(0.)), RESTORED_SIZE));
+     };
+     let restored = size(RESTORED_SIZE.width.min(area.size.width), RESTORED_SIZE.height.min(area.size.height));
+     let origin = point(
+         area.origin.x + (area.size.width - restored.width) * 0.5,
+         area.origin.y + (area.size.height - restored.height) * 0.5,
+     );
+-    WindowBounds::Maximized(Bounds::new(origin, restored))
++    opening(Bounds::new(origin, restored))
+ }
+ 
+ pub fn window_options(cx: &App) -> WindowOptions {
+@@ -47,9 +54,9 @@ mod window_tests {
+     use super::*;
+ 
+     #[test]
+-    fn main_window_opens_maximized_centered_on_primary() {
++    fn main_window_opens_centered_on_primary() {
+         let area = Bounds::new(point(px(1920.), px(0.)), size(px(2560.), px(1400.)));
+-        let WindowBounds::Maximized(b) = main_window_bounds(Some(area)) else { panic!("not maximized") };
++        let b = main_window_bounds(Some(area)).get_bounds();
+         assert_eq!(b.size, RESTORED_SIZE);
+         assert_eq!(b.origin, point(px(1920. + 640.), px(340.)));
+     }
+@@ -57,13 +64,14 @@ mod window_tests {
+     #[test]
+     fn restored_size_fits_small_displays() {
+         let area = Bounds::new(point(px(0.), px(0.)), size(px(1024.), px(600.)));
+-        let WindowBounds::Maximized(b) = main_window_bounds(Some(area)) else { panic!("not maximized") };
++        let b = main_window_bounds(Some(area)).get_bounds();
+         assert_eq!(b.size, size(px(1024.), px(600.)));
+         assert_eq!(b.origin, point(px(0.), px(0.)));
+     }
+ 
+     #[test]
+-    fn maximized_without_display() {
+-        assert!(matches!(main_window_bounds(None), WindowBounds::Maximized(_)));
++    fn opens_without_display() {
++        assert_eq!(main_window_bounds(None).get_bounds().size, RESTORED_SIZE);
++        assert_eq!(matches!(main_window_bounds(None), WindowBounds::Windowed(_)), cfg!(target_os = "linux"));
+     }
+ }
 diff --git a/crates/phoenix-members-ui/src/view.rs b/crates/phoenix-members-ui/src/view.rs
 index 39f8449..e657101 100644
 --- a/crates/phoenix-members-ui/src/view.rs
@@ -1627,6 +1848,135 @@ index 4e7604e..becc80a 100644
  ashpd = { version = "0.14", default-features = false, features = ["async-io", "global_shortcuts", "screencast"] }
  
  [target.'cfg(windows)'.dependencies]
+diff --git a/crates/phoenix-voice/src/connection.rs b/crates/phoenix-voice/src/connection.rs
+index ed1c692..c3344fa 100644
+--- a/crates/phoenix-voice/src/connection.rs
++++ b/crates/phoenix-voice/src/connection.rs
+@@ -664,6 +664,8 @@ async fn run(
+     let mut priority = false;
+     let mut connected = false;
+     let mut keyframe_sink: Option<Arc<AtomicBool>> = None;
++    let mut keyed = 0;
++    let mut told = Instant::now();
+     let sound_log = std::env::var_os("PHOENIX_SOUND_LOG").is_some();
+     let started = Instant::now();
+ 
+@@ -1060,6 +1062,26 @@ async fn run(
+                         }
+                         VideoOut::Frame(e) => {
+                             let Some(vt) = m.video.as_mut() else { continue };
++                            // Whoever just came can't read what was sent before their key.
++                            if keyed != dave.transitions {
++                                keyed = dave.transitions;
++                                if let Some(k) = keyframe_sink.as_ref() {
++                                    k.store(true, Ordering::Relaxed);
++                                }
++                            }
++                            if told.elapsed() >= Duration::from_secs(10) {
++                                told = Instant::now();
++                                tracing::info!(
++                                    stream = cfg.info.stream,
++                                    packets = stats.video_packets_sent,
++                                    bytes = vt.sender.octets_sent,
++                                    keyframes = stats.video_keyframes_sent,
++                                    asked = stats.video_keyframe_requests_received,
++                                    lost = stats.video_nacks_received,
++                                    again = stats.video_rtx_sent,
++                                    "video sent"
++                                );
++                            }
+                             let au = vt.packetizer.prepare_access_unit(&e.data);
+                             let Ok(au) = dave.encrypt(Codec::H264, &au) else { continue };
+                             let Ok(payloads) = vt.packetizer.packetize_prepared(&au, rtp::DEFAULT_MAX_PAYLOAD) else { continue };
+@@ -1243,6 +1265,59 @@ mod go_live_loop_tests {
+         assert!(video_feedback(&pli, 0).is_empty());
+     }
+ 
++    /// Needs PHX_GST_PLUGINS: what the screen's own encoder makes, through the same loop.
++    #[cfg(target_os = "linux")]
++    #[test]
++    fn a_shared_screen_survives_the_loop() {
++        use crate::media::{camera::CaptureParams, gst_stream};
++        if std::env::var_os("PHX_GST_PLUGINS").is_none() || !ffmpeg::available() {
++            return;
++        }
++        for height in [720, 1440, 0] {
++            let c = gst_stream::Controls { stop: Default::default(), keyframe: Default::default(), reconfig: Default::default(), preview: Default::default() };
++            let stop = c.stop.clone();
++            let (mut aus, mut size) = (Vec::new(), (0, 0));
++            let source = "videotestsrc name=src is-live=true do-timestamp=true pattern=smpte ! video/x-raw,format=BGRx,width=2880,height=1800,framerate=60/1";
++            gst_stream::run(source, None, CaptureParams { width: 0, height, fps: 60, bitrate: 9_000_000 }, &c, |s, _| size = s, |e| {
++                aus.push(e.data);
++                stop.store(aus.len() >= 40, Ordering::Relaxed);
++            })
++            .unwrap();
++            let kinds: Vec<Vec<u8>> = aus.iter().take(3).map(|a| crate::rtp::h264::split_annex_b(a).iter().map(|n| n[0]).collect()).collect();
++            let sps = crate::rtp::h264::split_annex_b(&aus[0]).into_iter().find(|n| n[0] & 31 == 7).unwrap().to_vec();
++            eprintln!("{size:?} nals {kinds:?} sps {sps:02x?}");
++            let (mut alice, mut bob) = crate::dave::session::tests::paired_sessions();
++            let mut tx = TransportCipher::new(EncryptionMode::Aes256GcmRtpSize, &[5; 32]).unwrap();
++            let rxc = TransportCipher::new(EncryptionMode::Aes256GcmRtpSize, &[5; 32]).unwrap();
++            let (mut packetizer, mut sender) = (H264Packetizer::new(), RtpSender::new(200, Codec::H264.payload_type()));
++            let mut vrx = VideoReceiver::default();
++            vrx.set_layers(1, vec![Layer { ssrc: 200, rtx_ssrc: 201, quality: 100 }]);
++            let now = Instant::now();
++            let mut dec = FfmpegDecoder::spawn_with(Codec::H264, ffmpeg::STREAM_MAX, None).unwrap();
++            let mut got = 0;
++            // The first once more: a receiver starts at its first marker.
++            for (step, a) in aus.iter().take(1).chain(&aus).enumerate() {
++                let au = packetizer.prepare_access_unit(a);
++                let enc = alice.encrypt(Codec::H264, &au).unwrap();
++                let payloads = packetizer.packetize_prepared(&enc, rtp::DEFAULT_MAX_PAYLOAD).unwrap();
++                for p in sender.wrap(payloads, (step as u32 + 1) * 1500) {
++                    for f in through(&rxc, &mut vrx, &tx.encrypt_rtp(&p).unwrap(), now) {
++                        let plain = open_video_frame(&f, &mut bob).expect("dave opens every frame");
++                        assert_eq!(plain, au, "frame {step}");
++                        dec.push(&plain).unwrap();
++                        got += 1;
++                    }
++                }
++            }
++            assert_eq!(got, aus.len());
++            let t = Instant::now();
++            while dec.decoded() + 2 < got as u64 && t.elapsed() < Duration::from_secs(20) {
++                std::thread::sleep(Duration::from_millis(20));
++            }
++            assert!(dec.decoded() + 2 >= got as u64, "decoded {} of {got}", dec.decoded());
++        }
++    }
++
+     #[test]
+     fn go_live_loop_from_encoder_to_decoder() {
+         if !ffmpeg::available() || !ffmpeg::decoder_support().codecs.contains(&Codec::H264) {
+diff --git a/crates/phoenix-voice/src/dave/session.rs b/crates/phoenix-voice/src/dave/session.rs
+index 1d4bd44..7d3ac8d 100644
+--- a/crates/phoenix-voice/src/dave/session.rs
++++ b/crates/phoenix-voice/src/dave/session.rs
+@@ -36,6 +36,8 @@ fn dave_message_name(m: &DaveServerMessage) -> String {
+ }
+ 
+ pub struct DaveSession {
++    /// How many times the keys changed: someone came or left.
++    pub transitions: u32,
+     mls: Box<dyn MlsSession>,
+     self_id: u64,
+     recognized: HashSet<u64>,
+@@ -64,6 +66,7 @@ impl DaveSession {
+             passthrough_until: None,
+             downgrading: false,
+             installed_epoch: None,
++            transitions: 0,
+             decryptor_epoch: None,
+         }
+     }
+@@ -182,6 +185,7 @@ impl DaveSession {
+                 self.passthrough_until = Some(Instant::now() + KEY_RETENTION);
+             }
+         }
++        self.transitions += 1;
+         tracing::info!(version, keys = ?self.key_users(), encryptor = self.encryptor.is_some(), "dave: transition executed");
+     }
+ 
 diff --git a/crates/phoenix-voice/src/media/camera.rs b/crates/phoenix-voice/src/media/camera.rs
 index 88d1b35..82ccbd5 100644
 --- a/crates/phoenix-voice/src/media/camera.rs
@@ -1669,10 +2019,10 @@ index 88d1b35..82ccbd5 100644
          params: CaptureParams,
 diff --git a/crates/phoenix-voice/src/media/gst_stream.rs b/crates/phoenix-voice/src/media/gst_stream.rs
 new file mode 100644
-index 0000000..e9202c7
+index 0000000..a930153
 --- /dev/null
 +++ b/crates/phoenix-voice/src/media/gst_stream.rs
-@@ -0,0 +1,546 @@
+@@ -0,0 +1,548 @@
 +//! Screen sharing on Linux through GStreamer, in the app itself: the portal's PipeWire
 +//! stream is scaled and encoded on the GPU (VA-API) without its pixels ever reaching the
 +//! CPU, else by x264. The picture's size is read from the stream: what the portal says is
@@ -1692,8 +2042,9 @@ index 0000000..e9202c7
 +use crate::{Error, Result};
 +
 +const PLUGINS: [&str; 7] = ["pipewire", "va", "x264", "app", "videorate", "videoconvertscale", "videotestsrc"];
-+/// Viewers ask for a keyframe when they need one; this is only for those who can't.
-+const KEYFRAME_EVERY_SECS: u32 = 10;
++/// Viewers ask for a keyframe when they need one; this is for a request that got lost.
++/// By the clock: a still screen sends few frames, and counting them took minutes.
++const KEYFRAME_EVERY: Duration = Duration::from_secs(4);
 +const FIRST_FRAME_WITHIN: Duration = Duration::from_secs(5);
 +/// A still screen sends nothing: its last picture is sent again this often, so that it
 +/// sharpens, and whoever joins gets one.
@@ -1919,7 +2270,7 @@ index 0000000..e9202c7
 +        if let Some(enc) = self.pipeline.by_name("enc") {
 +            // A little under what is announced: the encoder goes over it at times.
 +            enc.set_property("bitrate", p.bitrate / 1000 * 19 / 20);
-+            enc.set_property("key-int-max", (p.fps * KEYFRAME_EVERY_SECS).min(1024));
++            enc.set_property("key-int-max", 1024u32);
 +        }
 +    }
 +
@@ -2074,7 +2425,8 @@ index 0000000..e9202c7
 +                stream.reconfigure(p);
 +            }
 +            let warmup = !warm && first.is_some_and(|t| t.elapsed() >= WARMUP_KEYFRAME_AFTER);
-+            if warmup || (first.is_some() && controls.keyframe.load(Ordering::Relaxed) && last_key.elapsed() >= KEYFRAME_MIN_INTERVAL) {
++            let asked = controls.keyframe.load(Ordering::Relaxed) && last_key.elapsed() >= KEYFRAME_MIN_INTERVAL;
++            if warmup || (first.is_some() && (asked || last_key.elapsed() >= KEYFRAME_EVERY)) {
 +                warm |= warmup;
 +                controls.keyframe.store(false, Ordering::Relaxed);
 +                last_key = Instant::now();
