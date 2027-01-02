@@ -593,6 +593,72 @@ index 9920c45..c9845dc 100644
              AppEvent::SettingsChanged => ui::settings::on_ready(self, cx),
              AppEvent::FrecencyChanged => ui::pickers::reload_frecency(self, cx),
              AppEvent::SoundboardSounds { guild, sounds } => ui::pickers::soundboard::on_sounds(self, guild, sounds, cx),
+diff --git a/crates/phoenix-app/src/app/init.rs b/crates/phoenix-app/src/app/init.rs
+index 3a17720..eb47815 100644
+--- a/crates/phoenix-app/src/app/init.rs
++++ b/crates/phoenix-app/src/app/init.rs
+@@ -141,6 +141,9 @@ pub(super) fn wire(
+                 this.login.busy = false;
+                 match res {
+                     Ok(ready) if this.screen == Screen::Main => {
++                        // What was shown until now is the last session's: its call is over.
++                        this.vc.voice_channel = None;
++                        this.vc.pending_own_voice = None;
+                         crate::commands::on_resync(this, crate::commands::Resync(ready), cx)
+                     }
+                     Ok(ready) => this.apply_ready(ready, cx),
+diff --git a/crates/phoenix-app/src/commands/mod.rs b/crates/phoenix-app/src/commands/mod.rs
+index 673cc9d..2ec6f6a 100644
+--- a/crates/phoenix-app/src/commands/mod.rs
++++ b/crates/phoenix-app/src/commands/mod.rs
+@@ -27,7 +27,12 @@ pub fn on_resync(app: &mut App, r: Resync, cx: &mut Context<App>) {
+     if let Some(c) = channel
+         && app.channels.contains_key(&c)
+     {
+-        app.select_channel(c, cx);
++        // Opened, never selected: selecting a voice channel joins its call, and looking at
++        // one when the connection came back, or when Phoenix was last closed, did.
++        app.open_channel_chat(c, cx);
++        if app.vc.voice_channel == Some(c) {
++            crate::ui::call_view::show(c);
++        }
+     }
+     if guild.is_none() && channel.is_none() {
+         app.nav.home = home;
+@@ -69,6 +74,33 @@ mod tests {
+             .unwrap();
+     }
+ 
++    #[gpui::test]
++    fn resync_never_joins_the_call_looked_at(cx: &mut gpui::TestAppContext) {
++        let backend = std::sync::Arc::new(MockBackend::synchronous());
++        let ready = || futures::executor::block_on(backend.login(crate::backend::Credentials::Token("x".into()))).unwrap();
++        let first = ready();
++        cx.update(gpui_component::init);
++        let window = cx.add_window(|w, cx| App::new(backend.clone(), w, cx));
++        let look = |app: &mut App, cx: &mut Context<App>| {
++            let g = app.guilds[0].id;
++            let ch = app.guild_channels[&g].iter().copied().find(|c| app.channels[c].kind == crate::model::ChannelKind::Voice).unwrap();
++            app.open_channel_chat(ch, cx);
++            ch
++        };
++        window
++            .update(cx, |app, _, cx| {
++                app.apply_ready(first, cx);
++                let ch = look(app, cx);
++                on_resync(app, Resync(ready()), cx);
++                assert_eq!(app.sel.channel, Some(ch), "still open");
++            })
++            .unwrap();
++        cx.run_until_parked();
++        window
++            .update(cx, |app, _, _| assert!(app.vc.voice_channel.is_none() && app.vc.pending_entrance_sound.is_none() && app.voice.status == crate::voice::VoiceStatus::Idle))
++            .unwrap();
++    }
++
+     #[gpui::test]
+     fn resync_keeps_the_open_home_page(cx: &mut gpui::TestAppContext) {
+         use crate::ui::{discovery, home::data::HomeView};
 diff --git a/crates/phoenix-app/src/shortcuts/message.rs b/crates/phoenix-app/src/shortcuts/message.rs
 index aa81b4e..5a66c64 100644
 --- a/crates/phoenix-app/src/shortcuts/message.rs
