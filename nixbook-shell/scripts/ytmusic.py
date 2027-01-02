@@ -678,12 +678,19 @@ def save_playlist_copy(pid, title, tracks):
 
 
 def cmd_playlist(args):
+    copy_only = "--cached" in args
+    args = [a for a in args if a != "--cached"]
     if len(args) != 1:
-        out({"error": "usage: nixbook-ytmusic playlist ID"}, 1)
+        out({"error": "usage: nixbook-ytmusic playlist ID [--cached]"}, 1)
     pid = args[0]
     if pid == OFFLINE_PLAYLIST:
         out({"id": pid, "title": "", "tracks": with_cached(dux().cached_songs()), "offline": True, "kept": False})
     kept = pid in dux().kept_playlists()
+    if copy_only:
+        # What it was last time, while it is asked for.
+        last = read_json(playlist_copy_path(pid), {}) or {}
+        out({"id": pid, "title": last.get("title") or "", "tracks": with_cached(last.get("tracks") or []),
+             "copy": True, "kept": kept})
     try:
         title, tracks = playlist_tracks(pid)
     except Error as exc:

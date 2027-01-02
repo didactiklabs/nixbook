@@ -436,6 +436,8 @@ expect "offline: no network, the last copy of the playlists" "['_offline', 'PLke
   "$(yd playlists | j '[p["id"] for p in r["playlists"]], r.get("offline", False)')"
 expect "offline: no network, a playlist from its copy" "4 3 True" \
   "$(yd playlist PLkeep | j 'len(r["tracks"]), sum(t["cached"] for t in r["tracks"]), r["offline"]')"
+expect "playlist: --cached, its last copy said as one; none of one never opened" "True True 0" \
+  "$(yd playlist PLkeep --cached | j 'len(r["tracks"]) > 0, r["copy"]') $(yd playlist PLnever --cached | j 'len(r["tracks"])')"
 expect "offline: 'on this computer', every song kept" "3 True" \
   "$(yd playlist _offline | j 'len(r["tracks"]), all(t["cached"] for t in r["tracks"])')"
 rm "$tmp/down"

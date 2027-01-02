@@ -63,6 +63,12 @@ Item {
     function open(pl) {
         root.detailLoading = true;
         root.detail = { id: pl.id, title: root.playlistTitle(pl), tracks: [] };
+        // As it was last time, until YouTube Music has answered.
+        if (pl.id !== "_offline") YouTubeMusic.playlist(pl.id, (ok, answer) => {
+            if (!ok || !root.detailLoading || root.detail?.id !== pl.id || !(answer.tracks ?? []).length) return;
+            answer.title = root.playlistTitle(answer);
+            root.detail = answer;
+        }, true);
         YouTubeMusic.playlist(pl.id, (ok, answer) => {
             // Left, or another opened, before it came.
             if (root.detail?.id !== pl.id) {
@@ -105,7 +111,7 @@ Item {
     }
     // Removing a song from the open playlist (yours, or Liked Music: the
     // like taken back): a first click asks, a second within 3 s removes.
-    readonly property bool detailOwn: root.detail !== null && !(root.detail.offline ?? false) && YouTubeMusic.isOwn(root.detail.id)
+    readonly property bool detailOwn: root.detail !== null && !(root.detail.offline ?? false) && !(root.detail.copy ?? false) && YouTubeMusic.isOwn(root.detail.id)
     property string removeAsk: ""
     property string removeBusy: ""
     Timer {
