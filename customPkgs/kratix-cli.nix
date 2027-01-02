@@ -10,7 +10,7 @@ pkgs.buildGoModule {
 
   src = kratixCliSrc;
 
-  vendorHash = "sha256-fv6lr0dQ+jzVB1A2xzDvF5RfoJqQjwqTYoW5YjToWiE=";
+  vendorHash = "sha256-gzoamFcSDztqxj8c0qNJZNioQSsfDKd+4RaPsEJ/wDA=";
 
   subPackages = [ "cmd/kratix" ];
 

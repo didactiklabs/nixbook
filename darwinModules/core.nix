@@ -33,6 +33,13 @@
         "nix-command"
         "flakes"
       ];
+      # nixpkgs itself still has this old syntax: Lix warned of each place at
+      # every evaluation (a dozen lines before anything of ours).
+      deprecated-features = [
+        "broken-string-escape"
+        "broken-string-indentation"
+        "or-as-identifier"
+      ];
       # The cache only holds Linux builds (build.yaml pushes the NixOS
       # machines' closures): it costs one lookup per path, and is there for
       # the day darwin builds are pushed too.

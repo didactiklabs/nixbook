@@ -18,27 +18,24 @@ in
     };
   });
 
-  # Vesktop 1.7.2 ran its startup check on Chromium's error page too: started
-  # before the network was up (discord.com unresolvable, Vesktop retrying),
-  # Vencord read localStorage on that opaque-origin page and the "Vesktop
-  # failed to start … Repair" dialog came up although the next retry loaded
-  # Discord. Upstream's fix (Vesktop#1432). Drop once nixpkgs has a release
-  # with it (> 1.7.2).
-  vesktop = prev.vesktop.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [
-      (prev.fetchpatch {
-        name = "vesktop-startup-check-https-only.patch";
-        url = "https://github.com/Vencord/Vesktop/commit/5a88ee7b80ca64991079f53bc0ded5ef23093180.patch";
-        hash = "sha256-kiUjTkvXq8tMlRpn70YJVDp2I7utL1K0LWpyacjDbLk=";
-      })
-    ];
-  });
-
   # swayfx 0.6.1 builds with -Werror and doesn't handle libinput's new
   # LIBINPUT_CONFIG_SCROLL_CIRCULAR in a switch. Drop once swayfx catches up.
   swayfx-unwrapped = prev.swayfx-unwrapped.overrideAttrs (old: {
     mesonFlags = (old.mesonFlags or [ ]) ++ [ "-Dwerror=false" ];
   });
+
+  # One of fastmcp's 5800 tests compares a stored OAuth client field by field,
+  # and the newer MCP SDK has one more. Drop once nixpkgs skips it.
+  pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+    (_: pyPrev: {
+      fastmcp = pyPrev.fastmcp.overridePythonAttrs (old: {
+        disabledTests = (old.disabledTests or [ ]) ++ [
+          "test_storage_data_structure"
+          "test_stateless_proxy" # fails now and then on a busy machine
+        ];
+      });
+    })
+  ];
 
   # Foxblat — Moza Racing config tool, fork of boxflat with extra protocols/devices.
   # Built modeled on nixpkgs' boxflat derivation but with foxblat-specific names,

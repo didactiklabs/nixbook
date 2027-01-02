@@ -5,7 +5,7 @@ inputs:
       nixpkgs:
         follows: nixpkgs
   nixpkgs:
-    url: github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6
+    url: github:NixOS/nixpkgs/0a961f2ba865a8881a7689536f72d7a37a9b0c9b
   treefmt-nix:
     url: github:numtide/treefmt-nix
     inputs:
