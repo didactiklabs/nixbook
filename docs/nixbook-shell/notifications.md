@@ -7,6 +7,7 @@ While the right sidebar shows its **Notifications** page (and the screen is on a
 ## Acting on notifications
 
 - **Left click** runs the notification's default action (opens the conversation…), **right click** hides the popup, **middle click** discards it.
+- **In the centre** (the right panel), the same left click opens what it is about and closes the panel; several from one app are unfolded first. Five or fewer are shown in full; hover one to copy or close it.
 - Hovering pauses the timeout; nixbook keeps popups on screen for 15 s.
 - **Mark as read** hides the popup but keeps it in the centre, and triggers the app's own mark-as-read action when it has one.
 - **Delete** discards it.

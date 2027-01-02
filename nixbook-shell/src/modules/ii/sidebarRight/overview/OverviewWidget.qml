@@ -321,13 +321,13 @@ StyledFlickable {
             onOpened: root.show("notifications")
             Repeater {
                 model: ScriptModel { values: root.notices }
-                RowLayout {
+                ColumnLayout {
                     id: notice
                     required property var modelData
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: 0
                     StyledText {
-                        Layout.maximumWidth: root.width * 0.4
+                        Layout.fillWidth: true
                         elide: Text.ElideRight
                         textFormat: Text.PlainText
                         text: notice.modelData.summary || notice.modelData.appName
@@ -336,8 +336,10 @@ StyledFlickable {
                     }
                     StyledText {
                         Layout.fillWidth: true
+                        visible: text !== ""
                         elide: Text.ElideRight
-                        maximumLineCount: 1
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
                         textFormat: Text.PlainText
                         text: String(notice.modelData.body ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ")
                         font.pixelSize: Appearance.font.pixelSize.small

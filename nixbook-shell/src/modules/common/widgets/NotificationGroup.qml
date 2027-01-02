@@ -1,3 +1,4 @@
+import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.functions
@@ -95,6 +96,14 @@ MouseArea { // Notification group area
         onClicked: (mouse) => {
             if (mouse.button === Qt.MiddleButton) 
                 root.destroyWithAnimation();
+            // Folded: several are read first, one opens what it is about.
+            else if (mouse.button === Qt.LeftButton && !root.expanded && dragManager.moved < 10) {
+                const only = root.multipleNotifications ? null : root.notifications[0];
+                if (only && (only.actions ?? []).some(a => a.identifier === "default")) {
+                    Notifications.attemptInvokeAction(only.notificationId, "default");
+                    GlobalStates.sidebarRightOpen = false;
+                } else root.toggleExpanded();
+            }
         }
 
         onDraggingChanged: () => {
@@ -305,6 +314,7 @@ MouseArea { // Notification group area
                         required property var modelData
                         notificationObject: modelData
                         expanded: root.expanded
+                        inCentre: !root.popup
                         onlyNotification: (root.notificationCount === 1)
                         opacity: (!root.expanded && index == 1 && root.notificationCount > 2) ? 0.5 : 1
                         visible: root.expanded || (index < 2)

@@ -26,6 +26,9 @@ StyledListView { // Scrollable window
             required property int index
             required property var modelData
             popup: root.popup
+            // A few of them in the centre: read there, not folded to half a
+            // line in an empty panel. Until folded by hand.
+            expanded: !root.popup && Notifications.list.length <= 5
             width: ListView.view.width // https://doc.qt.io/qt-6/qml-qtquick-listview.html
             notificationGroup: popup ?
                 Notifications.popupGroupsByAppName[modelData] :

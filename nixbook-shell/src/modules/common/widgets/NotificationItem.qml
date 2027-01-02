@@ -13,6 +13,10 @@ Item { // Notification item area
     property var notificationObject
     property bool expanded: false
     property bool onlyNotification: false
+    // In the centre, closing and copying are over the card while it is
+    // hovered: a row of their own for each made half its height. A popup
+    // keeps them, as it is gone soon.
+    property bool inCentre: false
     property real fontSize: Appearance.font.pixelSize.small
     property real padding: onlyNotification ? 0 : 8
     property real summaryElideRatio: 0.85
@@ -29,6 +33,33 @@ Item { // Notification item area
         dragIndexDiff == 2 ? (parentDragDistance * 0.1) : 0
 
     implicitHeight: background.implicitHeight
+
+    // What it is about (the app's default action): a click on it, not a
+    // button of its own.
+    readonly property bool opens: (root.notificationObject?.actions ?? []).some(a => a.identifier === "default")
+    readonly property var buttons: (root.notificationObject?.actions ?? []).filter(a => a.identifier !== "default")
+    function open() {
+        if (!root.opens) return;
+        Notifications.attemptInvokeAction(root.notificationObject.notificationId, "default");
+        GlobalStates.sidebarRightOpen = false;
+    }
+
+    component CardButton: RippleButton {
+        id: cardButton
+        property string symbol
+        property string tip
+        implicitWidth: 30
+        implicitHeight: 30
+        buttonRadius: Appearance.rounding.full
+        colBackground: ColorUtils.transparentize(Appearance.colors.colLayer3Hover, 1)
+        contentItem: MaterialSymbol {
+            horizontalAlignment: Text.AlignHCenter
+            text: cardButton.symbol
+            iconSize: Appearance.font.pixelSize.larger
+            color: Appearance.colors.colOnLayer3
+        }
+        StyledToolTip { text: cardButton.tip }
+    }
 
     function destroyWithAnimation(left = false) {
         root.qmlParent.resetDrag()
@@ -72,6 +103,8 @@ Item { // Notification item area
         onClicked: (mouse) => {
             if (mouse.button === Qt.MiddleButton) {
                 root.destroyWithAnimation();
+            } else if (dragManager.moved < 10) {
+                root.open();
             }
         }
 
@@ -133,6 +166,39 @@ Item { // Notification item area
         implicitHeight: expanded ? (contentColumn.implicitHeight + padding * 2) : summaryRow.implicitHeight
         Behavior on implicitHeight {
             animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
+        }
+
+        HoverHandler {
+            id: cardHover
+            cursorShape: root.opens ? Qt.PointingHandCursor : Qt.ArrowCursor
+        }
+        RowActions {
+            shown: root.inCentre && root.expanded && cardHover.hovered
+            anchors.verticalCenter: undefined
+            anchors.top: parent.top
+            anchors.topMargin: 4
+            anchors.rightMargin: 4
+            color: Appearance.colors.colLayer3
+            CardButton {
+                id: copyButton
+                symbol: "content_copy"
+                tip: Translation.tr("Copy")
+                onClicked: {
+                    Clipboard.copy(NotificationUtils.plainText(root.notificationObject.body));
+                    copyButton.symbol = "inventory";
+                    copiedFor.restart();
+                }
+                Timer {
+                    id: copiedFor
+                    interval: 1500
+                    onTriggered: copyButton.symbol = "content_copy"
+                }
+            }
+            CardButton {
+                symbol: "close"
+                tip: Translation.tr("Close")
+                onClicked: root.destroyWithAnimation()
+            }
         }
 
         ColumnLayout { // Content column
@@ -214,6 +280,7 @@ Item { // Notification item area
 
                 Item {
                     id: actionsClip
+                    visible: !root.inCentre || root.buttons.length > 0
                     Layout.fillWidth: true
                     implicitWidth: actionsFlickable.implicitWidth
                     implicitHeight: actionsFlickable.implicitHeight
@@ -261,10 +328,11 @@ Item { // Notification item area
                             Layout.alignment: Qt.AlignBottom
 
                             NotificationActionButton {
+                                visible: !root.inCentre
                                 Layout.fillWidth: true
                                 buttonText: Translation.tr("Close")
                                 urgency: notificationObject.urgency
-                                implicitWidth: (notificationObject.actions.length == 0) ? ((actionsFlickable.width - actionRowLayout.spacing) / 2) : 
+                                implicitWidth: (root.buttons.length == 0) ? ((actionsFlickable.width - actionRowLayout.spacing) / 2) : 
                                     (contentItem.implicitWidth + leftPadding + rightPadding)
 
                                 onClicked: {
@@ -282,7 +350,7 @@ Item { // Notification item area
 
                             Repeater {
                                 id: actionRepeater
-                                model: notificationObject.actions
+                                model: root.buttons
                                 NotificationActionButton {
                                     id: notifAction
                                     required property var modelData
@@ -296,9 +364,10 @@ Item { // Notification item area
                             }
 
                             NotificationActionButton {
+                                visible: !root.inCentre
                                 Layout.fillWidth: true
                                 urgency: notificationObject.urgency
-                                implicitWidth: (notificationObject.actions.length == 0) ? ((actionsFlickable.width - actionRowLayout.spacing) / 2) : 
+                                implicitWidth: (root.buttons.length == 0) ? ((actionsFlickable.width - actionRowLayout.spacing) / 2) : 
                                     (contentItem.implicitWidth + leftPadding + rightPadding)
 
                                 onClicked: {

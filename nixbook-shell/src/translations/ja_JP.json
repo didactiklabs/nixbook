@@ -1,4 +1,6 @@
 {
+    "Nothing playing": "再生中なし",
+    "Play something in any app: its controls come here": "アプリで再生すると、\nここに操作が表示されます",
     "Mo": "月/*keep*/",
     "Tu": "火/*keep*/",
     "We": "水/*keep*/",
@@ -208,7 +210,6 @@
     "Reject": "拒否",
     "Start": "開始",
     "Total token count\nInput: %1\nOutput: %2": "トークン数合計\n入力: %1\n出力: %2",
-    "No active player": "プレーヤーなし",
     "Timer": "タイマー",
     "Conflicts with the shell's system tray implementation": "シェルのシステムトレイ機能と競合することがあります",
     "Welcome app": "ようこそアプリ",
@@ -220,7 +221,6 @@
     "Place at bottom": "下部に配置",
     "Tool set to: %1": "ツールを設定: %1",
     "Set the tool to use for the model.": "モデルが使うツールを設定",
-    "Make sure your player has MPRIS support\nor try turning off duplicate player filtering": "プレーヤーがMPRISに対応しているか確認するか、\n重複プレーヤーのフィルタリングをオフにしてください",
     "Value scroll": "スクロール調整",
     "Tray": "トレイ",
     "Pomodoro": "ポモドーロ",

@@ -23,6 +23,8 @@ MouseArea {
     signal dragReleased(diffX: real, diffY: real)
     
     property bool dragging: false
+    // How far it went since the press: a click is one that didn't.
+    property real moved: 0
     property real _dragDiffX: 0
     property real _dragDiffY: 0
 
@@ -41,6 +43,7 @@ MouseArea {
         if (mouse.button === Qt.LeftButton) {
             startX = mouse.x
             startY = mouse.y
+            root.moved = 0;
         }
     }
     onReleased: (mouse) => {
@@ -61,6 +64,7 @@ MouseArea {
             root._dragDiffX = mouse.x - startX
             root._dragDiffY = mouse.y - startY
             const dist = Math.sqrt(root._dragDiffX * root._dragDiffX + root._dragDiffY * root._dragDiffY);
+            root.moved = Math.max(root.moved, dist);
             root.dragPressed(_dragDiffX, _dragDiffY);
             root.dragging = true;
         }
