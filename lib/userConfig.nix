@@ -94,6 +94,14 @@ let
           enable = true;
           # home-manager's zsh (zshConfig) already runs compinit; don't run it twice.
           enableGlobalCompInit = false;
+          # starship draws the prompt; this one is for a user without it
+          # (NixOS's own loads every prompt theme first).
+          promptInit = "PS1='%n@%m %~ %# '";
+          # ls's colours, asked from dircolors at build time.
+          enableLsColors = false;
+          interactiveShellInit = "source ${
+            pkgs.runCommand "ls-colors" { } "TERM=xterm-256color ${pkgs.coreutils}/bin/dircolors -b > $out"
+          }";
         };
       };
 

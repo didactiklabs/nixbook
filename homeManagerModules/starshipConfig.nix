@@ -39,7 +39,9 @@ in
   config = lib.mkIf cfg.enable {
     programs.starship = {
       enable = true;
-      enableZshIntegration = true;
+      # zshConfig sources its script itself, made at build time.
+      enableZshIntegration =
+        !config.programs.zsh.enable || !config.customHomeManagerModules.zshConfig.enable;
       settings = {
         add_newline = true;
         scan_timeout = 30;
