@@ -193,7 +193,7 @@ in
             {
               command = "opacity 1.0";
               criteria = {
-                app_id = "mangabox";
+                app_id = "washi";
               };
             }
           ];

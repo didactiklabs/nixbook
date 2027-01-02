@@ -20,8 +20,8 @@
 #     removed, Anki's own colours again.
 #   ente: a stylesheet which nixbook's Ente Photos
 #     (homeManagerModules/ente) watches: live; removed, its own colours again.
-#   mangabox: the palette as JSON, which the app (nixbook's
-#     customPkgs/mangabox) watches: live; removed, its own colours again.
+#   washi: the palette as JSON, which the app (nixbook's
+#     customPkgs/washi) watches: live; removed, its own colours again.
 #   phoenix: the palette under Discord's own colour names, which nixbook's
 #     Discord Phoenix (customPkgs/discord-phoenix) watches: live; removed,
 #     its own colours again.
@@ -57,7 +57,7 @@ ytm_socket="$XDG_RUNTIME_DIR/nixbook-electron/youtube-music.sock"
 gmail_css="$APPS_DIR/gmail.css"
 gmail_socket="$XDG_RUNTIME_DIR/nixbook-electron/gmail.sock"
 anki_json="$APPS_DIR/anki.json"
-mangabox_json="$APPS_DIR/mangabox.json"
+washi_json="$APPS_DIR/washi.json"
 phoenix_json="$APPS_DIR/phoenix.json"
 ente_css="$APPS_DIR/ente.css"
 dux_colors="${XDG_CACHE_HOME:-$HOME/.cache}/dms/dms-colors.json"
@@ -93,7 +93,7 @@ on youtube-music && pairs+=("$TEMPLATES/youtube-music.css" "$ytm_css")
 on gmail && pairs+=("$TEMPLATES/gmail.css" "$gmail_css")
 on anki && pairs+=("$TEMPLATES/anki.json" "$anki_json")
 on ente && pairs+=("$TEMPLATES/ente.css" "$ente_css")
-on mangabox && pairs+=("$TEMPLATES/mangabox.json" "$mangabox_json")
+on washi && pairs+=("$TEMPLATES/washi.json" "$washi_json")
 on phoenix && pairs+=("$TEMPLATES/phoenix.json" "$phoenix_json")
 on dux && pairs+=("$TEMPLATES/dux.json" "$dux_colors")
 on zen-pages && pairs+=("$TEMPLATES/zen-pages.json" "$zen_pages")
@@ -162,8 +162,8 @@ style_app gmail "$gmail_css" "$gmail_socket"
 # Anki: its add-on follows the file (gone: Anki's own colours).
 on anki || rm -f "$anki_json"
 
-# MangaBox: the same.
-on mangabox || rm -f "$mangabox_json"
+# Washi: the same.
+on washi || rm -f "$washi_json"
 
 # Discord Phoenix: the same.
 on phoenix || rm -f "$phoenix_json"

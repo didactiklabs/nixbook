@@ -455,13 +455,13 @@ done
 mkdir -p "$home/.config/nixbook-shell"
 echo '{"appearance":{"fonts":{"main":"Test Sans","monospace":"Test Mono"}}}' >"$home/.config/nixbook-shell/config.json"
 dux="$home/.cache/dms"
-in_home "$colors/apply-app-colors.sh" "$full_palette" youtube-music,gmail,zen,zen-pages,anki,mangabox,phoenix,ente,dux
+in_home "$colors/apply-app-colors.sh" "$full_palette" youtube-music,gmail,zen,zen-pages,anki,washi,phoenix,ente,dux
 expect_eq "apply-app-colors.sh: Ente's colours, every one filled" "true false" \
   "$(grep -q 'background-default: #abcdef' "${anki_json%/*}/ente.css" && echo true) $(grep -q '{{' "${anki_json%/*}/ente.css" && echo true || echo false)"
 expect_eq "apply-app-colors.sh: Discord Phoenix's colours, every one a colour it reads" "light true" \
   "$(jq -r '"\(.mode) \([.colors[] | test("^#[0-9a-f]{6}( [0-9]+%( #[0-9a-f]{6})?)?$")] | all)"' "${anki_json%/*}/phoenix.json")"
-expect_eq "apply-app-colors.sh: MangaBox's colours, every one a colour" "light #abcdef true" \
-  "$(jq -r '"\(.mode) \(.colors.surface) \([.colors[] | test("^#[0-9a-f]{6}$")] | all)"' "${anki_json%/*}/mangabox.json")"
+expect_eq "apply-app-colors.sh: Washi's colours, every one a colour" "light #abcdef true" \
+  "$(jq -r '"\(.mode) \(.colors.surface) \([.colors[] | test("^#[0-9a-f]{6}$")] | all)"' "${anki_json%/*}/washi.json")"
 expect_eq "apply-app-colors.sh: the Dux apps' colours, dark and light, every one filled" "#abcdef #abcdef false" \
   "$(jq -r '.colors.dark.surface + " " + .colors.light.surface' "$dux/dms-colors.json") $(grep -q '{{' "$dux/dms-colors.json" && echo true || echo false)"
 expect_eq "apply-app-colors.sh: ...and the shell's fonts" "Test Sans Test Mono" \
@@ -512,7 +512,7 @@ expect_eq "apply-app-colors.sh: ...YouTube Music CSS removed" "false" "$([ -e "$
 expect_eq "apply-app-colors.sh: ...Gmail CSS removed" "false" "$([ -e "$gmail_css" ] && echo true || echo false)"
 expect_eq "apply-app-colors.sh: ...Anki's colours removed (Anki's own again)" "false" "$([ -e "$anki_json" ] && echo true || echo false)"
 expect_eq "apply-app-colors.sh: ...Phoenix's colours removed" "false" "$([ -e "${anki_json%/*}/phoenix.json" ] && echo true || echo false)"
-expect_eq "apply-app-colors.sh: ...MangaBox's colours removed" "false" "$([ -e "${anki_json%/*}/mangabox.json" ] && echo true || echo false)"
+expect_eq "apply-app-colors.sh: ...Washi's colours removed" "false" "$([ -e "${anki_json%/*}/washi.json" ] && echo true || echo false)"
 expect_eq "apply-app-colors.sh: ...Ente's colours removed" "false" "$([ -e "${anki_json%/*}/ente.css" ] && echo true || echo false)"
 expect_eq "apply-app-colors.sh: ...the Dux apps' files removed" "" "$(ls "$dux")"
 expect_eq "apply-app-colors.sh: ...Zen's web pages turned off in the running Zen" '{"cmd":"theme","theme":null}' "$(tail -1 "$tmp/zen-bridge.log")"

@@ -339,23 +339,6 @@
       "url": "https://api.github.com/repos/nix-community/lanzaboote/tarball/refs/tags/v1.2.0",
       "hash": "sha256-sr4Kfp6yaXUeyKL6n0Y8/ElcR3momIRC20HFc+LF22s="
     },
-    "mangabox": {
-      "type": "GitRelease",
-      "repository": {
-        "type": "GitHub",
-        "owner": "nagidev-prod",
-        "repo": "mangaboxupt"
-      },
-      "pre_releases": false,
-      "version_upper_bound": null,
-      "release_prefix": null,
-      "submodules": false,
-      "version": "v0.4.8-sd.4",
-      "revision": "3224a7ac297ecc01188c940ca24a7812dd87d9f1",
-      "url": "https://api.github.com/repos/nagidev-prod/mangaboxupt/tarball/refs/tags/v0.4.8-sd.4",
-      "hash": "sha256-A5DO0rjxlcg3w8G5Fyy9kd9Q3om84Cqy+3o0lDjON7A=",
-      "frozen": true
-    },
     "meru": {
       "type": "Url",
       "url": "https://github.com/zoidsh/meru/releases/download/v3.64.2/Meru-3.64.2-x86_64.AppImage",
@@ -605,6 +588,22 @@
       "revision": "49808b874996eaaa83cf252f04768272180b78d6",
       "url": "https://github.com/danth/stylix/archive/49808b874996eaaa83cf252f04768272180b78d6.tar.gz",
       "hash": "sha256-D1ImdEZeEo4JKvNAq8fOH1mJ2DId03C7IizuLaQ15HE="
+    },
+    "washi": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "RPCU",
+        "repo": "washi"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v1.1.0",
+      "revision": "eef6d29c970f5663a23a9361a00a1fb80f2b8caa",
+      "url": "https://api.github.com/repos/RPCU/washi/tarball/refs/tags/v1.1.0",
+      "hash": "sha256-/iuYL4K7UWKHK8IafjwmwqGuQnjiZCqXoKakrXiVZMg="
     },
     "witr": {
       "type": "GitRelease",

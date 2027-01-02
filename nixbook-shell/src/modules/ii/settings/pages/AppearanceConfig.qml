@@ -158,12 +158,12 @@ ContentPage {
                 ConfigRow {
                     uniform: true
                     ConfigSwitch {
-                        configKey: "appearance.wallpaperTheming.apps.mangabox";
+                        configKey: "appearance.wallpaperTheming.apps.washi";
                         enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
                         buttonIcon: "menu_book"
-                        text: Translation.tr("MangaBox (Komga)")
-                        checked: Config.options.appearance.wallpaperTheming.apps.mangabox
-                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.mangabox = checked }
+                        text: Translation.tr("Washi (Komga)")
+                        checked: Config.options.appearance.wallpaperTheming.apps.washi
+                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.washi = checked }
                         StyledToolTip {
                             text: Translation.tr("Live: the library and both readers in the theme's colours")
                         }
