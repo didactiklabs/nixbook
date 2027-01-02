@@ -15,6 +15,10 @@ let
     src = gkeepapiSrc;
     pyproject = true;
     build-system = [ pkgs.python3Packages.flit-core ];
+    # It asks for flit-core 3; nixpkgs has 4, which builds it the same.
+    postPatch = ''
+      substituteInPlace pyproject.toml --replace-fail '"flit_core >=3.2,<4"' '"flit_core"'
+    '';
     dependencies = [ pkgs.python3Packages.gpsoauth ];
     # `future` is a Python 2 leftover the code never imports; it is only in
     # the package's metadata, and it doesn't build on Python 3.14.

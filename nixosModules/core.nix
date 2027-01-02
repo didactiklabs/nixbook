@@ -508,6 +508,13 @@ in
           "nix-command"
           "flakes"
         ];
+        # nixpkgs itself still has this old syntax: Lix warned of each place at
+        # every evaluation (a dozen lines before anything of ours).
+        deprecated-features = [
+          "broken-string-escape"
+          "broken-string-indentation"
+          "or-as-identifier"
+        ];
         substituters = [ "https://s3.didactiklabs.io/nix-cache" ];
         trusted-public-keys = [
           "didactiklabs-nixcache:PxLKN0+ZkP07M8g8/B6xbP6A4MYpqQg6LH7V3muiy/0="

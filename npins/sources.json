@@ -318,10 +318,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v0.19.3",
-      "revision": "a7a6cbaf8e77467fde86d9559749f903013af7e8",
-      "url": "https://api.github.com/repos/syntasso/kratix-cli/tarball/refs/tags/v0.19.3",
-      "hash": "sha256-mh7U+U4Ab6pXdoABUj24NylzXH+FdFg4+LpbyDmNpIA="
+      "version": "v0.20.0",
+      "revision": "140adcd94efda727fbe4226e8a3a6ae371c9805f",
+      "url": "https://api.github.com/repos/syntasso/kratix-cli/tarball/refs/tags/v0.20.0",
+      "hash": "sha256-S3cWlQtbSmqfD8KIjucp3fWj3+3sdWFUOM3pEet+sv8="
     },
     "lanzaboote": {
       "type": "GitRelease",
@@ -423,9 +423,9 @@
       },
       "branch": "nixos-unstable",
       "submodules": false,
-      "revision": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
-      "url": "https://github.com/NixOS/nixpkgs/archive/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6.tar.gz",
-      "hash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE="
+      "revision": "0a961f2ba865a8881a7689536f72d7a37a9b0c9b",
+      "url": "https://github.com/NixOS/nixpkgs/archive/0a961f2ba865a8881a7689536f72d7a37a9b0c9b.tar.gz",
+      "hash": "sha256-cFFBlN1oB3vUYCTO5xXnLITRXejvLt/Nu7qx63hJFRs="
     },
     "nixvim": {
       "type": "Git",
@@ -436,9 +436,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "7a670a66c735f4d27b61975625582d535ae85644",
-      "url": "https://github.com/nix-community/nixvim/archive/7a670a66c735f4d27b61975625582d535ae85644.tar.gz",
-      "hash": "sha256-x3cu6AZKei3BG8NfQTQ0jX06tDyxgHGB1hl9WzNx1ug="
+      "revision": "95c4b37468f1e14f2427204164f126632e1edc33",
+      "url": "https://github.com/nix-community/nixvim/archive/95c4b37468f1e14f2427204164f126632e1edc33.tar.gz",
+      "hash": "sha256-PRcqM3RIMFYMyB7JXF480YsHPrFW3jo+momes06tsZ0="
     },
     "openchoreo": {
       "type": "GitRelease",
