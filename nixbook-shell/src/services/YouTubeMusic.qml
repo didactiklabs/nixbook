@@ -161,8 +161,9 @@ Singleton {
     // A playlist's songs ({id, title, tracks: [{videoId, title, artist,
     // album, duration, art, thumb, cached}], kept, offline: from its last
     // copy}); then(ok, answer). "_offline": every song on this computer.
-    function playlist(id, then) {
-        root.run(["playlist", id], "", then);
+    // `cached`: its last copy alone, at once ({…, copy: true}).
+    function playlist(id, then, cached) {
+        root.run(["playlist", id, ...(cached ? ["--cached"] : [])], "", then);
     }
     // Songs and videos on YouTube Music ({query, songs, videos}, each like a
     // playlist's tracks with `kind`, art as links); only the latest search
