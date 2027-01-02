@@ -808,7 +808,6 @@ Singleton {
                         property bool dux: true
                         property bool gmail: true
                         property bool qt: true
-                        property bool vesktop: true
                         property bool youtubeMusic: true
                         property bool zen: true
                         // Web pages in Zen (Dark Reader's library): off

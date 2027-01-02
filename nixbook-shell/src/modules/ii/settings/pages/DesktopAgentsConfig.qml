@@ -824,7 +824,7 @@ ContentPage {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Appearance.colors.colSubtext
-                text: Translation.tr("How much DAI does on its own in the chat window and the bubble, per kind of action (a tool, its action, the app it acts on). Ask: Allow / Always / No before it runs. Tell after: done, then a \"Did: …\" line. Silent: just done. Reading never asks. By default it asks before what deletes, sends, pays or cancels, and tells after the rest; after three yeses in a row it offers to stop asking. Always, beside Allow, stops the asking for that kind at once, sending a message included: what sends, pays or deletes is then told after, never silent. The desktop tools still ask by notification before what speaks, pays or deletes in your name, unless you set that kind to Tell after here; that notification's Always allow stops asking for that one thing (sending in that Discord channel, that button on that site) and lists it here, Ask takes it back. Only you change a kind; an agent never can.")
+                text: Translation.tr("How much DAI does on its own in the chat window and the bubble, per kind of action (a tool, its action, the app it acts on). Ask: Allow / Always / No before it runs. Tell after: done, then a \"Did: …\" line. Silent: just done. Reading never asks. By default it asks before what deletes, sends, pays or cancels, and tells after the rest; after three yeses in a row it offers to stop asking. Always, beside Allow, stops the asking for that kind at once, sending a message included: what sends, pays or deletes is then told after, never silent. The desktop tools still ask by notification before what speaks, pays or deletes in your name, unless you set that kind to Tell after here; that notification's Always allow stops asking for that one thing (sending to that address, that button on that site) and lists it here, Ask takes it back. Only you change a kind; an agent never can.")
             }
             ConfigSwitch {
                 configKey: "ai.trust.enable"
@@ -860,7 +860,7 @@ ContentPage {
                             StyledText {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
-                                // "discord: send", "close window in firefox"; the class on hover.
+                                // "slack: send", "close window in firefox"; the class on hover.
                                 text: String(trustRow.modelData.summary || String(trustRow.modelData.class).replace(/_/g, " "))
                                 color: Appearance.colors.colOnLayer1
                                 HoverHandler { id: trustClassHover }
@@ -959,7 +959,7 @@ ContentPage {
                 ConfigToolGroup {
                     group: "pages"
                     buttonIcon: "web"
-                    text: Translation.tr("Use web pages and bridged apps through the page (Zen, Discord, Slack…)")
+                    text: Translation.tr("Use web pages and bridged apps through the page (Zen, Slack, Actual Budget…)")
                 }
                 ConfigAgentSwitch {
                     key: "askBeforeSending"
@@ -2864,7 +2864,7 @@ ContentPage {
                     fieldWidth: 200
                     buttonIcon: "schedule"
                     text: Translation.tr("Apps opened by themselves at the time I usually open them (desktop ids)")
-                    placeholderText: "org.kde.dolphin, vesktop"
+                    placeholderText: "org.mozilla.firefox, kitty"
                     value: (Config.options.ai.agents.habitsOpenAtUsualTime ?? []).join(", ")
                     Connections {
                         target: usualAppsField.textArea

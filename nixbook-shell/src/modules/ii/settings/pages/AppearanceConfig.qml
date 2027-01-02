@@ -69,17 +69,6 @@ ContentPage {
                 ConfigRow {
                     uniform: true
                     ConfigSwitch {
-                        configKey: "appearance.wallpaperTheming.apps.vesktop";
-                        enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
-                        buttonIcon: "forum"
-                        text: Translation.tr("Discord (Vesktop)")
-                        checked: Config.options.appearance.wallpaperTheming.apps.vesktop
-                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.vesktop = checked }
-                        StyledToolTip {
-                            text: Translation.tr("Live")
-                        }
-                    }
-                    ConfigSwitch {
                         configKey: "appearance.wallpaperTheming.apps.phoenix";
                         enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
                         buttonIcon: "chat"

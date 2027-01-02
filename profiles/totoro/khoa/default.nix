@@ -58,10 +58,7 @@ in
     swayConfig.enable = false;
     niriConfig.enable = true;
     fastfetchConfig.enable = true;
-    desktopApps = {
-      enable = true;
-      discord = "phoenix";
-    };
+    desktopApps.enable = true;
     kubeTools.enable = true;
     kubeConfig = {
       didactiklabs.enable = true;

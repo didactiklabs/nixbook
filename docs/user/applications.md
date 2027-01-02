@@ -4,17 +4,17 @@
 
 `customHomeManagerModules.desktopApps`:
 
-| Category           | Apps                                                                                                                                                                         |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Documents & images | **zathura** (PDF), **imv** (images, default viewer), **Ente** (end-to-end encrypted photo library)                                                                           |
-| Office             | **LibreOffice** (Writer, Calc, Impress, Draw…)                                                                                                                               |
-| Communication      | **Vesktop** (Discord with Vencord) or [**Discord Phoenix**](/packages/#discord-phoenix) (`desktopApps.discord`), [**Rusty Teams**](/packages/#rusty-teams) (Microsoft Teams) |
-| Music              | **Spotify**                                                                                                                                                                  |
-| Creation           | **OBS Studio**, **Pinta**                                                                                                                                                    |
-| Displays           | **wdisplays** (arrange monitors)                                                                                                                                             |
-| Browser            | **Firefox** (default for web links unless Zen is enabled)                                                                                                                    |
-| Files              | [**Dux Files**](#files), GParted (`filesConfig`)                                                                                                                             |
-| Video              | **mpv** with thumbfast, MPRIS and modernx; yt-dlp, [ytui](/packages/#ytui) (YouTube) and [jtui](/packages/#jtui) (Jellyfin) TUIs (`mpvConfig`)                               |
+| Category           | Apps                                                                                                                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documents & images | **zathura** (PDF), **imv** (images, default viewer), **Ente** (end-to-end encrypted photo library)                                             |
+| Office             | **LibreOffice** (Writer, Calc, Impress, Draw…)                                                                                                 |
+| Communication      | [**Discord Phoenix**](/packages/#discord-phoenix) (Discord), [**Rusty Teams**](/packages/#rusty-teams) (Microsoft Teams)                       |
+| Music              | **Spotify**                                                                                                                                    |
+| Creation           | **OBS Studio**, **Pinta**                                                                                                                      |
+| Displays           | **wdisplays** (arrange monitors)                                                                                                               |
+| Browser            | **Firefox** (default for web links unless Zen is enabled)                                                                                      |
+| Files              | [**Dux Files**](#files), GParted (`filesConfig`)                                                                                               |
+| Video              | **mpv** with thumbfast, MPRIS and modernx; yt-dlp, [ytui](/packages/#ytui) (YouTube) and [jtui](/packages/#jtui) (Jellyfin) TUIs (`mpvConfig`) |
 
 **mpv** plays at its high-quality profile (sharper upscaling, debanding, chroma from luma for cleaner colour edges) with a deep network cache for direct play. **On battery** it uses mpv's default scaler (spline36) without the chroma shader, as long as no picture mode below is chosen: on a Radeon 680M, a 1080p film filling a 2880×1800 screen draws 4 W less (20 → 16 W, a fifth more battery). Back on the charger the high-quality settings return within 30 s. modernx's control bar has menus: the **audio** and **subtitle** buttons open the track menu (right click: the next track), and the **HD** button opens the picture menu, everything off until asked:
 

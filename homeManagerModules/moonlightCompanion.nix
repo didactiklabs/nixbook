@@ -38,7 +38,7 @@ in
         (Discord only detects local processes). The game is found in
         Discord's public list of known games (by Steam id, then by name; kept
         a week in `~/.cache/moonlight-companion`) and announced on Discord's
-        local rich-presence socket (Vesktop: its arRPC setting must be on). A
+        local rich-presence socket (Discord Phoenix's, or Discord's own). A
         game Steam doesn't run, or one Discord doesn't know, shows nothing.
       '';
     };

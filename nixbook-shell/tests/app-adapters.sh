@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The Discord, Slack and YouTube Music adapters (electron/*.js, the
-# discord, slack and youtube_music tools') under node against fakes of each
+# The Slack and YouTube Music adapters (electron/*.js, the
+# slack and youtube_music tools') under node against fakes of each
 # app's page client (app-adapters-tests.js).
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

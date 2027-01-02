@@ -339,8 +339,6 @@ if [ -n "${STUB_GOOGLE_SIGNED_OUT:-}" ]; then echo '{"error":"no Google account 
 case "$1 $2" in
   "status ") echo '{"accounts":[{"id":"google-1","provider":"google","name":"me@example.com","connected":true}]}' ;;
   "contacts list")
-    # Zed, looked up by name: his Discord name in his notes.
-    if [ "$3 $4" = "--query Zed" ]; then echo '{"total":1,"contacts":[{"id":"google-1:c7","name":"Zed","nickname":"","notes":"Discord: zed_42","emails":[]}]}'; exit; fi
     echo '{"account":"me@example.com","syncedAt":1792224000000,"total":2,"labels":[{"id":"g1","name":"Family","count":1}],"contacts":[{"id":"google-1:c1","account":"google-1","name":"Élodie Martin","givenName":"Élodie","familyName":"Martin","nickname":"","emails":[{"value":"elodie@example.com","type":"work"}],"phones":[{"value":"+33 6 12 34 56 78","type":""}],"organization":"Acme","title":"","addresses":[{"value":"1 Main St\nSpringfield","type":"home"}],"birthday":"--04-02","notes":"","urls":[],"photo":"https://x/p","starred":true,"labels":["Family"],"updated":"2026-10-01T10:00:00Z"},{"id":"google-1:c2","account":"google-1","name":"Bob","givenName":"Bob","familyName":"","nickname":"","emails":[],"phones":[],"organization":"","title":"","addresses":[],"birthday":"","notes":"","urls":[],"photo":"","starred":false,"labels":[],"updated":""}]}' ;;
   "contacts get")
     if [ "$3" = "nope" ]; then echo "{\"error\":\"no contact 'nope' (list or sync first)\"}"; exit 1; fi
@@ -471,7 +469,7 @@ out=$(printf '%s\n' \
 expect_eq "stdio: one reply per request, none for notifications" 7 "$(wc -l <<<"$out" | tr -d ' ')"
 expect_eq "initialize: protocol version echoed" 2025-06-18 "$(jq -r 'select(.id==1).result.protocolVersion' <<<"$out")"
 expect_eq "initialize: tools capability" '{"listChanged":false}' "$(jq -c 'select(.id==1).result.capabilities.tools' <<<"$out")"
-expect_eq "tools/list: 78 tools" 78 "$(jq 'select(.id==2).result.tools | length' <<<"$out")"
+expect_eq "tools/list: 77 tools" 77 "$(jq 'select(.id==2).result.tools | length' <<<"$out")"
 expect_eq "tools/list: read-only annotation" true "$(jq 'select(.id==2).result.tools[] | select(.name=="list_windows").annotations.readOnlyHint' <<<"$out")"
 expect_eq "tools/list: destructive annotation" true "$(jq 'select(.id==2).result.tools[] | select(.name=="close_window").annotations.destructiveHint' <<<"$out")"
 expect_eq "tools/call: focus_window succeeds" false "$(jq 'select(.id==3).result.isError' <<<"$out")"
@@ -2014,37 +2012,37 @@ for _ in $(seq 1 50); do
 done
 expect_eq "browser bridge: gone with Zen" "no" "$([ -S "$zsock" ] && echo yes || echo no)"
 
-# An Electron app (Discord in Vesktop) through its bridge.
-esock="$XDG_RUNTIME_DIR/nixbook-electron/discord.sock"
-expect_contains "discord: not bridged, said how" "$(call discord '{"action":"status"}')" "started before nixbook's bridge"
+# An Electron app (Slack) through its bridge.
+esock="$XDG_RUNTIME_DIR/nixbook-electron/slack.sock"
+expect_contains "slack: not bridged, said how" "$(call slack '{"action":"status"}')" "started before nixbook's bridge"
 # Running without its bridge (the watcher, nixbook-electron-app watch, says so):
 # listed with the hint; a call asks the watcher to tell the user, never restarts it.
 mkdir -p "$XDG_RUNTIME_DIR/nixbook-electron"
-echo '{"discord": {"pid": 4242, "label": "Vesktop", "age": 900, "inCall": false}}' >"$XDG_RUNTIME_DIR/nixbook-electron/unbridged.json"
-expect_contains "page_list: an unbridged app" "$(call page_list '{}')" "discord: unbridged · Vesktop runs without nixbook's bridge"
-out=$(call discord '{"action":"read"}')
-expect_contains "discord: unbridged, the hint" "$out" "never close or restart it yourself"
-expect_eq "discord: unbridged, the watcher asked to tell the user" yes \
-  "$([ -e "$XDG_RUNTIME_DIR/nixbook-electron/discord.ask" ] && echo yes || echo no)"
+echo '{"slack": {"pid": 4242, "label": "Slack", "age": 900, "inCall": false}}' >"$XDG_RUNTIME_DIR/nixbook-electron/unbridged.json"
+expect_contains "page_list: an unbridged app" "$(call page_list '{}')" "slack: unbridged · Slack runs without nixbook's bridge"
+out=$(call slack '{"action":"read"}')
+expect_contains "slack: unbridged, the hint" "$out" "never close or restart it yourself"
+expect_eq "slack: unbridged, the watcher asked to tell the user" yes \
+  "$([ -e "$XDG_RUNTIME_DIR/nixbook-electron/slack.ask" ] && echo yes || echo no)"
 touch -d '-2 minutes' "$XDG_RUNTIME_DIR/nixbook-electron/unbridged.json"
-expect_contains "unbridged.json: stale (no watcher), not believed" "$(call discord '{"action":"status"}')" "started before nixbook's bridge"
-rm -f "$XDG_RUNTIME_DIR/nixbook-electron/unbridged.json" "$XDG_RUNTIME_DIR/nixbook-electron/discord.ask"
+expect_contains "unbridged.json: stale (no watcher), not believed" "$(call slack '{"action":"status"}')" "started before nixbook's bridge"
+rm -f "$XDG_RUNTIME_DIR/nixbook-electron/unbridged.json" "$XDG_RUNTIME_DIR/nixbook-electron/slack.ask"
 : >"$tmp/cdp.log"
 FAKE_CDP_LOG="$tmp/cdp.log" python3 "$root/scripts/electron-bridge.py" --page-js "$root/zen/page.js" \
-  --adapters "$root/electron" discord -- python3 "$root/tests/fake-cdp.py" --dmcp-test &
+  --adapters "$root/electron" slack -- python3 "$root/tests/fake-cdp.py" --dmcp-test &
 electron_pid=$!
 for _ in $(seq 1 100); do
   [ -S "$esock" ] && break
   sleep 0.05
 done
 out=$(call page_list '{}')
-expect_contains "page_list: the app's main window" "$out" "discord 'Discord | #general' https://discord.com/channels/111/222 · Discord (Vesktop)"
-expect_contains "page_list: its other page" "$out" "discord:1 'Vesktop'"
+expect_contains "page_list: the app's main window" "$out" "slack 'Slack | #general' https://app.slack.com/client/111/222 · Slack"
+expect_contains "page_list: its other page" "$out" "slack:1 'Slack splash'"
 expect_contains "page_list: Zen gone, said" "$out" "zen: Zen isn't running"
-out=$(call page_read '{"target":"discord","query":"message"}')
-expect_contains "page_read: an app's page" "$out" "discord:2: 'Discord | #general'"
+out=$(call page_read '{"target":"slack","query":"message"}')
+expect_contains "page_read: an app's page" "$out" "slack:2: 'Slack | #general'"
 expect_contains "page_read: its editor" "$out" "[1] text editor 'Message #general'"
-out=$(call page_act '{"target":"discord","ref":1,"name":"Message #general","action":"type","value":"on my way"}')
+out=$(call page_act '{"target":"slack","ref":1,"name":"Message #general","action":"type","value":"on my way"}')
 expect_contains "page_act: typed in an app's editor" "$out" "done (type): text editor 'Message #general' = 'on my way'"
 expect_contains "page_act: an app's page says what changed" "$out" "Appeared:
   [5] button 'Edit message'"
@@ -2052,97 +2050,83 @@ expect_eq "page_act: through the pipe's Input.insertText" '"on my way"' "$(grep 
 # Enter in a chat app's message box sends it: asked; Shift+Enter (a new line) isn't.
 : >"$calls"
 echo deny >"$tmp/ask"
-expect_contains "page_act: Enter in Discord, the user said no" \
-  "$(STUB_ASK="$tmp/ask" call page_act '{"target":"discord","ref":1,"name":"Message #general","action":"press","value":"Enter"}')" "the user said no"
-expect_contains "page_act: Enter in Discord, asked" "$(grep -- '-A allow=Allow' "$calls" | tail -n1)" "in Discord (Vesktop)?"
+expect_contains "page_act: Enter in Slack, the user said no" \
+  "$(STUB_ASK="$tmp/ask" call page_act '{"target":"slack","ref":1,"name":"Message #general","action":"press","value":"Enter"}')" "the user said no"
+expect_contains "page_act: Enter in Slack, asked" "$(grep -- '-A allow=Allow' "$calls" | tail -n1)" "in Slack?"
 : >"$calls"
-STUB_ASK="$tmp/ask" call page_act '{"target":"discord","ref":1,"name":"Message #general","action":"press","value":"Shift+Enter"}' >/dev/null
+STUB_ASK="$tmp/ask" call page_act '{"target":"slack","ref":1,"name":"Message #general","action":"press","value":"Shift+Enter"}' >/dev/null
 expect_eq "page_act: Shift+Enter isn't asked" "" "$(grep -- '-A allow=Allow' "$calls" || true)"
-expect_contains "page_go: an app's back" "$(call page_go '{"target":"discord","action":"back"}')" "discord:2 now"
-expect_contains "page_go: an app opens only its own links" "$(call page_go '{"target":"discord","action":"open","url":"https://example.org/"}')" "opens only its own links"
-expect_contains "page_screenshot: an app's window" "$(python3 "$mcp" call page_screenshot '{"target":"discord"}' 2>&1)" "discord:2:"
-echo '{"pages":{"blockedApps":["^disc"]}}' >"$tmp/blocked-apps.json"
+expect_contains "page_go: an app's back" "$(call page_go '{"target":"slack","action":"back"}')" "slack:2 now"
+expect_contains "page_go: an app opens only its own links" "$(call page_go '{"target":"slack","action":"open","url":"https://example.org/"}')" "opens only its own links"
+expect_contains "page_screenshot: an app's window" "$(python3 "$mcp" call page_screenshot '{"target":"slack"}' 2>&1)" "slack:2:"
+echo '{"pages":{"blockedApps":["^sla"]}}' >"$tmp/blocked-apps.json"
 expect_contains "pages: a blocked app refused" \
-  "$(NIXBOOK_DESKTOP_MCP_CONFIG="$tmp/blocked-apps.json" python3 "$mcp" call page_read '{"target":"discord"}' 2>&1 || true)" "off limits"
+  "$(NIXBOOK_DESKTOP_MCP_CONFIG="$tmp/blocked-apps.json" python3 "$mcp" call page_read '{"target":"slack"}' 2>&1 || true)" "off limits"
 expect_contains "pages: a password manager never" "$(call page_read '{"target":"bitwarden"}')" "off limits"
-out=$(call discord '{"action":"status"}')
-expect_contains "discord status: logged in, the open channel" "$out" "logged in as Me; open: #general (Friends) = 222222222222222222"
-expect_contains "discord find" "$(call discord '{"action":"find","query":"gen"}')" "- channel #general (Friends) = 222222222222222222"
-expect_contains "discord find: the Discord name in their contact searched, first" \
-  "$(call discord '{"action":"find","query":"Zed"}')" "on Discord (their contact gives 'zed_42'):"
-out=$(call discord '{"action":"read","channel":"general","limit":2}')
-expect_contains "discord read: who, when, what, its id" "$out" "- 10-28 09:15 ana: lunch? my token is [hidden] ⟨id 555, mentions you⟩"
-expect_contains "discord read: mine, a reply, reactions" "$out" "Me (you): sure ⟨id 556, reply to 555, 👍1⟩"
-expect_contains "discord channels: servers and DMs" "$(call discord '{"action":"channels"}')" "- @ana = 444444444444444444"
+out=$(call slack '{"action":"status"}')
+expect_contains "slack status: passed on, no key" "$out" '"user": "Me"'
+expect_not_contains "slack status: no secret key" "$out" "fake-secret"
+expect_contains "slack read: a token in a message hidden" "$(call slack '{"action":"read","channel":"general","limit":2}')" "my token is [hidden]"
 # A message or a reaction in the user's name: their yes first, every time.
 : >"$calls"
 echo deny >"$tmp/ask"
-out=$(STUB_ASK="$tmp/ask" call discord '{"action":"send","channel":"222222222222222222","content":"see you at noon"}')
-expect_contains "discord send: the user said no" "$out" "the user said no"
-expect_contains "discord send: asked, where and what" "$(grep -- '-A allow=Allow' "$calls" | tail -n1)" "Send this on Discord, to #general (Friends)? see you at noon"
-expect_eq "discord send: nothing sent on a no" 0 "$(grep -c 'see you at noon' "$tmp/cdp.log" || true)"
+expect_contains "slack send: the user said no" \
+  "$(STUB_ASK="$tmp/ask" call slack '{"action":"send","channel":"general","content":"see you at noon"}')" "the user said no"
+expect_contains "slack send: asked, where and what" "$(grep -- '-A allow=Allow' "$calls" | tail -n1)" "content: see you at noon"
+expect_eq "slack send: nothing sent on a no" 0 "$(grep -c 'see you at noon' "$tmp/cdp.log" || true)"
 echo allow >"$tmp/ask"
-out=$(STUB_ASK="$tmp/ask" call discord '{"action":"send","channel":"222222222222222222","content":"see you at noon"}')
-expect_contains "discord send: allowed, sent, its id" "$out" "sent to #general (Friends) = 222222222222222222 (message id 999999999999999999)"
-expect_contains "discord send: the message not in the audit log" \
-  "$(grep '"discord"' "$XDG_STATE_HOME/nixbook-shell/desktop-mcp.log" | tail -n1)" '"content": "<15 chars>"'
-expect_contains "discord send: needs a channel" "$(call discord '{"action":"send","content":"hi"}')" "channel"
-expect_contains "discord react: asked, no answer is a no" "$(call discord '{"action":"react","channel":"222222222222222222","message":"555","emoji":"👍"}')" "the user said no"
-expect_contains "discord react: allowed" "$(STUB_ASK="$tmp/ask" call discord '{"action":"react","channel":"222222222222222222","message":"555","emoji":"👍"}')" "reacted 👍 to message 555"
+expect_contains "slack send: allowed, sent, its id" \
+  "$(STUB_ASK="$tmp/ask" call slack '{"action":"send","channel":"general","content":"see you at noon"}')" "999999999999999999"
+expect_contains "slack send: the message not in the audit log" \
+  "$(grep '"slack"' "$XDG_STATE_HOME/nixbook-shell/desktop-mcp.log" | tail -n1)" '"content": "<15 chars>"'
+expect_contains "slack react: asked, no answer is a no" "$(call slack '{"action":"react","channel":"general","ts":"555","emoji":"wave"}')" "the user said no"
 echo '{"askBeforeSending":false}' >"$tmp/no-ask.json"
 : >"$calls"
 expect_contains "askBeforeSending false: not asked" \
-  "$(NIXBOOK_DESKTOP_MCP_CONFIG="$tmp/no-ask.json" python3 "$mcp" call discord '{"action":"react","channel":"222222222222222222","message":"555","emoji":"👍"}' 2>&1 || true)" "reacted 👍"
+  "$(NIXBOOK_DESKTOP_MCP_CONFIG="$tmp/no-ask.json" python3 "$mcp" call slack '{"action":"react","channel":"general","ts":"555","emoji":"wave"}' 2>&1 || true)" "reacted"
 expect_eq "askBeforeSending false: no notification asking" "" "$(grep -- '-A allow=Allow' "$calls" || true)"
+expect_contains "slack pins: passed on" "$(call slack '{"action":"pins","channel":"general"}')" '"op": "pins"'
+expect_contains "slack api: a read isn't asked" "$(call slack '{"action":"api","method":"bookmarks.list"}')" '"op": "api"'
+expect_contains "slack api: a change is" "$(call slack '{"action":"api","method":"bookmarks.add"}')" "the user said no"
 # Always allow: that one thing isn't asked again, until taken back.
+enter='{"target":"slack","ref":1,"name":"Message #general","action":"press","value":"Enter"}'
+key="page:slack:press:message-general"
 : >"$calls"
 echo always >"$tmp/ask"
-expect_contains "always allow: sent" \
-  "$(STUB_ASK="$tmp/ask" call discord '{"action":"send","channel":"222222222222222222","content":"first"}')" "sent to #general"
+expect_contains "always allow: done" "$(STUB_ASK="$tmp/ask" call page_act "$enter")" "done (press)"
 expect_contains "always allow: offered" "$(grep -- '-A allow=Allow' "$calls" | tail -n1)" "-A always=Always allow"
 : >"$calls"
-expect_contains "always allow: not asked again" \
-  "$(call discord '{"action":"send","channel":"222222222222222222","content":"second"}')" "sent to #general"
+expect_contains "always allow: not asked again" "$(call page_act "$enter")" "done (press)"
 expect_eq "always allow: no notification" "" "$(grep -- '-A allow=Allow' "$calls" || true)"
-expect_contains "always allow: only that thing (a reaction is still asked)" \
-  "$(call discord '{"action":"react","channel":"222222222222222222","message":"555","emoji":"👍"}')" "the user said no"
+expect_contains "always allow: only that thing (another button is still asked)" \
+  "$(call page_act '{"target":"slack","ref":1,"name":"Send","action":"click"}')" "the user said no"
 listed=$(python3 "$mcp" trust list)
-expect_eq "always allow: on the trust ladder, that one thing told" "tell Send messages on Discord, in #general (Friends)" \
-  "$(jq -r '.[] | select(.class=="discord:send:222222222222222222") | "\(.level) \(.summary)"' <<<"$listed")"
+expect_eq "always allow: on the trust ladder, that one thing told" tell \
+  "$(jq -r --arg k "$key" '.[] | select(.class==$k) | .level' <<<"$listed")"
 expect_eq "always allow: never granted by an agent's command" 1 "$(
-  CLAUDECODE=1 python3 "$mcp" trust set discord:send:333333333333333333 tell >/dev/null 2>&1
+  CLAUDECODE=1 python3 "$mcp" trust set page:slack:press:other tell >/dev/null 2>&1
   echo $?
 )"
-user_trust set discord:send:222222222222222222 ask >/dev/null
-expect_contains "always allow: Ask takes it back" \
-  "$(call discord '{"action":"send","channel":"222222222222222222","content":"third"}')" "the user said no"
+user_trust set "$key" ask >/dev/null
+expect_contains "always allow: Ask takes it back" "$(call page_act "$enter")" "the user said no"
 # An agent's keys or clicks while the user was asked: their yes isn't trusted.
 mkdir -p "$XDG_RUNTIME_DIR/nixbook-shell"
 echo $(($(date +%s) * 1000 + 60000)) >"$XDG_RUNTIME_DIR/nixbook-shell/agent-input"
-expect_contains "agent input while asked: refused" \
-  "$(STUB_ASK="$tmp/ask" call discord '{"action":"send","channel":"222222222222222222","content":"fourth"}')" "can't be trusted"
+expect_contains "agent input while asked: refused" "$(STUB_ASK="$tmp/ask" call page_act "$enter")" "can't be trusted"
 expect_eq "agent input while asked: nothing granted" ask \
-  "$(python3 "$mcp" trust list | jq -r '.[] | select(.class=="discord:send:222222222222222222") | .level')"
+  "$(python3 "$mcp" trust list | jq -r --arg k "$key" '.[] | select(.class==$k) | .level')"
 rm -f "$XDG_RUNTIME_DIR/nixbook-shell/agent-input"
-# The rest of Discord: passed on, the user asked before what edits,
-# deletes, sends a file, or changes things through the API.
-expect_contains "discord pins: passed on" "$(call discord '{"action":"pins","channel":"222222222222222222"}')" '"op": "pins"'
-: >"$calls"
-expect_contains "discord edit: the user's no stops it" \
-  "$(call discord '{"action":"edit","channel":"222222222222222222","message":"555555555555555555","content":"x"}')" "the user said no"
-expect_contains "discord edit: asked first" "$(grep -- '-A allow=Allow' "$calls" | tail -n1)" "edit a message on Discord"
-expect_contains "discord api: a GET isn't asked" "$(call discord '{"action":"api","method":"get","path":"/guilds/1/roles"}')" '"op": "api"'
 # A home of the test's own (never the user's).
 mkdir -p "$tmp/home/.ssh"
 echo "file body" >"$tmp/home/note.txt"
 echo key >"$tmp/home/.ssh/id"
 echo allow >"$tmp/ask"
-expect_contains "discord send_file: the file from the home, base64" \
-  "$(HOME="$tmp/home" STUB_ASK="$tmp/ask" call discord "{\"action\":\"send_file\",\"channel\":\"222222222222222222\",\"path\":\"$tmp/home/note.txt\"}")" '"data": 16'
-expect_contains "discord send_file: never a hidden folder" \
-  "$(HOME="$tmp/home" STUB_ASK="$tmp/ask" call discord "{\"action\":\"send_file\",\"channel\":\"222222222222222222\",\"path\":\"$tmp/home/.ssh/id\"}")" "hidden folder"
-expect_eq "tools/list: discord and page_act marked destructive" "true true" \
-  "$(python3 "$mcp" tools | jq -r '[.[] | select(.name=="discord" or .name=="page_act") | .annotations.destructiveHint | tostring] | join(" ")')"
+expect_contains "slack upload: the file from the home, base64" \
+  "$(HOME="$tmp/home" STUB_ASK="$tmp/ask" call slack "{\"action\":\"upload\",\"channel\":\"general\",\"path\":\"$tmp/home/note.txt\"}")" '"data": 16'
+expect_contains "slack upload: never a hidden folder" \
+  "$(HOME="$tmp/home" STUB_ASK="$tmp/ask" call slack "{\"action\":\"upload\",\"channel\":\"general\",\"path\":\"$tmp/home/.ssh/id\"}")" "hidden folder"
+expect_eq "tools/list: no discord tool, slack and page_act marked destructive" "true true" \
+  "$(python3 "$mcp" tools | jq -r '[.[] | select(.name=="discord" or .name=="slack" or .name=="page_act") | .annotations.destructiveHint | tostring] | join(" ")')"
 kill "$electron_pid" 2>/dev/null
 wait "$electron_pid" 2>/dev/null || true
 for _ in $(seq 1 50); do
@@ -4085,8 +4069,7 @@ expect_eq "privacy: card and IBAN checked, other numbers kept" \
   "$(pmask "4111 1111 1111 1111, FR76 3000 6000 0112 3456 7890 189; 4111 1111 1111 1112, 1729512345678, support@example.org")"
 expect_eq "privacy: placeholders back to the real values" "Élodie Martin, +33 6 12 34 56 78, ⟦Person 99⟧" \
   "$(punmask "⟦Person 1⟧, ⟦Phone 1⟧, ⟦Person 99⟧")"
-# A Discord name in a contact's notes (what the discord tool finds people by
-# and prints): hidden, a mention too, not inside an email.
+# A Discord name in a contact's notes (how people write of them): hidden, a mention too, not inside an email.
 expect_eq "privacy: a contact's Discord name, any case, a mention" "⟦Handle 1⟧ said hi to @⟦Handle 1⟧ (ybrandt_7@example.com)" \
   "$(pmask "ybrandt_7 said hi to @YBrandt_7 (ybrandt_7@example.com)")"
 expect_eq "privacy: a Discord name back to the real one" "@ybrandt_7" "$(punmask "@⟦Handle 1⟧")"

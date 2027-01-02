@@ -1,7 +1,7 @@
-"""nixbook-electron-app: starts an Electron app (Vesktop, Slack, YouTube
+"""nixbook-electron-app: starts an Electron app (Slack, YouTube
 Music, Actual…) for nixbook's desktop agents, so they read and use it
 through the page itself, without the mouse or keyboard, like Zen's tabs
-(nixbook-desktop-mcp's page_* tools; Discord also its `discord` tool).
+(nixbook-desktop-mcp's page_* tools).
 
   nixbook-electron-app [--page-js FILE] [--adapters DIR] [--no-a11y] [--marker PATH…] [--open-host HOST…] APP -- BINARY [ARGS…]
   nixbook-electron-app --socket APP          (prints the app's socket path)
@@ -26,11 +26,11 @@ page operations run nixbook's page code (zen/page.js, shared with Zen's
 extension) in an isolated world of their own: the app's scripts see
 neither the code nor the element references it keeps. Typing and keys go
 through DevTools' Input domain to the page (Input.insertText, which rich
-editors such as Discord's accept), never through the compositor: the app
+editors accept), never through the compositor: the app
 may be in the background, on another workspace, the user keeps working.
-An app with an adapter (adapters/APP.js: discord, actual) also has its own
+An app with an adapter (adapters/APP.js: slack, actual) also has its own
 operations, run in the page's main world through the app's own client
-code (Discord: Vencord's webpack modules; Actual Budget: the $send/$query
+code (Actual Budget: the $send/$query
 client its page exposes: its public API's handlers), which never return a token,
 a cookie or a header (and the answers are scrubbed for tokens anyway).
 `style` puts the shell's colours in an app it colours (STYLED_APPS:
@@ -104,7 +104,7 @@ CONTENT_MAX = 2000
 SENDS_PER_MINUTE = 10
 WRITES_PER_MINUTE = 30
 ACTS_PER_MINUTE = 60
-# Discord/Slack tokens and bearer-looking strings, scrubbed from every answer.
+# Slack tokens and bearer-looking strings, scrubbed from every answer.
 TOKEN_LIKE = re.compile(r"\b(mfa\.[\w-]{20,}|[\w-]{23,28}\.[\w-]{6,7}\.[\w-]{25,}|xox[abprs]-[\w-]{10,}|"
                         r"Bearer\s+[\w.~+/-]{20,}=*)")
 SECRET_KEYS = re.compile(r"token|authorization|cookie|password|secret|session", re.I)
@@ -707,16 +707,12 @@ ACTUAL_WRITES = ("add", "update", "delete", "set_budget", "move_budget", "set_ca
                  "schedule_create", "schedule_update", "schedule_delete", "schedule_skip", "schedule_post",
                  "rule_create", "rule_update", "rule_delete", "sync", "bank_sync", "call")
 # The adapters' operations: everything else is refused before any code runs.
-DISCORD_WRITES = ("send", "react", "unreact", "edit", "delete", "pin", "unpin", "thread_create", "mark_read",
-                  "send_file", "friend_add", "friend_remove", "presence", "voice_join", "voice_leave", "open", "api")
 SLACK_WRITES = ("send", "schedule", "edit", "delete", "react", "unreact", "mark_read", "pin", "unpin", "upload",
                 "profile_status", "presence", "dnd", "dnd_end", "channel_create", "invite", "join", "leave",
                 "archive", "topic", "remind", "api")
 YTM_WRITES = ("playlist_create", "playlist_add", "playlist_remove", "playlist_rename", "playlist_delete", "like",
               "dislike", "unlike", "subscribe", "unsubscribe", "innertube")
-ADAPTER_OPS = {"discord": ("status", "current", "guilds", "channels", "dms", "find", "read", "pins", "search",
-                           "threads", "members", "friends") + DISCORD_WRITES,
-               "slack": ("status", "teams", "channels", "users", "find", "read", "thread", "search", "pins")
+ADAPTER_OPS = {"slack": ("status", "teams", "channels", "users", "find", "read", "thread", "search", "pins")
                + SLACK_WRITES,
                "youtube-music": ("status", "playlists", "playlist", "liked", "history", "library") + YTM_WRITES,
                # Actual Budget: its reads, and its writes through Actual's
@@ -724,11 +720,11 @@ ADAPTER_OPS = {"discord": ("status", "current", "guilds", "channels", "dms", "fi
                "actual": ("status", "accounts", "month", "categories", "transactions", "schedules", "rules",
                           "payees") + ACTUAL_WRITES}
 # The operations that change something: rate-limited and audited.
-ADAPTER_WRITES = {"actual": ACTUAL_WRITES, "discord": DISCORD_WRITES, "slack": SLACK_WRITES,
+ADAPTER_WRITES = {"actual": ACTUAL_WRITES, "slack": SLACK_WRITES,
                   "youtube-music": YTM_WRITES}
 # A message's length, and how many items a read may ask for, per app.
-CONTENT_MAX_BY_APP = {"discord": 2000, "slack": 12000}
-LIMIT_MAX_BY_APP = {"discord": 50, "slack": 200, "youtube-music": 500}
+CONTENT_MAX_BY_APP = {"slack": 12000}
+LIMIT_MAX_BY_APP = {"slack": 200, "youtube-music": 500}
 OPS = {"status": "op_status", "pages": "op_pages", "read": "op_read", "act": "op_act", "wait": "op_wait",
        "screenshot": "op_screenshot", "go": "op_go", "app": "op_app", "style": "op_style"}
 
@@ -852,7 +848,7 @@ POLL = 10.0
 # Never taken for the app: shells, the tools that name it in their arguments.
 NOT_THE_APP = {"bash", "sh", "dash", "zsh", "fish", "grep", "rg", "pgrep", "pkill", "ps", "cat", "less", "tail",
                "head", "nix", "nix-store", "strace", "gdb", "systemd-run", "notify-send"}
-LABELS = {"discord": "Vesktop", "slack": "Slack", "youtube-music": "YouTube Music", "actual": "Actual Budget"}
+LABELS = {"slack": "Slack", "youtube-music": "YouTube Music", "actual": "Actual Budget"}
 
 
 def electron_dir():

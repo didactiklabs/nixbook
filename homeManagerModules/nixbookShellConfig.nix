@@ -302,8 +302,8 @@ in
     default = config.programs.nixbook-shell.desktopMcp.browserAccessibility;
     defaultText = lib.literalExpression "config.programs.nixbook-shell.desktopMcp.browserAccessibility";
     description = ''
-      Whether the Chromium/Electron apps nixbook installs (Vesktop with
-      desktopApps; the profiles wrap their own Slack and YouTube Music) start
+      Whether the Chromium/Electron apps nixbook installs (the
+      profiles wrap their own Slack, Actual Budget…) start
       with their accessibility tree on (`--force-renderer-accessibility`,
       lib/electronA11y.nix), so the desktop agents read and act on them
       through the app itself (desktop-mcp's ui_read/ui_act), in any window and
@@ -332,18 +332,16 @@ in
       type = lib.types.bool;
       default = true;
       description = ''
-        Whether the Electron apps of `apps` that nixbook wraps (Vesktop with
-        desktopApps; the profiles' own, e.g. YouTube Music, Actual Budget
-        and Meru) start through nixbook-shell's bridge (`nixbook-electron-app`,
+        Whether the Electron apps of `apps` that nixbook wraps (Meru with
+        desktopApps; the profiles' own, e.g. YouTube Music, Actual Budget)
+        start through nixbook-shell's bridge (`nixbook-electron-app`,
         lib/electronA11y.nix): the app's DevTools protocol on a private pipe
         only the launcher holds, behind a socket only you can reach, so the
         desktop agents read and use its pages like Zen's tabs (desktop-mcp's
-        `page_*` tools; Discord also through its own client, the `discord`
-        tool: find, read, send, react), without the mouse or keyboard, its
+        `page_*` tools), without the mouse or keyboard, its
         window in the background. Password managers are never bridged.
         Agents sending or reacting are always asked first. Automating your own
-        account may break the app's terms (Discord's and Slack's forbid
-        self-bots). An app started without the bridge (already running when
+        account may break the app's terms (Slack's forbid self-bots). An app started without the bridge (already running when
         this is first deployed, or started some other way) is caught by the
         `nixbook-electron-watch` user service: started less than 60 s ago, it
         is restarted through the bridge silently; otherwise you get a
@@ -354,15 +352,13 @@ in
     apps = lib.mkOption {
       type = lib.types.attrsOf (lib.types.strMatching "[a-z0-9][a-z0-9-]{0,31}");
       default = {
-        vesktop = "discord";
         pear-desktop = "youtube-music";
         actual-budget = "actual";
         meru = "gmail";
       };
       description = ''
         The apps bridged, by the name of the binary nixbook wraps → the
-        name agents know the app by (its target in `page_list`; `discord`
-        has its own operations). Only the ones a machine installs through
+        name agents know the app by (its target in `page_list`). Only the ones a machine installs through
         lib/electronA11y.nix are started so. Not Slack: since 4.53 it refuses
         to start with a remote-debugging flag on its own profile (its
         protection against programs reading your session).
@@ -626,7 +622,7 @@ in
 
       # Qt apps can follow the palette the shell shows (the wallpaper's or the
       # theme variant's) instead of stylix's (stylixConfig.nix turns its qt and
-      # zen-browser targets off for this). Which apps do (Qt/KDE, Vesktop,
+      # zen-browser targets off for this). Which apps do (Qt/KDE,
       # YouTube Music, Zen) is switched in the shell: Settings > Appearance >
       # Color generation > Apps.
       appTheming.qt.enable = true;

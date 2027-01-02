@@ -2,8 +2,7 @@
 
 Some apps close their window and open a new one in its place: Moonlight
 hides its window while a game streams and opens a stream window, then the
-reverse when the game ends; Vesktop quits and starts again on its own
-(updates, the Electron bridge). niri sees a brand-new window each time and
+reverse when the game ends. niri sees a brand-new window each time and
 opens it at the default width, next to whatever has focus, on the focused
 workspace.
 
@@ -27,7 +26,7 @@ import socket
 import sys
 import time
 
-GRACE = 30.0  # seconds a closed window's place is kept (Vesktop restarting)
+GRACE = 30.0  # seconds a closed window's place is kept (an app restarting)
 SETTLE = 0.4  # seconds for the client to take a new size before reading back
 
 

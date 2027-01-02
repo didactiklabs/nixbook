@@ -78,18 +78,13 @@ in
       );
       default = {
         "com.moonlight_stream.Moonlight" = { };
-        # Vesktop's main window: "Discord", "(7) Discord | #channel | server",
-        # "• Discord | @someone"; not its splash ("vesktop") nor popouts
-        # ("Discord Popout").
-        vesktop.titles = [ "Discord( \\||$)" ];
       };
       description = ''
         Apps (by app id) whose window niri should give its place back when
         the app closes it and opens a new one. niri opens every new window
         at the default width, beside whatever has focus, on the focused
         workspace: Moonlight hides its window while a game streams and opens
-        a stream window, then the reverse when the game ends, and Vesktop
-        restarts itself (updates, the Electron bridge) through a splash.
+        a stream window, then the reverse when the game ends.
 
         The `niri-keep-place` user service follows niri's event stream: a
         new window of one of these apps (whose title matches `titles`, when

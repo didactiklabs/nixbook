@@ -16,7 +16,7 @@ The Settings window's **AI assistant** group has five pages: **Assistant** (AI f
 ## What agents can do
 
 ::: tip Headless first
-Agents take the most direct way that needs no mouse or keyboard, and drive the input only when none exists: (1) a tool made for it — an app's or service's own MCP tools (calendar, notes, music, Jellyfin, the phone…) and the desktop server's (Discord, the shell, themes, windows, apps); (2) the app itself without input — the `page_*` tools in Zen and the bridged apps, the accessibility tree (`ui_act`); (3) the keyboard (an app's shortcuts, its search box); (4) clicks, last. The first two run in the background: your mouse, keyboard and focus stay yours while they work.
+Agents take the most direct way that needs no mouse or keyboard, and drive the input only when none exists: (1) a tool made for it — an app's or service's own MCP tools (calendar, notes, music, Jellyfin, the phone…) and the desktop server's (the shell, themes, windows, apps); (2) the app itself without input — the `page_*` tools in Zen and the bridged apps, the accessibility tree (`ui_act`); (3) the keyboard (an app's shortcuts, its search box); (4) clicks, last. The first two run in the background: your mouse, keyboard and focus stay yours while they work.
 :::
 
 | Group      | Tools                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -26,14 +26,14 @@ Agents take the most direct way that needs no mouse or keyboard, and drive the i
 | `windows`  | Focus, move, resize, close windows; launch apps (waits for the window); [window layouts](./window-layouts) and [projects](./window-layouts#projects)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `input`    | Type, press keys, click, drag, scroll — exact to the pixel on any monitor and scale; up to 20 steps in one call (`run_steps`), a saved recipe in one call (`run_recipe`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `ui`       | Read any app's window through its **accessibility tree** (buttons, fields, labels as numbered text lines) and press, toggle or fill elements without coordinates; wait for an element to appear or disappear                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `pages`    | [**Web pages and apps through the page itself**](#apps-and-browser-through-the-page): Zen's tabs (nixbook's extension) and Electron apps nixbook starts through its bridge (Discord in Vesktop, Slack, YouTube Music, Actual Budget, Gmail in Meru): list them, open, navigate, read a page (its text and the elements to act on, numbered), click, type, pick, check, submit, press keys, wait, a picture — in the background, without the pointer or keys; **Discord** (`discord`: messages, threads, files, friends, voice, any REST call), **Slack** (`slack`: messages, threads, files, status, channels, any Web API method), **YouTube Music's library** (`youtube_music`: playlists, likes, subscriptions); what speaks or deletes in your name is asked first; **Actual Budget** (`budget`, `budget_edit`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `pages`    | [**Web pages and apps through the page itself**](#apps-and-browser-through-the-page): Zen's tabs (nixbook's extension) and Electron apps nixbook starts through its bridge (Slack, YouTube Music, Actual Budget, Gmail in Meru): list them, open, navigate, read a page (its text and the elements to act on, numbered), click, type, pick, check, submit, press keys, wait, a picture — in the background, without the pointer or keys; **Discord** (`discord`: messages, threads, files, friends, voice, any REST call), **Slack** (`slack`: messages, threads, files, status, channels, any Web API method), **YouTube Music's library** (`youtube_music`: playlists, likes, subscriptions); what speaks or deletes in your name is asked first; **Actual Budget** (`budget`, `budget_edit`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `shell`    | Themes and variants, the wallpaper, **desktop widgets** (notes, to-do, timers, alarms, images), the **equalizer**, the **calendar** (read-only), the **to-do lists**, **[contacts](./accounts)** (every account's: search, edit, label, photos), notifications, shell panels; the right panel's **[YouTube Music in the background](./media#youtube-music-in-the-background)** (`youtube_music_player`: search, your playlists, play, its own volume, add songs to a playlist, remove them, create, rename or delete playlists, offline songs), **[YouTube videos](./media#youtube-videos)** (`youtube_videos`: your home page, your subscribed channels, a channel's latest videos, search; a video played in your mpv, pause, seek, its own volume, subscribing to a channel), the **sound** (`sound`: volume, mute, every microphone muted at once — turning it back on is asked first —, echo cancellation) and your **[Anki](./anki#agents)** cards (`anki`; reading also with Anki closed, from its saved collection: decks, today's counts, search, progress — reviews per day, streak, pass rate, mature cards —, the cards you fail most, adding, fixing, tagging, suspending or moving cards, deleting them asked first, a deck's options — new cards a day, steps, retention, FSRS… — read and, asked first, changed, sync, Anki's review on screen) |
 | `memory`   | [Desktop memory](#desktop-memory): remember, recall, forget; remind (reminders on a cue); [routine](#routines)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `personal` | [Personal memory](#personal-memory): what you told agents about your life                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 The `memory` group also has `habits`: what you usually do, from [usage habits](#usage-habits) when you turned them on.
 
-Electron apps (Vesktop, Slack, YouTube Music) only publish their tree when started with `--force-renderer-accessibility`: nixbook starts them with it where nixbook-shell runs (`nixbookShellConfig.electronAccessibility`, which follows `desktopMcp.browserAccessibility`; a little more CPU in those apps).
+Electron apps (Slack, YouTube Music) only publish their tree when started with `--force-renderer-accessibility`: nixbook starts them with it where nixbook-shell runs (`nixbookShellConfig.electronAccessibility`, which follows `desktopMcp.browserAccessibility`; a little more CPU in those apps).
 
 Agents are told to read through OCR or the accessibility tree before taking a screenshot, and screenshots are JPEG and **incremental** — only what changed since the agent's last one — to keep each call cheap. Action tools can return a screenshot of the result in the same call, once the screen stops changing.
 **The shell gets out of the way.** When the chat window, DAI's speech bubble, notification popups or a theme's cut-in are over the apps while an agent works on your desktop, they become click-through, let go of the keyboard and are hidden from its screenshots for that instant. You still see them, slightly faded, with _Claude is working under this panel_ on the chat window, so you can follow the chat while it works underneath. This lasts only while each of its actions or screenshots goes on, and 1.5 s after: between its steps, while it thinks, you can use them again, exactly as they were; nothing is dismissed or put away, but a cut-in. A theme's cut-in (an important notification taking over the screen) is dismissed when an agent clicks, types or presses keys, as Escape would, along with those queued behind it: it fought the agent for the keyboard and focus. The notification stays in the notification centre, and the agent is told. Its screenshots alone dismiss nothing. The agent is told what was on screen and can hide popups, a cut-in or the bubble while it works with `set_aside` (they come back the same way), but never the chat window, the lock screen or a password prompt. When nothing of the shell is on screen this costs nothing: it is one small file read per action.
@@ -44,7 +44,7 @@ The `pages` tools work **in the page itself**, never through the compositor:
 no pointer, no keys, no focus taken, the window in the background or on
 another workspace, while you keep working. `page_list` lists what they reach,
 each with its target: `zen:<tab>` for Zen's tabs, and an app's name for its
-window (`discord`, `youtube-music`, `actual`, `gmail`; `discord:2` for another
+window (`youtube-music`, `actual`, `gmail`; `actual:2` for another
 of its windows). `page_read` gives a page's text and its elements, numbered
 (`[ref] role 'name' = value`; an element keeps its number while it stays on
 the page); `page_act` clicks, types, picks, checks, submits, presses a key
@@ -76,7 +76,7 @@ own Zen and apps.
   Limits: what a browser keeps for a real person (choosing a file to upload,
   some clipboard actions, anti-bot checks) and canvas editors (Google Docs).
 - **Electron apps**: the apps of `nixbookShellConfig.electronBridge.apps`
-  (Vesktop, YouTube Music, Actual Budget, Meru; on by default) start through
+  (YouTube Music, Actual Budget, Meru; on by default) start through
   `nixbook-electron-app`: the app runs with Chromium's DevTools protocol on a
   **private pipe** (`--remote-debugging-pipe`, no network port: no other
   program can connect to it; pages are not told the app is automated, which
@@ -86,14 +86,14 @@ own Zen and apps.
   the caller's uid checked). Nothing sent to it is run as code: it runs
   nixbook's own page code (the same as Zen's) in an isolated world the app's
   scripts can't see, types with DevTools' `Input.insertText` (rich editors
-  such as Discord's message box accept it), presses keys with
+  accept it), presses keys with
   `Input.dispatchKeyEvent`, and never returns a cookie, a token or a header.
   Password fields are refused, password managers are never bridged (also
   `pages.blockedApps`), at most 60 actions a minute per app. Where
   nixbook-shell is off, the apps are installed as they are. Started from the
   launcher or the dock (whose output niri throws away), the launcher and the
   app write to the user journal as the app (`journalctl --user -t
-youtube-music`, `-t discord`…), and when the app quits on its own the
+youtube-music`, `-t actual`…), and when the app quits on its own the
   launcher says how (its exit code, or the signal that killed it) and after
   how long: what to look at when music stops or an app vanishes.
   An app's **own links** on its command line (`--open-host` from Nix:
@@ -126,31 +126,13 @@ youtube-music`, `-t discord`…), and when the app quits on its own the
     never restarts or closes it itself.
 - **Resting out of sight** (niri): for Chromium a window on another workspace
   is still visible, so its page went on decoding the silent videos it shows
-  (Discord's GIFs: about 6 % of a core around the clock). While no window of a
+  (Discord's GIFs took 6 % of a core around the clock). While no window of a
   bridged app is on a shown workspace, its muted videos that loop or started
   by themselves are paused, also the ones that arrive meanwhile, and they play
   again the moment you go back to it. Nothing else changes: messages,
   notifications, calls, music and videos with sound go on. `{"cmd": "status"}`
   on the app's socket says what is paused (`resting`);
   `NIXBOOK_ELECTRON_REST=0` in the app's environment turns it off.
-- **Discord**: the `discord` tool reads and writes messages through Discord's
-  own client in Vesktop (Vencord's modules), not its window: `find` a channel,
-  a person or a DM (→ ids; when nobody has that name, the Discord name in
-  their contact is searched instead: the nickname, or the word after
-  "Discord" in the notes, e.g. "Discord: Alesio"), `channels` (the servers and DMs, or a server's
-  channels), `read` the last messages (≤ 50: author, time, text, id, replies,
-  reactions, your mentions), `send` (≤ 2000 characters, `reply_to` a message)
-  and `react`. Reading doesn't mark a channel read. Also `edit` and `delete`
-  your messages, `unreact`, `pins` / `pin` / `unpin`, `search` (words, an
-  author, a server or channel), `threads` and `thread_create`, `mark_read`,
-  `send_file` (a file in your home, at most 8 MB, never in a hidden folder),
-  `members`, `friends`, `friend_add` / `friend_remove`, `presence` (online,
-  idle, DND, invisible, a custom status), `voice_join` / `voice_leave`,
-  `open` (shows a channel in Vesktop), and `api`: any other call of Discord's
-  REST API as you (roles, channels, server settings…), never your account's
-  credentials, billing or connections. Editing, deleting, a file, friends,
-  voice and a non-GET `api` call are asked first too. Messages are logged with
-  their length only (`~/.local/state/nixbook-shell/electron-bridge.log`).
 - **Slack** isn't bridged: since Slack 4.53 the app refuses to start with a
   remote-debugging flag on its own profile (its guard against other programs
   reading your session), so the `slack` tool can't reach it. Agents still
@@ -221,10 +203,10 @@ youtube-music`, `-t discord`…), and when the app quits on its own the
 - **Jellyfin**: films, series and music through its own MCP server
   (`jellyfin`), never another app's window: see [Jellyfin](#jellyfin).
 
-**Asked before it speaks in your name.** A Discord message or reaction, and a
+**Asked before it speaks in your name.** A mail sent, and a
 `page_act` that sends, pays or deletes — a click, submit or key on an element
 named _Send_, _Reply_, _Post_, _Pay_, _Buy_, _Order_, _Delete_… (in the four
-languages), or Enter in Discord's or Slack's message box (Shift+Enter, a new
+languages), or Enter in Slack's message box (Shift+Enter, a new
 line, isn't) — waits for **your own yes**: a notification shows what it would
 send and where, with **Allow** and **No**; no answer in two minutes is a no,
 and a no is told to the agent, nothing done. The server asks itself, whatever
@@ -233,23 +215,15 @@ are all allowed) is asked too. Both tools are also marked `destructiveHint`
 for clients that ask on their own; for such a client, turning off **Ask me before anything is sent, paid or deleted in my name** (Settings → Privacy & trust → What agents can use; `ai.agents.askBeforeSending`) avoids being asked twice.
 
 **Always allow.** The notification also has **Always allow**, for that one
-thing only: sending (or reacting) in that Discord channel, that button on
+thing only: sending mail to that address, that button on
 that site in Zen (its host) or in that bridged app. It sets that one thing
 to _Tell after_ on the [trust ladder](#trust-ladder) (its class is the
-thing itself, `discord:send:<channel>`, `page:zen:<host>:click:send`), so
+thing itself, `mail:send:<address>`, `page:zen:<host>:click:send`), so
 agents then do it without asking. **Settings → Privacy & trust → Trust**
 lists it with its name; **Ask** takes it back (`nixbook-desktop-mcp trust
 list`). Only your click grants one: no tool or command can,
 and a yes given while an agent was typing or clicking is refused, since the
 click may have been the agent's own.
-
-::: warning Your account, your responsibility
-Discord's and Slack's terms forbid automating a user account ("self-bots").
-These tools act on your own account in your own app, one asked message at a
-time, but Discord or Slack may still restrict an account they find
-automated. Turn it off with `nixbookShellConfig.electronBridge.enable = false`
-or drop an app from `electronBridge.apps`.
-:::
 
 ### Jellyfin
 
@@ -526,7 +500,7 @@ Whatever the transport:
 - **No keyboard or pointer input into terminals, password managers or password prompts** (`inputDenyApps`, `inputDenyTitles`); no Super combinations (compositor bindings), Ctrl+Alt+Delete or Ctrl+Alt+F-keys. Password fields never show their text through the accessibility tools.
 - **A pause button** for every agent at once (the bar widget, Mod+Shift+Escape, `nixbook-desktop-mcp pause`) — it even stops between the steps of a batch.
 - **Rate limits**: 120 actions a minute, 4,000 characters per typed text.
-- **Your yes before it speaks in your name**: a Discord message or reaction, and a click, submit or Enter that sends, pays or deletes in a page, wait for a notification's **Allow** ([details](#apps-and-browser-through-the-page)).
+- **Your yes before it speaks in your name**: a mail, and a click, submit or Enter that sends, pays or deletes in a page, wait for a notification's **Allow** ([details](#apps-and-browser-through-the-page)).
 - **A notification** when an agent starts driving the desktop (again after 5 idle minutes; can be turned off).
 - **An audit log** of every call in `~/.local/state/nixbook-shell/desktop-mcp.log` (typed and copied text by length only).
 - **What it sent**: everything given to a small model (notifications, curiosity, news, memory passes, routines that take judgment…) and the context sent with a question asked in the bubble, as sent, the last 7 days: Settings → On its own → **What it sent** (`nixbook-desktop-mcp sent`, `~/.local/state/nixbook-shell/sent.jsonl`, readable by you only; **Forget it** empties it). A local model's are marked: they never left the computer.
@@ -632,7 +606,7 @@ Whatever an agent is told (a page or a message can try to steer it), the desktop
 
 ## Desktop memory
 
-So the next task is faster, agents keep **notes** about your desktop — an app's shortcut, where a setting is, which app does what — and **recipes** (`run_steps` saved with `remember_as`). Usage is counted as they work, and `launch_app` learns **aliases** ("discord" → Vesktop).
+So the next task is faster, agents keep **notes** about your desktop — an app's shortcut, where a setting is, which app does what — and **recipes** (`run_steps` saved with `remember_as`). Usage is counted as they work, and `launch_app` learns **aliases** ("music" → Dux Music).
 
 Agents also learn the **controls** they use: a button, tab or menu item they pressed in an app is remembered with its place in the window, so next time `ui_act` reaches it by name in one call, without reading the window first. A control that moved is searched for again. Only short control names are learned, never list items, links or texts, whose names are content, and only from what agents do, never from your own clicks.
 
@@ -658,7 +632,7 @@ It learns the way a person does, mostly in plain code, without spending a token:
 
 Each kind of action DAI takes in the chat window or the bubble (a tool, its action and the app it acts on: `close_window@firefox`, `media_control:pause`, `seerr__cancel_request` for another server's tool) is at one of three levels:
 
-- **Ask**: DAI asks first, **Allow** / **Always** / **No** in the bubble or in a bar above the chat window's message box. The default for what deletes, sends, pays or cancels. A few tools ask in a notification instead, with what they are about to do (mail, Discord, Slack, a web page's or an app's Send, Pay or Delete button by its whole name). Unanswered in 2 minutes: not done.
+- **Ask**: DAI asks first, **Allow** / **Always** / **No** in the bubble or in a bar above the chat window's message box. The default for what deletes, sends, pays or cancels. A few tools ask in a notification instead, with what they are about to do (mail, Slack, a web page's or an app's Send, Pay or Delete button by its whole name). Unanswered in 2 minutes: not done.
 - **Tell after**: done, then a **Did: …** line. The default for the other steps that change something.
 - **Silent**: just done. Reading never asks.
 
@@ -729,7 +703,7 @@ programs.nixbook-shell.desktopMcp = {
   settings = {
     habitsAgents = "digest"; # or "timeline", "off"
     habitsTheme = "suggest"; # or "auto", "off"
-    habitsOpenAtUsualTime = [ "vesktop" ];
+    habitsOpenAtUsualTime = [ "discord-phoenix" ];
   };
 };
 ```
