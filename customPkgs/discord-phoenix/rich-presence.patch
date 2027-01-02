@@ -1,0 +1,643 @@
+diff --git a/crates/phoenix-discord/src/lib.rs b/crates/phoenix-discord/src/lib.rs
+index dae40812d..127b3f8bf 100644
+--- a/crates/phoenix-discord/src/lib.rs
++++ b/crates/phoenix-discord/src/lib.rs
+@@ -27,6 +27,7 @@ pub mod preupload;
+ pub mod self_presence;
+ pub mod qos_store;
+ pub mod network;
++mod rich_presence;
+ pub mod science;
+ pub mod subscriptions;
+ pub use profile_edit::bodies as profile_edit_bodies;
+@@ -430,6 +431,7 @@ fn start_session(
+     *inner.session.lock() = Some(session.clone());
+     let afk_timeout = session.presence.lock().afk_timeout;
+     self_presence::watch_idle(inner, afk_timeout);
++    rich_presence::start(inner);
+     network::watch(inner);
+     for page in std::mem::take(&mut *inner.pre_session_pages.lock()) {
+         ensure_message_authors(inner, &session, &page);
+diff --git a/crates/phoenix-discord/src/rich_presence.rs b/crates/phoenix-discord/src/rich_presence.rs
+new file mode 100644
+index 000000000..011ee3ce6
+--- /dev/null
++++ b/crates/phoenix-discord/src/rich_presence.rs
+@@ -0,0 +1,529 @@
++use std::collections::HashMap;
++use std::future::Future;
++use std::sync::{
++    Arc, Once,
++    atomic::{AtomicU64, Ordering},
++};
++use std::time::{Duration, Instant};
++
++use parking_lot::Mutex;
++use reqwest::Method;
++use serde_json::{Value, json};
++use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
++
++const PIPES: u32 = 10;
++const MAX_FRAME: usize = 64 * 1024;
++const MAX_CACHED: usize = 256;
++const RETRY_AFTER: Duration = Duration::from_secs(60);
++const FETCH_TIMEOUT: Duration = Duration::from_secs(10);
++
++const OP_HANDSHAKE: u32 = 0;
++const OP_FRAME: u32 = 1;
++const OP_CLOSE: u32 = 2;
++const OP_PING: u32 = 3;
++const OP_PONG: u32 = 4;
++
++const CLOSE_NORMAL: u16 = 1000;
++const CLOSE_INVALID_CLIENTID: u16 = 4000;
++const CLOSE_INVALID_VERSION: u16 = 4004;
++const ERR_INVALID_COMMAND: u16 = 4002;
++
++static START: Once = Once::new();
++static NEXT_CLIENT: AtomicU64 = AtomicU64::new(1);
++static ACTIVITIES: Mutex<Vec<(u64, Value)>> = Mutex::new(Vec::new());
++
++pub(super) fn activities() -> Vec<Value> {
++    ACTIVITIES.lock().iter().map(|(_, a)| a.clone()).collect()
++}
++
++fn publish(client: u64, activity: Option<Value>) -> bool {
++    let mut list = ACTIVITIES.lock();
++    let at = list.iter().position(|(c, _)| *c == client);
++    match (at, activity) {
++        (Some(i), Some(a)) if list[i].1 == a => return false,
++        (Some(i), Some(a)) => list[i].1 = a,
++        (Some(i), None) => {
++            list.remove(i);
++        }
++        (None, Some(a)) => list.push((client, a)),
++        (None, None) => return false,
++    }
++    true
++}
++
++trait Host: Send + Sync + 'static {
++    fn user(&self) -> Option<Value>;
++    fn changed(&self);
++    fn fetch(&self, method: Method, path: String, body: Option<Value>) -> impl Future<Output = Option<Value>> + Send;
++}
++
++impl Host for Arc<super::Inner> {
++    fn user(&self) -> Option<Value> {
++        let user = self.session.lock().as_ref()?.cache.current_user()?;
++        Some(json!({
++            "id": user.id.0.to_string(),
++            "username": user.username,
++            "discriminator": "0",
++            "global_name": user.global_name,
++            "avatar": user.avatar,
++            "bot": false,
++            "flags": 0,
++            "premium_type": 0,
++        }))
++    }
++
++    fn changed(&self) {
++        let session = self.session.lock().clone();
++        if let Some(s) = session {
++            super::self_presence::send(&s);
++        }
++    }
++
++    async fn fetch(&self, method: Method, path: String, body: Option<Value>) -> Option<Value> {
++        let rest = self.session.lock().as_ref()?.rest.clone();
++        tokio::time::timeout(FETCH_TIMEOUT, rest.request_json(method, &path, body)).await.ok()?.ok()
++    }
++}
++
++struct Server<H> {
++    host: H,
++    cache: Mutex<HashMap<String, (Option<Value>, Instant)>>,
++}
++
++impl<H: Host> Server<H> {
++    fn new(host: H) -> Arc<Self> {
++        Arc::new(Self { host, cache: Mutex::new(HashMap::new()) })
++    }
++
++    async fn lookup(&self, key: String, method: Method, path: String, body: Option<Value>) -> Option<Value> {
++        if let Some((found, at)) = self.cache.lock().get(&key)
++            && (found.is_some() || at.elapsed() < RETRY_AFTER)
++        {
++            return found.clone();
++        }
++        let found = self.host.fetch(method, path, body).await;
++        let mut cache = self.cache.lock();
++        if cache.len() >= MAX_CACHED {
++            cache.clear();
++        }
++        cache.insert(key, (found.clone(), Instant::now()));
++        found
++    }
++
++    async fn application_name(&self, app: u64) -> Option<String> {
++        let path = format!("/oauth2/applications/{app}/rpc");
++        let found = self.lookup(path.clone(), Method::GET, path, None).await?;
++        found.get("name").and_then(Value::as_str).filter(|n| !n.is_empty()).map(str::to_owned)
++    }
++
++    async fn image(&self, app: u64, key: &str) -> Option<String> {
++        if key.starts_with("mp:") {
++            return Some(key.to_owned());
++        }
++        if is_url(key) {
++            let path = format!("/applications/{app}/external-assets");
++            let found = self.lookup(format!("{app} {key}"), Method::POST, path, Some(json!({ "urls": [key] }))).await?;
++            let external = found.get(0)?.get("external_asset_path")?.as_str()?;
++            return Some(format!("mp:{external}"));
++        }
++        let path = format!("/oauth2/applications/{app}/assets");
++        let found = self.lookup(path.clone(), Method::GET, path, None).await?;
++        let field = |a: &Value, f: &str| a.get(f).and_then(Value::as_str).map(str::to_owned);
++        found.as_array()?.iter().find(|a| field(a, "name").as_deref() == Some(key) || field(a, "id").as_deref() == Some(key)).and_then(|a| field(a, "id"))
++    }
++
++    async fn activity(&self, app: u64, name: &str, raw: &Value) -> Value {
++        let mut out = activity(app, name, raw);
++        let Some(assets) = raw.get("assets") else { return out };
++        for (image, others) in [("large_image", ["large_text", "large_url"]), ("small_image", ["small_text", "small_url"])] {
++            let Some(key) = text(assets, image, 512) else { continue };
++            let Some(id) = self.image(app, &key).await else { continue };
++            out["assets"][image] = json!(id);
++            if let Some(t) = text(assets, others[0], 128) {
++                out["assets"][others[0]] = json!(t);
++            }
++            if let Some(u) = url(assets, others[1]) {
++                out["assets"][others[1]] = json!(u);
++            }
++        }
++        out
++    }
++
++    async fn command(&self, client: u64, app: u64, name: &str, payload: &Value) -> Value {
++        let cmd = payload.get("cmd").and_then(Value::as_str).unwrap_or_default();
++        let nonce = payload.get("nonce").cloned().unwrap_or(Value::Null);
++        let data = match cmd {
++            "SET_ACTIVITY" => {
++                let activity = match payload.pointer("/args/activity").filter(|a| a.is_object()) {
++                    Some(raw) => Some(self.activity(app, name, raw).await),
++                    None => None,
++                };
++                if publish(client, activity.clone()) {
++                    self.host.changed();
++                }
++                activity.unwrap_or(Value::Null)
++            }
++            "SUBSCRIBE" | "UNSUBSCRIBE" => json!({ "evt": payload.get("evt") }),
++            _ => {
++                let data = json!({ "code": ERR_INVALID_COMMAND, "message": format!("Invalid command: {cmd}") });
++                return json!({ "cmd": cmd, "evt": "ERROR", "nonce": nonce, "data": data });
++            }
++        };
++        json!({ "cmd": cmd, "evt": null, "nonce": nonce, "data": data })
++    }
++
++    async fn run<S: AsyncRead + AsyncWrite + Unpin>(&self, client: u64, stream: &mut S) -> Option<()> {
++        let (op, hello) = read(stream).await?;
++        if op != OP_HANDSHAKE {
++            return None;
++        }
++        let app = match handshake(&hello) {
++            Ok(app) => app,
++            Err((code, reason)) => return close(stream, code, reason).await,
++        };
++        let Some(user) = self.host.user() else {
++            return close(stream, CLOSE_NORMAL, "Not logged in").await;
++        };
++        let Some(name) = self.application_name(app).await else {
++            return close(stream, CLOSE_INVALID_CLIENTID, "Invalid Client ID").await;
++        };
++        write(stream, OP_FRAME, &ready(user)).await?;
++        loop {
++            let (op, payload) = read(stream).await?;
++            match op {
++                OP_FRAME => {
++                    let reply = self.command(client, app, &name, &payload).await;
++                    write(stream, OP_FRAME, &reply).await?;
++                }
++                OP_PING => write(stream, OP_PONG, &payload).await?,
++                OP_CLOSE => return None,
++                _ => {}
++            }
++        }
++    }
++}
++
++async fn serve<H: Host, S: AsyncRead + AsyncWrite + Unpin>(server: Arc<Server<H>>, mut stream: S) {
++    let client = NEXT_CLIENT.fetch_add(1, Ordering::Relaxed);
++    let _ = server.run(client, &mut stream).await;
++    if publish(client, None) {
++        server.host.changed();
++    }
++}
++
++fn ready(user: Value) -> Value {
++    json!({
++        "cmd": "DISPATCH",
++        "evt": "READY",
++        "nonce": null,
++        "data": {
++            "v": 1,
++            "config": { "cdn_host": "cdn.discordapp.com", "api_endpoint": "//discord.com/api", "environment": "production" },
++            "user": user,
++        },
++    })
++}
++
++fn handshake(hello: &Value) -> Result<u64, (u16, &'static str)> {
++    let number = |key: &str| hello.get(key).and_then(|v| v.as_u64().or_else(|| v.as_str()?.parse().ok()));
++    if number("v") != Some(1) {
++        return Err((CLOSE_INVALID_VERSION, "Invalid Version"));
++    }
++    number("client_id").filter(|id| *id > 0).ok_or((CLOSE_INVALID_CLIENTID, "Invalid Client ID"))
++}
++
++async fn read<S: AsyncRead + Unpin>(stream: &mut S) -> Option<(u32, Value)> {
++    let op = stream.read_u32_le().await.ok()?;
++    let len = stream.read_u32_le().await.ok()? as usize;
++    if len > MAX_FRAME {
++        return None;
++    }
++    let mut body = vec![0; len];
++    stream.read_exact(&mut body).await.ok()?;
++    Some((op, serde_json::from_slice(&body).ok()?))
++}
++
++async fn write<S: AsyncWrite + Unpin>(stream: &mut S, op: u32, payload: &Value) -> Option<()> {
++    let body = payload.to_string().into_bytes();
++    let mut frame = Vec::with_capacity(body.len() + 8);
++    frame.extend_from_slice(&op.to_le_bytes());
++    frame.extend_from_slice(&(body.len() as u32).to_le_bytes());
++    frame.extend_from_slice(&body);
++    stream.write_all(&frame).await.ok()?;
++    stream.flush().await.ok()
++}
++
++async fn close<S: AsyncWrite + Unpin>(stream: &mut S, code: u16, reason: &str) -> Option<()> {
++    write(stream, OP_CLOSE, &json!({ "code": code, "message": reason })).await
++}
++
++fn is_url(s: &str) -> bool {
++    s.starts_with("https://") || s.starts_with("http://")
++}
++
++fn text(v: &Value, key: &str, max: usize) -> Option<String> {
++    let s = v.get(key)?.as_str()?.trim();
++    (!s.is_empty()).then(|| s.chars().take(max).collect())
++}
++
++fn url(v: &Value, key: &str) -> Option<String> {
++    v.get(key)?.as_str().filter(|u| is_url(u) && u.len() <= 512).map(str::to_owned)
++}
++
++fn millis(v: &Value) -> Option<u64> {
++    let t = v.as_u64().or_else(|| v.as_f64().map(|f| f as u64)).filter(|t| *t > 0)?;
++    Some(if t < 100_000_000_000 { t * 1000 } else { t })
++}
++
++fn activity(app: u64, name: &str, raw: &Value) -> Value {
++    let kind = raw.get("type").and_then(Value::as_u64).filter(|t| matches!(t, 0 | 2 | 3 | 5)).unwrap_or(0);
++    let instance = raw.get("instance").and_then(Value::as_bool).unwrap_or(false);
++    let mut out = json!({
++        "name": name,
++        "type": kind,
++        "application_id": app.to_string(),
++        "flags": u8::from(instance),
++        "metadata": {},
++    });
++    for key in ["state", "details"] {
++        if let Some(t) = text(raw, key, 128) {
++            out[key] = json!(t);
++        }
++    }
++    for key in ["state_url", "details_url"] {
++        if let Some(u) = url(raw, key) {
++            out[key] = json!(u);
++        }
++    }
++    if let Some(shown) = raw.get("status_display_type").and_then(Value::as_u64).filter(|t| *t <= 2) {
++        out["status_display_type"] = json!(shown);
++    }
++    for key in ["start", "end"] {
++        if let Some(t) = raw.pointer(&format!("/timestamps/{key}")).and_then(millis) {
++            out["timestamps"][key] = json!(t);
++        }
++    }
++    if let Some(party) = raw.get("party") {
++        if let Some(id) = text(party, "id", 128) {
++            out["party"]["id"] = json!(id);
++        }
++        if let Some([now, max]) = party.get("size").and_then(Value::as_array).map(Vec::as_slice)
++            && let (Some(now), Some(max)) = (now.as_u64(), max.as_u64())
++            && now > 0
++            && max >= now
++        {
++            out["party"]["size"] = json!([now, max]);
++        }
++    }
++    let buttons: Vec<(String, String)> =
++        raw.get("buttons").and_then(Value::as_array).into_iter().flatten().filter_map(|b| Some((text(b, "label", 32)?, url(b, "url")?))).take(2).collect();
++    if !buttons.is_empty() {
++        let (labels, urls): (Vec<_>, Vec<_>) = buttons.into_iter().unzip();
++        out["buttons"] = json!(labels);
++        out["metadata"]["button_urls"] = json!(urls);
++    }
++    out
++}
++
++pub(super) fn start(inner: &Arc<super::Inner>) {
++    if phoenix_api::paths::is_sandboxed() {
++        return;
++    }
++    START.call_once(|| {
++        inner.rt.spawn(listen(Server::new(inner.clone())));
++    });
++}
++
++#[cfg(windows)]
++async fn listen<H: Host>(server: Arc<Server<H>>) {
++    use tokio::net::windows::named_pipe::ServerOptions;
++    let first = (0..PIPES).find_map(|i| {
++        let path = format!(r"\\.\pipe\discord-ipc-{i}");
++        let pipe = ServerOptions::new().first_pipe_instance(true).create(&path).ok()?;
++        Some((path, pipe))
++    });
++    let Some((path, mut pipe)) = first else {
++        tracing::warn!("no free pipe for rich presence");
++        return;
++    };
++    tracing::info!(path, "rich presence is listening");
++    loop {
++        let connected = pipe.connect().await.is_ok();
++        let next = loop {
++            match ServerOptions::new().create(&path) {
++                Ok(next) => break next,
++                Err(e) => {
++                    tracing::warn!(error = %e, "rich presence pipe");
++                    tokio::time::sleep(Duration::from_secs(1)).await;
++                }
++            }
++        };
++        let client = std::mem::replace(&mut pipe, next);
++        if connected {
++            tokio::spawn(serve(server.clone(), client));
++        }
++    }
++}
++
++#[cfg(unix)]
++async fn listen<H: Host>(server: Arc<Server<H>>) {
++    use tokio::net::{UnixListener, UnixStream};
++    let dir = ["XDG_RUNTIME_DIR", "TMPDIR", "TMP", "TEMP"].into_iter().find_map(std::env::var_os).unwrap_or_else(|| "/tmp".into());
++    let mut listener = None;
++    for i in 0..PIPES {
++        let path = std::path::Path::new(&dir).join(format!("discord-ipc-{i}"));
++        match UnixStream::connect(&path).await {
++            Ok(_) => continue,
++            Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => {
++                let _ = std::fs::remove_file(&path);
++            }
++            Err(_) => {}
++        }
++        if let Ok(l) = UnixListener::bind(&path) {
++            tracing::info!(path = %path.display(), "rich presence is listening");
++            listener = Some(l);
++            break;
++        }
++    }
++    let Some(listener) = listener else {
++        tracing::warn!("no free socket for rich presence");
++        return;
++    };
++    loop {
++        match listener.accept().await {
++            Ok((client, _)) => {
++                tokio::spawn(serve(server.clone(), client));
++            }
++            Err(e) => {
++                tracing::warn!(error = %e, "rich presence socket");
++                tokio::time::sleep(Duration::from_secs(1)).await;
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::sync::atomic::AtomicUsize;
++
++    #[derive(Default)]
++    struct Fake {
++        changes: AtomicUsize,
++        fetches: Mutex<Vec<String>>,
++    }
++
++    impl Host for Arc<Fake> {
++        fn user(&self) -> Option<Value> {
++            Some(json!({ "id": "1", "username": "demo", "discriminator": "0", "global_name": "Demo", "avatar": null }))
++        }
++
++        fn changed(&self) {
++            self.changes.fetch_add(1, Ordering::SeqCst);
++        }
++
++        async fn fetch(&self, _: Method, path: String, body: Option<Value>) -> Option<Value> {
++            self.fetches.lock().push(path.clone());
++            if path.ends_with("/rpc") {
++                return (!path.contains("/404/")).then(|| json!({ "name": "Demo Editor" }));
++            }
++            if path.ends_with("/external-assets") {
++                let url = body?["urls"][0].as_str()?.trim_start_matches("https://").to_owned();
++                return Some(json!([{ "external_asset_path": format!("external/x/{url}") }]));
++            }
++            Some(json!([{ "id": "77", "type": 1, "name": "rust" }]))
++        }
++    }
++
++    fn connect() -> (Arc<Fake>, tokio::io::DuplexStream, tokio::task::JoinHandle<()>) {
++        let host = Arc::new(Fake::default());
++        let (near, far) = tokio::io::duplex(MAX_FRAME);
++        let task = tokio::spawn(serve(Server::new(host.clone()), far));
++        (host, near, task)
++    }
++
++    fn published(app: &str) -> Option<Value> {
++        activities().into_iter().find(|a| a["application_id"] == app)
++    }
++
++    #[tokio::test]
++    async fn an_app_connects_sets_its_activity_and_clears_it_by_leaving() {
++        let (host, mut app, task) = connect();
++        write(&mut app, OP_HANDSHAKE, &json!({ "v": 1, "client_id": "501" })).await.unwrap();
++        let (op, hello) = read(&mut app).await.unwrap();
++        assert_eq!((op, hello["evt"].as_str(), hello["data"]["user"]["username"].as_str()), (OP_FRAME, Some("READY"), Some("demo")));
++
++        let raw = json!({
++            "state": "Workspace: demo", "details": "Editing main.rs", "instance": false,
++            "timestamps": { "start": 1_700_000_000 },
++            "assets": { "large_image": "rust", "large_text": "Rust", "small_image": "https://example.com/a.png" },
++            "buttons": [{ "label": "View", "url": "https://example.com" }, { "label": "Bad", "url": "file:///c" }]
++        });
++        let set = json!({ "cmd": "SET_ACTIVITY", "nonce": "n", "args": { "pid": 1, "activity": raw } });
++        write(&mut app, OP_FRAME, &set).await.unwrap();
++        let (_, reply) = read(&mut app).await.unwrap();
++        let expected = json!({
++            "name": "Demo Editor", "type": 0, "application_id": "501", "flags": 0,
++            "state": "Workspace: demo", "details": "Editing main.rs",
++            "timestamps": { "start": 1_700_000_000_000u64 },
++            "assets": { "large_image": "77", "large_text": "Rust", "small_image": "mp:external/x/example.com/a.png" },
++            "buttons": ["View"], "metadata": { "button_urls": ["https://example.com"] }
++        });
++        assert_eq!((reply["nonce"].as_str(), &reply["evt"], &reply["data"]), (Some("n"), &Value::Null, &expected));
++        assert_eq!(published("501"), Some(expected));
++
++        write(&mut app, OP_FRAME, &set).await.unwrap();
++        read(&mut app).await.unwrap();
++        assert_eq!((host.changes.load(Ordering::SeqCst), host.fetches.lock().len()), (1, 3));
++
++        drop(app);
++        task.await.unwrap();
++        assert_eq!((published("501"), host.changes.load(Ordering::SeqCst)), (None, 2));
++    }
++
++    #[tokio::test]
++    async fn a_null_activity_clears_and_unknown_commands_fail() {
++        let (_, mut app, _task) = connect();
++        write(&mut app, OP_HANDSHAKE, &json!({ "v": "1", "client_id": "502" })).await.unwrap();
++        read(&mut app).await.unwrap();
++        write(&mut app, OP_FRAME, &json!({ "cmd": "SET_ACTIVITY", "nonce": "a", "args": { "activity": { "details": "x" } } })).await.unwrap();
++        read(&mut app).await.unwrap();
++        assert!(published("502").is_some());
++        write(&mut app, OP_FRAME, &json!({ "cmd": "SET_ACTIVITY", "nonce": "b", "args": { "pid": 1 } })).await.unwrap();
++        assert_eq!(read(&mut app).await.unwrap().1["data"], Value::Null);
++        assert!(published("502").is_none());
++        write(&mut app, OP_FRAME, &json!({ "cmd": "GET_GUILDS", "nonce": "c" })).await.unwrap();
++        let (_, reply) = read(&mut app).await.unwrap();
++        assert_eq!((reply["evt"].as_str(), reply["data"]["code"].as_u64()), (Some("ERROR"), Some(4002)));
++        write(&mut app, OP_PING, &json!({ "t": 5 })).await.unwrap();
++        assert_eq!(read(&mut app).await.unwrap(), (OP_PONG, json!({ "t": 5 })));
++    }
++
++    #[tokio::test]
++    async fn bad_handshakes_are_closed_with_the_reason() {
++        for (hello, code) in [
++            (json!({ "v": 2, "client_id": "503" }), CLOSE_INVALID_VERSION),
++            (json!({ "v": 1, "client_id": "abc" }), CLOSE_INVALID_CLIENTID),
++            (json!({ "v": 1, "client_id": "404" }), CLOSE_INVALID_CLIENTID),
++        ] {
++            let (_, mut app, task) = connect();
++            write(&mut app, OP_HANDSHAKE, &hello).await.unwrap();
++            let (op, reason) = read(&mut app).await.unwrap();
++            assert_eq!((op, reason["code"].as_u64()), (OP_CLOSE, Some(u64::from(code))));
++            task.await.unwrap();
++        }
++    }
++
++    #[test]
++    fn activity_fields_are_checked_and_bounded() {
++        let a = activity(9, "App", &json!({
++            "type": 1, "name": "Fake", "state": "  ", "details": "d".repeat(200), "details_url": "javascript:x",
++            "status_display_type": 9, "timestamps": { "start": 1_700_000_000_123u64, "end": -4 },
++            "party": { "id": "p", "size": [3, 2] }, "secrets": { "join": "s" }
++        }));
++        assert_eq!(a, json!({
++            "name": "App", "type": 0, "application_id": "9", "flags": 0, "metadata": {}, "details": "d".repeat(128),
++            "timestamps": { "start": 1_700_000_000_123u64 }, "party": { "id": "p" }
++        }));
++    }
++}
+diff --git a/crates/phoenix-discord/src/self_presence.rs b/crates/phoenix-discord/src/self_presence.rs
+index 9e25991bf..93fe2c232 100644
+--- a/crates/phoenix-discord/src/self_presence.rs
++++ b/crates/phoenix-discord/src/self_presence.rs
+@@ -25,6 +25,8 @@ pub struct Custom {
+ pub struct Local {
+     pub status: Option<String>,
+     pub custom: Option<Custom>,
++    pub hide_activities: bool,
++    pub rich: Vec<Value>,
+     pub afk_timeout: Option<u32>,
+     pub idle_since: u64,
+     pub afk: bool,
+@@ -91,6 +93,7 @@ impl Local {
+         let st = st.unwrap_or_default();
+         let status = sub(st, 1).map(|v| text(v, 1));
+         let cs = sub(st, 2).map(custom);
++        let hide = sub(st, 3).map(|v| !fields(v).iter().any(|f| f.0 == 1 && f.3 != 0));
+         if partial {
+             if status.is_some() {
+                 self.status = status;
+@@ -98,9 +101,11 @@ impl Local {
+             if cs.is_some() {
+                 self.custom = cs;
+             }
++            self.hide_activities = hide.unwrap_or(self.hide_activities);
+         } else {
+             self.status = status;
+             self.custom = cs;
++            self.hide_activities = hide.unwrap_or(false);
+         }
+     }
+ 
+@@ -121,12 +126,15 @@ impl Local {
+             s => s,
+         }
+         .to_owned();
+-        let activities = match &self.custom {
++        let mut activities = match &self.custom {
+             Some(c) if status != "invisible" && (c.proto.expires_at_ms == 0 || c.proto.expires_at_ms > now_ms) => {
+                 vec![activity(c, &animated)]
+             }
+             _ => Vec::new(),
+         };
++        if status != "invisible" && !self.hide_activities {
++            activities.extend(self.rich.iter().cloned());
++        }
+         UpdatePresence { since: self.idle_since, activities, status, afk: self.afk }
+     }
+ }
+@@ -208,6 +216,7 @@ fn send_with(s: &Arc<super::Session>, force: bool) {
+     let p = {
+         let mut l = s.presence.lock();
+         (l.idle_since, l.afk) = effective_idle(IDLE_SINCE.load(Ordering::Relaxed), AFK.load(Ordering::Relaxed), LOCKED_SINCE.load(Ordering::Relaxed));
++        l.rich = super::rich_presence::activities();
+         l.payload(now_ms(), |e| emoji_animated(&s.cache, e))
+     };
+     let gate = SENT.lock().gate(&p, force, Instant::now());
+@@ -367,6 +376,29 @@ mod tests {
+         assert!(l.payload(0, |_| false).activities.is_empty());
+     }
+ 
++    #[test]
++    fn rich_presence_follows_the_status_and_the_sharing_setting() {
++        let game = json!({"name": "Demo", "type": 0});
++        let sharing = |on: bool| {
++            let mut st = Vec::new();
++            fb(3, if on { &[0x08, 0x01] } else { &[] }, &mut st);
++            let mut out = Vec::new();
++            fb(11, &st, &mut out);
++            out
++        };
++        let mut l = Local::from_proto(&settings(Some("dnd"), None));
++        l.rich = vec![game.clone()];
++        assert_eq!(l.payload(0, |_| false).activities, vec![game.clone()]);
++        l.apply(&sharing(false), true);
++        assert!(l.payload(0, |_| false).activities.is_empty());
++        l.apply(&settings(Some("idle"), None), true);
++        assert!(l.payload(0, |_| false).activities.is_empty());
++        l.apply(&sharing(true), true);
++        assert_eq!(l.payload(0, |_| false).activities, vec![game]);
++        l.set_status("invisible");
++        assert!(l.payload(0, |_| false).activities.is_empty());
++    }
++
+     #[test]
+     fn partial_updates_merge_and_full_updates_replace() {
+         let c = CustomStatusProto { text: "hi".into(), ..Default::default() };

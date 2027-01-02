@@ -23,6 +23,9 @@
 #     (homeManagerModules/ente) watches: live; removed, its own colours again.
 #   mangabox: the palette as JSON, which the app (nixbook's
 #     customPkgs/mangabox) watches: live; removed, its own colours again.
+#   phoenix: the palette under Discord's own colour names, which nixbook's
+#     Discord Phoenix (customPkgs/discord-phoenix) watches: live; removed,
+#     its own colours again.
 #   dux: the palette and the shell's font where the Dux apps (Dux Files…)
 #     look for Dux Shell's (~/.cache/dms), which they watch; removed, their
 #     own colours and font again.
@@ -58,6 +61,7 @@ gmail_css="$APPS_DIR/gmail.css"
 gmail_socket="$XDG_RUNTIME_DIR/nixbook-electron/gmail.sock"
 anki_json="$APPS_DIR/anki.json"
 mangabox_json="$APPS_DIR/mangabox.json"
+phoenix_json="$APPS_DIR/phoenix.json"
 ente_css="$APPS_DIR/ente.css"
 dux_colors="${XDG_CACHE_HOME:-$HOME/.cache}/dms/dms-colors.json"
 dux_fonts="${XDG_CACHE_HOME:-$HOME/.cache}/dms/dms-typography.json"
@@ -94,6 +98,7 @@ on gmail && pairs+=("$TEMPLATES/gmail.css" "$gmail_css")
 on anki && pairs+=("$TEMPLATES/anki.json" "$anki_json")
 on ente && pairs+=("$TEMPLATES/ente.css" "$ente_css")
 on mangabox && pairs+=("$TEMPLATES/mangabox.json" "$mangabox_json")
+on phoenix && pairs+=("$TEMPLATES/phoenix.json" "$phoenix_json")
 on dux && pairs+=("$TEMPLATES/dux.json" "$dux_colors")
 on zen-pages && pairs+=("$TEMPLATES/zen-pages.json" "$zen_pages")
 if on zen; then
@@ -163,6 +168,9 @@ on anki || rm -f "$anki_json"
 
 # MangaBox: the same.
 on mangabox || rm -f "$mangabox_json"
+
+# Discord Phoenix: the same.
+on phoenix || rm -f "$phoenix_json"
 
 # Ente Photos: the same.
 on ente || rm -f "$ente_css"

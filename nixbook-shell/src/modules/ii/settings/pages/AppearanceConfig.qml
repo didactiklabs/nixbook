@@ -80,6 +80,20 @@ ContentPage {
                         }
                     }
                     ConfigSwitch {
+                        configKey: "appearance.wallpaperTheming.apps.phoenix";
+                        enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
+                        buttonIcon: "chat"
+                        text: Translation.tr("Discord Phoenix")
+                        checked: Config.options.appearance.wallpaperTheming.apps.phoenix
+                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.phoenix = checked }
+                        StyledToolTip {
+                            text: Translation.tr("Live: Discord Phoenix in the theme's colours, light or dark")
+                        }
+                    }
+                }
+                ConfigRow {
+                    uniform: true
+                    ConfigSwitch {
                         configKey: "appearance.wallpaperTheming.apps.gmail";
                         enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
                         buttonIcon: "mail"
@@ -88,6 +102,17 @@ ContentPage {
                         onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.gmail = checked }
                         StyledToolTip {
                             text: Translation.tr("Live, through Meru's bridge: every account's Gmail in the theme's colours, light or dark")
+                        }
+                    }
+                    ConfigSwitch {
+                        configKey: "appearance.wallpaperTheming.apps.youtubeMusic";
+                        enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
+                        buttonIcon: "music_note"
+                        text: Translation.tr("YouTube Music")
+                        checked: Config.options.appearance.wallpaperTheming.apps.youtubeMusic
+                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.youtubeMusic = checked }
+                        StyledToolTip {
+                            text: Translation.tr("Live, through its bridge: always dark (the app has no light look), in the theme's colours")
                         }
                     }
                 }
@@ -119,17 +144,6 @@ ContentPage {
                 ConfigRow {
                     uniform: true
                     ConfigSwitch {
-                        configKey: "appearance.wallpaperTheming.apps.youtubeMusic";
-                        enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
-                        buttonIcon: "music_note"
-                        text: Translation.tr("YouTube Music")
-                        checked: Config.options.appearance.wallpaperTheming.apps.youtubeMusic
-                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.youtubeMusic = checked }
-                        StyledToolTip {
-                            text: Translation.tr("Live, through its bridge: always dark (the app has no light look), in the theme's colours")
-                        }
-                    }
-                    ConfigSwitch {
                         configKey: "appearance.wallpaperTheming.apps.anki";
                         enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
                         buttonIcon: "school"
@@ -138,6 +152,17 @@ ContentPage {
                         onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.anki = checked }
                         StyledToolTip {
                             text: Translation.tr("Live, through nixbook-shell's Anki add-on: Anki light or dark as the shell is, in the theme's colours")
+                        }
+                    }
+                    ConfigSwitch {
+                        configKey: "appearance.wallpaperTheming.apps.ente";
+                        enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
+                        buttonIcon: "photo_library"
+                        text: Translation.tr("Ente Photos")
+                        checked: Config.options.appearance.wallpaperTheming.apps.ente
+                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.ente = checked }
+                        StyledToolTip {
+                            text: Translation.tr("Live: the library and its albums in the theme's colours; a photo opened is still seen on black")
                         }
                     }
                 }
@@ -152,17 +177,6 @@ ContentPage {
                         onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.mangabox = checked }
                         StyledToolTip {
                             text: Translation.tr("Live: the library and both readers in the theme's colours")
-                        }
-                    }
-                    ConfigSwitch {
-                        configKey: "appearance.wallpaperTheming.apps.ente";
-                        enabled: !nixManaged && Config.options.appearance.wallpaperTheming.enableQtApps;
-                        buttonIcon: "photo_library"
-                        text: Translation.tr("Ente Photos")
-                        checked: Config.options.appearance.wallpaperTheming.apps.ente
-                        onCheckedChanged: { Config.options.appearance.wallpaperTheming.apps.ente = checked }
-                        StyledToolTip {
-                            text: Translation.tr("Live: the library and its albums in the theme's colours; a photo opened is still seen on black")
                         }
                     }
                 }

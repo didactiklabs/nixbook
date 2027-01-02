@@ -440,6 +440,15 @@ In the track menu:
 | `Ctrl+wheel`, `Ctrl++` / `-` | Larger / smaller photos                                       |
 | `Ctrl+0`                     | Their usual size                                              |
 
+## Discord Phoenix
+
+What nixbook's patch adds (`customPkgs/discord-phoenix/nixbook.patch`); the rest are Discord's own shortcuts (Ctrl+/ lists them).
+
+| Key         | Action (in the message box)                             |
+| ----------- | ------------------------------------------------------- |
+| `Ctrl+Up`   | Reply to the newest message, then the one above at each |
+| `Ctrl+Down` | Back to the one below, then no reply                    |
+
 ## Power menu (nixbook-shell)
 
 Source: `nixbook-shell/src/modules/ii/sessionScreen/SessionScreen.qml`.

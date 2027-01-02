@@ -1,0 +1,965 @@
+diff --git a/crates/phoenix-app/src/app/compose.rs b/crates/phoenix-app/src/app/compose.rs
+index a0d4239..ade9b12 100644
+--- a/crates/phoenix-app/src/app/compose.rs
++++ b/crates/phoenix-app/src/app/compose.rs
+@@ -89,6 +89,7 @@ impl PhoenixApp {
+         }
+         self.composer.update(cx, |s, cx| s.set_value("", window, cx));
+         let text = if self.prefs.synced.flag("emoticons") { ui::settings::emoticons::convert(&text) } else { text };
++        let text = phoenix_chat_ui::extras::outgoing(&*self.backend, self.channels.get(&ch).and_then(|c| c.guild), &text);
+         if let Some(id) = self.composing.editing.take() {
+             let fut = self.backend.edit_message(ch, id, text);
+             cx.spawn(async move |this, cx| {
+@@ -128,6 +129,28 @@ impl PhoenixApp {
+         true
+     }
+ 
++    pub fn quick_reply(&mut self, older: bool, window: &mut Window, cx: &mut Context<Self>) -> bool {
++        let Some(ch) = self.sel.channel else { return false };
++        let me = self.me.id;
++        let Some(entry) = self.messages.get(&ch) else { return false };
++        let ids: Vec<Id> = entry.msgs.iter().filter(|m| m.author != me && !ui::chat::pending::is_local(m)).map(|m| m.id).collect();
++        let at = self.composing.replying_to.and_then(|r| ids.iter().position(|i| *i == r));
++        let next = match (at, older) {
++            (None, true) => ids.len().checked_sub(1),
++            (None, false) => return false,
++            (Some(i), true) => Some(i.saturating_sub(1)),
++            (Some(i), false) => Some(i + 1).filter(|i| *i < ids.len()),
++        };
++        match next {
++            Some(i) => self.start_reply(ids[i], window, cx),
++            None => {
++                self.composing.replying_to = None;
++                cx.notify();
++            }
++        }
++        true
++    }
++
+     pub fn start_reply(&mut self, id: Id, window: &mut Window, cx: &mut Context<Self>) {
+         self.composing.replying_to = Some(id);
+         self.composing.editing = None;
+diff --git a/crates/phoenix-app/src/app/events.rs b/crates/phoenix-app/src/app/events.rs
+index 9920c45..c9845dc 100644
+--- a/crates/phoenix-app/src/app/events.rs
++++ b/crates/phoenix-app/src/app/events.rs
+@@ -274,7 +274,20 @@ impl PhoenixApp {
+                     self.rebuild_sidebar();
+                 }
+             }
+-            AppEvent::Nav(e) => self.on_nav_event(e, cx),
++            AppEvent::Nav(e) => {
++                use phoenix_backend::types::home::{NavEvent::RelationshipRemove, RelationshipKind::{Friend, Incoming}};
++                if let RelationshipRemove(u) = &e
++                    && let Some(kind) = self.nav.relationship(*u).map(|r| r.kind)
++                {
++                    let who = self.users.get(u).map_or_else(|| u.0.to_string(), |x| format!("{} ({})", x.display_name, x.name));
++                    if kind == Friend {
++                        self.parity_toast(format!("{who} is no longer your friend"), cx);
++                    } else if kind == Incoming {
++                        self.parity_toast(format!("The friend request from {who} is gone"), cx);
++                    }
++                }
++                self.on_nav_event(e, cx)
++            }
+             AppEvent::SettingsChanged => ui::settings::on_ready(self, cx),
+             AppEvent::FrecencyChanged => ui::pickers::reload_frecency(self, cx),
+             AppEvent::SoundboardSounds { guild, sounds } => ui::pickers::soundboard::on_sounds(self, guild, sounds, cx),
+diff --git a/crates/phoenix-app/src/shortcuts/message.rs b/crates/phoenix-app/src/shortcuts/message.rs
+index aa81b4e..5a66c64 100644
+--- a/crates/phoenix-app/src/shortcuts/message.rs
++++ b/crates/phoenix-app/src/shortcuts/message.rs
+@@ -139,6 +139,9 @@ impl PhoenixApp {
+             if in_composer && ks.key == "up" && m.number_of_modifiers() == 0 && self.edit_last(window, cx) {
+                 return true;
+             }
++            if in_composer && m.control && m.number_of_modifiers() == 1 && matches!(ks.key.as_str(), "up" | "down") && self.quick_reply(ks.key == "up", window, cx) {
++                return true;
++            }
+             if passes_through_composer(ks) {
+                 return dispatch_global(ks, window, cx);
+             }
+diff --git a/crates/phoenix-app/src/ui/chat/chat_host.rs b/crates/phoenix-app/src/ui/chat/chat_host.rs
+index c4b806e..756109c 100644
+--- a/crates/phoenix-app/src/ui/chat/chat_host.rs
++++ b/crates/phoenix-app/src/ui/chat/chat_host.rs
+@@ -231,6 +231,9 @@ impl phoenix_chat_ui::message_view::ChatViewHost for PhoenixApp {
+     fn mv_system_hidden(&self, msg: &crate::model::Message) -> bool {
+         super::system::hidden(self, msg)
+     }
++    fn mv_in_voice(&self, user: Id) -> Option<SharedString> {
++        crate::ui::profile_voice::voice_channel_of(self, user).map(|c| c.name.clone())
++    }
+     fn mv_ui_font() -> &'static str {
+         crate::theme::FONT_UI()
+     }
+diff --git a/crates/phoenix-app/src/ui/user_menu.rs b/crates/phoenix-app/src/ui/user_menu.rs
+index 87bbcaa..492a55b 100644
+--- a/crates/phoenix-app/src/ui/user_menu.rs
++++ b/crates/phoenix-app/src/ui/user_menu.rs
+@@ -14,6 +14,10 @@ use crate::{
+ pub use phoenix_menus_ui::user_menu::*;
+ 
+ impl UserMenuHost for PhoenixApp {
++    fn pet_user(&mut self, user: Id, cx: &mut Context<Self>) {
++        phoenix_chat_ui::extras::pet(self, user, cx);
++    }
++
+     fn relation(&self, user: Id) -> UserRelation {
+         let r = self.nav.relationship(user);
+         let kind = r.map(|r| r.kind);
+diff --git a/crates/phoenix-backend/src/extras.rs b/crates/phoenix-backend/src/extras.rs
+new file mode 100644
+index 0000000..7c98764
+--- /dev/null
++++ b/crates/phoenix-backend/src/extras.rs
+@@ -0,0 +1,221 @@
++//! nixbook's additions, after the Vencord plugins they stand for. All local:
++//! nothing here sends a request.
++use std::collections::HashMap;
++use std::sync::{LazyLock, RwLock};
++use std::sync::atomic::{AtomicU64, Ordering};
++
++use serde_json::Value;
++
++const TRACKING: &[&str] = &[
++    "si", "igsh", "igshid", "fbclid", "gclid", "yclid", "dclid", "msclkid", "mc_cid", "mc_eid", "ref_src", "ref_url", "spm", "twclid", "_hsenc", "_hsmi", "vero_id", "wickedid",
++];
++
++fn clean_url(url: &str) -> String {
++    let (head, frag) = url.find('#').map_or((url, ""), |i| url.split_at(i));
++    let Some((base, query)) = head.split_once('?') else { return url.to_owned() };
++    let kept: Vec<&str> = query
++        .split('&')
++        .filter(|p| {
++            let k = p.split('=').next().unwrap_or("").to_ascii_lowercase();
++            !p.is_empty() && !k.starts_with("utm_") && !TRACKING.contains(&k.as_str())
++        })
++        .collect();
++    if kept.len() == query.split('&').count() {
++        return url.to_owned();
++    }
++    let q = if kept.is_empty() { String::new() } else { format!("?{}", kept.join("&")) };
++    format!("{base}{q}{frag}")
++}
++
++/// What is outside code (`…`, ```…```) goes through `f`, the rest as it is.
++fn outside_code(text: &str, f: impl Fn(&str) -> String) -> String {
++    let mut out = String::with_capacity(text.len());
++    let mut rest = text;
++    while let Some(i) = rest.find('`') {
++        let fence = if rest[i..].starts_with("```") { "```" } else { "`" };
++        let from = i + fence.len();
++        let Some(end) = rest[from..].find(fence).map(|e| from + e + fence.len()) else { break };
++        out.push_str(&f(&rest[..i]));
++        out.push_str(&rest[i..end]);
++        rest = &rest[end..];
++    }
++    out.push_str(&f(rest));
++    out
++}
++
++/// ClearURLs: links without their tracking parameters.
++pub fn clean_urls(text: &str) -> String {
++    if !text.contains("://") {
++        return text.to_owned();
++    }
++    outside_code(text, |t| {
++        let mut out = String::with_capacity(t.len());
++        let mut rest = t;
++        while let Some(i) = [rest.find("https://"), rest.find("http://")].into_iter().flatten().min() {
++            let end = rest[i..].find(|c: char| c.is_whitespace() || matches!(c, '<' | '>' | '"' | ')' | ']' | '|')).map_or(rest.len(), |e| i + e);
++            out.push_str(&rest[..i]);
++            out.push_str(&clean_url(&rest[i..end]));
++            rest = &rest[end..];
++        }
++        out.push_str(rest);
++        out
++    })
++}
++
++/// FakeNitro: the custom emoji `usable` refuses go out as their picture.
++pub fn emoji_links(text: &str, usable: impl Fn(u64, bool) -> bool) -> String {
++    if !text.contains('<') {
++        return text.to_owned();
++    }
++    outside_code(text, |t| {
++        let mut out = String::with_capacity(t.len());
++        let mut rest = t;
++        while let Some(i) = rest.find('<') {
++            out.push_str(&rest[..i]);
++            rest = &rest[i..];
++            let found = rest.find('>').and_then(|end| {
++                let inner = &rest[1..end];
++                let (animated, named) = inner.strip_prefix("a:").map_or_else(|| inner.strip_prefix(':').map(|n| (false, n)), |n| Some((true, n)))?;
++                let (name, id) = named.split_once(':')?;
++                (!name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')).then_some(())?;
++                Some((end, animated, name, id.parse::<u64>().ok()?))
++            });
++            match found {
++                Some((end, animated, name, id)) if !usable(id, animated) => {
++                    let ext = if animated { "gif" } else { "webp" };
++                    out.push_str(&format!("https://cdn.discordapp.com/emojis/{id}.{ext}?size=48&name={name}"));
++                    rest = &rest[end + 1..];
++                }
++                _ => {
++                    out.push('<');
++                    rest = &rest[1..];
++                }
++            }
++        }
++        out.push_str(rest);
++        out
++    })
++}
++
++/// AnonymiseFileNames: seven random characters, the extension kept.
++pub fn random_file_name(name: &str) -> String {
++    static STEP: AtomicU64 = AtomicU64::new(0);
++    const CHARS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
++    use std::hash::{BuildHasher, Hasher};
++    let mut h = std::collections::hash_map::RandomState::new().build_hasher();
++    h.write_u64(STEP.fetch_add(1, Ordering::Relaxed));
++    let mut n = h.finish();
++    let mut out = String::new();
++    for _ in 0..7 {
++        out.push(CHARS[(n % CHARS.len() as u64) as usize] as char);
++        n /= CHARS.len() as u64;
++    }
++    let lower = name.to_ascii_lowercase();
++    let ext = [".tar.gz", ".tar.xz", ".tar.zst", ".tar.bz2"]
++        .into_iter()
++        .find(|e| lower.ends_with(e))
++        .map(|e| &name[name.len() - e.len()..])
++        .or_else(|| name.rfind('.').filter(|i| *i > 0).map(|i| &name[i..]))
++        .unwrap_or("");
++    out + ext
++}
++
++/// PlatformIndicators: what someone is on, a bit each.
++pub const DESKTOP: u8 = 1;
++pub const WEB: u8 = 2;
++pub const MOBILE: u8 = 4;
++pub const CONSOLE: u8 = 8;
++static PLATFORMS: LazyLock<RwLock<HashMap<u64, u8>>> = LazyLock::new(Default::default);
++
++pub fn platform_bits(client_status: Option<&Value>) -> u8 {
++    let Some(cs) = client_status.and_then(Value::as_object) else { return 0 };
++    [("desktop", DESKTOP), ("web", WEB), ("mobile", MOBILE), ("embedded", CONSOLE)]
++        .into_iter()
++        .filter(|(k, _)| cs.get(*k).and_then(Value::as_str).is_some_and(|s| s != "offline"))
++        .fold(0, |bits, (_, b)| bits | b)
++}
++
++pub fn note_platforms(user: u64, client_status: Option<&Value>) -> bool {
++    let bits = platform_bits(client_status);
++    let Ok(mut map) = PLATFORMS.write() else { return false };
++    if bits == 0 { map.remove(&user).is_some() } else { map.insert(user, bits) != Some(bits) }
++}
++
++pub fn platforms(user: u64) -> u8 {
++    PLATFORMS.read().ok().and_then(|m| m.get(&user).copied()).unwrap_or(0)
++}
++
++#[derive(Clone)]
++pub enum Translation {
++    Loading,
++    Done(String),
++    Failed,
++}
++static TRANSLATIONS: LazyLock<RwLock<HashMap<u64, Translation>>> = LazyLock::new(Default::default);
++
++pub fn translation(message: u64) -> Option<Translation> {
++    TRANSLATIONS.read().ok()?.get(&message).cloned()
++}
++
++pub fn set_translation(message: u64, t: Option<Translation>) {
++    let Ok(mut map) = TRANSLATIONS.write() else { return };
++    if map.len() > 200 {
++        map.clear();
++    }
++    match t {
++        Some(t) => map.insert(message, t),
++        None => map.remove(&message),
++    };
++}
++
++/// Google's answer: the translated sentences joined.
++pub fn read_translation(body: &[u8]) -> Option<String> {
++    let v: Value = serde_json::from_slice(body).ok()?;
++    let out: String = v.get(0)?.as_array()?.iter().filter_map(|s| s.get(0)?.as_str()).collect();
++    (!out.trim().is_empty()).then_some(out)
++}
++
++pub fn stopwatch(secs: u64) -> String {
++    let (h, m, s) = (secs / 3600, secs / 60 % 60, secs % 60);
++    if h > 0 { format!("{h}:{m:02}:{s:02}") } else { format!("{m:02}:{s:02}") }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use serde_json::json;
++
++    #[test]
++    fn links_lose_their_tracking() {
++        assert_eq!(clean_urls("see https://youtu.be/abc?si=xyz ok"), "see https://youtu.be/abc ok");
++        assert_eq!(clean_urls("https://a.b/?q=1&utm_source=x&p=2#t"), "https://a.b/?q=1&p=2#t");
++        assert_eq!(clean_urls("(https://a.b/?fbclid=1)"), "(https://a.b/)");
++        assert_eq!(clean_urls("`https://a.b/?si=1`"), "`https://a.b/?si=1`");
++        for same in ["https://www.youtube.com/watch?v=1&t=3", "no link ?si=1", "é <3"] {
++            assert_eq!(clean_urls(same), same);
++        }
++    }
++
++    #[test]
++    fn only_emoji_that_cannot_be_used_become_links() {
++        let t = "hi <:a:1> <a:b:2> `<:a:1>` <@3> <";
++        assert_eq!(emoji_links(t, |_, _| true), t);
++        assert_eq!(emoji_links(t, |id, _| id == 2), "hi https://cdn.discordapp.com/emojis/1.webp?size=48&name=a <a:b:2> `<:a:1>` <@3> <");
++    }
++
++    #[test]
++    fn file_names_keep_their_extension() {
++        let a = random_file_name("holiday in Nice.PNG");
++        assert!(a.ends_with(".PNG") && a.len() == 11 && a != random_file_name("holiday in Nice.PNG"));
++        assert!(random_file_name("x.tar.gz").ends_with(".tar.gz"));
++        assert_eq!(random_file_name("noext").len(), 7);
++    }
++
++    #[test]
++    fn platforms_and_translations() {
++        assert_eq!(platform_bits(Some(&json!({"desktop": "idle", "mobile": "online", "web": "offline"}))), DESKTOP | MOBILE);
++        assert_eq!(read_translation(br#"[[["Hello. ","x"],["Bye","y"]],null,"fr"]"#).as_deref(), Some("Hello. Bye"));
++        assert_eq!(read_translation(b"{}"), None);
++        assert_eq!((stopwatch(65), stopwatch(3661)), ("01:05".into(), "1:01:01".into()));
++    }
++}
+diff --git a/crates/phoenix-backend/src/lib.rs b/crates/phoenix-backend/src/lib.rs
+index 0a152be..5cabd55 100644
+--- a/crates/phoenix-backend/src/lib.rs
++++ b/crates/phoenix-backend/src/lib.rs
+@@ -4,6 +4,7 @@ pub mod gateway_parity;
+ pub mod guard;
+ pub mod hooks;
+ pub use phoenix_api::live_revision;
++pub mod extras;
+ pub mod mobile_status;
+ pub mod perms;
+ pub mod role_gradient;
+diff --git a/crates/phoenix-backend/src/mobile_status.rs b/crates/phoenix-backend/src/mobile_status.rs
+index ced709c..eeb9eb2 100644
+--- a/crates/phoenix-backend/src/mobile_status.rs
++++ b/crates/phoenix-backend/src/mobile_status.rs
+@@ -12,6 +12,9 @@ pub fn is_mobile_only(status: &str, client_status: Option<&Value>) -> bool {
+ }
+ 
+ pub fn note(user: u64, status: &str, client_status: Option<&Value>) {
++    if crate::extras::note_platforms(user, client_status) {
++        crate::live_revision::bump();
++    }
+     let m = is_mobile_only(status, client_status);
+     if let Ok(mut s) = MOBILE.write() {
+         let changed = if m { s.insert(user) } else { s.remove(&user) };
+diff --git a/crates/phoenix-chat-ui/src/actions.rs b/crates/phoenix-chat-ui/src/actions.rs
+index ac4aec0..7a4c24d 100644
+--- a/crates/phoenix-chat-ui/src/actions.rs
++++ b/crates/phoenix-chat-ui/src/actions.rs
+@@ -637,6 +637,11 @@ pub trait ChatActionsHost: ChatStateHost {
+         if self.ca_voice_enter(cx) {
+             return true;
+         }
++        if let Some(who) = crate::extras::petpet_target(crate::rich_input::peek_plain(self.composer().read(cx).value().trim()).trim()) {
++            self.composer().update(cx, |s, cx| s.set_value("", window, cx));
++            crate::extras::pet(self, who, cx);
++            return true;
++        }
+         if self.ca_slash_submit(window, cx) {
+             return true;
+         }
+@@ -665,6 +670,7 @@ pub trait ChatActionsHost: ChatStateHost {
+         if let Some(at) = crate::scheduled::draft(ch).filter(|_| self.chat().uploads.is_empty()) {
+             let text = crate::rich_input::take_plain(&text);
+             let text = if self.synced().flag("emoticons") { phoenix_text::emoticons::convert(&text) } else { text };
++            let text = crate::extras::outgoing(&**self.backend(), self.channel(ch).and_then(|c| c.guild), &text);
+             self.composer().update(cx, |s, cx| s.set_value("", window, cx));
+             let mut msg = phoenix_api::rest::CreateMessage::text(text);
+             if let Some(r) = self.take_replying_to() {
+@@ -679,6 +685,7 @@ pub trait ChatActionsHost: ChatStateHost {
+         crate::composer::note_sent(ch);
+         let text = crate::rich_input::take_plain(&text);
+         let text = if self.synced().flag("emoticons") { phoenix_text::emoticons::convert(&text) } else { text };
++        let text = crate::extras::outgoing(&**self.backend(), self.channel(ch).and_then(|c| c.guild), &text);
+         self.composer().update(cx, |s, cx| s.set_value("", window, cx));
+         let reply = self.take_replying_to().map(|r| (r, self.chat().reply_mention));
+         self.chat_mut().reply_mention = true;
+diff --git a/crates/phoenix-chat-ui/src/extras.rs b/crates/phoenix-chat-ui/src/extras.rs
+new file mode 100644
+index 0000000..b2215c7
+--- /dev/null
++++ b/crates/phoenix-chat-ui/src/extras.rs
+@@ -0,0 +1,185 @@
++//! nixbook's additions to the chat (phoenix_backend::extras has the parts
++//! without a window).
++use std::io::Cursor;
++use std::time::Duration;
++
++use gpui::{AnyElement, App, Context, FontWeight, IntoElement, SharedString, div, prelude::*};
++use image::{Delay, Frame, RgbaImage, codecs::gif::{GifEncoder, Repeat}, imageops};
++use phoenix_backend::backend::Backend;
++use phoenix_backend::extras::{self, Translation};
++use phoenix_model::{Id, ImageRef, User};
++use phoenix_theme::{c, fz, generated::idx, tok, z};
++
++use crate::uploads::ChatStateHost;
++
++/// What is sent: links without tracking, and the emoji you can't use as
++/// their picture.
++pub fn outgoing<B: Backend + ?Sized>(backend: &B, guild: Option<Id>, text: &str) -> String {
++    let text = extras::clean_urls(text);
++    if backend.has_premium() {
++        return text;
++    }
++    let here: Vec<u64> = guild.map(|g| backend.guild_emojis(g).into_iter().filter(|e| e.available && !e.animated).map(|e| e.id.0).collect()).unwrap_or_default();
++    extras::emoji_links(&text, |id, animated| !animated && here.contains(&id))
++}
++
++/// A few small things after an author's name: their username when the name
++/// shown is another one, a speaker while they are in a voice channel, what
++/// they are on.
++pub fn after_name(author: Option<&User>, shown: &str, voice: Option<SharedString>) -> Vec<AnyElement> {
++    let Some(u) = author else { return Vec::new() };
++    let mut out = Vec::new();
++    if !u.bot && !u.name.is_empty() && !u.name.eq_ignore_ascii_case(shown) {
++        out.push(
++            div().flex_none().ml(z(4.)).text_size(fz(12.)).line_height(fz(22.)).text_color(c(tok(idx::TEXT_MUTED))).child(u.name.clone()).into_any_element(),
++        );
++    }
++    if let Some(name) = voice {
++        out.push(
++            div()
++                .id(("in-voice", u.id.0))
++                .flex_none()
++                .ml(z(4.))
++                .tooltip(phoenix_ui_kit::tooltip::tip(name))
++                .child(gpui::svg().path(phoenix_theme::icons::path("speaker")).size(z(14.)).text_color(c(tok(idx::TEXT_MUTED))))
++                .into_any_element(),
++        );
++    }
++    out.extend(phoenix_ui_kit::platform_icons(extras::platforms(u.id.0), 14.).map(IntoElement::into_any_element));
++    out
++}
++
++/// Google's translation into English (only when asked, only that message).
++pub fn translate(id: Id, text: &str, cx: &mut App) {
++    if text.trim().is_empty() {
++        return;
++    }
++    extras::set_translation(id.0, Some(Translation::Loading));
++    let q: String = url::form_urlencoded::byte_serialize(text.as_bytes()).collect();
++    let url = format!("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q={q}");
++    let found = cx.background_spawn(async move { phoenix_base::net::get(&url, Some(Duration::from_secs(15))).and_then(|b| extras::read_translation(&b)) });
++    cx.spawn(async move |cx| {
++        extras::set_translation(id.0, Some(found.await.map_or(Translation::Failed, Translation::Done)));
++        cx.update(|cx| cx.refresh_windows());
++    })
++    .detach();
++}
++
++pub fn translation_row(id: Id) -> Option<AnyElement> {
++    let text: SharedString = match extras::translation(id.0)? {
++        Translation::Loading => "Translating…".into(),
++        Translation::Done(t) => t.into(),
++        Translation::Failed => "Couldn't translate it".into(),
++    };
++    Some(
++        div()
++            .id(("translation", id.0))
++            .mt(z(2.))
++            .pl(z(8.))
++            .border_l_2()
++            .border_color(c(tok(idx::BACKGROUND_BRAND)))
++            .cursor_pointer()
++            .tooltip(phoenix_ui_kit::tooltip::tip("Click to hide the translation"))
++            .on_click(move |_, _, cx| {
++                extras::set_translation(id.0, None);
++                cx.refresh_windows();
++            })
++            .child(div().text_size(fz(12.)).font_weight(FontWeight::MEDIUM).text_color(c(tok(idx::TEXT_MUTED))).child("Translation"))
++            .child(div().text_size(fz(16.)).line_height(fz(22.)).child(text))
++            .into_any_element(),
++    )
++}
++
++/// `/petpet <@someone>`: who.
++pub fn petpet_target(text: &str) -> Option<Id> {
++    let who = text.strip_prefix("/petpet")?.trim().strip_prefix("<@")?.strip_suffix('>')?;
++    who.trim_start_matches('!').parse().ok().map(Id)
++}
++
++const PET_SIZE: u32 = 128;
++
++/// Vencord's petpet: the picture squeezed under a patting hand, ten frames.
++pub fn petpet(picture: &[u8], hands: &[RgbaImage]) -> Option<Vec<u8>> {
++    let picture = image::load_from_memory(picture).ok()?.to_rgba8();
++    let n = hands.len() as u32;
++    let size = PET_SIZE as f32;
++    let mut out = Cursor::new(Vec::new());
++    {
++        let mut gif = GifEncoder::new_with_speed(&mut out, 10);
++        gif.set_repeat(Repeat::Infinite).ok()?;
++        for (i, hand) in hands.iter().enumerate() {
++            let j = (i as u32).min(n - i as u32) as f32;
++            let (w, h) = (0.8 + j * 0.02, 0.8 - j * 0.05);
++            let (x, y) = ((1. - w) * 0.5 + 0.1, 1. - h - 0.08);
++            let mut frame = RgbaImage::new(PET_SIZE, PET_SIZE);
++            let squeezed = imageops::resize(&picture, (w * size) as u32, (h * size) as u32, imageops::FilterType::Triangle);
++            imageops::overlay(&mut frame, &squeezed, (x * size) as i64, (y * size) as i64);
++            let hand = imageops::resize(hand, PET_SIZE, PET_SIZE, imageops::FilterType::Triangle);
++            imageops::overlay(&mut frame, &hand, 0, 0);
++            gif.encode_frame(Frame::from_parts(frame, 0, 0, Delay::from_numer_denom_ms(20, 1))).ok()?;
++        }
++    }
++    Some(out.into_inner())
++}
++
++/// The hand's frames, from the folder the package names.
++fn hands() -> Option<Vec<RgbaImage>> {
++    let dir = std::path::PathBuf::from(std::env::var_os("NIXBOOK_PETPET")?);
++    (0..10).map(|i| image::load_from_memory(&std::fs::read(dir.join(format!("pet{i}.gif"))).ok()?).ok().map(|p| p.to_rgba8())).collect()
++}
++
++/// Pets someone: the GIF waits in the message box, yours to send or remove.
++pub fn pet<H: ChatStateHost>(app: &mut H, user: Id, cx: &mut Context<H>) {
++    let avatar = app.member_user(app.selected_guild(), user).map(|u| u.avatar.clone());
++    let url = match avatar {
++        Some(ImageRef::Url(u)) => u.split('?').next().unwrap_or_default().replace(".webp", ".png").replace(".gif", ".png") + "?size=256",
++        Some(ImageRef::Default(n)) => format!("https://cdn.discordapp.com/embed/avatars/{n}.png"),
++        None => return,
++    };
++    let made = cx.background_spawn(async move { petpet(&phoenix_base::net::get(&url, Some(Duration::from_secs(20)))?, &hands()?) });
++    cx.spawn(async move |this, cx| {
++        let made = made.await;
++        let _ = this.update(cx, |app, cx| {
++            match made {
++                Some(gif) => {
++                    app.push_upload("petpet.gif".into(), gif);
++                }
++                None => app.chat_mut().error = Some("Couldn't make the petpet".into()),
++            }
++            cx.notify();
++        });
++    })
++    .detach();
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn who_to_pet() {
++        assert_eq!(petpet_target("/petpet <@12>"), Some(Id(12)));
++        assert_eq!(petpet_target("/petpet  <@!12> "), Some(Id(12)));
++        assert_eq!(petpet_target("/petpet"), None);
++        assert_eq!(petpet_target("hello <@12>"), None);
++    }
++
++    #[test]
++    fn a_petpet_is_a_looping_gif_of_ten_frames() {
++        let mut png = Cursor::new(Vec::new());
++        RgbaImage::from_pixel(64, 64, image::Rgba([200, 30, 30, 255])).write_to(&mut png, image::ImageFormat::Png).unwrap();
++        let gif = petpet(png.get_ref(), &vec![RgbaImage::new(112, 112); 10]).unwrap();
++        use image::AnimationDecoder as _;
++        let frames = image::codecs::gif::GifDecoder::new(Cursor::new(gif)).unwrap().into_frames().collect_frames().unwrap();
++        assert_eq!(frames.len(), 10);
++        assert_eq!(frames[0].buffer().get_pixel(0, 0).0[3], 0);
++        assert!(frames[5].buffer().get_pixel(64, 110).0[0] > 150);
++    }
++
++    #[test]
++    #[ignore = "writes the GIF of $PET_FACE to $PET_OUT"]
++    fn a_real_one() {
++        let gif = petpet(&std::fs::read(std::env::var("PET_FACE").unwrap()).unwrap(), &hands().unwrap()).unwrap();
++        std::fs::write(std::env::var("PET_OUT").unwrap(), gif).unwrap();
++    }
++}
+diff --git a/crates/phoenix-chat-ui/src/lib.rs b/crates/phoenix-chat-ui/src/lib.rs
+index 596498a..4a93a84 100644
+--- a/crates/phoenix-chat-ui/src/lib.rs
++++ b/crates/phoenix-chat-ui/src/lib.rs
+@@ -23,6 +23,7 @@ pub mod composer_view;
+ pub mod confirm;
+ pub mod drop_zone;
+ pub mod embed;
++pub mod extras;
+ pub mod emoji_popout;
+ pub mod embed_rules;
+ pub mod favorites;
+diff --git a/crates/phoenix-chat-ui/src/message_ext.rs b/crates/phoenix-chat-ui/src/message_ext.rs
+index 3e951cb..bea1b56 100644
+--- a/crates/phoenix-chat-ui/src/message_ext.rs
++++ b/crates/phoenix-chat-ui/src/message_ext.rs
+@@ -125,7 +125,7 @@ pub fn toolbar<H: MessageExtHost>(app: &H, entity: &Entity<H>, msg: &Message, sh
+     let guild = guild_of(app, ch);
+     let caps = toolbar_caps(app, msg, shift);
+     let quick = if !local && toolbar_layout(caps).contains(&ToolbarButton::Quick) {
+-        app.chat().quick_reactions_for(guild, app.backend().has_premium(), 3).into_iter().map(|q| (q.emoji, q.id)).collect()
++        app.chat().quick_reactions_for(guild, app.backend().has_premium(), 5).into_iter().map(|q| (q.emoji, q.id)).collect()
+     } else {
+         Vec::new()
+     };
+diff --git a/crates/phoenix-chat-ui/src/message_menu.rs b/crates/phoenix-chat-ui/src/message_menu.rs
+index 35c4131..c86fced 100644
+--- a/crates/phoenix-chat-ui/src/message_menu.rs
++++ b/crates/phoenix-chat-ui/src/message_menu.rs
+@@ -268,6 +268,8 @@ pub fn message_menu<H: crate::favorites::ReactionPickerHost>(app: &H, m: MenuSta
+     if has_text {
+         let label = if H::menu_speaking(ch, id) { t!("tts.stop") } else { t!("msg.speak") };
+         items.push(item(label, Some(phoenix_theme::icons::path("menu/speak")), closing(&e, move |a, cx| a.menu_toggle_speak(ch, id, cx))));
++        let text = msg.map(|m| m.content.to_string()).unwrap_or_default();
++        items.push(item("Translate".into(), Some(phoenix_theme::icons::path("language")), closing(&e, move |_, cx| crate::extras::translate(id, &text, cx))));
+     }
+     if own && H::menu_poll_open(id) {
+         items.push(item(t!("msg.end_poll"), Some(phoenix_theme::icons::path("menu/clock-x")), closing(&e, move |a, cx| a.menu_end_poll(ch, id, cx))));
+diff --git a/crates/phoenix-chat-ui/src/message_view.rs b/crates/phoenix-chat-ui/src/message_view.rs
+index 2610bf1..c16ddfd 100644
+--- a/crates/phoenix-chat-ui/src/message_view.rs
++++ b/crates/phoenix-chat-ui/src/message_view.rs
+@@ -39,6 +39,9 @@ pub trait ChatViewHost: ChatHeaderHost + ComponentsHost + InviteHost + AppHost<C
+         crate::rich_emoji::new_divider(before_group)
+     }
+     fn mv_ui_font() -> &'static str;
++    fn mv_in_voice(&self, _: Id) -> Option<SharedString> {
++        None
++    }
+     fn mv_hides_simple_embed_content(content: &str, embeds: &[Embed]) -> bool {
+         phoenix_text::simple_embed::hides_simple_embed_content(content, embeds)
+     }
+@@ -294,6 +297,10 @@ pub fn message<H: ChatViewHost>(
+         None => content.finish(),
+     };
+     let content = if msg.send_state == phoenix_model::SendState::Sending && msg.interaction.is_none() { content.opacity(0.5) } else { content };
++    let content = match crate::extras::translation_row(id) {
++        Some(row) => div().flex().flex_col().min_w_0().child(content).child(row),
++        None => content,
++    };
+     let content = match app.mv_upload_card(entity, msg) {
+         Some(card) => div().flex().flex_col().min_w_0().child(content).child(card),
+         None => content,
+@@ -425,6 +432,7 @@ pub fn message<H: ChatViewHost>(
+             })
+     });
+ 
++    let after_name = if compact || r.group_start { crate::extras::after_name(author, &a11y_name, app.mv_in_voice(msg.author)) } else { Vec::new() };
+     let show_toolbar = H::mv_hovered(H::avatar_hover_key(2, id.0))
+         || app.chat().menu.is_some_and(|m| m.msg == id)
+         || H::mv_focused() == Some(id);
+@@ -541,6 +549,7 @@ pub fn message<H: ChatViewHost>(
+                         )
+                     })
+                     .children(author_name)
++                    .children(after_name)
+                     .when_some(author.and_then(|u| u.tag.clone()), |d, tg| {
+                         d.child(H::mv_tag_chip(server_tag_chip(&tg, false), ("msg-tag-c", id.0), author.and_then(|u| u.tag_guild), &tg, entity.clone()))
+                     })
+@@ -603,6 +612,7 @@ pub fn message<H: ChatViewHost>(
+                         .items_center()
+                         .min_h(fz(22.))
+                         .children(author_name)
++                        .children(after_name)
+                         .when_some(author.and_then(|u| u.tag.clone()), |d, tg| {
+                             d.child(H::mv_tag_chip(server_tag_chip(&tg, false), ("msg-tag", id.0), author.and_then(|u| u.tag_guild), &tg, entity.clone()))
+                         })
+diff --git a/crates/phoenix-chat-ui/src/uploads.rs b/crates/phoenix-chat-ui/src/uploads.rs
+index e31ff48..5909644 100644
+--- a/crates/phoenix-chat-ui/src/uploads.rs
++++ b/crates/phoenix-chat-ui/src/uploads.rs
+@@ -101,7 +101,7 @@ pub trait ChatStateHost: AppHost<Chat = ChatState> + crate::composer_view::ChatS
+             self.chat_mut().error = Some(e);
+             return false;
+         }
+-        let mut file = pending_file(name, bytes);
++        let mut file = pending_file(phoenix_backend::extras::random_file_name(&name), bytes);
+         let key = self.chat().next_key;
+         self.chat_mut().next_key += 1;
+         self.backend().preupload(ch, key, file.name.to_string(), file.bytes.clone());
+diff --git a/crates/phoenix-members-ui/src/view.rs b/crates/phoenix-members-ui/src/view.rs
+index 39f8449..e657101 100644
+--- a/crates/phoenix-members-ui/src/view.rs
++++ b/crates/phoenix-members-ui/src/view.rs
+@@ -275,6 +275,29 @@ pub fn activity_section<H: MembersHost>(app: &H, entity: &Entity<H>, g: Id) -> A
+     col.into_any_element()
+ }
+ 
++fn member_totals<H: MembersHost>(app: &H, g: Id) -> Option<AnyElement> {
++    use phoenix_backend::types::presence::ListEntry;
++    let online: u32 = app.list_entries(g)?.iter().map(|r| if let ListEntry::Group { id, count } = r && id.as_ref() != "offline" { *count } else { 0 }).sum();
++    let total = app.guilds().iter().find(|x| x.id == g)?.member_count;
++    let part = |col: gpui::Hsla, n: u32| {
++        div().flex().items_center().gap(z(6.)).child(div().size(z(8.)).rounded_full().bg(col)).child(SharedString::from(n.to_string()))
++    };
++    Some(
++        div()
++            .pt(z(12.))
++            .flex()
++            .justify_center()
++            .gap(z(16.))
++            .text_size(z(14.))
++            .line_height(z(18.))
++            .font_weight(FontWeight::MEDIUM)
++            .text_color(c(Palette::TEXT_MUTED))
++            .child(part(c(Palette::GREEN), online))
++            .children(total.map(|n| part(c(Palette::GREY), n)))
++            .into_any_element(),
++    )
++}
++
+ pub fn group_header<H: MembersHost>(app: &H, g: Id, id: &str, count: u32) -> AnyElement {
+     let name = group_name(app, g, id);
+     let spoken = phoenix_ui_kit::a11y::member_group(name.trim(), count);
+@@ -319,7 +342,7 @@ pub fn row<H: MembersHost>(entity: &Entity<H>, ix: usize, cx: &mut gpui::App) ->
+     let app = entity.read(cx);
+     let Some(g) = app.selected_guild() else { return div().into_any_element() };
+     let Some(ix) = ix.checked_sub(1) else {
+-        let el = div().flex().flex_col().child(activity_section(app, entity, g)).into_any_element();
++        let el = div().flex().flex_col().children(member_totals(app, g)).child(activity_section(app, entity, g)).into_any_element();
+         H::refresh_feed(entity, cx);
+         return el;
+     };
+@@ -516,6 +539,7 @@ pub fn member_row_in<H: MembersHost>(app: &H, entity: &Entity<H>, g: Option<Id>,
+                                         .node("username", move || format!("member-name-{}", uid.0))
+                                         .child(H::role_name_text(name, user, 16., g.is_some(), role_grad, H::deco_hovered(key))),
+                                 )
++                                .children(phoenix_ui_kit::platform_icons(if offline { 0 } else { phoenix_backend::extras::platforms(uid.0) }, 14.))
+                                 .when_some(tag, |d, t| d.child(H::tag_chip(server_tag(&t).my(z(1.)), ("member-tag", uid.0).into(), user.and_then(|u| u.tag_guild), &t, entity.clone())))
+                                 .when(user.is_some_and(|u| u.bot), |d| d.child(bot_tag_px(user)))
+                                 .when(owner, |d| {
+diff --git a/crates/phoenix-menus-ui/src/user_menu.rs b/crates/phoenix-menus-ui/src/user_menu.rs
+index 28657ec..95ad5ec 100644
+--- a/crates/phoenix-menus-ui/src/user_menu.rs
++++ b/crates/phoenix-menus-ui/src/user_menu.rs
+@@ -38,6 +38,7 @@ pub trait UserMenuHost: MenusHost {
+     fn open_friend_nickname(&mut self, user: Id, cx: &mut Context<Self>);
+     fn open_nickname(&mut self, guild: Id, user: Option<Id>, cx: &mut Context<Self>);
+     fn friend_menu_action(&mut self, user: Id, cx: &mut Context<Self>);
++    fn pet_user(&mut self, _: Id, _: &mut Context<Self>) {}
+ }
+ 
+ type Act<H> = Rc<dyn Fn(&mut H, &ClickEvent, &mut Window, &mut Context<H>)>;
+@@ -106,6 +107,7 @@ pub fn render<H: UserMenuHost>(app: &H, cx: &mut Context<H>) -> Option<AnyElemen
+     items.push(act(&e, phoenix_i18n::t!("menu.profile"), Rc::new(move |a: &mut H, _, _, cx| a.open_profile_modal(u, cx))));
+     if app.selected_channel().is_some() {
+         items.push(act(&e, phoenix_i18n::t!("menu.mention"), Rc::new(move |a: &mut H, _, w, cx| a.insert_mention(format!("<@{}>", u.0), w, cx))));
++        items.push(act(&e, "Pet".into(), Rc::new(move |a: &mut H, _, _, cx| a.pet_user(u, cx))));
+     }
+     if !me {
+         items.push(act(&e, phoenix_i18n::t!("menu.send_message"), Rc::new(move |a: &mut H, _, _, cx| a.message_user(u, cx))));
+diff --git a/crates/phoenix-pickers-ui/src/grid.rs b/crates/phoenix-pickers-ui/src/grid.rs
+index 0164f14..2f56a73 100644
+--- a/crates/phoenix-pickers-ui/src/grid.rs
++++ b/crates/phoenix-pickers-ui/src/grid.rs
+@@ -450,7 +450,7 @@ pub fn build<H: AppHost>(app: &H, query: &str, reaction: bool, cx: &App) -> Grid
+         .collect();
+     let mut grid = Grid {
+         guild_names: customs.iter().map(|(g, _)| (g.id, g.name.clone())).collect(),
+-        premium: app.backend().has_premium(),
++        premium: !reaction || app.backend().has_premium(),
+         current_guild: app.selected_guild(),
+         ..Default::default()
+     };
+diff --git a/crates/phoenix-theme/src/hot.rs b/crates/phoenix-theme/src/hot.rs
+index 05bd947..66f3cbc 100644
+--- a/crates/phoenix-theme/src/hot.rs
++++ b/crates/phoenix-theme/src/hot.rs
+@@ -6,10 +6,11 @@ use std::collections::HashMap;
+ pub struct Values {
+     pub colors: HashMap<usize, u32>,
+     pub sizes: HashMap<String, f32>,
++    pub light: Option<bool>,
+ }
+ 
+ #[cfg(any(feature = "hot-reload", test))]
+-fn parse_color(s: &str) -> Option<u32> {
++fn parse_hex(s: &str) -> Option<u32> {
+     let h = s.trim().strip_prefix('#')?;
+     let v = u32::from_str_radix(h, 16).ok()?;
+     match h.len() {
+@@ -19,6 +20,22 @@ fn parse_color(s: &str) -> Option<u32> {
+     }
+ }
+ 
++/// `#rrggbb`, `#rrggbbaa`, `#rrggbb 14%` (that opaque) or
++/// `#rrggbb 90% #rrggbb` (that much of the first in the second).
++#[cfg(any(feature = "hot-reload", test))]
++fn parse_color(s: &str) -> Option<u32> {
++    let mut parts = s.split_whitespace();
++    let a = parse_hex(parts.next()?)?;
++    let Some(share) = parts.next() else { return Some(a) };
++    let share = share.strip_suffix('%')?.parse::<f32>().ok()? / 100.;
++    let Some(b) = parts.next() else { return Some((a & !0xFF) | (share * 255.).round() as u32) };
++    let b = parse_hex(b)?;
++    Some([24, 16, 8, 0].into_iter().fold(0, |out, sh| {
++        let (x, y) = ((a >> sh & 0xFF) as f32, (b >> sh & 0xFF) as f32);
++        out | ((x * share + y * (1. - share)).round() as u32) << sh
++    }))
++}
++
+ #[cfg(any(feature = "hot-reload", test))]
+ pub fn parse(text: &str) -> Result<Values, String> {
+     let root: serde_json::Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+@@ -26,7 +43,7 @@ pub fn parse(text: &str) -> Result<Values, String> {
+     if let Some(colors) = root.get("colors").and_then(|v| v.as_object()) {
+         for (name, v) in colors {
+             let key = if name.starts_with("--") { name.clone() } else { format!("--{name}") };
+-            let i = super::generated::NAMES.iter().position(|n| *n == key).ok_or_else(|| format!("unknown color token {key}"))?;
++            let Some(i) = super::generated::NAMES.iter().position(|n| *n == key) else { continue };
+             let c = v.as_str().and_then(parse_color).ok_or_else(|| format!("bad color for {key}: {v}"))?;
+             out.colors.insert(i, c);
+         }
+@@ -37,6 +54,7 @@ pub fn parse(text: &str) -> Result<Values, String> {
+             out.sizes.insert(name.clone(), n as f32);
+         }
+     }
++    out.light = root.get("mode").and_then(|v| v.as_str()).map(|m| m == "light");
+     Ok(out)
+ }
+ 
+@@ -84,6 +102,7 @@ mod imp {
+             Err(_) => Values::default(),
+         };
+         tracing::info!("hot theme: {} colors, {} sizes", values.colors.len(), values.sizes.len());
++        super::super::FORCED.store(values.light.map_or(u8::MAX, |l| l as u8), Ordering::Relaxed);
+         let active = !values.colors.is_empty() || !values.sizes.is_empty();
+         if let Ok(mut slot) = VALUES.write() {
+             *slot = Some(values);
+@@ -154,7 +173,9 @@ mod tests {
+         assert_eq!(v.colors[&idx::BACKGROUND_BRAND], 0x112233FF);
+         assert_eq!(v.colors[&idx::TEXT_DEFAULT], 0x11223344);
+         assert_eq!(v.sizes["space.md"], 18.);
+-        assert!(parse(r##"{"colors": {"--nope": "#000000"}}"##).is_err());
++        let v = parse(r##"{"mode": "light", "colors": {"--nope": "#000000", "text-default": "#102030 50%", "background-brand": "#ff0000 50% #000000"}}"##).unwrap();
++        assert_eq!((v.light, v.colors.len()), (Some(true), 2));
++        assert_eq!((v.colors[&idx::TEXT_DEFAULT], v.colors[&idx::BACKGROUND_BRAND]), (0x10203080, 0x800000FF));
+         assert!(parse(r#"{"colors": {"--background-brand": "red"}}"#).is_err());
+         assert_eq!(parse("{}").unwrap(), Values::default());
+     }
+diff --git a/crates/phoenix-theme/src/lib.rs b/crates/phoenix-theme/src/lib.rs
+index 36b5dc6..ee3553b 100644
+--- a/crates/phoenix-theme/src/lib.rs
++++ b/crates/phoenix-theme/src/lib.rs
+@@ -123,6 +123,13 @@ fn is_token(hex: u32) -> bool {
+ }
+ 
+ pub static THEME: AtomicU8 = AtomicU8::new(0);
++pub static FORCED: AtomicU8 = AtomicU8::new(u8::MAX);
++fn base_theme() -> u8 {
++    match FORCED.load(Ordering::Relaxed) {
++        u8::MAX => THEME.load(Ordering::Relaxed),
++        t => t,
++    }
++}
+ pub static HIGH_CONTRAST: AtomicBool = AtomicBool::new(false);
+ 
+ pub fn high_contrast() -> bool {
+@@ -161,7 +168,7 @@ pub fn base_low_rgb() -> u32 {
+         return v >> 8;
+     }
+     let tables = if high_contrast() { &generated::THEMES_HC } else { &generated::THEMES };
+-    tables[THEME.load(Ordering::Relaxed) as usize][idx::BACKGROUND_BASE_LOW] >> 8
++    tables[base_theme() as usize][idx::BACKGROUND_BASE_LOW] >> 8
+ }
+ 
+ pub fn saturate(v: u32) -> u32 {
+@@ -258,7 +265,7 @@ pub fn resolve(hex: u32) -> u32 {
+             return saturate(v);
+         }
+         let tables = if high_contrast() { &generated::THEMES_HC } else { &generated::THEMES };
+-        saturate(tables[THEME.load(Ordering::Relaxed) as usize][i])
++        saturate(tables[base_theme() as usize][i])
+     } else {
+         hex
+     }
+@@ -273,7 +280,7 @@ pub fn resolve_for(hex: u32, theme: AppTheme) -> u32 {
+ }
+ 
+ pub fn active() -> AppTheme {
+-    match THEME.load(Ordering::Relaxed) {
++    match base_theme() {
+         1 => AppTheme::Light,
+         2 => AppTheme::Ash,
+         3 => AppTheme::Onyx,
+diff --git a/crates/phoenix-ui-kit/src/lib.rs b/crates/phoenix-ui-kit/src/lib.rs
+index 73c5362..576bcab 100644
+--- a/crates/phoenix-ui-kit/src/lib.rs
++++ b/crates/phoenix-ui-kit/src/lib.rs
+@@ -46,3 +46,18 @@ static ARM_BEFORE_MAIN: extern "C" fn() = {
+     }
+     arm_before_main
+ };
++
++/// What someone is on (desktop, browser, phone, console: a bit each).
++pub fn platform_icons(bits: u8, size: f32) -> Option<gpui::Div> {
++    use gpui::{ParentElement as _, Styled as _};
++    use phoenix_theme::{generated::idx, tok, z};
++    if bits == 0 {
++        return None;
++    }
++    let icons = [(1, "golive/screen"), (2, "settings/globe"), (4, "settings/mobile-phone"), (8, "game-controller")];
++    Some(gpui::div().flex().flex_none().items_center().gap(z(2.)).ml(z(4.)).children(
++        icons.into_iter().filter(move |(b, _)| bits & b != 0).map(move |(_, icon)| {
++            gpui::svg().path(phoenix_theme::icons::path(icon)).size(z(size)).flex_none().text_color(phoenix_theme::c(tok(idx::STATUS_POSITIVE)))
++        }),
++    ))
++}
+diff --git a/crates/phoenix-voice-ui/src/panel_ui.rs b/crates/phoenix-voice-ui/src/panel_ui.rs
+index d05d745..f941ad3 100644
+--- a/crates/phoenix-voice-ui/src/panel_ui.rs
++++ b/crates/phoenix-voice-ui/src/panel_ui.rs
+@@ -32,6 +32,7 @@ fn tk(i: usize) -> Hsla {
+ }
+ 
+ thread_local! {
++    static CALL_SINCE: Cell<Option<(std::time::Instant, Option<Id>)>> = const { Cell::new(None) };
+     static USER_MENU: Cell<Option<(Id, Point<Pixels>)>> = const { Cell::new(None) };
+     static POPOUT: Cell<Option<Tab>> = const { Cell::new(None) };
+     static NOISE_POPOUT: Cell<Option<Id>> = const { Cell::new(None) };
+@@ -833,6 +834,16 @@ pub fn voice_panel<H: VoicePanelHost>(app: &H, cx: &mut Context<H>) -> impl Into
+         StatusKind::Connecting => WARN,
+         StatusKind::Error => BAD,
+     };
++    let timer = CALL_SINCE.with(|s| {
++        if !matches!(kind, StatusKind::Connected) {
++            s.set(None);
++            return None;
++        }
++        let here = app.voice_channel();
++        let since = s.get().filter(|(_, room)| *room == here).map_or_else(std::time::Instant::now, |(t, _)| t);
++        s.set(Some((since, here)));
++        Some((since, SharedString::from(phoenix_backend::extras::stopwatch(since.elapsed().as_secs()))))
++    });
+     let color = tk(fg);
+     let ping: SharedString = match (v.ping_ms, &v.last_error) {
+         (_, Some(e)) if matches!(v.status, VoiceStatus::Failed | VoiceStatus::NoRoute) => {
+@@ -931,7 +942,20 @@ pub fn voice_panel<H: VoicePanelHost>(app: &H, cx: &mut Context<H>) -> impl Into
+                                         .flex()
+                                         .items_center()
+                                         .gap(z(4.))
+-                                        .child(div().min_w_0().text_ellipsis().child(title)),
++                                        .child(div().min_w_0().text_ellipsis().child(title))
++                                        .children(timer.map(|(since, text)| {
++                                            div().flex_none().text_size(z(12.)).text_color(c(Palette::TEXT_MUTED)).child(text).child(
++                                                gpui::canvas(
++                                                    |_, _, _| {},
++                                                    move |_, _, w, cx| {
++                                                        if w.is_window_active() {
++                                                            w.request_animation_frame_at(since + std::time::Duration::from_secs(since.elapsed().as_secs() + 1), cx);
++                                                        }
++                                                    },
++                                                )
++                                                .size_0(),
++                                            )
++                                        })),
+                                 )
+                                 .child(
+                                     div()

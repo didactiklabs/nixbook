@@ -804,6 +804,7 @@ Singleton {
                         property bool anki: true
                         property bool ente: true
                         property bool mangabox: true
+                        property bool phoenix: true
                         property bool dux: true
                         property bool gmail: true
                         property bool qt: true
