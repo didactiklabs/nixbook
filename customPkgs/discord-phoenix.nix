@@ -5,7 +5,8 @@
 #     your activity through discord-ipc, as in Discord's own client);
 #   nixbook.patch: the theme file read live in release builds too (upstream's
 #     `hot-reload` feature, its format extended: `mode`, mixes), and what
-#     khoa's Vencord plugins did: see docs/packages (discord-phoenix).
+#     khoa's Vencord plugins did: see docs/packages (discord-phoenix); screen
+#     sharing in every quality, scaled and encoded on the GPU by GStreamer.
 # A third-party client is against Discord's terms: the account may be
 # limited, so it is installed beside Vesktop, never instead.
 #
@@ -36,16 +37,28 @@ let
     vulkan-loader
     wayland
   ];
+  # Opened at the first screen shared, by name (gst_stream.rs), and not through
+  # GST_PLUGIN_SYSTEM_PATH, which the browser it opens would get too.
+  gstPlugins = lib.concatMapStringsSep ":" (p: "${lib.getLib p}/lib/gstreamer-1.0") (
+    with pkgs;
+    [
+      gst_all_1.gst-plugins-base
+      gst_all_1.gst-plugins-bad # VA-API
+      gst_all_1.gst-plugins-ugly # x264, without a GPU that encodes
+      pipewire
+    ]
+  );
 in
 pkgs.rustPlatform.buildRustPackage {
   pname = "discord-phoenix";
   version = lib.removePrefix "v" sources.discord-phoenix.version;
   inherit src;
-  patches = [
+  # These change Cargo.lock too.
+  cargoPatches = [
     ./discord-phoenix/rich-presence.patch
     ./discord-phoenix/nixbook.patch
   ];
-  cargoHash = "sha256-l2Q6Z4ihOmv3tGs7f9I4zij61aUZM67nppVp5dsVYFY=";
+  cargoHash = "sha256-sAqvG7+qyRpaInp1i/H0K3tm+X3Efg3tqexdzvp+PMI=";
 
   nativeBuildInputs = with pkgs; [
     cmake
@@ -61,6 +74,8 @@ pkgs.rustPlatform.buildRustPackage {
     dbus
     fontconfig
     freetype
+    gst_all_1.gst-plugins-base
+    gst_all_1.gstreamer
     libopus
     libxcb
     libxkbcommon
@@ -85,7 +100,7 @@ pkgs.rustPlatform.buildRustPackage {
   buildFeatures = [ "hot-reload" ];
   # The patch's own tests are run by hand when it changes (they build the
   # interface a second time): cargo test -p phoenix-backend -p phoenix-theme
-  # -p phoenix-chat-ui --lib -- extras hot
+  # -p phoenix-chat-ui -p phoenix-voice --lib -- extras hot stream
   doCheck = false;
 
   postInstall = ''
@@ -102,6 +117,7 @@ pkgs.rustPlatform.buildRustPackage {
     patchelf --add-rpath ${lib.makeLibraryPath loaded} $out/bin/discord-phoenix
     wrapProgram $out/bin/discord-phoenix \
       --set PHX_NO_UPDATE_CHECK 1 \
+      --set PHX_GST_PLUGINS ${gstPlugins} \
       --set NIXBOOK_PETPET $out/share/discord-phoenix/petpet \
       --run 'export PHX_HOT_THEME="''${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/user/generated/apps/phoenix.json"' \
       --prefix PATH : ${lib.makeBinPath [ noXdgMime ]} \

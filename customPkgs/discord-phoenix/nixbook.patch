@@ -1,3 +1,531 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 01d4e45..1eac1c8 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -580,7 +580,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "241b621213072e993be4f6f3a9e4b45f65b7e6faad43001be957184b7bb1824b"
+ dependencies = [
+  "atk-sys",
+- "glib",
++ "glib 0.18.5",
+  "libc",
+ ]
+ 
+@@ -590,8 +590,8 @@ version = "0.18.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c5e48b684b0ca77d2bbadeef17424c2ea3c897d44d566a1617e7e8f30614d086"
+ dependencies = [
+- "glib-sys",
+- "gobject-sys",
++ "glib-sys 0.18.1",
++ "gobject-sys 0.18.0",
+  "libc",
+  "system-deps 6.2.2",
+ ]
+@@ -608,6 +608,12 @@ version = "1.1.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
+ 
++[[package]]
++name = "atomic_refcell"
++version = "0.1.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "21e4227379beff4205943696e6c3e0cd809bacdf3f0edd6e3dd153e2269571a4"
++
+ [[package]]
+ name = "atspi"
+ version = "0.29.0"
+@@ -1080,7 +1086,7 @@ checksum = "8ca26ef0159422fb77631dc9d17b102f253b876fe1586b03b803e63a309b4ee2"
+ dependencies = [
+  "bitflags 2.13.3",
+  "cairo-sys-rs",
+- "glib",
++ "glib 0.18.5",
+  "libc",
+  "once_cell",
+  "thiserror 1.0.69",
+@@ -1092,7 +1098,7 @@ version = "0.18.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "685c9fa8e590b8b3d678873528d83411db17242a73fccaed827770ea0fedda51"
+ dependencies = [
+- "glib-sys",
++ "glib-sys 0.18.1",
+  "libc",
+  "system-deps 6.2.2",
+ ]
+@@ -3079,7 +3085,7 @@ dependencies = [
+  "gdk-pixbuf",
+  "gdk-sys",
+  "gio",
+- "glib",
++ "glib 0.18.5",
+  "libc",
+  "pango",
+ ]
+@@ -3092,7 +3098,7 @@ checksum = "50e1f5f1b0bfb830d6ccc8066d18db35c487b1b2b1e8589b5dfe9f07e8defaec"
+ dependencies = [
+  "gdk-pixbuf-sys",
+  "gio",
+- "glib",
++ "glib 0.18.5",
+  "libc",
+  "once_cell",
+ ]
+@@ -3103,9 +3109,9 @@ version = "0.18.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "3f9839ea644ed9c97a34d129ad56d38a25e6756f99f3a88e15cd39c20629caf7"
+ dependencies = [
+- "gio-sys",
+- "glib-sys",
+- "gobject-sys",
++ "gio-sys 0.18.1",
++ "glib-sys 0.18.1",
++ "gobject-sys 0.18.0",
+  "libc",
+  "system-deps 6.2.2",
+ ]
+@@ -3118,9 +3124,9 @@ checksum = "5c2d13f38594ac1e66619e188c6d5a1adb98d11b2fcf7894fc416ad76aa2f3f7"
+ dependencies = [
+  "cairo-sys-rs",
+  "gdk-pixbuf-sys",
+- "gio-sys",
+- "glib-sys",
+- "gobject-sys",
++ "gio-sys 0.18.1",
++ "glib-sys 0.18.1",
++ "gobject-sys 0.18.0",
+  "libc",
+  "pango-sys",
+  "pkg-config",
+@@ -3245,8 +3251,8 @@ dependencies = [
+  "futures-core",
+  "futures-io",
+  "futures-util",
+- "gio-sys",
+- "glib",
++ "gio-sys 0.18.1",
++ "glib 0.18.5",
+  "libc",
+  "once_cell",
+  "pin-project-lite",
+@@ -3260,13 +3266,26 @@ version = "0.18.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "37566df850baf5e4cb0dfb78af2e4b9898d817ed9263d1090a2df958c64737d2"
+ dependencies = [
+- "glib-sys",
+- "gobject-sys",
++ "glib-sys 0.18.1",
++ "gobject-sys 0.18.0",
+  "libc",
+  "system-deps 6.2.2",
+  "winapi",
+ ]
+ 
++[[package]]
++name = "gio-sys"
++version = "0.22.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b9c253490f9a475047f109bf6ccb68c407e9d186b7bfab01849188f4e669e669"
++dependencies = [
++ "glib-sys 0.22.11",
++ "gobject-sys 0.22.9",
++ "libc",
++ "system-deps 9.0.1",
++ "windows-sys 0.61.2",
++]
++
+ [[package]]
+ name = "gl"
+ version = "0.14.0"
+@@ -3299,10 +3318,10 @@ dependencies = [
+  "futures-executor",
+  "futures-task",
+  "futures-util",
+- "gio-sys",
+- "glib-macros",
+- "glib-sys",
+- "gobject-sys",
++ "gio-sys 0.18.1",
++ "glib-macros 0.18.5",
++ "glib-sys 0.18.1",
++ "gobject-sys 0.18.0",
+  "libc",
+  "memchr",
+  "once_cell",
+@@ -3310,6 +3329,27 @@ dependencies = [
+  "thiserror 1.0.69",
+ ]
+ 
++[[package]]
++name = "glib"
++version = "0.22.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c9c4cbf1972a07741ae5ce9b23a582a90efc69745fc713f8b037b8d962f604da"
++dependencies = [
++ "bitflags 2.13.3",
++ "futures-channel",
++ "futures-core",
++ "futures-executor",
++ "futures-task",
++ "futures-util",
++ "gio-sys 0.22.11",
++ "glib-macros 0.22.11",
++ "glib-sys 0.22.11",
++ "gobject-sys 0.22.9",
++ "libc",
++ "memchr",
++ "smallvec",
++]
++
+ [[package]]
+ name = "glib-macros"
+ version = "0.18.5"
+@@ -3324,6 +3364,18 @@ dependencies = [
+  "syn 2.0.119",
+ ]
+ 
++[[package]]
++name = "glib-macros"
++version = "0.22.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d4014e54e2049108c93cf278b64e89f490849402e09b455a25dfa2098cc35093"
++dependencies = [
++ "heck 0.5.0",
++ "proc-macro2",
++ "quote",
++ "syn 3.0.10",
++]
++
+ [[package]]
+ name = "glib-sys"
+ version = "0.18.1"
+@@ -3334,6 +3386,16 @@ dependencies = [
+  "system-deps 6.2.2",
+ ]
+ 
++[[package]]
++name = "glib-sys"
++version = "0.22.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8b01e8b94529c2698b98f765b887f1e001b76195c1e25d1139aa9336019e745d"
++dependencies = [
++ "libc",
++ "system-deps 9.0.1",
++]
++
+ [[package]]
+ name = "glob"
+ version = "0.3.4"
+@@ -3391,11 +3453,22 @@ version = "0.18.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "0850127b514d1c4a4654ead6dedadb18198999985908e6ffe4436f53c785ce44"
+ dependencies = [
+- "glib-sys",
++ "glib-sys 0.18.1",
+  "libc",
+  "system-deps 6.2.2",
+ ]
+ 
++[[package]]
++name = "gobject-sys"
++version = "0.22.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "07595c9ba696bd9819cb6a8df39f08078f3dd679508fe052dd558492c2053834"
++dependencies = [
++ "glib-sys 0.22.11",
++ "libc",
++ "system-deps 9.0.1",
++]
++
+ [[package]]
+ name = "gpu-allocator"
+ version = "0.28.0"
+@@ -4059,6 +4132,99 @@ dependencies = [
+  "subtle",
+ ]
+ 
++[[package]]
++name = "gstreamer"
++version = "0.25.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f4237e2066a25ecb7e54be6c066409e30615920265b9799b8d560ef8ac9857c6"
++dependencies = [
++ "cfg-if",
++ "futures-channel",
++ "futures-core",
++ "futures-util",
++ "glib 0.22.11",
++ "gstreamer-sys",
++ "itertools 0.15.0",
++ "kstring",
++ "libc",
++ "muldiv",
++ "num-integer",
++ "num-rational",
++ "option-operations",
++ "pastey 0.2.3",
++ "pin-project-lite",
++ "smallvec",
++ "thiserror 2.0.27",
++]
++
++[[package]]
++name = "gstreamer-app"
++version = "0.25.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "97f8ae9238c2352398dcc084de28df3f7099af216ac6c160b52318d23f25c010"
++dependencies = [
++ "futures-core",
++ "futures-sink",
++ "glib 0.22.11",
++ "gstreamer",
++ "gstreamer-app-sys",
++ "gstreamer-base",
++ "libc",
++]
++
++[[package]]
++name = "gstreamer-app-sys"
++version = "0.25.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0798b8aef6694341d40bb81edc759f8979b896b59f9f0f45d8cfa3bb7bf2e743"
++dependencies = [
++ "glib-sys 0.22.11",
++ "gstreamer-base-sys",
++ "gstreamer-sys",
++ "libc",
++ "system-deps 9.0.1",
++]
++
++[[package]]
++name = "gstreamer-base"
++version = "0.25.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "17cbd8f59586a369c40d4b0d2f3a61cf9e9287b3cf5503cdcd8e7c5faa99265e"
++dependencies = [
++ "atomic_refcell",
++ "cfg-if",
++ "glib 0.22.11",
++ "gstreamer",
++ "gstreamer-base-sys",
++ "libc",
++]
++
++[[package]]
++name = "gstreamer-base-sys"
++version = "0.25.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3b05f77bfd76b5afee6b29c27dae19eaf5018b5cf8d0d17520f3de44c6385c32"
++dependencies = [
++ "glib-sys 0.22.11",
++ "gobject-sys 0.22.9",
++ "gstreamer-sys",
++ "libc",
++ "system-deps 9.0.1",
++]
++
++[[package]]
++name = "gstreamer-sys"
++version = "0.25.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "436d9532847489a8285d57b8c3670762c12a18f777fdc2ab159b52e0e6f521b9"
++dependencies = [
++ "cfg-if",
++ "glib-sys 0.22.11",
++ "gobject-sys 0.22.9",
++ "libc",
++ "system-deps 9.0.1",
++]
++
+ [[package]]
+ name = "gtk"
+ version = "0.18.2"
+@@ -4072,7 +4238,7 @@ dependencies = [
+  "gdk",
+  "gdk-pixbuf",
+  "gio",
+- "glib",
++ "glib 0.18.5",
+  "gtk-sys",
+  "gtk3-macros",
+  "libc",
+@@ -4090,9 +4256,9 @@ dependencies = [
+  "cairo-sys-rs",
+  "gdk-pixbuf-sys",
+  "gdk-sys",
+- "gio-sys",
+- "glib-sys",
+- "gobject-sys",
++ "gio-sys 0.18.1",
++ "glib-sys 0.18.1",
++ "gobject-sys 0.18.0",
+  "libc",
+  "pango-sys",
+  "system-deps 6.2.2",
+@@ -4919,7 +5085,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "ca5671e9ffce8ffba57afc24070e906da7fc4b1ba66f2cabebf61bf2ea257fcc"
+ dependencies = [
+  "bitflags 1.3.2",
+- "glib",
++ "glib 0.18.5",
+  "javascriptcore-rs-sys",
+ ]
+ 
+@@ -4929,8 +5095,8 @@ version = "1.1.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "af1be78d14ffa4b75b66df31840478fef72b51f8c2465d4ca7c194da9f7a5124"
+ dependencies = [
+- "glib-sys",
+- "gobject-sys",
++ "glib-sys 0.18.1",
++ "gobject-sys 0.18.0",
+  "libc",
+  "system-deps 6.2.2",
+ ]
+@@ -5114,6 +5280,15 @@ dependencies = [
+  "libc",
+ ]
+ 
++[[package]]
++name = "kstring"
++version = "2.0.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7a09b82a7f771ed02dc0dd9b27130a0fa5499fa15ed3027116c1e5e4e591bd9e"
++dependencies = [
++ "static_assertions",
++]
++
+ [[package]]
+ name = "kurbo"
+ version = "0.11.3"
+@@ -5923,6 +6098,12 @@ dependencies = [
+  "pxfm",
+ ]
+ 
++[[package]]
++name = "muldiv"
++version = "1.0.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "956787520e75e9bd233246045d19f42fb73242759cc57fba9611d940ae96d4b0"
++
+ [[package]]
+ name = "multiversion"
+ version = "0.8.1"
+@@ -6987,6 +7168,15 @@ version = "0.2.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
+ 
++[[package]]
++name = "option-operations"
++version = "0.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "aca39cf52b03268400c16eeb9b56382ea3c3353409309b63f5c8f0b1faf42754"
++dependencies = [
++ "pastey 0.2.3",
++]
++
+ [[package]]
+ name = "ordered-float"
+ version = "5.5.1"
+@@ -7057,7 +7247,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "7ca27ec1eb0457ab26f3036ea52229edbdb74dee1edd29063f5b9b010e7ebee4"
+ dependencies = [
+  "gio",
+- "glib",
++ "glib 0.18.5",
+  "libc",
+  "once_cell",
+  "pango-sys",
+@@ -7069,8 +7259,8 @@ version = "0.18.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "436737e391a843e5933d6d9aa102cb126d501e815b83601365a948a518555dc5"
+ dependencies = [
+- "glib-sys",
+- "gobject-sys",
++ "glib-sys 0.18.1",
++ "gobject-sys 0.18.0",
+  "libc",
+  "system-deps 6.2.2",
+ ]
+@@ -8199,6 +8389,8 @@ dependencies = [
+  "deep-filter-rt",
+  "futures-executor",
+  "futures-util",
++ "gstreamer",
++ "gstreamer-app",
+  "hmac 0.13.0",
+  "ndarray",
+  "nnnoiseless",
+@@ -10325,7 +10517,7 @@ checksum = "471f924a40f31251afc77450e781cb26d55c0b650842efafc9c6cbd2f7cc4f9f"
+ dependencies = [
+  "futures-channel",
+  "gio",
+- "glib",
++ "glib 0.18.5",
+  "libc",
+  "soup3-sys",
+ ]
+@@ -10336,9 +10528,9 @@ version = "0.5.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "7ebe8950a680a12f24f15ebe1bf70db7af98ad242d9db43596ad3108aab86c27"
+ dependencies = [
+- "gio-sys",
+- "glib-sys",
+- "gobject-sys",
++ "gio-sys 0.18.1",
++ "glib-sys 0.18.1",
++ "gobject-sys 0.18.0",
+  "libc",
+  "system-deps 6.2.2",
+ ]
+@@ -10842,6 +11034,19 @@ dependencies = [
+  "version-compare",
+ ]
+ 
++[[package]]
++name = "system-deps"
++version = "9.0.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "db551ad38aac61d5e0343e0eeeb0163be3115c4e23b6a025959570ee0c03c67d"
++dependencies = [
++ "cfg-expr 0.20.11",
++ "heck 0.5.0",
++ "pkg-config",
++ "toml 1.2.2+spec-1.1.0",
++ "version-compare",
++]
++
+ [[package]]
+ name = "taffy"
+ version = "0.15.1"
+@@ -12290,10 +12495,10 @@ dependencies = [
+  "gdk",
+  "gdk-sys",
+  "gio",
+- "gio-sys",
+- "glib",
+- "glib-sys",
+- "gobject-sys",
++ "gio-sys 0.18.1",
++ "glib 0.18.5",
++ "glib-sys 0.18.1",
++ "gobject-sys 0.18.0",
+  "gtk",
+  "gtk-sys",
+  "javascriptcore-rs",
+@@ -12312,9 +12517,9 @@ dependencies = [
+  "bitflags 1.3.2",
+  "cairo-sys-rs",
+  "gdk-sys",
+- "gio-sys",
+- "glib-sys",
+- "gobject-sys",
++ "gio-sys 0.18.1",
++ "glib-sys 0.18.1",
++ "gobject-sys 0.18.0",
+  "gtk-sys",
+  "javascriptcore-rs-sys",
+  "libc",
 diff --git a/crates/phoenix-app/src/app/compose.rs b/crates/phoenix-app/src/app/compose.rs
 index a0d4239..ade9b12 100644
 --- a/crates/phoenix-app/src/app/compose.rs
@@ -361,6 +889,27 @@ index ced709c..eeb9eb2 100644
      let m = is_mobile_only(status, client_status);
      if let Ok(mut s) = MOBILE.write() {
          let changed = if m { s.insert(user) } else { s.remove(&user) };
+diff --git a/crates/phoenix-backend/src/types/stream.rs b/crates/phoenix-backend/src/types/stream.rs
+index 63730f9..5ed7bde 100644
+--- a/crates/phoenix-backend/src/types/stream.rs
++++ b/crates/phoenix-backend/src/types/stream.rs
+@@ -108,7 +108,7 @@ pub fn for_camera(q: Quality) -> Quality {
+ }
+ 
+ pub fn frame_size(resolution: u32, source: Option<(u32, u32)>) -> (u32, u32) {
+-    let (sw, sh) = source.filter(|&(w, h)| w > 0 && h > 0).unwrap_or((1920, 1080));
++    let (sw, sh) = source.filter(|&(w, h)| w > 16 && h > 16).unwrap_or((1920, 1080));
+     let h = if resolution == 0 { sh } else { resolution.min(sh) };
+     let w = ((u64::from(h) * u64::from(sw) / u64::from(sh.max(1))) as u32).max(2);
+     (w & !1, h & !1)
+@@ -212,6 +212,7 @@ mod tests {
+         assert_eq!(frame_size(720, Some((1920, 1080))), (1280, 720));
+         assert_eq!(frame_size(0, Some((2560, 1440))), (2560, 1440));
+         assert_eq!(frame_size(1080, None), (1920, 1080));
++        assert_eq!(frame_size(720, Some((1, 1))), (1280, 720));
+     }
+ 
+     #[test]
 diff --git a/crates/phoenix-chat-ui/src/actions.rs b/crates/phoenix-chat-ui/src/actions.rs
 index ac4aec0..7a4c24d 100644
 --- a/crates/phoenix-chat-ui/src/actions.rs
@@ -912,6 +1461,108 @@ index 73c5362..576bcab 100644
 +        }),
 +    ))
 +}
+diff --git a/crates/phoenix-voice-session/src/call.rs b/crates/phoenix-voice-session/src/call.rs
+index ee29963..a41b5bf 100644
+--- a/crates/phoenix-voice-session/src/call.rs
++++ b/crates/phoenix-voice-session/src/call.rs
+@@ -1164,9 +1164,15 @@ fn update_own_stream(st: &mut State, resolution: u32, fps: u32, sound: bool) {
+     if video_changed
+         && let (Some(capture), Some(conn)) = (o.capture.as_ref(), o.conn.as_ref())
+     {
+-        let (w, h) = super::stream::frame_size(resolution, o.size);
+         let fps = fps.max(5);
+         let bitrate = super::stream::bitrate(resolution, fps);
++        #[cfg(target_os = "linux")]
++        if o.portal.is_some() {
++            // The capture announces the size it then sends.
++            capture.reconfigure(0, resolution, fps, bitrate);
++            return update_own_sound(o, sound);
++        }
++        let (w, h) = super::stream::frame_size(resolution, o.size);
+         capture.reconfigure(w, h, fps, bitrate);
+         conn.video(phoenix_voice::connection::VideoOut::Update {
+             width: w,
+@@ -1176,6 +1182,10 @@ fn update_own_stream(st: &mut State, resolution: u32, fps: u32, sound: bool) {
+             source_resolution: resolution == 0,
+         });
+     }
++    update_own_sound(o, sound);
++}
++
++fn update_own_sound(o: &mut OwnStream, sound: bool) {
+     if sound && o.sound.is_none() {
+         o.sound = Some(o.sound_source.clone());
+         if o.capture.is_some()
+@@ -1366,6 +1376,46 @@ fn start_capture(st: &mut State) {
+             Err(e) => tracing::warn!("stream audio unavailable: {e}"),
+         }
+     }
++    #[cfg(target_os = "linux")]
++    let input = match input {
++        phoenix_voice::media::camera::Input::PipeWire { fd, node } => {
++            let (generation, started) = (o.generation, std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)));
++            let (sizes, seen) = (conn.clone(), started.clone());
++            let params = phoenix_voice::media::camera::CaptureParams { width: 0, height: o.resolution, fps, bitrate };
++            let started = phoenix_voice::media::camera::Camera::start_screen(
++                fd,
++                node,
++                params,
++                move |(width, height), p| {
++                    seen.store(true, std::sync::atomic::Ordering::Relaxed);
++                    sizes.video(phoenix_voice::connection::VideoOut::Update { width, height, fps: p.fps, bitrate: p.bitrate, source_resolution: p.height == 0 });
++                },
++                move |e| sink.video(phoenix_voice::connection::VideoOut::Frame(e)),
++                move |e| {
++                    let mut st = manager().state.lock();
++                    if st.own.as_ref().is_some_and(|o| o.generation == generation) {
++                        stop_own_stream(&mut st, Some(e.to_string()));
++                        // A window closed while shared just ends the stream.
++                        if !started.load(std::sync::atomic::Ordering::Relaxed) {
++                            stream_ui(&st, super::StreamUiEvent::Failed(e.to_string()));
++                        }
++                    }
++                },
++            );
++            match started {
++                Ok(c) => {
++                    conn.forward_keyframe_requests(c.keyframe_flag());
++                    o.capture = Some(c);
++                }
++                Err(e) => {
++                    conn.video(phoenix_voice::connection::VideoOut::Stop);
++                    screen_failed(st, super::MediaFailure::Other(e.to_string()));
++                }
++            }
++            return;
++        }
++        other => other,
++    };
+     match phoenix_voice::media::camera::Camera::start_with(input, w, h, fps, bitrate, false, move |e| sink.video(phoenix_voice::connection::VideoOut::Frame(e))) {
+         Ok(c) => {
+             conn.forward_keyframe_requests(c.keyframe_flag());
+diff --git a/crates/phoenix-voice-ui/src/go_live.rs b/crates/phoenix-voice-ui/src/go_live.rs
+index dc78e34..2c41407 100644
+--- a/crates/phoenix-voice-ui/src/go_live.rs
++++ b/crates/phoenix-voice-ui/src/go_live.rs
+@@ -46,15 +46,9 @@ pub fn update_quality<H: AppHost>(app: &H, q: Quality) {
+     }
+ }
+ 
+-pub fn perks<H: AppHost>(app: &H) -> Perks {
+-    let guild_tier = app
+-        .voice_channel()
+-        .and_then(|c| app.channel(c))
+-        .and_then(|c| c.guild)
+-        .or(app.selected_guild())
+-        .and_then(|g| app.guild(g))
+-        .map_or(0, |g| g.boost_tier);
+-    Perks { nitro: app.backend().premium_tier2(), guild_tier }
++/// Every quality is offered, whatever the account's plan: the limit is only this table's.
++pub fn perks<H: AppHost>(_app: &H) -> Perks {
++    Perks { nitro: true, guild_tier: 3 }
+ }
+ 
+ pub fn live<H: AppHost>(app: &H) -> bool {
 diff --git a/crates/phoenix-voice-ui/src/panel_ui.rs b/crates/phoenix-voice-ui/src/panel_ui.rs
 index d05d745..f941ad3 100644
 --- a/crates/phoenix-voice-ui/src/panel_ui.rs
@@ -963,3 +1614,621 @@ index d05d745..f941ad3 100644
                                  )
                                  .child(
                                      div()
+diff --git a/crates/phoenix-voice/Cargo.toml b/crates/phoenix-voice/Cargo.toml
+index 4e7604e..becc80a 100644
+--- a/crates/phoenix-voice/Cargo.toml
++++ b/crates/phoenix-voice/Cargo.toml
+@@ -40,6 +40,8 @@ futures-executor = "0.3"
+ 
+ [target.'cfg(target_os = "linux")'.dependencies]
+ pulseaudio = { version = "0.3", optional = true }
++gstreamer = "0.25"
++gstreamer-app = "0.25"
+ ashpd = { version = "0.14", default-features = false, features = ["async-io", "global_shortcuts", "screencast"] }
+ 
+ [target.'cfg(windows)'.dependencies]
+diff --git a/crates/phoenix-voice/src/media/camera.rs b/crates/phoenix-voice/src/media/camera.rs
+index 88d1b35..82ccbd5 100644
+--- a/crates/phoenix-voice/src/media/camera.rs
++++ b/crates/phoenix-voice/src/media/camera.rs
+@@ -312,6 +312,35 @@ impl Camera {
+         )
+     }
+ 
++    /// A screen or a window, at its own size but no taller than `params.height` (0: as it is).
++    /// `on_size` hears the size really sent, at the start and whenever it changes.
++    #[cfg(target_os = "linux")]
++    pub fn start_screen(
++        fd: std::os::fd::OwnedFd,
++        node: u32,
++        params: CaptureParams,
++        on_size: impl FnMut((u32, u32), CaptureParams) + Send + 'static,
++        on_frame: impl FnMut(EncodedVideo) + Send + 'static,
++        on_end: impl FnOnce(Error) + Send + 'static,
++    ) -> Result<Self> {
++        if !crate::capture_guard::devices_allowed() {
++            return Err(crate::Error::Unsupported("capture devices are forbidden in this session".into()));
++        }
++        let controls = super::gst_stream::Controls { stop: Default::default(), keyframe: Default::default(), reconfig: Default::default(), preview: Default::default() };
++        let (stop, keyframe, reconfig, preview) = (controls.stop.clone(), controls.keyframe.clone(), controls.reconfig.clone(), controls.preview.clone());
++        let thread = std::thread::Builder::new()
++            .name("phoenix-screen".into())
++            .spawn(move || {
++                let source = super::gst_stream::pipewire_source(node);
++                if let Err(e) = super::gst_stream::run(&source, Some(&fd), params, &controls, on_size, on_frame) {
++                    tracing::warn!(error = %e, "screen stream ended");
++                    on_end(e);
++                }
++            })
++            .map_err(Error::Io)?;
++        Ok(Self { stop, keyframe, reconfig, thread: Some(thread), preview })
++    }
++
+     pub fn start_with_factory<F>(
+         input: Input,
+         params: CaptureParams,
+diff --git a/crates/phoenix-voice/src/media/gst_stream.rs b/crates/phoenix-voice/src/media/gst_stream.rs
+new file mode 100644
+index 0000000..e9202c7
+--- /dev/null
++++ b/crates/phoenix-voice/src/media/gst_stream.rs
+@@ -0,0 +1,546 @@
++//! Screen sharing on Linux through GStreamer, in the app itself: the portal's PipeWire
++//! stream is scaled and encoded on the GPU (VA-API) without its pixels ever reaching the
++//! CPU, else by x264. The picture's size is read from the stream: what the portal says is
++//! in logical pixels (and nothing useful for a window).
++use std::os::fd::{AsRawFd, OwnedFd};
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::sync::{Arc, Mutex};
++use std::time::{Duration, Instant};
++
++use gstreamer as gst;
++use gstreamer::prelude::*;
++use gstreamer_app::AppSink;
++
++use super::camera::{CaptureParams, KEYFRAME_MIN_INTERVAL, Preview, WARMUP_KEYFRAME_AFTER};
++use super::{EncodedVideo, VideoFrame};
++use crate::codec::Codec;
++use crate::{Error, Result};
++
++const PLUGINS: [&str; 7] = ["pipewire", "va", "x264", "app", "videorate", "videoconvertscale", "videotestsrc"];
++/// Viewers ask for a keyframe when they need one; this is only for those who can't.
++const KEYFRAME_EVERY_SECS: u32 = 10;
++const FIRST_FRAME_WITHIN: Duration = Duration::from_secs(5);
++/// A still screen sends nothing: its last picture is sent again this often, so that it
++/// sharpens, and whoever joins gets one.
++const STILL_EVERY: Duration = Duration::from_millis(200);
++const PREVIEW_WIDTH: u32 = 960;
++/// Only for the thumbnail Discord shows: reading the picture back costs the GPU, and frames.
++const PREVIEW_FPS: u32 = 5;
++const MAX_WIDTH: u32 = 4096;
++const MIN_SIDE: u32 = 256;
++
++/// The size to send: the source's own shape, no taller than `max_height` (0: the source's).
++pub fn target_size(source: (u32, u32), max_height: u32) -> (u32, u32) {
++    let (sw, sh) = (u64::from(source.0.max(1)), u64::from(source.1.max(1)));
++    let mut h = if max_height == 0 { sh } else { sh.min(u64::from(max_height)) };
++    let mut w = (h * sw + sh / 2) / sh;
++    if w > u64::from(MAX_WIDTH) {
++        w = u64::from(MAX_WIDTH);
++        h = (w * sh + sw / 2) / sw;
++    }
++    let even = |v: u64| (v as u32 & !1).max(MIN_SIDE);
++    (even(w), even(h))
++}
++
++fn load_plugins() -> Result<()> {
++    static READY: std::sync::OnceLock<std::result::Result<(), String>> = std::sync::OnceLock::new();
++    READY
++        .get_or_init(|| {
++            gst::init().map_err(|e| e.to_string())?;
++            let registry = gst::Registry::get();
++            for dir in std::env::var("PHX_GST_PLUGINS").unwrap_or_default().split(':').filter(|d| !d.is_empty()) {
++                for name in PLUGINS {
++                    let file = std::path::Path::new(dir).join(format!("libgst{name}.so"));
++                    if file.exists() {
++                        match gst::Plugin::load_file(&file) {
++                            Ok(p) => drop(registry.add_plugin(&p)),
++                            Err(e) => tracing::warn!(error = %e, file = %file.display(), "gstreamer plugin"),
++                        }
++                    }
++                }
++            }
++            Ok(())
++        })
++        .clone()
++        .map_err(Error::Encoder)
++}
++
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++enum Encoder {
++    Va(&'static str),
++    X264,
++}
++
++fn encoders() -> Vec<Encoder> {
++    let mut v: Vec<Encoder> = ["vah264enc", "vah264lpenc"].into_iter().filter(|n| gst::ElementFactory::find(n).is_some()).map(Encoder::Va).collect();
++    if gst::ElementFactory::find("x264enc").is_some() {
++        v.push(Encoder::X264);
++    }
++    v
++}
++
++impl Encoder {
++    fn describe(self, source: &str) -> String {
++        let out = "video/x-h264,profile=main,stream-format=byte-stream,alignment=au ! appsink name=out sync=false max-buffers=8";
++        let small = format!("queue leaky=downstream max-size-buffers=1 max-size-bytes=0 max-size-time=0 ! videorate drop-only=true max-rate={PREVIEW_FPS}");
++        let preview = "appsink name=preview sync=false max-buffers=1 drop=true";
++        match self {
++            Self::Va(name) => format!(
++                "{source} ! vapostproc ! capsfilter name=size ! tee name=t \
++                 t. ! queue max-size-buffers=2 max-size-bytes=0 max-size-time=0 ! {name} name=enc rate-control=cbr target-usage=1 ref-frames=1 b-frames=0 ! {out} \
++                 t. ! {small} ! vapostproc ! capsfilter name=small ! {preview}"
++            ),
++            Self::X264 => format!(
++                "{source} ! videoconvertscale n-threads=4 ! capsfilter name=size ! tee name=t \
++                 t. ! queue max-size-buffers=2 max-size-bytes=0 max-size-time=0 ! x264enc name=enc speed-preset=superfast tune=zerolatency ! {out} \
++                 t. ! {small} ! videoconvertscale n-threads=4 ! capsfilter name=small ! {preview}"
++            ),
++        }
++    }
++
++    fn size_caps(self, (w, h): (u32, u32)) -> gst::Caps {
++        let (features, format) = match self {
++            Self::Va(_) => ("(memory:VAMemory)", "NV12"),
++            Self::X264 => ("", "I420"),
++        };
++        format!("video/x-raw{features},format={format},width={w},height={h},pixel-aspect-ratio=1/1,colorimetry=bt709").parse().expect("valid caps")
++    }
++}
++
++/// What the capture's own thread (a new size) and ours (new settings) both read.
++struct Shared {
++    source: Option<(u32, u32)>,
++    params: CaptureParams,
++    announced: Option<((u32, u32), CaptureParams)>,
++    pace: Pace,
++    /// The frame rate the encoder was last told: it shares out its bits by it.
++    told_fps: u32,
++    /// The last picture, scaled and on the GPU, and when it passed.
++    still: Option<(gst::Buffer, Instant)>,
++}
++
++/// Keeps a stream under a frame rate. A screen's frames come a little early or late:
++/// GStreamer's own videorate then drops far too many (18 a second left of 60, for 30).
++#[derive(Default)]
++struct Pace {
++    due: u64,
++    last: u64,
++    /// How often frames come, averaged.
++    every: u64,
++}
++
++impl Pace {
++    fn takes(&mut self, at_us: u64, fps: u32) -> bool {
++        let period = 1_000_000 / u64::from(fps.max(1));
++        let gap = at_us.saturating_sub(self.last).min(2 * period);
++        self.every = if self.last == 0 { period } else { (self.every * 15 + gap) / 16 };
++        self.last = at_us;
++        // No faster than asked: frames that come bunched are still all wanted.
++        if self.every > period * 9 / 10 {
++            self.due = at_us + period;
++            return true;
++        }
++        if at_us + period / 3 < self.due && self.due - at_us < 4 * period {
++            return false;
++        }
++        // On schedule after a frame a little off; anew after a pause.
++        self.due = if at_us.abs_diff(self.due) < period { self.due + period } else { at_us + period };
++        true
++    }
++}
++
++fn with_fps(caps: &gst::CapsRef, fps: u32) -> gst::Event {
++    let mut caps = caps.to_owned();
++    for s in caps.make_mut().iter_mut() {
++        s.set("framerate", gst::Fraction::new(fps.max(1) as i32, 1));
++    }
++    gst::event::Caps::new(&caps)
++}
++
++pub struct GstStream {
++    pipeline: gst::Pipeline,
++    encoder: Encoder,
++    out: AppSink,
++    preview: AppSink,
++    shared: Arc<Mutex<Shared>>,
++    /// Buffer time to the app's clock, in microseconds.
++    offset: Option<i64>,
++    _fd: Option<OwnedFd>,
++}
++
++impl GstStream {
++    fn open(source: &str, fd: Option<&OwnedFd>, encoder: Encoder, params: CaptureParams) -> Result<Self> {
++        let err = |e: &dyn std::fmt::Display| Error::Encoder(format!("gstreamer: {e}"));
++        let pipeline = gst::parse::launch(&encoder.describe(source)).map_err(|e| err(&e))?.downcast::<gst::Pipeline>().map_err(|_| err(&"not a pipeline"))?;
++        let by_name = |n: &str| pipeline.by_name(n).ok_or_else(|| err(&n));
++        let fd = fd.map(OwnedFd::try_clone).transpose().map_err(Error::Io)?;
++        let src = by_name("src")?;
++        if let Some(fd) = &fd {
++            src.set_property("fd", fd.as_raw_fd());
++        }
++        let sink = |n: &str| by_name(n)?.downcast::<AppSink>().map_err(|_| err(&n));
++        let (out, preview) = (sink("out")?, sink("preview")?);
++        let shared = Arc::new(Mutex::new(Shared { source: None, params, announced: None, pace: Pace::default(), told_fps: 0, still: None }));
++        let me = Self { out, preview, encoder, shared, offset: None, _fd: fd, pipeline };
++        me.tune(params);
++        let (shared, weak) = (me.shared.clone(), me.pipeline.downgrade());
++        let pad = src.static_pad("src").ok_or_else(|| err(&"no source pad"))?;
++        pad.add_probe(gst::PadProbeType::EVENT_DOWNSTREAM | gst::PadProbeType::BUFFER, move |pad, info| {
++            let caps = match info.event().map(|e| e.view()) {
++                Some(gst::EventView::Caps(c)) => Some(c.caps().to_owned()),
++                _ => None,
++            };
++            if let Some(caps) = caps {
++                if let Some(s) = caps.structure(0)
++                    && let (Ok(w), Ok(h)) = (s.get::<i32>("width"), s.get::<i32>("height"))
++                    && let Some(p) = weak.upgrade()
++                    && let Ok(mut shared) = shared.lock()
++                {
++                    let size = (w.max(1) as u32, h.max(1) as u32);
++                    shared.source = Some(size);
++                    shared.told_fps = shared.params.fps;
++                    fit(&p, encoder, size, shared.params);
++                    info.data = Some(gst::PadProbeData::Event(with_fps(&caps, shared.told_fps)));
++                }
++                return gst::PadProbeReturn::Ok;
++            }
++            let Some(at) = info.buffer().map(|b| b.pts().map_or_else(super::clock_us, |t| t.useconds())) else {
++                return gst::PadProbeReturn::Ok;
++            };
++            let (takes, retell) = match shared.lock() {
++                Ok(mut s) => {
++                    let fps = s.params.fps;
++                    (s.pace.takes(at, fps), s.told_fps != fps)
++                }
++                Err(_) => (true, false),
++            };
++            if !takes {
++                return gst::PadProbeReturn::Drop;
++            }
++            if retell && let Some(caps) = pad.current_caps() {
++                pad.push_event(gst::event::Caps::new(&caps));
++            }
++            gst::PadProbeReturn::Ok
++        });
++        let shared = me.shared.clone();
++        let scaled = me.pipeline.by_name("size").and_then(|e| e.static_pad("src")).ok_or_else(|| err(&"no scaled pad"))?;
++        scaled.add_probe(gst::PadProbeType::BUFFER | gst::PadProbeType::EVENT_DOWNSTREAM, move |_, info| {
++            if let Ok(mut s) = shared.lock() {
++                match (info.buffer(), info.event().map(|e| e.type_())) {
++                    (Some(b), _) => s.still = Some((b.clone(), Instant::now())),
++                    (_, Some(gst::EventType::Caps)) => s.still = None,
++                    _ => {}
++                }
++            }
++            gst::PadProbeReturn::Ok
++        });
++        // Not the source's own clock, which doesn't run evenly for a screen.
++        me.pipeline.use_clock(Some(&gst::SystemClock::obtain()));
++        me.pipeline.set_state(gst::State::Playing).map_err(|e| err(&me.failure().unwrap_or_else(|| e.to_string())))?;
++        Ok(me)
++    }
++
++    fn tune(&self, p: CaptureParams) {
++        if let Some(enc) = self.pipeline.by_name("enc") {
++            // A little under what is announced: the encoder goes over it at times.
++            enc.set_property("bitrate", p.bitrate / 1000 * 19 / 20);
++            enc.set_property("key-int-max", (p.fps * KEYFRAME_EVERY_SECS).min(1024));
++        }
++    }
++
++    fn reconfigure(&self, params: CaptureParams) {
++        self.tune(params);
++        if let Ok(mut s) = self.shared.lock() {
++            s.params = params;
++            if let Some(size) = s.source {
++                fit(&self.pipeline, self.encoder, size, params);
++            }
++        }
++    }
++
++    fn repeat_when_still(&self) {
++        let still = self.shared.lock().ok().and_then(|s| s.still.as_ref().filter(|(_, t)| t.elapsed() >= STILL_EVERY).map(|(b, _)| b.clone()));
++        let (Some(still), Some(now)) = (still, self.pipeline.current_running_time()) else { return };
++        let mut again = still.copy();
++        if let Some(b) = again.get_mut() {
++            b.set_pts(now);
++            b.set_dts(gst::ClockTime::NONE);
++        }
++        // The source's own thread is waiting for a picture, and the next element takes one at a time.
++        if let Some(pad) = self.pipeline.by_name("size").and_then(|e| e.static_pad("src")) {
++            let _ = pad.push(again);
++        }
++    }
++
++    /// The size being sent, once per change.
++    fn announce(&self) -> Option<((u32, u32), CaptureParams)> {
++        let mut s = self.shared.lock().ok()?;
++        let now = (target_size(s.source?, s.params.height), s.params);
++        (s.announced != Some(now)).then(|| {
++            s.announced = Some(now);
++            now
++        })
++    }
++
++    fn force_keyframe(&self) {
++        let event = gst::event::CustomUpstream::builder(gst::Structure::builder("GstForceKeyUnit").field("all-headers", true).build()).build();
++        if let Some(pad) = self.pipeline.by_name("enc").and_then(|e| e.static_pad("src")) {
++            pad.send_event(event);
++        }
++    }
++
++    fn next(&mut self, wait: Duration) -> Option<EncodedVideo> {
++        let sample = self.out.try_pull_sample(gst::ClockTime::from_nseconds(wait.as_nanos() as u64))?;
++        let buffer = sample.buffer()?;
++        let data = buffer.map_readable().ok()?.to_vec();
++        let now = super::clock_us();
++        let pts_us = match buffer.pts() {
++            Some(t) => {
++                let t = t.useconds() as i64;
++                let offset = *self.offset.get_or_insert(now as i64 - t);
++                (t + offset).max(0) as u64
++            }
++            None => now,
++        };
++        Some(EncodedVideo { codec: Codec::H264, keyframe: !buffer.flags().contains(gst::BufferFlags::DELTA_UNIT), data, pts_us })
++    }
++
++    fn preview_frame(&self) -> Option<VideoFrame> {
++        let sample = self.preview.try_pull_sample(gst::ClockTime::ZERO)?;
++        let s = sample.caps()?.structure(0)?;
++        let (w, h) = (s.get::<i32>("width").ok()? as usize, s.get::<i32>("height").ok()? as usize);
++        let map = sample.buffer()?.map_readable().ok()?;
++        let stride = sample.buffer()?.size() / h.max(1);
++        if stride < w * 4 || map.len() < stride * h {
++            return None;
++        }
++        let mut data = Vec::with_capacity(w * h * 4);
++        for row in map.chunks_exact(stride).take(h) {
++            data.extend_from_slice(&row[..w * 4]);
++        }
++        Some(VideoFrame { width: w as u32, height: h as u32, pts_us: super::clock_us(), data: data.into() })
++    }
++
++    /// Why it ended, when it has.
++    fn failure(&self) -> Option<String> {
++        let m = self.pipeline.bus()?.pop_filtered(&[gst::MessageType::Error, gst::MessageType::Eos])?;
++        Some(match m.view() {
++            gst::MessageView::Error(e) => format!("{} ({})", e.error(), e.debug().unwrap_or_default()),
++            _ => "the capture ended".into(),
++        })
++    }
++}
++
++impl Drop for GstStream {
++    fn drop(&mut self) {
++        let _ = self.pipeline.set_state(gst::State::Null);
++    }
++}
++
++fn fit(pipeline: &gst::Pipeline, encoder: Encoder, source: (u32, u32), params: CaptureParams) {
++    let size = target_size(source, params.height);
++    if let Some(f) = pipeline.by_name("size") {
++        f.set_property("caps", encoder.size_caps(size));
++    }
++    if let Some(f) = pipeline.by_name("small") {
++        let w = size.0.min(PREVIEW_WIDTH) & !1;
++        let h = ((u64::from(w) * u64::from(size.1) / u64::from(size.0)) as u32).max(2) & !1;
++        let caps: gst::Caps = format!("video/x-raw,format=RGBA,width={w},height={h}").parse().expect("valid caps");
++        f.set_property("caps", caps);
++    }
++}
++
++pub struct Controls {
++    pub stop: Arc<AtomicBool>,
++    pub keyframe: Arc<AtomicBool>,
++    pub reconfig: Arc<Mutex<Option<CaptureParams>>>,
++    pub preview: Preview,
++}
++
++pub fn pipewire_source(node: u32) -> String {
++    format!("pipewiresrc name=src path={node} do-timestamp=true min-buffers=12")
++}
++
++/// Runs the stream until told to stop, the source ends, or nothing can encode it.
++/// `params.height` is the tallest picture to send (0: the source's own size).
++pub fn run(
++    source: &str,
++    fd: Option<&OwnedFd>,
++    mut params: CaptureParams,
++    controls: &Controls,
++    mut on_size: impl FnMut((u32, u32), CaptureParams),
++    mut on_frame: impl FnMut(EncodedVideo),
++) -> Result<()> {
++    load_plugins()?;
++    let mut last = Error::Encoder("no H.264 encoder in GStreamer".into());
++    for encoder in encoders() {
++        let mut stream = match GstStream::open(source, fd, encoder, params) {
++            Ok(s) => s,
++            Err(e) => {
++                tracing::warn!(error = %e, ?encoder, "stream: encoder refused");
++                last = e;
++                continue;
++            }
++        };
++        let opened = Instant::now();
++        let mut first: Option<Instant> = None;
++        let mut warm = false;
++        let mut last_key = Instant::now();
++        let trace = std::env::var_os("PHOENIX_VOICE_TRACE").is_some();
++        let mut meter = (Instant::now(), 0u32, 0usize, 0u32);
++        loop {
++            if controls.stop.load(Ordering::Relaxed) {
++                return Ok(());
++            }
++            if let Some(p) = controls.reconfig.lock().ok().and_then(|mut s| s.take())
++                && p != params
++            {
++                params = p;
++                stream.reconfigure(p);
++            }
++            let warmup = !warm && first.is_some_and(|t| t.elapsed() >= WARMUP_KEYFRAME_AFTER);
++            if warmup || (first.is_some() && controls.keyframe.load(Ordering::Relaxed) && last_key.elapsed() >= KEYFRAME_MIN_INTERVAL) {
++                warm |= warmup;
++                controls.keyframe.store(false, Ordering::Relaxed);
++                last_key = Instant::now();
++                stream.force_keyframe();
++            }
++            stream.repeat_when_still();
++            if let Some(f) = stream.next(Duration::from_millis(50)) {
++                if let Some((size, p)) = stream.announce() {
++                    on_size(size, p);
++                }
++                if f.keyframe {
++                    last_key = Instant::now();
++                }
++                first.get_or_insert_with(Instant::now);
++                meter.1 += 1;
++                meter.2 += f.data.len();
++                meter.3 += u32::from(f.keyframe);
++                on_frame(f);
++            }
++            if let Some(f) = stream.preview_frame()
++                && let Ok(mut p) = controls.preview.lock()
++            {
++                *p = Some(f);
++            }
++            if let Some(why) = stream.failure() {
++                last = Error::Encoder(format!("gstreamer: {why}"));
++                if first.is_some() {
++                    return Err(last);
++                }
++                tracing::warn!(%why, ?encoder, "stream: encoder failed");
++                break;
++            }
++            if first.is_none() && opened.elapsed() > FIRST_FRAME_WITHIN {
++                last = Error::Encoder("gstreamer: no picture came".into());
++                tracing::warn!(?encoder, "stream: no picture came");
++                break;
++            }
++            if trace && meter.0.elapsed() >= Duration::from_secs(5) {
++                let secs = meter.0.elapsed().as_secs_f64();
++                eprintln!("video-send: {encoder:?} {:.1} fps, {:.1} Mbit/s, {} keyframes", f64::from(meter.1) / secs, meter.2 as f64 * 8e-6 / secs, meter.3);
++                meter = (Instant::now(), 0, 0, 0);
++            }
++        }
++    }
++    Err(last)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn the_source_keeps_its_shape() {
++        assert_eq!(target_size((2880, 1800), 0), (2880, 1800));
++        assert_eq!(target_size((2880, 1800), 1440), (2304, 1440));
++        assert_eq!(target_size((1920, 1080), 1440), (1920, 1080));
++        assert_eq!(target_size((2560, 1440), 1080), (1920, 1080));
++        assert_eq!(target_size((5120, 1440), 0), (4096, 1152));
++        assert_eq!(target_size((1, 1), 720), (256, 256));
++        assert_eq!(target_size((1371, 905), 0), (1370, 904));
++    }
++
++    #[test]
++    fn a_jittery_screen_keeps_its_frame_rate() {
++        let jitter = [0, 3000, 900, 4200, 100, 2500, 3900, 400];
++        let frames: Vec<u64> = (0..600u64).map(|i| 1_000_000 + i * 16_667 + jitter[i as usize % jitter.len()]).collect();
++        let count = |fps| {
++            let mut p = Pace::default();
++            frames.iter().filter(|&&t| p.takes(t, fps)).count()
++        };
++        assert!((595..=600).contains(&count(60)), "{}", count(60));
++        assert!((295..=312).contains(&count(30)), "{}", count(30));
++        assert!((145..=165).contains(&count(15)), "{}", count(15));
++        // A 144 Hz screen is brought down to 60, and a pause doesn't stop it.
++        let mut p = Pace::default();
++        let n = (0..1440u64).filter(|i| p.takes(i * 6944, 60)).count();
++        assert!((590..=620).contains(&n), "{n}");
++        assert!(p.takes(60_000_000, 60));
++        // Late, then two at once: all kept.
++        let mut p = Pace::default();
++        assert!((0..300u64).all(|i| p.takes(1_000_000 + i * 16_667 + if i % 3 == 0 { 14_000 } else { 0 }, 60)));
++    }
++
++    #[test]
++    fn a_still_screen_goes_on_and_answers() {
++        if std::env::var_os("PHX_GST_PLUGINS").is_none() {
++            return;
++        }
++        let controls = Controls { stop: Default::default(), keyframe: Default::default(), reconfig: Default::default(), preview: Default::default() };
++        let (stop, keyframe) = (controls.stop.clone(), controls.keyframe.clone());
++        let params = CaptureParams { width: 0, height: 720, fps: 1, bitrate: 9_000_000 };
++        let mut keys = Vec::new();
++        let mut n = 0;
++        // One picture a second.
++        let source = "videotestsrc name=src is-live=true do-timestamp=true ! video/x-raw,format=BGRx,width=1280,height=720,framerate=1/1";
++        run(source, None, params, &controls, |_, _| {}, |f| {
++            n += 1;
++            if f.keyframe {
++                keys.push(n);
++            }
++            if n == 12 {
++                keyframe.store(true, Ordering::Relaxed);
++            }
++            stop.store(n == 20, Ordering::Relaxed);
++        })
++        .unwrap();
++        assert!(keys.len() == 3 && keys[2] > 12, "the start, the warm-up, and the one asked for: {keys:?}");
++    }
++
++    /// Needs PHX_GST_PLUGINS; encodes a moving picture with each encoder this machine has.
++    #[test]
++    fn a_stream_answers_size_changes_and_keyframe_requests() {
++        if std::env::var_os("PHX_GST_PLUGINS").is_none() {
++            return;
++        }
++        let controls = Controls { stop: Default::default(), keyframe: Default::default(), reconfig: Default::default(), preview: Default::default() };
++        let (stop, keyframe, reconfig) = (controls.stop.clone(), controls.keyframe.clone(), controls.reconfig.clone());
++        let params = CaptureParams { width: 0, height: 720, fps: 60, bitrate: 9_000_000 };
++        let (mut sizes, mut frames) = (Vec::new(), Vec::<EncodedVideo>::new());
++        let source = "videotestsrc name=src is-live=true do-timestamp=true pattern=ball ! video/x-raw,format=BGRx,width=2880,height=1800,framerate=60/1";
++        run(source, None, params, &controls, |s, _| sizes.push(s), |f| {
++            frames.push(f);
++            match frames.len() {
++                100 => keyframe.store(true, Ordering::Relaxed),
++                200 => *reconfig.lock().unwrap() = Some(CaptureParams { height: 0, ..params }),
++                300 => stop.store(true, Ordering::Relaxed),
++                _ => {}
++            }
++        })
++        .unwrap();
++        assert_eq!(sizes, [(1152, 720), (2880, 1800)]);
++        let keys: Vec<usize> = frames.iter().enumerate().filter(|(_, f)| f.keyframe).map(|(i, _)| i).collect();
++        assert_eq!(keys[0], 0);
++        assert!(keys.len() >= 4, "start, warm-up, asked for, new size: {keys:?}");
++        for k in keys {
++            let nals: Vec<u8> = crate::rtp::h264::split_annex_b(&frames[k].data).iter().map(|n| n[0] & 31).collect();
++            assert!(nals.contains(&7) && nals.contains(&8) && nals.contains(&5), "a keyframe stands alone: {nals:?}");
++        }
++        assert!(frames.windows(2).all(|w| w[1].pts_us > w[0].pts_us));
++        let p = controls.preview.lock().unwrap().clone().expect("a preview");
++        assert_eq!(p.data.len(), (p.width * p.height * 4) as usize);
++        assert_eq!(p.width, 960);
++    }
++}
+diff --git a/crates/phoenix-voice/src/media/mod.rs b/crates/phoenix-voice/src/media/mod.rs
+index c1e4952..307e95c 100644
+--- a/crates/phoenix-voice/src/media/mod.rs
++++ b/crates/phoenix-voice/src/media/mod.rs
+@@ -4,6 +4,8 @@ pub mod camera;
+ #[cfg(windows)]
+ pub mod desktop;
+ pub mod ffmpeg;
++#[cfg(target_os = "linux")]
++pub mod gst_stream;
+ pub mod mock;
+ pub mod testsrc;
+ #[cfg(feature = "opus")]
