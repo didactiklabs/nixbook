@@ -124,7 +124,7 @@ darwinModules/                    nix-darwin modules (`customDarwinModules.*`): 
 **Core User Configuration:**
 
 - `commonShellConfig.nix` (117 LOC) - Shared shell environment: packages, aliases
-- `zshConfig.nix` (101 LOC) - Zsh with fast-syntax-highlighting, autopair
+- `zshConfig.nix` (~190 LOC) - Zsh. What its tools print at each start (`atuin|starship|direnv|zoxide init zsh`) is made at build time by `zshInit.nix` and compiled (zcompile), as are the highlighting plugin and the completion dump; their `enableZshIntegration` is off on purpose. `/etc/zshrc` (lib/userConfig.nix) loads no prompt theme and takes `dircolors`' answer from the build. Measured in a pty, start to first prompt: 152 → 90 ms
 - `gitConfig.nix` (152 LOC) - Git configuration with user-specific overrides, difftastic
 
 **Terminal & Shell:**
