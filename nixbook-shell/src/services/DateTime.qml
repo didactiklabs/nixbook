@@ -46,7 +46,7 @@ Singleton {
     readonly property string digitH1: hourStr.charAt(1)
     readonly property string digitM0: minuteStr.charAt(0)
     readonly property string digitM1: minuteStr.charAt(1)
-    property string uptime: "0h, 0m"
+    property string uptime: "0m"
 
     // Shown to the minute; paused while the screens are off (Idle), refreshed
     // as soon as they're back.
@@ -73,14 +73,7 @@ Singleton {
         const hours = Math.floor((uptimeSeconds % 86400) / 3600);
         const minutes = Math.floor((uptimeSeconds % 3600) / 60);
 
-        // Build the formatted uptime string
-        let formatted = "";
-        if (days > 0)
-            formatted += `${days}d`;
-        if (hours > 0)
-            formatted += `${formatted ? ", " : ""}${hours}h`;
-        if (minutes > 0 || !formatted)
-            formatted += `${formatted ? ", " : ""}${minutes}m`;
-        root.uptime = formatted;
+        // Two units: the minutes don't say anything after a day.
+        root.uptime = days > 0 ? `${days}d ${hours}h` : hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
     }
 }
