@@ -54,10 +54,13 @@ pkgs.stdenvNoCC.mkDerivation {
   # The text EPUB reader: margins to choose, and a text size every book follows
   # (it left the sizes a book sets in px or pt alone).
   # And the library: covers without a stutter, what was there last time at
-  # once, a book opened without waiting for its neighbours.
+  # once, a book opened without waiting for its neighbours. And the start: the
+  # last one's library and covers shown before the server is asked, the keyring
+  # read once.
   patches = [
     ./mangabox/epub-margins.patch
     ./mangabox/library.patch
+    ./mangabox/start.patch
   ];
 
   # The page can reach the keyring and read files (its preload script): it
@@ -77,6 +80,14 @@ pkgs.stdenvNoCC.mkDerivation {
     			await fs.writeFile(path.join(bookFolder, "book.epub"), Buffer.from(await res.arrayBuffer()));
     			downloadedPages = bookMeta.media.pagesCount;
     		} else for (const page of pagesMeta) {'
+    # The keyring's module takes ~80 ms to load: when the password is asked,
+    # not before the window (the main process never used it).
+    substituteInPlace package-main.js --replace-fail \
+      "const keytar = require('keytar'); // keytar used here for secure token deletion" ""
+    substituteInPlace package-preload.js --replace-fail \
+      "const keytar = require('keytar');" \
+      "let keytarModule = null;
+    const keytar = new Proxy({}, { get: (_, name) => (keytarModule ??= require('keytar'))[name] });"
     # The readers with a mouse and a keyboard, and comfortable to read in; the
     # shell's colours (nixbook-shell's app-templates/mangabox.json).
     cat ${./mangabox/preload.js} >> package-preload.js
