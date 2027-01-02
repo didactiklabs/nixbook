@@ -1683,9 +1683,18 @@ index 73c5362..576bcab 100644
 +    ))
 +}
 diff --git a/crates/phoenix-voice-session/src/call.rs b/crates/phoenix-voice-session/src/call.rs
-index ee29963..a41b5bf 100644
+index ee29963..977cd84 100644
 --- a/crates/phoenix-voice-session/src/call.rs
 +++ b/crates/phoenix-voice-session/src/call.rs
+@@ -173,7 +173,7 @@ pub fn manager() -> &'static VoiceManager {
+     static INIT: std::sync::Once = std::sync::Once::new();
+     let m = M.get_or_init(|| VoiceManager { state: Mutex::new(State::default()), control: Arc::new(AudioControl::default()) });
+     INIT.call_once(|| {
+-        let controls = super::prefs::prefs().lock().controls();
++        let controls = super::prefs::prefs().lock().starting_controls();
+         for c in controls {
+             m.apply_control(None, c);
+         }
 @@ -1164,9 +1164,15 @@ fn update_own_stream(st: &mut State, resolution: u32, fps: u32, sound: bool) {
      if video_changed
          && let (Some(capture), Some(conn)) = (o.capture.as_ref(), o.conn.as_ref())
@@ -1761,6 +1770,43 @@ index ee29963..a41b5bf 100644
      match phoenix_voice::media::camera::Camera::start_with(input, w, h, fps, bitrate, false, move |e| sink.video(phoenix_voice::connection::VideoOut::Frame(e))) {
          Ok(c) => {
              conn.forward_keyframe_requests(c.keyframe_flag());
+diff --git a/crates/phoenix-voice-session/src/prefs.rs b/crates/phoenix-voice-session/src/prefs.rs
+index 5e677bc..5435cbe 100644
+--- a/crates/phoenix-voice-session/src/prefs.rs
++++ b/crates/phoenix-voice-session/src/prefs.rs
+@@ -305,6 +305,15 @@ impl VoicePrefs {
+         p
+     }
+ 
++    /// At the start: also what the buttons show. They came back muted from the last time
++    /// while the microphone was on, until one of them was pressed.
++    pub fn starting_controls(&self) -> Vec<VoiceControl> {
++        let mut v = self.controls();
++        v.push(VoiceControl::SetMute(self.self_mute || self.self_deaf));
++        v.push(VoiceControl::SetDeaf(self.self_deaf));
++        v
++    }
++
+     pub fn controls(&self) -> Vec<VoiceControl> {
+         let e = self.processing();
+         let mut v = vec![
+@@ -453,6 +462,16 @@ pub fn toggle_participant_mute(user: Id, stream: bool) {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn muted_last_time_is_muted_from_the_start() {
++        let p = VoicePrefs { self_mute: true, ..Default::default() };
++        assert!(p.starting_controls().contains(&VoiceControl::SetMute(true)) && p.starting_controls().contains(&VoiceControl::SetDeaf(false)));
++        let p = VoicePrefs { self_deaf: true, ..Default::default() };
++        assert!(p.starting_controls().contains(&VoiceControl::SetMute(true)) && p.starting_controls().contains(&VoiceControl::SetDeaf(true)));
++        assert!(VoicePrefs::default().starting_controls().contains(&VoiceControl::SetMute(false)));
++    }
++
++
+     #[test]
+     fn roundtrip_and_clamp() {
+         let mut p = VoicePrefs { input_volume: 40, input_mode: InputMode::PushToTalk, ptt_key: Some("ctrl-a".into()), ..Default::default() };
 diff --git a/crates/phoenix-voice-ui/src/go_live.rs b/crates/phoenix-voice-ui/src/go_live.rs
 index dc78e34..2c41407 100644
 --- a/crates/phoenix-voice-ui/src/go_live.rs
@@ -1849,7 +1895,7 @@ index 4e7604e..becc80a 100644
  
  [target.'cfg(windows)'.dependencies]
 diff --git a/crates/phoenix-voice/src/connection.rs b/crates/phoenix-voice/src/connection.rs
-index ed1c692..c3344fa 100644
+index ed1c692..c7c8785 100644
 --- a/crates/phoenix-voice/src/connection.rs
 +++ b/crates/phoenix-voice/src/connection.rs
 @@ -664,6 +664,8 @@ async fn run(
@@ -1888,7 +1934,7 @@ index ed1c692..c3344fa 100644
                              let au = vt.packetizer.prepare_access_unit(&e.data);
                              let Ok(au) = dave.encrypt(Codec::H264, &au) else { continue };
                              let Ok(payloads) = vt.packetizer.packetize_prepared(&au, rtp::DEFAULT_MAX_PAYLOAD) else { continue };
-@@ -1243,6 +1265,59 @@ mod go_live_loop_tests {
+@@ -1243,6 +1265,62 @@ mod go_live_loop_tests {
          assert!(video_feedback(&pli, 0).is_empty());
      }
  
@@ -1912,7 +1958,10 @@ index ed1c692..c3344fa 100644
 +            .unwrap();
 +            let kinds: Vec<Vec<u8>> = aus.iter().take(3).map(|a| crate::rtp::h264::split_annex_b(a).iter().map(|n| n[0]).collect()).collect();
 +            let sps = crate::rtp::h264::split_annex_b(&aus[0]).into_iter().find(|n| n[0] & 31 == 7).unwrap().to_vec();
-+            eprintln!("{size:?} nals {kinds:?} sps {sps:02x?}");
++            let first = H264Packetizer::new().prepare_access_unit(&aus[0]);
++            let sent = crate::rtp::h264::split_annex_b(&first).into_iter().find(|n| n[0] & 31 == 7).unwrap().to_vec();
++            assert!(crate::rtp::h264::settled_sps(&sent).is_none(), "left alone on arrival: {sent:02x?}");
++            eprintln!("{size:?} nals {kinds:?} sps {sps:02x?} -> {sent:02x?}");
 +            let (mut alice, mut bob) = crate::dave::session::tests::paired_sessions();
 +            let mut tx = TransportCipher::new(EncryptionMode::Aes256GcmRtpSize, &[5; 32]).unwrap();
 +            let rxc = TransportCipher::new(EncryptionMode::Aes256GcmRtpSize, &[5; 32]).unwrap();
@@ -2019,10 +2068,10 @@ index 88d1b35..82ccbd5 100644
          params: CaptureParams,
 diff --git a/crates/phoenix-voice/src/media/gst_stream.rs b/crates/phoenix-voice/src/media/gst_stream.rs
 new file mode 100644
-index 0000000..a930153
+index 0000000..aa328bf
 --- /dev/null
 +++ b/crates/phoenix-voice/src/media/gst_stream.rs
-@@ -0,0 +1,548 @@
+@@ -0,0 +1,584 @@
 +//! Screen sharing on Linux through GStreamer, in the app itself: the portal's PipeWire
 +//! stream is scaled and encoded on the GPU (VA-API) without its pixels ever reaching the
 +//! CPU, else by x264. The picture's size is read from the stream: what the portal says is
@@ -2109,17 +2158,19 @@ index 0000000..a930153
 +    fn describe(self, source: &str) -> String {
 +        let out = "video/x-h264,profile=main,stream-format=byte-stream,alignment=au ! appsink name=out sync=false max-buffers=8";
 +        let small = format!("queue leaky=downstream max-size-buffers=1 max-size-bytes=0 max-size-time=0 ! videorate drop-only=true max-rate={PREVIEW_FPS}");
++        // Its colours by the CPU, small as it is: the GPU's own way to RGBA turned them red.
++        let rgba = "videoconvertscale ! video/x-raw,format=RGBA";
 +        let preview = "appsink name=preview sync=false max-buffers=1 drop=true";
 +        match self {
 +            Self::Va(name) => format!(
 +                "{source} ! vapostproc ! capsfilter name=size ! tee name=t \
 +                 t. ! queue max-size-buffers=2 max-size-bytes=0 max-size-time=0 ! {name} name=enc rate-control=cbr target-usage=1 ref-frames=1 b-frames=0 ! {out} \
-+                 t. ! {small} ! vapostproc ! capsfilter name=small ! {preview}"
++                 t. ! {small} ! vapostproc ! capsfilter name=small ! {rgba} ! {preview}"
 +            ),
 +            Self::X264 => format!(
 +                "{source} ! videoconvertscale n-threads=4 ! capsfilter name=size ! tee name=t \
 +                 t. ! queue max-size-buffers=2 max-size-bytes=0 max-size-time=0 ! x264enc name=enc speed-preset=superfast tune=zerolatency ! {out} \
-+                 t. ! {small} ! videoconvertscale n-threads=4 ! capsfilter name=small ! {preview}"
++                 t. ! {small} ! videoconvertscale ! capsfilter name=small ! {rgba} ! {preview}"
 +            ),
 +        }
 +    }
@@ -2175,6 +2226,11 @@ index 0000000..a930153
 +    }
 +}
 +
++fn stamp(b: &mut gst::BufferRef, at_us: u64) {
++    b.set_pts(gst::ClockTime::from_useconds(at_us));
++    b.set_dts(gst::ClockTime::NONE);
++}
++
 +fn with_fps(caps: &gst::CapsRef, fps: u32) -> gst::Event {
 +    let mut caps = caps.to_owned();
 +    for s in caps.make_mut().iter_mut() {
@@ -2189,8 +2245,6 @@ index 0000000..a930153
 +    out: AppSink,
 +    preview: AppSink,
 +    shared: Arc<Mutex<Shared>>,
-+    /// Buffer time to the app's clock, in microseconds.
-+    offset: Option<i64>,
 +    _fd: Option<OwnedFd>,
 +}
 +
@@ -2199,6 +2253,7 @@ index 0000000..a930153
 +        let err = |e: &dyn std::fmt::Display| Error::Encoder(format!("gstreamer: {e}"));
 +        let pipeline = gst::parse::launch(&encoder.describe(source)).map_err(|e| err(&e))?.downcast::<gst::Pipeline>().map_err(|_| err(&"not a pipeline"))?;
 +        let by_name = |n: &str| pipeline.by_name(n).ok_or_else(|| err(&n));
++        let fd_given = fd.is_some();
 +        let fd = fd.map(OwnedFd::try_clone).transpose().map_err(Error::Io)?;
 +        let src = by_name("src")?;
 +        if let Some(fd) = &fd {
@@ -2207,7 +2262,7 @@ index 0000000..a930153
 +        let sink = |n: &str| by_name(n)?.downcast::<AppSink>().map_err(|_| err(&n));
 +        let (out, preview) = (sink("out")?, sink("preview")?);
 +        let shared = Arc::new(Mutex::new(Shared { source: None, params, announced: None, pace: Pace::default(), told_fps: 0, still: None }));
-+        let me = Self { out, preview, encoder, shared, offset: None, _fd: fd, pipeline };
++        let me = Self { out, preview, encoder, shared, _fd: fd, pipeline };
 +        me.tune(params);
 +        let (shared, weak) = (me.shared.clone(), me.pipeline.downgrade());
 +        let pad = src.static_pad("src").ok_or_else(|| err(&"no source pad"))?;
@@ -2230,9 +2285,12 @@ index 0000000..a930153
 +                }
 +                return gst::PadProbeReturn::Ok;
 +            }
-+            let Some(at) = info.buffer().map(|b| b.pts().map_or_else(super::clock_us, |t| t.useconds())) else {
++            if info.buffer().is_none() {
 +                return gst::PadProbeReturn::Ok;
-+            };
++            }
++            // By when it comes: niri 26.04 writes no time in its pictures, and the same one
++            // for all looked like a thousand pictures at once.
++            let at = super::clock_us();
 +            let (takes, retell) = match shared.lock() {
 +                Ok(mut s) => {
 +                    let fps = s.params.fps;
@@ -2245,6 +2303,9 @@ index 0000000..a930153
 +            }
 +            if retell && let Some(caps) = pad.current_caps() {
 +                pad.push_event(gst::event::Caps::new(&caps));
++            }
++            if let Some(b) = info.buffer_mut() {
++                stamp(b.make_mut(), at);
 +            }
 +            gst::PadProbeReturn::Ok
 +        });
@@ -2260,8 +2321,10 @@ index 0000000..a930153
 +            }
 +            gst::PadProbeReturn::Ok
 +        });
-+        // Not the source's own clock, which doesn't run evenly for a screen.
-+        me.pipeline.use_clock(Some(&gst::SystemClock::obtain()));
++        // Without a clock a screen's pictures pass as they come, whatever time they claim:
++        // with one, GStreamer holds them back until then. The tests' source needs one to go
++        // at its pace.
++        me.pipeline.use_clock(if fd_given { None } else { Some(gst::SystemClock::obtain()) }.as_ref());
 +        me.pipeline.set_state(gst::State::Playing).map_err(|e| err(&me.failure().unwrap_or_else(|| e.to_string())))?;
 +        Ok(me)
 +    }
@@ -2286,11 +2349,10 @@ index 0000000..a930153
 +
 +    fn repeat_when_still(&self) {
 +        let still = self.shared.lock().ok().and_then(|s| s.still.as_ref().filter(|(_, t)| t.elapsed() >= STILL_EVERY).map(|(b, _)| b.clone()));
-+        let (Some(still), Some(now)) = (still, self.pipeline.current_running_time()) else { return };
++        let Some(still) = still else { return };
 +        let mut again = still.copy();
 +        if let Some(b) = again.get_mut() {
-+            b.set_pts(now);
-+            b.set_dts(gst::ClockTime::NONE);
++            stamp(b, super::clock_us());
 +        }
 +        // The source's own thread is waiting for a picture, and the next element takes one at a time.
 +        if let Some(pad) = self.pipeline.by_name("size").and_then(|e| e.static_pad("src")) {
@@ -2321,11 +2383,8 @@ index 0000000..a930153
 +        let data = buffer.map_readable().ok()?.to_vec();
 +        let now = super::clock_us();
 +        let pts_us = match buffer.pts() {
-+            Some(t) => {
-+                let t = t.useconds() as i64;
-+                let offset = *self.offset.get_or_insert(now as i64 - t);
-+                (t + offset).max(0) as u64
-+            }
++            // x264 counts from a thousand hours on.
++            Some(t) => t.useconds() % 3_600_000_000_000,
 +            None => now,
 +        };
 +        Some(EncodedVideo { codec: Codec::H264, keyframe: !buffer.flags().contains(gst::BufferFlags::DELTA_UNIT), data, pts_us })
@@ -2371,7 +2430,7 @@ index 0000000..a930153
 +    if let Some(f) = pipeline.by_name("small") {
 +        let w = size.0.min(PREVIEW_WIDTH) & !1;
 +        let h = ((u64::from(w) * u64::from(size.1) / u64::from(size.0)) as u32).max(2) & !1;
-+        let caps: gst::Caps = format!("video/x-raw,format=RGBA,width={w},height={h}").parse().expect("valid caps");
++        let caps: gst::Caps = format!("video/x-raw,format={{NV12,I420}},width={w},height={h}").parse().expect("valid caps");
 +        f.set_property("caps", caps);
 +    }
 +}
@@ -2398,6 +2457,7 @@ index 0000000..a930153
 +    mut on_frame: impl FnMut(EncodedVideo),
 +) -> Result<()> {
 +    load_plugins()?;
++    let mut last_pts = 0;
 +    let mut last = Error::Encoder("no H.264 encoder in GStreamer".into());
 +    for encoder in encoders() {
 +        let mut stream = match GstStream::open(source, fd, encoder, params) {
@@ -2433,7 +2493,7 @@ index 0000000..a930153
 +                stream.force_keyframe();
 +            }
 +            stream.repeat_when_still();
-+            if let Some(f) = stream.next(Duration::from_millis(50)) {
++            if let Some(mut f) = stream.next(Duration::from_millis(50)) {
 +                if let Some((size, p)) = stream.announce() {
 +                    on_size(size, p);
 +                }
@@ -2444,6 +2504,8 @@ index 0000000..a930153
 +                meter.1 += 1;
 +                meter.2 += f.data.len();
 +                meter.3 += u32::from(f.keyframe);
++                f.pts_us = f.pts_us.max(last_pts + 1);
++                last_pts = f.pts_us;
 +                on_frame(f);
 +            }
 +            if let Some(f) = stream.preview_frame()
@@ -2508,6 +2570,29 @@ index 0000000..a930153
 +        // Late, then two at once: all kept.
 +        let mut p = Pace::default();
 +        assert!((0..300u64).all(|i| p.takes(1_000_000 + i * 16_667 + if i % 3 == 0 { 14_000 } else { 0 }, 60)));
++    }
++
++    /// An orange screen: its preview is orange.
++    #[test]
++    fn the_preview_has_the_screens_colours() {
++        if std::env::var_os("PHX_GST_PLUGINS").is_none() {
++            return;
++        }
++        let controls = Controls { stop: Default::default(), keyframe: Default::default(), reconfig: Default::default(), preview: Default::default() };
++        let stop = controls.stop.clone();
++        let params = CaptureParams { width: 0, height: 720, fps: 30, bitrate: 9_000_000 };
++        let mut n = 0;
++        let source = "videotestsrc name=src is-live=true do-timestamp=true pattern=solid-color foreground-color=0xffffa500 ! video/x-raw,format=BGRx,width=1920,height=1080,framerate=30/1";
++        run(source, None, params, &controls, |_, _| {}, |_| {
++            n += 1;
++            stop.store(n == 30, Ordering::Relaxed);
++        })
++        .unwrap();
++        let p = controls.preview.lock().unwrap().clone().expect("a preview");
++        let at = ((p.height / 2 * p.width + p.width / 2) * 4) as usize;
++        let near = |a: u8, b: i32| (i32::from(a) - b).abs() < 12;
++        let c = &p.data[at..at + 4];
++        assert!(near(c[0], 255) && near(c[1], 165) && near(c[2], 0), "{c:?}");
 +    }
 +
 +    #[test]
@@ -2584,3 +2669,202 @@ index c1e4952..307e95c 100644
  pub mod mock;
  pub mod testsrc;
  #[cfg(feature = "opus")]
+diff --git a/crates/phoenix-voice/src/rtp/h264.rs b/crates/phoenix-voice/src/rtp/h264.rs
+index 54a74c7..3af8af8 100644
+--- a/crates/phoenix-voice/src/rtp/h264.rs
++++ b/crates/phoenix-voice/src/rtp/h264.rs
+@@ -42,6 +42,161 @@ pub fn is_keyframe(au: &[u8]) -> bool {
+     split_annex_b(au).iter().any(|n| nal_type(n) == NAL_IDR)
+ }
+ 
++struct Bits<'a> {
++    data: &'a [u8],
++    at: usize,
++}
++
++impl Bits<'_> {
++    fn bit(&mut self) -> Option<bool> {
++        let b = self.data.get(self.at / 8)? >> (7 - self.at % 8) & 1;
++        self.at += 1;
++        Some(b == 1)
++    }
++    fn skip(&mut self, n: usize) -> Option<()> {
++        self.at += n;
++        (self.at <= self.data.len() * 8).then_some(())
++    }
++    fn u(&mut self, n: usize) -> Option<u32> {
++        (0..n).try_fold(0, |v, _| Some(v << 1 | u32::from(self.bit()?)))
++    }
++    fn ue(&mut self) -> Option<u32> {
++        let mut zeros = 0;
++        while !self.bit()? {
++            zeros += 1;
++            if zeros > 31 {
++                return None;
++            }
++        }
++        Some(((1u64 << zeros) - 1) as u32 + self.u(zeros)?)
++    }
++    fn hrd(&mut self) -> Option<()> {
++        let n = self.ue()? + 1;
++        self.skip(8)?;
++        for _ in 0..n {
++            self.ue()?;
++            self.ue()?;
++            self.skip(1)?;
++        }
++        self.skip(20)
++    }
++}
++
++/// The header WebRTC would make of this one on arrival: frames in the order they are
++/// shown, and no more of them kept than are referred to. It rewrites any other, and the
++/// end-to-end encryption covers the header: a keyframe changed on the way never opens.
++/// None when it is right already, or isn't one of the profiles sent here.
++pub fn settled_sps(sps: &[u8]) -> Option<Vec<u8>> {
++    let mut raw = Vec::with_capacity(sps.len());
++    let mut zeros = 0;
++    for &b in sps {
++        if zeros >= 2 && b == 3 {
++            zeros = 0;
++            continue;
++        }
++        zeros = if b == 0 { zeros + 1 } else { 0 };
++        raw.push(b);
++    }
++    if nal_type(&raw) != NAL_SPS || !matches!(raw.get(1)?, 66 | 77) {
++        return None;
++    }
++    let mut r = Bits { data: &raw, at: 32 };
++    r.ue()?;
++    r.ue()?;
++    match r.ue()? {
++        0 => drop(r.ue()?),
++        1 => return None,
++        _ => {}
++    }
++    let refs = r.ue()?;
++    r.skip(1)?;
++    r.ue()?;
++    r.ue()?;
++    if !r.bit()? {
++        r.skip(1)?;
++    }
++    r.skip(1)?;
++    if r.bit()? {
++        for _ in 0..4 {
++            r.ue()?;
++        }
++    }
++    let vui_at = r.at;
++    let vui = r.bit()?;
++    if vui {
++        if r.bit()? && r.u(8)? == 255 {
++            r.skip(32)?;
++        }
++        if r.bit()? {
++            r.skip(1)?;
++        }
++        if r.bit()? {
++            r.skip(4)?;
++            if r.bit()? {
++                r.skip(24)?;
++            }
++        }
++        if r.bit()? {
++            r.ue()?;
++            r.ue()?;
++        }
++        if r.bit()? {
++            r.skip(65)?;
++        }
++        let nal = r.bit()?;
++        if nal {
++            r.hrd()?;
++        }
++        let vcl = r.bit()?;
++        if vcl {
++            r.hrd()?;
++        }
++        if nal || vcl {
++            r.skip(1)?;
++        }
++        r.skip(1)?;
++    }
++    let keep = if vui { r.at } else { vui_at };
++    if vui && r.bit()? {
++        r.skip(1)?;
++        for _ in 0..4 {
++            r.ue()?;
++        }
++        if r.ue()? == 0 && r.ue()? <= refs {
++            return None;
++        }
++    }
++    let mut bits: Vec<bool> = (0..keep).map(|i| raw[i / 8] >> (7 - i % 8) & 1 == 1).collect();
++    if !vui {
++        // vui_parameters_present, and nothing in it but the last part.
++        bits.push(true);
++        bits.extend([false; 8]);
++    }
++    let ue = |bits: &mut Vec<bool>, v: u32| {
++        let v = v + 1;
++        let n = 32 - v.leading_zeros();
++        bits.extend((1..n).map(|_| false));
++        bits.extend((0..n).rev().map(|i| v >> i & 1 == 1));
++    };
++    bits.extend([true, true]);
++    for v in [2, 1, 16, 16, 0, refs] {
++        ue(&mut bits, v);
++    }
++    bits.push(true);
++    let mut out = Vec::with_capacity(sps.len() + 8);
++    let mut zeros = 0;
++    for c in bits.chunks(8) {
++        let b = c.iter().enumerate().fold(0u8, |b, (i, &on)| b | u8::from(on) << (7 - i));
++        if zeros >= 2 && b <= 3 {
++            out.push(3);
++            zeros = 0;
++        }
++        zeros = if b == 0 { zeros + 1 } else { 0 };
++        out.push(b);
++    }
++    Some(out)
++}
++
+ #[derive(Default)]
+ pub struct H264Packetizer {
+     sps: Option<Vec<u8>>,
+@@ -82,6 +237,13 @@ impl H264Packetizer {
+             }
+         }
+         out.extend(nals.into_iter().map(Cow::Borrowed));
++        for n in &mut out {
++            if nal_type(n) == NAL_SPS
++                && let Some(s) = settled_sps(n)
++            {
++                *n = Cow::Owned(s);
++            }
++        }
+         out
+     }
+ }
+@@ -224,6 +386,18 @@ impl Depacketizer for H264Depacketizer {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn webrtc_finds_nothing_to_change_in_the_header() {
++        // vah264enc's, 1152x720: one frame referred to, two kept.
++        let gpu = [0x27, 0x4d, 0x40, 0x20, 0x9e, 0x21, 0, 0x90, 0x0b, 0x77, 0xfe, 0, 2, 0, 2, 0x20, 0, 0, 3, 0, 0x20, 0, 0, 0x0f, 0x13, 0xe1, 0x10, 0x8d, 0xc0];
++        let told = settled_sps(&gpu).expect("it would be rewritten on arrival");
++        assert_eq!(told[..20], gpu[..20], "all the rest as it was");
++        assert!(settled_sps(&told).is_none(), "right the second time: {told:02x?}");
++        let au: Vec<u8> = START.iter().chain(&gpu).chain(&START).chain(&[0x28, 0xee]).chain(&START).chain(&[0x25, 0x88]).copied().collect();
++        let sent = H264Packetizer::new().prepare_access_unit(&au);
++        assert!(split_annex_b(&sent).iter().filter(|n| nal_type(n) == NAL_SPS).all(|n| settled_sps(n).is_none()));
++    }
++
+     fn au(nals: &[Vec<u8>]) -> Vec<u8> {
+         let mut v = Vec::new();
+         for n in nals {
