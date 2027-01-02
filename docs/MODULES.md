@@ -125,7 +125,7 @@ Whether to install the LogicMG internal CA certificate system-wide. Adds assets/
 - **Type:** `boolean`
 - **Default:** `false`
 
-Whether to install the RPCU internal CA certificate system-wide. Adds assets/certs/rpcu-ca.crt to the system PKI trust store and exposes it at /etc/ssl/certs/rpcu-ca.crt so tools like curl, git, and browsers trust internal RPCU HTTPS endpoints without warnings.
+Whether to install the RPCU internal CA certificate system-wide. Adds assets/certs/rpcu-ca.crt (RPCU VPN CA 2027, limited to *.rpcu.vpn names) to the system PKI trust store and exposes it at /etc/ssl/certs/rpcu-ca.crt so tools like curl, git, and browsers trust internal RPCU HTTPS endpoints without warnings. Zen, Firefox, Chrome and Chromium get every CA turned on here through their enterprise policies.
 
 ---
 
