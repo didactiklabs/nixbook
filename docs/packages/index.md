@@ -35,7 +35,7 @@
 | [meru](#meru)                               | Gmail as a desktop app (AppImage), its Pro features on                          | profiles                       |
 | [cerbos](#cerbos)                           | Stateless authorization policy decision point (PDP)                             | profiles                       |
 | [rusty-teams](#rusty-teams)                 | Native Microsoft Teams client (release binary)                                  | `desktopApps`                  |
-| [discord-phoenix](#discord-phoenix)         | Native Discord client, light on memory and battery (release binary)             | profiles                       |
+| [discord-phoenix](#discord-phoenix)         | Native Discord client, in the theme's colours, with nixbook's additions         | profiles                       |
 
 ## ginx
 
@@ -283,9 +283,24 @@ An update of Ente may move the code these change: the build then stops, saying w
 
 ## discord-phoenix
 
-[Discord Phoenix](https://github.com/RoxasYTB/project-phoenix), an unofficial native Discord client in Rust, packaged from its release tarball and installed on totoro beside Vesktop. In its demo mode it uses about 110 MB and next to no CPU, where Vesktop takes several hundred MB. Discord's terms don't allow third-party clients, and an account can be limited for using one (its author's was, after a few messages sent in quick succession). Vesktop stays for calls, which have an open bug on Linux in Phoenix, for DAI's Discord tool, for Vencord's plugins and for showing the game streamed from anya.
+[Discord Phoenix](https://github.com/RoxasYTB/project-phoenix), an unofficial native Discord client in Rust, built from source with nixbook's patch and installed on totoro beside Vesktop. In its demo mode it uses about 150 MB and next to no CPU, where Vesktop takes several hundred MB. Discord's terms don't allow third-party clients, and an account can be limited for using one (its author's was, after a few messages sent in quick succession). Vesktop stays for calls, which have an open bug on Linux in Phoenix, and for DAI's Discord tool.
 
-It doesn't check for updates (change its pin) and doesn't take over `discord://` links.
+**Colours**: the desktop's, live, light or dark, where nixbook-shell runs (Settings → Appearance → Color generation → Apps → Discord Phoenix).
+
+What the patch adds, after the Vencord plugins of the same purpose:
+
+- **petpet**: right-click someone → _Pet_, or `/petpet @someone`: their avatar patted, as a GIF waiting in the message box;
+- **Translate** in a message's menu: into English, under the message (the message's text goes to Google, only when you ask; a click hides it);
+- **Ctrl+Up / Ctrl+Down** in the message box: reply to the newest message, then the one above, and back;
+- links are sent without their tracking parameters, files under a random name;
+- custom emoji you can't use are sent as a link to their picture;
+- after a name in the chat: the username when it differs, a speaker while that person is in a voice channel, and what they are on (desktop, browser, phone, console), which the member list shows too;
+- members online and in all, on top of the member list; how long you have been in a call; five quick reactions instead of three; a notice when a friend or a friend request is gone;
+- games and other apps show as your activity (upstream's pull request 162).
+
+Not there: hidden channels (Phoenix would ask Discord for channels you can't read, which gets accounts noticed), better stream quality without Nitro, DeArrow, previews of linked messages, the Spotify controls and the folder column.
+
+It doesn't check for updates and doesn't take over `discord://` links. To update: see the top of `customPkgs/discord-phoenix.nix`.
 
 ## Adding a package
 

@@ -79,17 +79,18 @@ Inter (main text, titles, numbers: the closest free face to Apple's SF Pro; a co
 
 Other apps can follow the palette the shell shows (the wallpaper's or the theme's), each switched on under **Settings → Appearance → Color generation → Apps**:
 
-| App            | How it gets the new colours                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Qt & KDE       | Live: `kdeglobals` and a palette-changed signal; Qt apps through qt6ct/qt5ct (`programs.nixbook-shell.appTheming.qt.enable`)                |
-| Vesktop        | Live, through its themes folder                                                                                                             |
-| YouTube Music  | Live, through its Electron bridge; always dark (the app has no light look), in the theme's colours: surfaces, text, menus, the progress bar |
-| Gmail (Meru)   | Live, through Meru's Electron bridge, in every account's Gmail page; light or dark as the palette is                                        |
-| Anki           | Live, through nixbook-shell's Anki add-on: its windows and pages, light or dark as the palette is ([Anki](./anki#in-anki-itself))           |
-| MangaBox       | Live: [MangaBox](/packages/#mangabox)'s library and both readers, light or dark as the palette is                                           |
-| Ente Photos    | Live: the library and albums, light or dark as the palette is; an opened photo is still seen on black                                       |
-| Websites (Zen) | Live: every web page in the palette's surface, text and accent (Dark Reader's engine in nixbook's Zen extension); off by default            |
-| Zen Browser    | At startup (its `userChrome.css`); while Zen runs, a notification offers to restart it                                                      |
+| App             | How it gets the new colours                                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Qt & KDE        | Live: `kdeglobals` and a palette-changed signal; Qt apps through qt6ct/qt5ct (`programs.nixbook-shell.appTheming.qt.enable`)                |
+| Vesktop         | Live, through its themes folder                                                                                                             |
+| YouTube Music   | Live, through its Electron bridge; always dark (the app has no light look), in the theme's colours: surfaces, text, menus, the progress bar |
+| Gmail (Meru)    | Live, through Meru's Electron bridge, in every account's Gmail page; light or dark as the palette is                                        |
+| Anki            | Live, through nixbook-shell's Anki add-on: its windows and pages, light or dark as the palette is ([Anki](./anki#in-anki-itself))           |
+| MangaBox        | Live: [MangaBox](/packages/#mangabox)'s library and both readers, light or dark as the palette is                                           |
+| Discord Phoenix | Live: [Discord Phoenix](/packages/#discord-phoenix) under Discord's own colour names, light or dark as the palette is                       |
+| Ente Photos     | Live: the library and albums, light or dark as the palette is; an opened photo is still seen on black                                       |
+| Websites (Zen)  | Live: every web page in the palette's surface, text and accent (Dark Reader's engine in nixbook's Zen extension); off by default            |
+| Zen Browser     | At startup (its `userChrome.css`); while Zen runs, a notification offers to restart it                                                      |
 
 The palette is made **readable** first: text colours get at least 4.5:1 contrast against every surface (outlines 3:1), so a pastel accent that works as a fill never becomes unreadable link or tab text. While the Qt switch is on, colour schemes that a KDE app pinned for itself are removed so it follows the shell. Slack is deliberately not themed.
 

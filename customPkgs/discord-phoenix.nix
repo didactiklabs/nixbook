@@ -1,76 +1,126 @@
 { pkgs }:
-# Discord Phoenix — native Discord client in Rust (https://github.com/RoxasYTB/project-phoenix).
-# The upstream release binary: its own fork of GPUI and BoringSSL make a build
-# from source long. A third-party client is against Discord's terms: the
-# account may be limited, so it is installed beside Vesktop, never instead.
+# Discord Phoenix — native Discord client in Rust (https://github.com/RoxasYTB/project-phoenix),
+# built from source with:
+#   rich-presence.patch: upstream's pull request 162 (games and apps show as
+#     your activity through discord-ipc, as in Discord's own client);
+#   nixbook.patch: the theme file read live in release builds too (upstream's
+#     `hot-reload` feature, its format extended: `mode`, mixes), and what
+#     khoa's Vencord plugins did: see docs/packages (discord-phoenix).
+# A third-party client is against Discord's terms: the account may be
+# limited, so it is installed beside Vesktop, never instead.
+#
+# To update: npins unfreeze discord-phoenix, add it again --at the new tag,
+# rebase the patches, set cargoHash to what the build says.
 let
-  # A `url` pin: to update, change its URL and hash in npins/sources.json.
-  pin = (import ../npins).discord-phoenix;
-  version = builtins.head (builtins.match ".*/download/v([^/]+)/.*" pin.url);
+  sources = import ../npins;
+  inherit (pkgs) lib;
+  # Its fork of GPUI is fetched from its own repository at a revision whose
+  # vendor/ is the release's: taken from there, which nixpkgs can vendor.
+  src = pkgs.runCommand "discord-phoenix-source" { } ''
+    cp -r ${sources.discord-phoenix} $out
+    chmod -R u+w $out
+    cd $out
+    sed -i -E 's|^(gpui[a-z-]*) = \{ git = .*|\1 = { path = "vendor/\1" }|' Cargo.toml
+    sed -i '/^source = "git+https:\/\/github.com\/RoxasYTB\/project-phoenix/d' Cargo.lock
+  '';
   # At its start it makes itself the discord:// handler with xdg-mime, in a
   # file Home Manager owns: left to Nix.
   noXdgMime = pkgs.writeShellScriptBin "xdg-mime" "exit 0";
+  # Loaded with dlopen: the window, calls and screen sharing.
+  loaded = with pkgs; [
+    libGL
+    libdrm
+    libpulseaudio
+    libva
+    pipewire
+    vulkan-loader
+    wayland
+  ];
 in
-pkgs.stdenv.mkDerivation {
+pkgs.rustPlatform.buildRustPackage {
   pname = "discord-phoenix";
-  inherit version;
-  src = pkgs.fetchurl { inherit (pin) url hash; };
+  version = lib.removePrefix "v" sources.discord-phoenix.version;
+  inherit src;
+  patches = [
+    ./discord-phoenix/rich-presence.patch
+    ./discord-phoenix/nixbook.patch
+  ];
+  cargoHash = "sha256-l2Q6Z4ihOmv3tGs7f9I4zij61aUZM67nppVp5dsVYFY=";
 
-  nativeBuildInputs = [
-    pkgs.patchelfUnstable # as for rusty-teams, the same kind of binary
-    pkgs.autoPatchelfHook
-    pkgs.makeWrapper
+  nativeBuildInputs = with pkgs; [
+    cmake
+    gitMinimal # BoringSSL's patches
+    makeWrapper
+    nasm
+    perl
+    pkg-config
+    rustPlatform.bindgenHook
   ];
   buildInputs = with pkgs; [
-    stdenv.cc.cc.lib
     alsa-lib
+    dbus
+    fontconfig
+    freetype
     libopus
     libxcb
     libxkbcommon
+    openssl
+    wayland
+    zstd
   ];
-  # Loaded with dlopen: the window, calls and screen sharing.
-  runtimeDependencies = map pkgs.lib.getLib (
-    with pkgs;
-    [
-      dbus
-      ffmpeg
-      fontconfig
-      libGL
-      libdrm
-      libpulseaudio
-      libva
-      pipewire
-      vulkan-loader
-      wayland
-    ]
-  );
+  dontUseCmakeConfigure = true;
 
-  installPhase = ''
-    runHook preInstall
-    mkdir -p $out
-    cp -r share $out/
-    install -Dm755 bin/discord-phoenix $out/libexec/discord-phoenix/discord-phoenix
-    makeWrapper $out/libexec/discord-phoenix/discord-phoenix $out/bin/discord-phoenix \
+  # Upstream's "fat" link of everything in one unit takes more memory than a
+  # laptop has to spare.
+  env = {
+    CARGO_PROFILE_RELEASE_LTO = "thin";
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16";
+  };
+  cargoBuildFlags = [
+    "-p"
+    "phoenix-app"
+    "--bin"
+    "discord-phoenix"
+  ];
+  buildFeatures = [ "hot-reload" ];
+  # The patch's own tests are run by hand when it changes (they build the
+  # interface a second time): cargo test -p phoenix-backend -p phoenix-theme
+  # -p phoenix-chat-ui --lib -- extras hot
+  doCheck = false;
+
+  postInstall = ''
+    install -Dm644 packaging/linux/discord-phoenix.desktop -t $out/share/applications
+    for f in packaging/icons/hicolor/*/apps/*.png; do
+      size=''${f#packaging/icons/hicolor/}
+      install -Dm644 "$f" "$out/share/icons/hicolor/''${size%%/*}/apps/discord-phoenix.png"
+    done
+    # The patting hand.
+    mkdir -p $out/share/discord-phoenix/petpet
+    cp ${sources.petpet}/frames/pet?.gif $out/share/discord-phoenix/petpet/
+  '';
+  postFixup = ''
+    patchelf --add-rpath ${lib.makeLibraryPath loaded} $out/bin/discord-phoenix
+    wrapProgram $out/bin/discord-phoenix \
       --set PHX_NO_UPDATE_CHECK 1 \
-      --prefix PATH : ${pkgs.lib.makeBinPath [ noXdgMime ]} \
+      --set NIXBOOK_PETPET $out/share/discord-phoenix/petpet \
+      --run 'export PHX_HOT_THEME="''${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/user/generated/apps/phoenix.json"' \
+      --prefix PATH : ${lib.makeBinPath [ noXdgMime ]} \
       --suffix PATH : ${
-        pkgs.lib.makeBinPath [
+        lib.makeBinPath [
           pkgs.ffmpeg
           pkgs.xdg-utils
         ]
       }
-    runHook postInstall
   '';
 
-  meta = with pkgs.lib; {
+  meta = {
     description = "Native Discord client (unofficial)";
     homepage = "https://github.com/RoxasYTB/project-phoenix";
-    license = with licenses; [
+    license = with lib.licenses; [
       asl20
       mit
     ];
-    platforms = [ "x86_64-linux" ];
-    sourceProvenance = [ sourceTypes.binaryNativeCode ];
+    platforms = lib.platforms.linux;
     mainProgram = "discord-phoenix";
   };
 }
