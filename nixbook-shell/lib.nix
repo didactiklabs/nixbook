@@ -40,6 +40,8 @@ rec {
   # removed: still accepted in Nix (so an old configuration evaluates) but
   # ignored, with a warning (hm-module.nix).
   removedKeys = [
+    # MangaBox became Washi (2027-01-02).
+    "appearance.wallpaperTheming.apps.mangabox"
     # Discord Phoenix took Vesktop's place (2027-01-02).
     "appearance.wallpaperTheming.apps.vesktop"
     # Dux Music is the only player of the music panel (2027-01-01).

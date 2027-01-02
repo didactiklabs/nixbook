@@ -5,7 +5,7 @@
   ...
 }:
 let
-  inherit (pkgs.customPkgs) actual-budget mangabox;
+  inherit (pkgs.customPkgs) actual-budget washi;
 in
 {
   imports = [
@@ -27,7 +27,7 @@ in
     # DAI's Japanese practice cards with checked audio (VOICEVOX) and pictures.
     config.programs.nixbook-shell.package.passthru.jaCards
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y actual-budget "actual-budget")
-    (config.customHomeManagerModules.nixbookShellConfig.electronA11y mangabox "mangabox")
+    (config.customHomeManagerModules.nixbookShellConfig.electronA11y washi "washi")
     # (YouTube Music is Dux Music's and the right panel's: nixbookShellConfig.)
     # (Meru, Gmail's app, comes with desktopApps.)
   ];

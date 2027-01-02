@@ -447,7 +447,7 @@ in
             opacity = 1.0;
           }
           {
-            matches = [ { app-id = "^mangabox$"; } ];
+            matches = [ { app-id = "^washi$"; } ];
             opacity = 1.0;
           }
           {

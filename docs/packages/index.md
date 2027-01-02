@@ -29,7 +29,7 @@
 | [kdeconnect-mcp](#kdeconnect-mcp)           | MCP server for your phone through KDE Connect: texts, sharing, notifications    | `nixbookShellConfig`           |
 | [jellyfin-mcp](#jellyfin-mcp)               | MCP server for your Jellyfin library, played in mpv through jellyfin-mpv-shim   | `nixbookShellConfig`           |
 | [paperless-mcp](#paperless-mcp)             | MCP server for your Paperless-ngx documents                                     | `nixbookShellConfig`           |
-| [mangabox](#mangabox)                       | Reader for a Komga server: manga, comics, EPUB books                            | profiles                       |
+| [washi](#washi)                             | Reader for a Komga server: manga, comics, EPUB books                            | profiles                       |
 | [dux-music](#dux-music)                     | Music player for local files and YouTube Music, behind the right panel too      | `nixbookShellConfig`           |
 | [ente-desktop](#ente-desktop)               | Ente Photos with a timeline and a button for a self-hosted server               | `desktopApps`                  |
 | [meru](#meru)                               | Gmail as a desktop app (AppImage), its Pro features on                          | profiles                       |
@@ -225,15 +225,20 @@ An MCP server for your self-hosted [Paperless-ngx](https://docs.paperless-ngx.co
 
 The server is `PAPERLESS_URL`, else the address `credentials save` kept (`$XDG_STATE_HOME/paperless-mcp/login.json`); the key `PAPERLESS_API_KEY`, else the file `PAPERLESS_API_KEY_FILE` names, else the keyring (`service=paperless-mcp`). It is never printed, logged or put in a tool result. Downloads go to `~/Downloads/Paperless`. The package's check runs both programs against a fake Paperless.
 
-## mangabox
+## washi
 
-[MangaBox](https://github.com/nagidev-prod/mangaboxupt), a reader for a [Komga](https://komga.org) server: the desktop (Electron) side of nagidev-prod's fork of [zpaolo11x/mangabox](https://github.com/zpaolo11x/mangabox), which adds a reader for text EPUBs and sign-in with an API key. Built from its source, as it releases only an Android app, and installed on totoro.
+[Washi](https://github.com/RPCU/washi), our reader for a [Komga](https://komga.org) server: a hard fork of [MangaBox](https://github.com/zpaolo11x/mangabox) (through [nagidev-prod's](https://github.com/nagidev-prod/mangaboxupt), which added the reader for text EPUBs), desktop only. It was nixbook's patched `mangabox` until January 2027; its first start takes over that one's library, settings, sign-in and offline books. Installed on totoro.
 
+- **Pages turn**: in a text book the sheet's curled edge goes across the page; scans fold over, with their shadow. Aa → Page turns (or the arrows button over scans) turns it off.
+- **A text book is a book**: two pages on their spine, the leaves read on one side and those to come on the other, the chapter and the title at the head, a cover that opens. Aa → Pages → Plain for none of it.
+- **E-ink look** (`E`): soft black on light grey paper, without colour, for text and scans. **Paper light** (`[` and `]`, or in Aa): how much light the page gives, apart from the screen's brightness; in a dim room a dimmer page is easier to read. What the research says is in [Washi's README](https://github.com/RPCU/washi#easy-on-the-eyes).
+- **Webtoons are one strip** (`W`), known from their images when Komga wasn't told, in a column made for them. They open at the very place you left; scrolling on at the end opens the next chapter.
+- **What is new**: the refresh button, `F5` or `Ctrl+R` asks the server and says how many books came in. Komga itself finds new files when it scans its folders.
 - **Sign in**: Servers List → Add, your Komga's address, and your email and password; or leave the username empty and paste an API key (Komga → your account → API keys) as the password. The secret is kept in the keyring.
-- **Offline**: the download button on a book keeps it in `~/.config/mangabox/offline-books`. Text EPUBs are kept too, which the desktop side of the fork left out.
+- **Offline**: the download button on a book keeps it in `~/.config/washi/offline-books`. Text EPUBs are kept too.
 - **Reading with a mouse**: the pointer at the top or the bottom edge shows that bar; the ☰ button beside the window's own (or `M`, or a click in the middle of the page) keeps both. A click on a side or the wheel turns the page. Pointer and buttons go away when they rest.
 - **Keys**: arrows, Space / Shift+Space and Page Up / Down turn the pages, Home / End go to the ends, `F` or F11 full screen, `+` / `-` size, Ctrl+F searches in a text book, Esc leaves the book and goes back in the library (so do Alt+← and the mouse's back button), Ctrl+F searches the library there.
-- **Colours**: the desktop's, live, where nixbook-shell runs (Settings → Appearance → Color generation → Apps → MangaBox). The theme button goes on to light, dark and the system's.
+- **Colours**: the desktop's, live, where nixbook-shell runs (Settings → Appearance → Color generation → Apps → Washi). The theme button goes on to light, dark and the system's.
 - **Text EPUBs**: the Aa button (or `A`) has the text size, line spacing, margins, font, alignment and colours, kept for every book. By default: Literata where the book names no font, 19 px, lines of about 70 characters. `+` / `-` change the size too.
 - **Search in a text book**: `Ctrl+F` (or the magnifier) lists every passage with your words beside the page, by chapter; click one, or `Enter` / `Shift+Enter` for the next and the one before. Accents and case don't matter (`cafe` finds _café_), and furigana doesn't get in the way of a Japanese word. Text selected first is searched at once. Looking doesn't move your place: **Back to where you were** returns, closing the book comes to the same, and only closing the list (`Esc`) or turning three pages goes on reading from there.
 - **Time left**: at the foot of a text book's page, for the chapter and for the book, at the pace you read: an average one at first, then yours from the pages you turn (leafing through and long pauses don't count), Japanese apart. Your pace stays on this computer. Hidden with Aa → Time left.
@@ -242,7 +247,7 @@ The server is `PAPERLESS_URL`, else the address `credentials save` kept (`$XDG_S
 - **Quick on a slow link**: a library, a series or the dashboard shows what was there last time at once, then what changed; a book opens with its pages asked for first. Covers no longer make scrolling stutter.
 - **Quick to start**: the window opens on the last start's library without waiting for the server, which is asked right after. A cover already seen comes from this computer and is checked again once its copy is six hours old, and the whole lists kept for offline use are fetched every six hours instead of at each start.
 - **Manga and comics**: pages are shown as they were scanned; the book button (or `P`) brings back the app's paper look (yellowed tint, grain, shaded spine). The − and + buttons in the bottom bar size the page.
-- **Updates are by hand**: the `mangabox` pin is frozen, since a personal fork holds your login. Read its changes, then `npins unfreeze mangabox` and add it again at the new tag.
+- **Changing it**: in its own repository; a release there is what the `washi` pin follows.
 
 ## ente-desktop
 

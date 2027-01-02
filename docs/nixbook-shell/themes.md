@@ -85,7 +85,7 @@ Other apps can follow the palette the shell shows (the wallpaper's or the theme'
 | YouTube Music   | Live, through its Electron bridge; always dark (the app has no light look), in the theme's colours: surfaces, text, menus, the progress bar |
 | Gmail (Meru)    | Live, through Meru's Electron bridge, in every account's Gmail page; light or dark as the palette is                                        |
 | Anki            | Live, through nixbook-shell's Anki add-on: its windows and pages, light or dark as the palette is ([Anki](./anki#in-anki-itself))           |
-| MangaBox        | Live: [MangaBox](/packages/#mangabox)'s library and both readers, light or dark as the palette is                                           |
+| Washi           | Live: [Washi](/packages/#washi)'s library and both readers, light or dark as the palette is                                                 |
 | Discord Phoenix | Live: [Discord Phoenix](/packages/#discord-phoenix) under Discord's own colour names, light or dark as the palette is                       |
 | Ente Photos     | Live: the library and albums, light or dark as the palette is; an opened photo is still seen on black                                       |
 | Websites (Zen)  | Live: every web page in the palette's surface, text and accent (Dark Reader's engine in nixbook's Zen extension); off by default            |
