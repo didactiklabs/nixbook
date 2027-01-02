@@ -48,6 +48,7 @@ exactly the items it is sent, so a series, season, album, artist or playlist
 is turned into its playable items here.
 """
 
+import contextlib
 import fcntl
 import hashlib
 import http.client
@@ -2204,19 +2205,40 @@ def shelf_item(jf, it, wide):
     return out_
 
 
+def shelf_copy():
+    return os.path.join(os.path.dirname(cache_dir()), "shelf.json")
+
+
 def cli_shelf(args):
+    """`shelf [--cached]`: what to watch next and what's new; --cached: what
+    it was last time, without asking ({none: true} when there's no copy)."""
+    from concurrent.futures import ThreadPoolExecutor
     limit = 12
     jf = cli_client()
+    whose = f"{jf.url} {os.environ.get('JELLYFIN_USER', '')}"
+    if "--cached" in args:
+        try:
+            with open(shelf_copy(), encoding="utf-8") as f:
+                copy = json.load(f)
+        except (OSError, ValueError):
+            copy = {}
+        if not isinstance(copy, dict) or copy.pop("of", None) != whose:
+            copy = {"ok": True, "upNext": [], "recent": [], "none": True}
+        out(copy)
     images = {"EnableImages": True, "ImageTypeLimit": 1, "EnableImageTypes": "Primary,Thumb,Backdrop"}
     try:
         uid = jf.uid()
-        resume = jf.compat("GET", [("/UserItems/Resume", {"userId": uid, "Limit": limit, "MediaTypes": "Video",
+        # The three at once: each is a trip to the server.
+        pool = ThreadPoolExecutor(max_workers=3)
+        resume = pool.submit(jf.compat, "GET", [("/UserItems/Resume", {"userId": uid, "Limit": limit, "MediaTypes": "Video",
                                                           "EnableUserData": True, **images}),
                                    (f"/Users/{uid}/Items/Resume", {"Limit": limit, "MediaTypes": "Video",
-                                                                   "EnableUserData": True, **images})]) or {}
-        nxt = jf.request("GET", "/Shows/NextUp", {"userId": uid, "Limit": limit, "EnableUserData": True, **images}) or {}
-        latest = jf.compat("GET", [("/Items/Latest", {"userId": uid, "Limit": limit, "EnableUserData": True, **images}),
-                                   (f"/Users/{uid}/Items/Latest", {"Limit": limit, "EnableUserData": True, **images})]) or []
+                                                                   "EnableUserData": True, **images})])
+        nxt = pool.submit(jf.request, "GET", "/Shows/NextUp",
+                          {"userId": uid, "Limit": limit, "EnableUserData": True, **images})
+        latest = pool.submit(jf.compat, "GET", [("/Items/Latest", {"userId": uid, "Limit": limit, "EnableUserData": True, **images}),
+                                   (f"/Users/{uid}/Items/Latest", {"Limit": limit, "EnableUserData": True, **images})])
+        resume, nxt, latest = resume.result() or {}, nxt.result() or {}, latest.result() or []
     except JfError as exc:
         out({"ok": False, "error": jf.hide(exc)}, 1)
     if isinstance(latest, dict):
@@ -2228,13 +2250,19 @@ def cli_shelf(args):
             up.append(shelf_item(jf, it, True))
     recent = [shelf_item(jf, it, False) for it in latest[:limit] if it.get("Id")]
     jobs = [(x, 360 if i < len(up) else 240) for i, x in enumerate(up[:limit] + recent)]
-    from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=6) as pool:
         paths = list(pool.map(lambda j: fetch_image(jf, *(j[0]["image"] or ("", "", "")), j[1])
                               if j[0]["image"] else "", jobs))
     for (x, _), path in zip(jobs, paths):
         x["image"] = path
-    out({"ok": True, "upNext": up[:limit], "recent": recent})
+    answer = {"ok": True, "upNext": up[:limit], "recent": recent}
+    tmp = f"{shelf_copy()}.{os.getpid()}.tmp"
+    with contextlib.suppress(OSError):
+        os.makedirs(cache_dir(), mode=0o700, exist_ok=True)
+        with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+            json.dump({**answer, "of": whose}, f)
+        os.replace(tmp, shelf_copy())
+    out(answer)
 
 
 def cli_episodes(args):

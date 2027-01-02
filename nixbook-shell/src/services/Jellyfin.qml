@@ -109,6 +109,10 @@ Singleton {
         if (root.shelfLoading || !root.ready) return;
         if (!force && root.shelf && Date.now() - root.shelfAt < 2 * 60 * 1000) return;
         root.shelfLoading = true;
+        // The first time: as it was last time, until the server has answered.
+        if (!root.shelf) root.run(["shelf", "--cached"], "", (ok, answer) => {
+            if (ok && !answer.none && !root.shelf) root.shelf = answer;
+        });
         root.run(["shelf"], "", (ok, answer) => {
             root.shelfLoading = false;
             if (ok) {
