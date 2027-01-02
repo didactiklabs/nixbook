@@ -526,6 +526,29 @@ index 01d4e45..1eac1c8 100644
   "gtk-sys",
   "javascriptcore-rs-sys",
   "libc",
+diff --git a/crates/phoenix-app/src/app.rs b/crates/phoenix-app/src/app.rs
+index e7f622f..07cd669 100644
+--- a/crates/phoenix-app/src/app.rs
++++ b/crates/phoenix-app/src/app.rs
+@@ -259,7 +259,17 @@ impl PhoenixApp {
+         self.screen = Screen::Main;
+         self.nav_after_ready();
+         self.refresh_relationships(cx);
+-        let first = self.guilds.first().map(|g| g.id);
++        // Where it was left: the last channel visited, in whatever server or conversation.
++        // It always opened the first server.
++        let left = self.nav.switcher_history.iter().copied().find(|c| self.channels.contains_key(c) && !self.is_trap_channel(*c));
++        let first = match left {
++            Some(c) => {
++                let guild = self.channels[&c].guild;
++                self.sel.last_channel.insert(guild, c);
++                guild
++            }
++            None => self.guilds.first().map(|g| g.id),
++        };
+         self.select_guild(first, cx);
+         ui::settings::on_ready(self, cx);
+         let experiments = self.backend.user_experiments();
 diff --git a/crates/phoenix-app/src/app/compose.rs b/crates/phoenix-app/src/app/compose.rs
 index a0d4239..ade9b12 100644
 --- a/crates/phoenix-app/src/app/compose.rs
@@ -608,7 +631,7 @@ index 3a17720..eb47815 100644
                      }
                      Ok(ready) => this.apply_ready(ready, cx),
 diff --git a/crates/phoenix-app/src/commands/mod.rs b/crates/phoenix-app/src/commands/mod.rs
-index 673cc9d..2ec6f6a 100644
+index 673cc9d..ae08d6d 100644
 --- a/crates/phoenix-app/src/commands/mod.rs
 +++ b/crates/phoenix-app/src/commands/mod.rs
 @@ -27,7 +27,12 @@ pub fn on_resync(app: &mut App, r: Resync, cx: &mut Context<App>) {
@@ -625,10 +648,34 @@ index 673cc9d..2ec6f6a 100644
      }
      if guild.is_none() && channel.is_none() {
          app.nav.home = home;
-@@ -69,6 +74,33 @@ mod tests {
+@@ -69,6 +74,57 @@ mod tests {
              .unwrap();
      }
  
++    #[gpui::test]
++    fn it_opens_where_it_was_left(cx: &mut gpui::TestAppContext) {
++        let backend = std::sync::Arc::new(MockBackend::synchronous());
++        let ready = || futures::executor::block_on(backend.login(crate::backend::Credentials::Token("x".into()))).unwrap();
++        cx.update(gpui_component::init);
++        let window = cx.add_window(|w, cx| App::new(backend.clone(), w, cx));
++        window
++            .update(cx, |app, _, cx| {
++                app.apply_ready(ready(), cx);
++                let second = app.guilds[1].id;
++                let text = app.guild_channels[&second].iter().copied().rfind(|c| app.channels[c].kind == crate::model::ChannelKind::Text).unwrap();
++                let dm = app.dms[0];
++                for (channel, guild) in [(text, Some(second)), (dm, None)] {
++                    app.open_channel_chat(channel, cx);
++                    // The next start reads what this one wrote.
++                    app.clear_session();
++                    app.nav.switcher_history.clear();
++                    app.apply_ready(ready(), cx);
++                    assert_eq!((app.sel.guild, app.sel.channel), (guild, Some(channel)));
++                }
++            })
++            .unwrap();
++    }
++
 +    #[gpui::test]
 +    fn resync_never_joins_the_call_looked_at(cx: &mut gpui::TestAppContext) {
 +        let backend = std::sync::Arc::new(MockBackend::synchronous());
