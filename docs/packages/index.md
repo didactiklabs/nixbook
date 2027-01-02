@@ -35,6 +35,7 @@
 | [meru](#meru)                               | Gmail as a desktop app (AppImage), its Pro features on                          | profiles                       |
 | [cerbos](#cerbos)                           | Stateless authorization policy decision point (PDP)                             | profiles                       |
 | [rusty-teams](#rusty-teams)                 | Native Microsoft Teams client (release binary)                                  | `desktopApps`                  |
+| [discord-phoenix](#discord-phoenix)         | Native Discord client, light on memory and battery (release binary)             | profiles                       |
 
 ## ginx
 
@@ -279,6 +280,12 @@ An update of Ente may move the code these change: the build then stops, saying w
 ## rusty-teams
 
 [Rusty Teams](https://github.com/danieldaeschle/rusty-teams), an unofficial native Microsoft Teams client in Rust (chats, channels, calendar; calls and meetings are still unstable upstream), packaged from its release `.deb`. Installed by `desktopApps` on Linux; the command is `teams`. It signs in through an installed Chromium- or Firefox-based browser, run headless with a profile of its own (Settings > General > Teams session browser picks which), or the Chromium that comes with it where none it knows is installed (it doesn't know Zen's twilight build), and doesn't update itself: bump the `rusty-teams` pin's URL.
+
+## discord-phoenix
+
+[Discord Phoenix](https://github.com/RoxasYTB/project-phoenix), an unofficial native Discord client in Rust, packaged from its release tarball and installed on totoro beside Vesktop. In its demo mode it uses about 110 MB and next to no CPU, where Vesktop takes several hundred MB. Discord's terms don't allow third-party clients, and an account can be limited for using one (its author's was, after a few messages sent in quick succession). Vesktop stays for calls, which have an open bug on Linux in Phoenix, for DAI's Discord tool, for Vencord's plugins and for showing the game streamed from anya.
+
+It doesn't check for updates (change its pin) and doesn't take over `discord://` links.
 
 ## Adding a package
 

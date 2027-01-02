@@ -5,7 +5,7 @@
   ...
 }:
 let
-  inherit (pkgs.customPkgs) actual-budget mangabox;
+  inherit (pkgs.customPkgs) actual-budget discord-phoenix mangabox;
 in
 {
   imports = [
@@ -18,6 +18,9 @@ in
   home.packages = [
     (config.customHomeManagerModules.nixbookShellConfig.electronA11y pkgs.slack "slack")
     pkgs.moonlight-qt
+    # Discord at a fraction of Vesktop's memory and CPU, for reading and
+    # writing; Vesktop stays for calls and DAI.
+    discord-phoenix
     # (Anki, with AnkiConnect and the shell's add-on, comes with desktopApps.)
     # The romaji of Japanese the shell didn't write (songs, window titles,
     # dates) under it, while the interface is in Japanese (set in the menu:

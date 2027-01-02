@@ -86,6 +86,12 @@
       "url": "https://api.github.com/repos/pehlicd/crd-wizard/tarball/refs/tags/v0.2.2",
       "hash": "sha256-ZXN3ya2N3OGGsm2QB+Ph4bTIkzRzRO2NTO4h1d+3hD8="
     },
+    "discord-phoenix": {
+      "type": "Url",
+      "url": "https://github.com/RoxasYTB/project-phoenix/releases/download/v0.1.0-beta.4.1/discord-phoenix-0.1.0-beta.4.1-linux-x86_64.tar.gz",
+      "unpack": false,
+      "hash": "sha256-mEB37Y86TDO0GzKh1Lz3Kbo/TYcSw0uqc1IqY1NohFQ="
+    },
     "dux-files": {
       "type": "GitRelease",
       "repository": {
